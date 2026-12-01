@@ -61,9 +61,15 @@ final class BrevoClient
 
         $code = (int) wp_remote_retrieve_response_code($response);
         if ($code >= 400) {
-            // On journalise le code seul, jamais le corps (peut contenir des détails).
-            Logger::error('Brevo email HTTP error', ['code' => $code]);
-            throw new \RuntimeException('http_' . $code);
+            // On ne garde que le code et le message d'erreur Brevo (aucun secret, jamais la clé).
+            $err = json_decode((string) wp_remote_retrieve_body($response), true);
+            $detail = '';
+            if (is_array($err)) {
+                $detail = trim((string) ($err['code'] ?? '') . ' ' . (string) ($err['message'] ?? ''));
+                $detail = mb_substr(sanitize_text_field($detail), 0, 240);
+            }
+            Logger::error('Brevo email HTTP error', ['code' => $code, 'detail' => $detail]);
+            throw new \RuntimeException('http_' . $code . ($detail !== '' ? ' ' . $detail : ''));
         }
 
         $body = json_decode((string) wp_remote_retrieve_body($response), true);

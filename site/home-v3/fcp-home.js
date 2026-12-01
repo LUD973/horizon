@@ -114,7 +114,7 @@ class Component extends DCLogic {
     const gChosen = fleetOf((GO.find(o => o.k === gSel) || GO[0]).list);
     const tiers = [{ k: 'c', name: 'Confort', sub: 'Tesla ou Mercedes Classe C · 3 passagers · 2 soute + 2 cabine' }, { k: 'e', name: 'Business', sub: 'Mercedes Classe E · 3 passagers · 2 soute + 2 cabine' }, { k: 's', name: 'Signature', sub: 'Mercedes Classe S récente · 3 passagers · 2 soute + 2 cabine' }, { k: 'v', name: 'Van', sub: 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux' }, { k: 'w', name: 'Van VIP', sub: 'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · sur devis' }, { k: 'p', name: 'Sprinter VIP', sub: 'Mercedes Sprinter aménagé VIP · groupes et délégations · sur devis' }, { k: 'g', name: 'Groupe', sub: 'Sprinter, minibus ou autocar · 8 passagers et plus' }].map(t => { const on = tierEff === t.k; const dis = t.k !== 'g' && t.k !== 'p' && (bigGroup || (vanOnly && t.k !== 'v' && t.k !== 'w')); return { name: t.name, sub: t.sub, v: VEH[t.k] || VEH.v, price: t.k !== 'g' && t.k !== 'p' && t.k !== 'w' && grid && !bigGroup ? fmt(grid[t.k]) : 'Sur devis', sel: on ? 'true' : 'false', disabled: dis, op: dis ? '.4' : '1', bg: on ? '#0B1F3A' : '#FFFFFF', fg: on ? '#F6F1E7' : '#0B1F3A', border: on ? '#0B1F3A' : 'rgba(11,31,58,.2)', pick: () => this.setState({ bTier: t.k }) }; });
     const retM = S.bMode === 'transfer' && !!S.ret;
-    const total = grid && tierEff !== 'g' && tierEff !== 'p' && tierEff !== 'w' ? grid[tierEff] * (retM ? 2 : 1) : null;
+    const total = grid && tierEff !== 'g' && tierEff !== 'p' && tierEff !== 'w' ? grid[tierEff] * (retM ? 2 : 1) + (S.greeter && S.bMode === 'transfer' && ['airport', 'cdgorly'].indexOf(S.bRoute) > -1 ? 250 : 0) : null;
     const durs = ['À l’heure', 'Demi-journée', 'Journée', 'Plusieurs jours'].map(l => ({ label: l, hours: { 'À l’heure': 'dès 3 h', 'Demi-journée': '4 h', 'Journée': '8 h', 'Plusieurs jours': '8 h par jour' }[l], ...chip(S.bDur === l, false), pick: () => this.setState({ bDur: l }) }));
     const paxs = ['1 – 3', '4 – 7', '8 et +'].map(l => ({ label: l, ...chip(S.bPax === l, false), pick: () => this.setState({ bPax: l }) }));
     const isTransfer = S.bMode === 'transfer';
@@ -278,7 +278,7 @@ class Component extends DCLogic {
       ageOpts: AGE_OPTS,
       kids: S.kids.map((a, i) => ({ title: 'Enfant ' + (i + 1), age: String(a), seat: seatFor(a), change: (e) => { const v = parseInt(e.target.value, 10); this.setState({ kids: this.state.kids.map((x, j) => j === i ? v : x) }); }, remove: () => { const n = this.state.kids.filter((x, j) => j !== i); this.setState({ kids: n, kidsOn: n.length > 0 }); } })),
       booked: S.bStep === 'done',
-      openBooking: () => { FCP_API.allowModes(null); this.setState({ sheet: 'booking', bStep: 'form', requested: false, bkErr: '', bkRef: null, routeManual: false, routeAuto: false }); },
+      openBooking: () => { FCP_API.allowModes(null); this.setState({ sheet: 'booking', bStep: 'form', requested: false, payState: null, bkErr: '', bkRef: null, routeManual: false, routeAuto: false }); },
       toRecap: () => this.setState({ bStep: 'recap' }),
       backToForm: () => this.setState({ bStep: 'form' }),
       confirmBooking: () => this.setState({ bStep: 'done', requested: false }),
@@ -286,10 +286,10 @@ class Component extends DCLogic {
       isAirport: isTransfer && ['airport', 'cdgorly', 'beauvais'].indexOf(S.bRoute) > -1,
       totalLabel: total ? fmt(total) : 'Tarif sur mesure',
       retAvail: isTransfer, toggleRet: () => this.setState({ ret: !S.ret }), retOn: retM ? 'true' : 'false', retShow: retM, retTrack: retM ? '#B08D4F' : 'rgba(11,31,58,.2)', retKnob: retM ? '19px' : '3px', retAir: isTransfer && ['airport', 'cdgorly', 'beauvais'].indexOf(S.bRoute) > -1, retNote: grid && tierEff !== 'g' && tierEff !== 'p' && tierEff !== 'w' ? 'Retour au même tarif, garanti : ' + fmt(grid[tierEff]) + '.' : 'Retour au tarif sur mesure.',
-      recapLabel: S.bkBusy ? 'Envoi en cours…' : (total ? 'Envoyer ma demande · ' + fmt(total) : 'Recevoir mon tarif'),
+      recapLabel: S.bkBusy ? (total && window.FCP_PAY ? 'Ouverture du paiement sécurisé…' : 'Envoi en cours…') : (total ? (window.FCP_PAY ? 'Payer ' + fmt(total) + ' et réserver' : 'Envoyer ma demande · ' + fmt(total)) : 'Recevoir mon tarif'),
       recapAction: () => FCP_API.sendBooking(this),
-      doneTitle: 'Votre demande est entre nos mains.',
-      doneText: total ? 'Votre demande est enregistrée au tarif de ' + fmt(total) + '. Un membre de la Maison vous la confirme sur WhatsApp et par e-mail, en général sous 30 minutes.' : (bigGroup ? 'La Maison réunit dès maintenant les meilleures disponibilités pour votre groupe. Votre proposition chiffrée arrive en général sous 30 minutes, sur WhatsApp et par e-mail.' : 'Un membre de la Maison vous adresse votre tarif sur WhatsApp et par e-mail, en général sous 30 minutes.'),
+      doneTitle: S.payState === 'ok' ? 'Votre réservation est réglée.' : S.payState === 'annule' ? 'Paiement non finalisé.' : 'Votre demande est entre nos mains.',
+      doneText: S.payState === 'ok' ? 'Merci. Votre paiement est accepté et votre reçu vous est envoyé par e-mail. Un membre de la Maison vous confirme les détails de votre prise en charge, en général sous 30 minutes.' : S.payState === 'annule' ? 'Aucun montant n’a été débité. Votre demande reste enregistrée : la Maison peut vous adresser un lien de paiement, ou vous pouvez réserver de nouveau.' : S.payState === 'err' ? 'Votre demande est enregistrée. Le paiement en ligne est momentanément indisponible : la Maison vous adresse un lien de paiement sécurisé, en général sous 30 minutes.' : total ? 'Votre demande est enregistrée au tarif de ' + fmt(total) + '. Un membre de la Maison vous la confirme sur WhatsApp et par e-mail, en général sous 30 minutes.' : (bigGroup ? 'La Maison réunit dès maintenant les meilleures disponibilités pour votre groupe. Votre proposition chiffrée arrive en général sous 30 minutes, sur WhatsApp et par e-mail.' : 'Un membre de la Maison vous adresse votre tarif sur WhatsApp et par e-mail, en général sous 30 minutes.'),
       pwaText: 'Conservez ce numéro : il permet à la Maison de retrouver votre demande immédiatement, par téléphone comme sur WhatsApp.',
       forOther: S.forOther,
       opts: [
@@ -489,7 +489,7 @@ class Component extends DCLogic {
     const gChosen = fleetOf((GO.find(o => o.k === gSel) || GO[0]).list);
     const tiers = [{ k: 'c', name: 'Confort', sub: 'Tesla ou Mercedes Classe C · 3 passagers · 2 soute + 2 cabine' }, { k: 'e', name: 'Business', sub: 'Mercedes Classe E · 3 passagers · 2 soute + 2 cabine' }, { k: 's', name: 'Signature', sub: 'Mercedes Classe S récente · 3 passagers · 2 soute + 2 cabine' }, { k: 'v', name: 'Van', sub: 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux' }, { k: 'w', name: 'Van VIP', sub: 'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · sur devis' }, { k: 'p', name: 'Sprinter VIP', sub: 'Mercedes Sprinter aménagé VIP · groupes et délégations · sur devis' }, { k: 'g', name: 'Groupe', sub: 'Sprinter, minibus ou autocar · 8 passagers et plus' }].map(t => { const on = tierEff === t.k; const dis = t.k !== 'g' && t.k !== 'p' && (bigGroup || (vanOnly && t.k !== 'v' && t.k !== 'w')); return { name: t.name, sub: t.sub, v: VEH[t.k] || VEH.v, price: t.k !== 'g' && t.k !== 'p' && t.k !== 'w' && grid && !bigGroup ? fmt(grid[t.k]) : 'Sur devis', sel: on ? 'true' : 'false', disabled: dis, op: dis ? '.4' : '1', bg: on ? '#0B1F3A' : '#FFFFFF', fg: on ? '#F6F1E7' : '#0B1F3A', border: on ? '#0B1F3A' : 'rgba(11,31,58,.2)', pick: () => this.setState({ bTier: t.k }) }; });
     const retM = S.bMode === 'transfer' && !!S.ret;
-    const total = grid && tierEff !== 'g' && tierEff !== 'p' && tierEff !== 'w' ? grid[tierEff] * (retM ? 2 : 1) : null;
+    const total = grid && tierEff !== 'g' && tierEff !== 'p' && tierEff !== 'w' ? grid[tierEff] * (retM ? 2 : 1) + (S.greeter && S.bMode === 'transfer' && ['airport', 'cdgorly'].indexOf(S.bRoute) > -1 ? 250 : 0) : null;
     const durs = ['À l’heure', 'Demi-journée', 'Journée', 'Plusieurs jours'].map(l => ({ label: l, hours: { 'À l’heure': 'dès 3 h', 'Demi-journée': '4 h', 'Journée': '8 h', 'Plusieurs jours': '8 h par jour' }[l], ...chip(S.bDur === l, false), pick: () => this.setState({ bDur: l }) }));
     const paxs = ['1 – 3', '4 – 7', '8 et +'].map(l => ({ label: l, ...chip(S.bPax === l, false), pick: () => this.setState({ bPax: l }) }));
     const isTransfer = S.bMode === 'transfer';
@@ -653,7 +653,7 @@ class Component extends DCLogic {
       ageOpts: AGE_OPTS,
       kids: S.kids.map((a, i) => ({ title: 'Enfant ' + (i + 1), age: String(a), seat: seatFor(a), change: (e) => { const v = parseInt(e.target.value, 10); this.setState({ kids: this.state.kids.map((x, j) => j === i ? v : x) }); }, remove: () => { const n = this.state.kids.filter((x, j) => j !== i); this.setState({ kids: n, kidsOn: n.length > 0 }); } })),
       booked: S.bStep === 'done',
-      openBooking: () => { FCP_API.allowModes(null); this.setState({ sheet: 'booking', bStep: 'form', requested: false, bkErr: '', bkRef: null, routeManual: false, routeAuto: false }); },
+      openBooking: () => { FCP_API.allowModes(null); this.setState({ sheet: 'booking', bStep: 'form', requested: false, payState: null, bkErr: '', bkRef: null, routeManual: false, routeAuto: false }); },
       toRecap: () => this.setState({ bStep: 'recap' }),
       backToForm: () => this.setState({ bStep: 'form' }),
       confirmBooking: () => this.setState({ bStep: 'done', requested: false }),
@@ -661,10 +661,10 @@ class Component extends DCLogic {
       isAirport: isTransfer && ['airport', 'cdgorly', 'beauvais'].indexOf(S.bRoute) > -1,
       totalLabel: total ? fmt(total) : 'Tarif sur mesure',
       retAvail: isTransfer, toggleRet: () => this.setState({ ret: !S.ret }), retOn: retM ? 'true' : 'false', retShow: retM, retTrack: retM ? '#B08D4F' : 'rgba(11,31,58,.2)', retKnob: retM ? '19px' : '3px', retAir: isTransfer && ['airport', 'cdgorly', 'beauvais'].indexOf(S.bRoute) > -1, retNote: grid && tierEff !== 'g' && tierEff !== 'p' && tierEff !== 'w' ? 'Retour au même tarif, garanti : ' + fmt(grid[tierEff]) + '.' : 'Retour au tarif sur mesure.',
-      recapLabel: S.bkBusy ? 'Envoi en cours…' : (total ? 'Envoyer ma demande · ' + fmt(total) : 'Recevoir mon tarif'),
+      recapLabel: S.bkBusy ? (total && window.FCP_PAY ? 'Ouverture du paiement sécurisé…' : 'Envoi en cours…') : (total ? (window.FCP_PAY ? 'Payer ' + fmt(total) + ' et réserver' : 'Envoyer ma demande · ' + fmt(total)) : 'Recevoir mon tarif'),
       recapAction: () => FCP_API.sendBooking(this),
-      doneTitle: 'Votre demande est entre nos mains.',
-      doneText: total ? 'Votre demande est enregistrée au tarif de ' + fmt(total) + '. Un membre de la Maison vous la confirme sur WhatsApp et par e-mail, en général sous 30 minutes.' : (bigGroup ? 'La Maison réunit dès maintenant les meilleures disponibilités pour votre groupe. Votre proposition chiffrée arrive en général sous 30 minutes, sur WhatsApp et par e-mail.' : 'Un membre de la Maison vous adresse votre tarif sur WhatsApp et par e-mail, en général sous 30 minutes.'),
+      doneTitle: S.payState === 'ok' ? 'Votre réservation est réglée.' : S.payState === 'annule' ? 'Paiement non finalisé.' : 'Votre demande est entre nos mains.',
+      doneText: S.payState === 'ok' ? 'Merci. Votre paiement est accepté et votre reçu vous est envoyé par e-mail. Un membre de la Maison vous confirme les détails de votre prise en charge, en général sous 30 minutes.' : S.payState === 'annule' ? 'Aucun montant n’a été débité. Votre demande reste enregistrée : la Maison peut vous adresser un lien de paiement, ou vous pouvez réserver de nouveau.' : S.payState === 'err' ? 'Votre demande est enregistrée. Le paiement en ligne est momentanément indisponible : la Maison vous adresse un lien de paiement sécurisé, en général sous 30 minutes.' : total ? 'Votre demande est enregistrée au tarif de ' + fmt(total) + '. Un membre de la Maison vous la confirme sur WhatsApp et par e-mail, en général sous 30 minutes.' : (bigGroup ? 'La Maison réunit dès maintenant les meilleures disponibilités pour votre groupe. Votre proposition chiffrée arrive en général sous 30 minutes, sur WhatsApp et par e-mail.' : 'Un membre de la Maison vous adresse votre tarif sur WhatsApp et par e-mail, en général sous 30 minutes.'),
       pwaText: 'Conservez ce numéro : il permet à la Maison de retrouver votre demande immédiatement, par téléphone comme sur WhatsApp.',
       forOther: S.forOther,
       opts: [
@@ -1023,6 +1023,16 @@ var API = {
       range: k.tierEff || '', preferred_channel: 'whatsapp', message: lines.join('  •  ').slice(0, 1500),
       consent_processing: '1', consent_marketing: '', company_website: ''
     };
+    var on = FCPV('origin') ? 'origin' : 'qfrom';
+    payload.pricing = {
+      mode: S.bMode || 'transfer', tier: S.bTier || 'e', pax: ({ '1 – 3': '1-3', '4 – 7': '4-7', '8 et +': '8+' })[S.bPax] || '1-3',
+      bag_s: k.bagS || 0, bag_c: k.bagC || 0, ret: !!k.retM, greeter: !!S.greeter,
+      dur: ({ 'À l’heure': 'hour', 'Demi-journée': 'half', 'Journée': 'day', 'Plusieurs jours': 'days' })[S.bDur] || '', mad_h: S.madH || 3, mad_d: S.madD || 2,
+      tour: S.bTour || TOURS[0].k, exc: S.bExc || EXCS[0].k, guide: !!S.bGuide,
+      origin_ll: VALS[on + '_ll'] || null, dest_ll: VALS.destination_ll || null, origin_pc: VALS[on + '_pc'] || null, dest_pc: VALS.destination_pc || null,
+      expected_total: k.total || 0
+    };
+    payload.return_url = location.href.split('#')[0];
     var ft = flightTarget();
     if (ft && fl.code) { payload.flight_airport = ft.ap; payload.flight_dir = ft.dir; }
     comp.setState({ bkBusy: true, bkErr: '' });
@@ -1035,8 +1045,13 @@ var API = {
       return fetch(API_ROOT + 'enquiries', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify(payload) });
     }).then(function (res) { return res.json().then(function (j) { return { ok: res.ok, status: res.status, j: j }; }); })
       .then(function (o) {
-        if (o.ok && o.j && o.j.success) {
-          comp.setState({ bkBusy: false, bkKey: null, bStep: 'done', requested: true, bkRef: o.j.reference || null, bkWa: o.j.whatsapp_url || WA });
+        if (o.ok && o.j && o.j.success && o.j.checkout_url) {
+          comp.state.bkKey = null;
+          location.href = o.j.checkout_url;
+        } else if (o.ok && o.j && o.j.success) {
+          comp.setState({ bkBusy: false, bkKey: null, bStep: 'done', requested: true, payState: o.j.payment_error ? 'err' : null, bkRef: o.j.reference || null, bkWa: o.j.whatsapp_url || WA });
+        } else if (o.status === 409 && o.j && o.j.code === 'price_changed') {
+          comp.setState({ bkBusy: false, bkKey: null, bkErr: o.j.message });
         } else if (o.status === 422 && o.j && o.j.errors) {
           var m = []; for (var f in o.j.errors) m.push(o.j.errors[f]);
           comp.setState({ bkBusy: false, bkErr: m.join(' ') });
@@ -1528,8 +1543,13 @@ function showError(root, e) {
 var AIRPORTS = { cdg: 'Aéroport Paris-Charles de Gaulle (CDG)', orly: 'Aéroport Paris-Orly (ORY)', lbg: 'Aéroport Paris-Le Bourget (LBG)', bva: 'Aéroport Paris-Beauvais (BVA)' };
 function deepLink(inst) {
   var h = location.hash || '';
-  if (!inst || !inst.comp || h.indexOf('#reserver') !== 0) return;
+  if (!inst || !inst.comp || (h.indexOf('#reserver') !== 0 && h.indexOf('#paiement') !== 0)) return;
   var q = {}; (h.split('?')[1] || '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) q[p[0]] = decodeURIComponent((p[1] || '').replace(/\+/g, ' ')); });
+  if (h.indexOf('#paiement') === 0) {
+    inst.comp.setState({ sheet: 'booking', bStep: 'done', requested: true, payState: q.etat === 'ok' ? 'ok' : 'annule', bkRef: /^FCP-\d{4}-\d{6}$/.test(q.ref || '') ? q.ref : null });
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    return;
+  }
   var ap = AIRPORTS[q.ap] || q.place || '';
   if (ap) { if (q.dir === 'dep') { VALS.destination = ap; if (q.addr) VALS.origin = q.addr; } else { VALS.origin = ap; if (q.addr) VALS.destination = q.addr; } }
   else if (q.addr) VALS.origin = q.addr;
@@ -1538,7 +1558,7 @@ function deepLink(inst) {
   if (q.date) VALS.date = q.date;
   if (q.flight) VALS.flight = q.flight;
   if (q.modes) MODES_OK = q.modes.split(',');
-  var st = { sheet: 'booking', bStep: 'form', bMode: q.mode || 'transfer', requested: false };
+  var st = { sheet: 'booking', bStep: 'form', bMode: q.mode || 'transfer', requested: false, payState: null };
   if (q.route) { st.bRoute = q.route; st.routeManual = true; }
   if (q.tier) st.bTier = q.tier;
   if (q.greeter === '1') st.greeter = true;

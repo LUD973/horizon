@@ -17,10 +17,12 @@ final class EmailTemplateRegistry
 {
     public const CLIENT_ACK = 'enquiry_received_client';
     public const INTERNAL_ALERT = 'enquiry_internal_alert';
+    public const PAYMENT_CLIENT = 'payment_received_client';
+    public const PAYMENT_INTERNAL = 'payment_received_internal';
 
     public static function isKnown(string $templateKey): bool
     {
-        return in_array($templateKey, [self::CLIENT_ACK, self::INTERNAL_ALERT], true);
+        return in_array($templateKey, [self::CLIENT_ACK, self::INTERNAL_ALERT, self::PAYMENT_CLIENT, self::PAYMENT_INTERNAL], true);
     }
 
     /**
@@ -31,6 +33,8 @@ final class EmailTemplateRegistry
         return match ($templateKey) {
             self::CLIENT_ACK      => $this->clientAck($params),
             self::INTERNAL_ALERT  => $this->internalAlert($params),
+            self::PAYMENT_CLIENT  => $this->paymentClient($params),
+            self::PAYMENT_INTERNAL => $this->paymentInternal($params),
             default               => throw new \InvalidArgumentException('Template inconnu : ' . $templateKey),
         };
     }
@@ -96,6 +100,66 @@ final class EmailTemplateRegistry
             $lines[] = 'Fiche Horizon : ' . $fiche;
         }
 
+        return $this->fromLines($subject, $lines);
+    }
+
+    /** @param array<string,scalar> $p */
+    private function paymentClient(array $p): RenderedEmail
+    {
+        $ref    = $this->e($p['reference'] ?? '');
+        $first  = $this->e($p['first_name'] ?? '');
+        $label  = $this->e($p['label'] ?? '');
+        $amount = $this->e($p['amount'] ?? '');
+        $date   = $this->e($p['service_date'] ?? '');
+
+        $subject = 'Paiement reçu · ' . $ref . ' — French Class Prestige';
+        $lines = [
+            $first !== '' ? 'Bonjour ' . $first . ',' : 'Bonjour,',
+            '',
+            'Nous avons bien reçu votre règlement. Merci de votre confiance.',
+            '',
+            'Référence : ' . $ref,
+        ];
+        if ($label !== '') {
+            $lines[] = 'Prestation : ' . $label;
+        }
+        if ($date !== '') {
+            $lines[] = 'Date : ' . $date;
+        }
+        $lines[] = 'Montant réglé : ' . $amount . ' TTC';
+        $lines[] = '';
+        $lines[] = 'Un membre de la Maison vous confirme les détails de votre prise en charge, en général sous 30 minutes. Si nous ne pouvions pas assurer votre prestation, vous seriez remboursé intégralement.';
+        $lines[] = '';
+        $lines[] = 'Votre reçu de paiement vous est adressé séparément par notre prestataire de paiement sécurisé.';
+        $lines[] = '';
+        $lines[] = 'Nous restons à votre entière disposition.';
+        $lines[] = 'French Class Prestige';
+        return $this->fromLines($subject, $lines);
+    }
+
+    /** @param array<string,scalar> $p */
+    private function paymentInternal(array $p): RenderedEmail
+    {
+        $ref    = $this->e($p['reference'] ?? '');
+        $label  = $this->e($p['label'] ?? '');
+        $amount = $this->e($p['amount'] ?? '');
+        $mode   = $this->e($p['mode'] ?? '');
+        $fiche  = $this->e($p['fiche_url'] ?? '');
+
+        $subject = '[Horizon] Paiement reçu ' . $ref . ' · ' . $amount . ($mode === 'test' ? ' (TEST)' : '');
+        $lines = [
+            'Paiement en ligne reçu' . ($mode === 'test' ? ' en mode TEST (aucun argent réel).' : '.'),
+            '',
+            'Référence : ' . $ref,
+            'Prestation : ' . ($label !== '' ? $label : '—'),
+            'Montant : ' . $amount . ' TTC',
+            '',
+            'À faire : confirmer la prise en charge au client et affecter un chauffeur.',
+        ];
+        if ($fiche !== '') {
+            $lines[] = '';
+            $lines[] = 'Fiche Horizon : ' . $fiche;
+        }
         return $this->fromLines($subject, $lines);
     }
 

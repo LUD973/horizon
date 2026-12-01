@@ -83,6 +83,50 @@ final class NotificationService
         }
     }
 
+    /**
+     * E-mails de confirmation de paiement (client + équipe).
+     *
+     * @param array<string,mixed> $payment ligne payments
+     */
+    public function enqueuePaymentConfirmation(array $payment, string $firstName, string $serviceDate, string $ficheBaseUrl = ''): void
+    {
+        $reference = (string) ($payment['public_reference'] ?? '');
+        $amount = number_format(((int) ($payment['amount_cents'] ?? 0)) / 100, 0, ',', "\u{202F}") . "\u{00A0}€";
+        $label = (string) ($payment['description'] ?? '');
+        $email = (string) ($payment['customer_email'] ?? '');
+        if ($email !== '') {
+            $this->safeEnqueue([
+                'enquiry_id'   => $payment['enquiry_id'] ?? null,
+                'channel'      => Channel::EMAIL,
+                'direction'    => 'outbound',
+                'message_type' => MessageType::TRANSACTIONAL,
+                'recipient'    => $email,
+                'template_id'  => EmailTemplateRegistry::PAYMENT_CLIENT,
+                'locale'       => 'fr',
+                'payload'      => ['params' => [
+                    'reference' => $reference, 'first_name' => $firstName, 'label' => $label,
+                    'amount' => $amount, 'service_date' => $serviceDate,
+                ]],
+            ]);
+        }
+        if ($this->internalRecipient !== '') {
+            $this->safeEnqueue([
+                'enquiry_id'   => $payment['enquiry_id'] ?? null,
+                'channel'      => Channel::EMAIL,
+                'direction'    => 'outbound',
+                'message_type' => MessageType::TRANSACTIONAL,
+                'recipient'    => $this->internalRecipient,
+                'template_id'  => EmailTemplateRegistry::PAYMENT_INTERNAL,
+                'locale'       => 'fr',
+                'payload'      => ['params' => [
+                    'reference' => $reference, 'label' => $label, 'amount' => $amount,
+                    'mode' => !empty($payment['livemode']) ? 'live' : 'test',
+                    'fiche_url' => $ficheBaseUrl !== '' ? $ficheBaseUrl . rawurlencode($reference) : '',
+                ]],
+            ]);
+        }
+    }
+
     /** @param array<string,mixed> $row */
     private function safeEnqueue(array $row): void
     {

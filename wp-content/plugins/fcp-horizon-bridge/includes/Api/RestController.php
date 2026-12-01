@@ -10,6 +10,9 @@ use FCP\Horizon\Data\CommunicationRepository;
 use FCP\Horizon\Data\ContactRepository;
 use FCP\Horizon\Data\EnquiryRepository;
 use FCP\Horizon\Data\MessageRepository;
+use FCP\Horizon\Data\PaymentRepository;
+use FCP\Horizon\Data\Providers\Stripe\StripeClient;
+use FCP\Horizon\Domain\Pricing\PriceCalculator;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Data\SupabaseException;
 use FCP\Horizon\Data\Providers\AeroDataBox\AeroDataBoxClient;
@@ -36,6 +39,7 @@ use WP_REST_Response;
  *   GET  /enquiries/{reference}/receipt           (données non sensibles)
  *   POST /enquiries/{reference}/whatsapp-opened
  *   GET  /flight-check?flight=AF1234&date=YYYY-MM-DD&airport=CDG&dir=arr|dep
+ *   POST /stripe/webhook                          (signature Stripe vérifiée)
  */
 final class RestController
 {
@@ -77,6 +81,12 @@ final class RestController
         register_rest_route(self::NAMESPACE, '/flight-check', [
             'methods'             => 'GET',
             'callback'            => [$this, 'flightCheck'],
+            'permission_callback' => '__return_true',
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/stripe/webhook', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'stripeWebhook'],
             'permission_callback' => '__return_true',
         ]);
 
@@ -187,6 +197,29 @@ final class RestController
             }
         }
 
+        // 5c. Paiement en ligne : prix recalculé côté serveur (jamais celui du navigateur).
+        $quote = null;
+        $stripe = new StripeClient($this->config);
+        $pricing = $params['pricing'] ?? null;
+        if (is_array($pricing) && $stripe->isConfigured()) {
+            $quote = (new PriceCalculator([$this, 'roadKm']))->quote(
+                $pricing,
+                (string) ($params['origin'] ?? ''),
+                (string) ($params['destination'] ?? '')
+            );
+            $expected = (int) ($pricing['expected_total'] ?? 0);
+            if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
+                Logger::info('Écart de prix navigateur/serveur', ['client' => $expected, 'server' => $quote['amount']]);
+                $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
+                return new WP_REST_Response([
+                    'success' => false,
+                    'code'    => 'price_changed',
+                    'amount'  => $quote['amount'],
+                    'message' => 'Le tarif exact de cette prestation est de ' . $fmt . ' TTC. Vérifiez votre adresse puis validez de nouveau.',
+                ], 409);
+            }
+        }
+
         // 6. Enregistrement (contact → enquiry → details → audit → communication).
         try {
             $service = $this->makeEnquiryService();
@@ -209,6 +242,16 @@ final class RestController
             'whatsapp_url' => $outcome['whatsapp_url'],
             'message'      => 'Votre demande est enregistrée. Notre Maison revient vers vous rapidement.',
         ];
+        // 7b. Paiement : session Stripe Checkout. Un échec ne perd jamais la demande.
+        if ($quote !== null) {
+            try {
+                $payload['checkout_url'] = $this->startCheckout($stripe, $quote, $outcome, $params);
+            } catch (\Throwable $e) {
+                Logger::error('Création du paiement impossible', ['error' => $e->getMessage()]);
+                $payload['payment_error'] = true;
+            }
+        }
+
         if ($idempotencyStore !== null) {
             set_transient($idempotencyStore, $payload, self::IDEMPOTENCY_TTL);
         }
@@ -399,6 +442,145 @@ final class RestController
             $this->config->get('FCP_WHATSAPP_NUMBER'),
             $notifications,
         );
+    }
+
+    // --- Paiement en ligne (Stripe Checkout) ---
+
+    /**
+     * @param array{amount:int,label:string,tier:string,km:int,lines:string[]} $quote
+     * @param array<string,mixed> $outcome
+     * @param array<string,mixed> $params
+     */
+    private function startCheckout(StripeClient $stripe, array $quote, array $outcome, array $params): string
+    {
+        $reference = (string) $outcome['reference'];
+        $cents = $quote['amount'] * 100;
+        $label = $quote['label'] . ($quote['lines'] !== [] ? ' · ' . implode(' · ', $quote['lines']) : '');
+        $email = sanitize_email((string) ($params['email'] ?? ''));
+        $date = (string) ($params['service_date'] ?? '');
+        $time = (string) ($params['service_time'] ?? '');
+        $origin = sanitize_text_field((string) ($params['origin'] ?? ''));
+        $dest = sanitize_text_field((string) ($params['destination'] ?? ''));
+
+        $payments = new PaymentRepository(new SupabaseClient($this->config));
+        $paymentId = $payments->create([
+            'enquiry_id'       => $outcome['enquiry_id'] ?? null,
+            'public_reference' => $reference,
+            'amount_cents'     => $cents,
+            'currency'         => 'eur',
+            'status'           => 'pending',
+            'customer_email'   => $email,
+            'description'      => $label,
+            'pricing'          => [
+                'input'        => $params['pricing'] ?? [],
+                'km'           => $quote['km'],
+                'first_name'   => sanitize_text_field((string) ($params['first_name'] ?? '')),
+                'service_date' => trim($date . ' ' . $time),
+            ],
+            'livemode'         => $stripe->isLive(),
+        ]);
+
+        $base = $this->returnBase((string) ($params['return_url'] ?? ''));
+        $session = $stripe->createCheckoutSession([
+            'reference'    => $reference,
+            'email'        => $email,
+            'amount_cents' => $cents,
+            'name'         => $label,
+            'description'  => trim(($date !== '' ? 'Le ' . $date . ($time !== '' ? ' à ' . $time : '') . ' · ' : '') . $origin . ($dest !== '' && $dest !== $origin ? ' → ' . $dest : '') . ' · Réf. ' . $reference),
+            'success_url'  => $base . '#paiement?ref=' . rawurlencode($reference) . '&etat=ok',
+            'cancel_url'   => $base . '#paiement?ref=' . rawurlencode($reference) . '&etat=annule',
+        ]);
+        $payments->attachSession($paymentId, $session['id'], $stripe->isLive());
+        return $session['url'];
+    }
+
+    /** URL de retour : uniquement une page de ce site (jamais une URL fournie librement). */
+    private function returnBase(string $url): string
+    {
+        $home = home_url('/');
+        $url = strtok($url, '#') ?: '';
+        $h = static fn (string $u): string => preg_replace('/^www\./', '', strtolower((string) wp_parse_url($u, PHP_URL_HOST)));
+        if ($url === '' || $h($url) !== $h($home) || !in_array(wp_parse_url($url, PHP_URL_SCHEME), ['https', 'http'], true)) {
+            return $home;
+        }
+        return esc_url_raw($url);
+    }
+
+    /**
+     * Distance routière (OSRM), en km. null si indisponible.
+     *
+     * @param float[] $a @param float[] $b
+     */
+    public function roadKm(array $a, array $b): ?int
+    {
+        $key = 'fcp_km_' . md5(implode(',', $a) . ';' . implode(',', $b));
+        $cached = get_transient($key);
+        if ($cached !== false) {
+            return (int) $cached;
+        }
+        $url = sprintf('https://router.project-osrm.org/route/v1/driving/%F,%F;%F,%F?overview=false', $a[1], $a[0], $b[1], $b[0]);
+        $res = wp_remote_get($url, ['timeout' => 6]);
+        if (is_wp_error($res) || (int) wp_remote_retrieve_response_code($res) !== 200) {
+            return null;
+        }
+        $j = json_decode((string) wp_remote_retrieve_body($res), true);
+        $d = $j['routes'][0]['distance'] ?? null;
+        if (!is_numeric($d)) {
+            return null;
+        }
+        $km = (int) round(((float) $d) / 1000);
+        set_transient($key, $km, DAY_IN_SECONDS);
+        return $km;
+    }
+
+    /**
+     * Webhook Stripe : paiement réussi ou session expirée.
+     */
+    public function stripeWebhook(WP_REST_Request $request): WP_REST_Response
+    {
+        $stripe = new StripeClient($this->config);
+        $event = $stripe->verifyWebhook((string) $request->get_body(), (string) $request->get_header('stripe_signature'));
+        if ($event === null) {
+            return new WP_REST_Response(['received' => false], 400);
+        }
+        $type = (string) ($event['type'] ?? '');
+        $obj = $event['data']['object'] ?? [];
+        $sessionId = (string) ($obj['id'] ?? '');
+        if ($sessionId === '') {
+            return new WP_REST_Response(['received' => true], 200);
+        }
+
+        try {
+            $client = new SupabaseClient($this->config);
+            $payments = new PaymentRepository($client);
+
+            if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
+                && ($obj['payment_status'] ?? '') === 'paid') {
+                $row = $payments->transition($sessionId, 'paid', [
+                    'paid_at'             => gmdate('c'),
+                    'provider_payment_id' => is_string($obj['payment_intent'] ?? null) ? $obj['payment_intent'] : null,
+                    'livemode'            => !empty($event['livemode']),
+                ]);
+                if ($row !== null) {
+                    $pricing = is_array($row['pricing'] ?? null) ? $row['pricing'] : [];
+                    (new NotificationService(new MessageRepository($client), $this->config->get('FCP_MAIL_INTERNAL')))
+                        ->enqueuePaymentConfirmation(
+                            $row,
+                            (string) ($pricing['first_name'] ?? ''),
+                            (string) ($pricing['service_date'] ?? ''),
+                            admin_url('admin.php?page=fcp-horizon-enquiry&ref=')
+                        );
+                    $this->triggerOutbox();
+                }
+            } elseif (in_array($type, ['checkout.session.expired', 'checkout.session.async_payment_failed'], true)) {
+                $payments->transition($sessionId, $type === 'checkout.session.expired' ? 'expired' : 'failed');
+            }
+        } catch (SupabaseException $e) {
+            Logger::error('Webhook Stripe : enregistrement impossible', ['code' => $e->getCode()]);
+            return new WP_REST_Response(['received' => false], 500); // Stripe réessaiera
+        }
+
+        return new WP_REST_Response(['received' => true], 200);
     }
 
     /** Réveille le traitement de l'outbox sans bloquer la réponse client. */

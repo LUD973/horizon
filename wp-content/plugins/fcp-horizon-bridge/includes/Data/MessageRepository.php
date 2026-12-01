@@ -35,7 +35,7 @@ final class MessageRepository
     {
         return $this->client->select('communication_messages', [
             'status' => 'in.(pending,retry_scheduled)',
-            'or'     => '(next_retry_at.is.null,next_retry_at.lte.' . gmdate('c') . ')',
+            'or'     => '(next_retry_at.is.null,next_retry_at.lte.' . gmdate('Y-m-d\TH:i:s\Z') . ')',
             'order'  => 'created_at.asc',
             'limit'  => (string) $limit,
         ]);

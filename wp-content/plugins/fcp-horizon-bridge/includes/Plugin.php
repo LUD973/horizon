@@ -9,6 +9,7 @@ use FCP\Horizon\Application\Communication\OutboxProcessor;
 use FCP\Horizon\Application\Communication\ProviderRegistry;
 use FCP\Horizon\Application\IpRetention;
 use FCP\Horizon\Data\MessageRepository;
+use FCP\Horizon\Data\Providers\Stripe\StripeClient;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\PublicSite\Analytics;
 use FCP\Horizon\PublicSite\Consent;
@@ -60,6 +61,9 @@ final class Plugin
         add_action('admin_init', [$this, 'ensureCapability']);
         (new BackOffice($this->config))->register();
 
+        // Paiement en ligne : le site affiche « Payer » seulement si Stripe est configuré.
+        add_action('wp_head', [$this, 'printPaymentFlag'], 1);
+
         // Outbox de communication : traitement asynchrone (résilience).
         add_filter('cron_schedules', [$this, 'registerCronSchedule']);
         add_action('fcp_horizon_process_outbox', [$this, 'runOutbox']);      // récurrent (filet)
@@ -80,6 +84,13 @@ final class Plugin
     {
         if (!wp_next_scheduled('fcp_horizon_process_outbox')) {
             wp_schedule_event(time() + 60, 'fcp_5min', 'fcp_horizon_process_outbox');
+        }
+    }
+
+    public function printPaymentFlag(): void
+    {
+        if ((new StripeClient($this->config))->isConfigured()) {
+            echo "<script>window.FCP_PAY=1;</script>\n";
         }
     }
 
