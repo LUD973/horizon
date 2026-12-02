@@ -481,7 +481,8 @@ final class RestController
         ]);
 
         $base = $this->returnBase((string) ($params['return_url'] ?? ''));
-        $session = $stripe->createCheckoutSession([
+        try {
+            $session = $stripe->createCheckoutSession([
             'reference'    => $reference,
             'email'        => $email,
             'amount_cents' => $cents,
@@ -489,7 +490,11 @@ final class RestController
             'description'  => trim(($date !== '' ? 'Le ' . $date . ($time !== '' ? ' à ' . $time : '') . ' · ' : '') . $origin . ($dest !== '' && $dest !== $origin ? ' → ' . $dest : '') . ' · Réf. ' . $reference),
             'success_url'  => $base . '#paiement?ref=' . rawurlencode($reference) . '&etat=ok',
             'cancel_url'   => $base . '#paiement?ref=' . rawurlencode($reference) . '&etat=annule',
-        ]);
+            ]);
+        } catch (\RuntimeException $e) {
+            $payments->markFailed($paymentId, $e->getMessage());
+            throw $e;
+        }
         $payments->attachSession($paymentId, $session['id'], $stripe->isLive());
         return $session['url'];
     }

@@ -83,7 +83,7 @@ final class StripeClient
         if ($code >= 400 || !is_array($json) || empty($json['url'])) {
             $msg = is_array($json) ? (string) ($json['error']['message'] ?? '') : '';
             Logger::error('Stripe checkout error', ['code' => $code, 'detail' => mb_substr($msg, 0, 240)]);
-            throw new \RuntimeException('stripe_http_' . $code);
+            throw new \RuntimeException('stripe_http_' . $code . ($msg !== '' ? ' ' . mb_substr(sanitize_text_field($msg), 0, 240) : ''));
         }
         return ['id' => (string) $json['id'], 'url' => (string) $json['url']];
     }

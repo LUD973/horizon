@@ -28,6 +28,15 @@ final class PaymentRepository
         ]);
     }
 
+    public function markFailed(string $id, string $error): void
+    {
+        $this->client->update('payments', ['id' => 'eq.' . $id], [
+            'status'        => 'failed',
+            'error_message' => mb_substr($error, 0, 300),
+            'updated_at'    => gmdate('c'),
+        ]);
+    }
+
     /**
      * Passe un paiement « pending » à un nouveau statut. Retourne la ligne si la
      * transition a eu lieu (null si déjà traitée : webhooks rejoués).
