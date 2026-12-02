@@ -15,6 +15,7 @@ use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\PublicSite\Analytics;
 use FCP\Horizon\PublicSite\Consent;
 use FCP\Horizon\PublicSite\FormRenderer;
+use FCP\Horizon\PublicSite\Languages;
 use FCP\Horizon\Support\Config;
 
 /**
@@ -54,6 +55,9 @@ final class Plugin
 
         // Consentement (tarteaucitron.js) : sitewide, indépendant du shortcode ci-dessus.
         (new Consent($this->config))->register();
+
+        // Version anglaise : langue de la page et balises hreflang FR ↔ EN.
+        (new Languages())->register();
 
         // Analytics (GoatCounter) : gated par le consentement, sitewide.
         (new Analytics($this->config))->register();
