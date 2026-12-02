@@ -329,7 +329,7 @@ class Component extends DCLogic {
         { q: '« J’ai à maintes reprises eu l’occasion d’utiliser leur service : la ponctualité, la classe et le confort des voitures, la gentillesse des conducteurs. »', a: 'Nicole P. · Avis Google', col: '#F6F1E7' },
         { q: '« Service de qualité, sérieux et sans stress. Très professionnel, à l’heure, je recommande fortement. »', a: 'Sèrjin E. · Avis Google', col: '#F6F1E7' }
       ],
-      rev0: ((typeof window !== 'undefined' && window.FCP_REVIEWS && window.FCP_REVIEWS[0]) || { q: '« Attendue à l’aéroport avec une tablette à mon nom, puis conduite dans un véhicule haut de gamme, très confortable et élégant. Merci pour cette prise en charge impeccable. »', a: 'Marie-Octavie R. · Avis Google' }),
+      rev0: ((typeof window !== 'undefined' && window.FCP_REVIEWS && window.FCP_REVIEWS[(this.state.revI || 0) % window.FCP_REVIEWS.length]) || { q: '« Attendue à l’aéroport avec une tablette à mon nom, puis conduite dans un véhicule haut de gamme, très confortable et élégant. Merci pour cette prise en charge impeccable. »', a: 'Marie-Octavie R. · Avis Google' }),
       tabs, pTabs, pj, pNeeds, pFields, foot,
       u: U[S.tab],
       stories: whyDefs.map((w, i) => ({ img: w.img, op: S.why === i ? 1 : 0, sc: S.why === i ? 1.06 : 1, w: i < S.why ? '100%' : (i === S.why && S.prog ? '100%' : '0%'), tr: i === S.why && S.prog ? 'width 5s linear' : 'none' })),
@@ -706,7 +706,7 @@ class Component extends DCLogic {
         { q: '« J’ai à maintes reprises eu l’occasion d’utiliser leur service : la ponctualité, la classe et le confort des voitures, la gentillesse des conducteurs. »', a: 'Nicole P. · Avis Google', col: '#F6F1E7' },
         { q: '« Service de qualité, sérieux et sans stress. Très professionnel, à l’heure, je recommande fortement. »', a: 'Sèrjin E. · Avis Google', col: '#F6F1E7' }
       ],
-      rev0: ((typeof window !== 'undefined' && window.FCP_REVIEWS && window.FCP_REVIEWS[0]) || { q: '« Attendue à l’aéroport avec une tablette à mon nom, puis conduite dans un véhicule haut de gamme, très confortable et élégant. Merci pour cette prise en charge impeccable. »', a: 'Marie-Octavie R. · Avis Google' }),
+      rev0: ((typeof window !== 'undefined' && window.FCP_REVIEWS && window.FCP_REVIEWS[(this.state.revI || 0) % window.FCP_REVIEWS.length]) || { q: '« Attendue à l’aéroport avec une tablette à mon nom, puis conduite dans un véhicule haut de gamme, très confortable et élégant. Merci pour cette prise en charge impeccable. »', a: 'Marie-Octavie R. · Avis Google' }),
       tabs, pTabs, pj, pNeeds, pFields, foot,
       u: U[S.tab],
       stories: whyDefs.map((w, i) => ({ img: w.img, op: S.why === i ? 1 : 0, sc: S.why === i ? 1.06 : 1, w: i < S.why ? '100%' : (i === S.why && S.prog ? '100%' : '0%'), tr: i === S.why && S.prog ? 'width 5s linear' : 'none' })),
@@ -848,6 +848,7 @@ class Component extends DCLogic {
     const MB = this.mbVals();
     return {
       __bk: MB.__bk, bkErr: MB.bkErr, bkBusy: MB.bkBusy, bkRefLabel: MB.bkRefLabel, bkWa: MB.bkWa, bkWaOpen: MB.bkWaOpen, pjSend: MB.pjSend, fl: MB.fl, routeNote: MB.routeNote, gMix: MB.gMix, gBers: MB.gBers, gBerSub: MB.gBerSub, gBerTitle: MB.gBerTitle,
+      rev0: MB.rev0,
       gBagsLabel: MB.gBagsLabel,
       gOpts: MB.gOpts,
       gPaxLabel: MB.gPaxLabel,
@@ -1581,7 +1582,10 @@ function syncReviews(inst) {
     }
     if (out.length) {
       window.FCP_REVIEWS = out;
-      if (inst && inst.comp) inst.comp.setState({ revAt: Date.now() });
+      if (inst && inst.comp) {
+        inst.comp.setState({ revAt: Date.now(), revI: 0 });
+        if (out.length > 1) setInterval(function () { if (!document.hidden) inst.comp.setState({ revI: ((inst.comp.state.revI || 0) + 1) % out.length }); }, 8000);
+      }
     }
   }
   run();
