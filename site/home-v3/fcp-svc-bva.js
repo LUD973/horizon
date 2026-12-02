@@ -14,9 +14,9 @@ class Component extends DCLogic {
     return {
       nav: [{ l: "Corporate", h: "/?page_id=922&preview=true" }, { l: "Private", h: "/?page_id=923&preview=true" }, { l: "Partner Hub", h: "/?page_id=924&preview=true" }, { l: "Destinations", h: "/?page_id=975&preview=true" }, { l: "Expériences", h: "/?page_id=976&preview=true" }, { l: "La Maison", h: "/?page_id=974&preview=true" }],
       proofs: ['Suivi de vol en temps réel', 'Accueil nominatif', 'Chauffeur bilingue', 'Wi-Fi à bord', 'Tarif fixe, péages inclus'],
-      dirs: [['arr', 'J’atterris à Beauvais'], ['dep', 'Je pars de Beauvais']].map(d => ({ l: d[1], pick: () => this.setState({ dir: d[0] }), ...on(S.dir === d[0]), bg: S.dir === d[0] ? '#0B1F3A' : 'transparent' })),
+      dirs: [['arr', 'J’atterris à Beauvais'], ['dep', 'Je m’envole de Beauvais']].map(d => ({ l: d[1], pick: () => this.setState({ dir: d[0] }), ...on(S.dir === d[0]), bg: S.dir === d[0] ? '#0B1F3A' : 'transparent' })),
       addrLabel: S.dir === 'arr' ? 'Destination' : 'Prise en charge',
-      dateLabel: S.dir === 'arr' ? 'Atterrissage' : 'Départ',
+      dateLabel: S.dir === 'arr' ? 'Atterrissage' : 'Décollage',
       tiers: ['c', 'e', 's', 'v'].map(k => ({ n: N[k], p: P[k], pick: () => this.setState({ tier: k }), ...on(S.tier === k) })),
       price: fmt(P[S.tier]), tierName: N[S.tier],
       steps: [
