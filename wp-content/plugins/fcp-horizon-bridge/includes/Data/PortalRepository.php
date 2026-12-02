@@ -37,10 +37,43 @@ final class PortalRepository
     {
         $rows = $this->client->select('contacts', [
             'id'     => 'eq.' . $id,
-            'select' => 'id,first_name,last_name,email,phone',
+            'select' => 'id,first_name,last_name,email,phone,portal_preferences,important_dates',
             'limit'  => '1',
         ]);
         return $rows[0] ?? null;
+    }
+
+    /**
+     * Résumé des préférences d'un client connu, pour l'ajouter à sa demande.
+     */
+    public function preferencesLineByEmail(string $email): string
+    {
+        $rows = $this->client->select('contacts', [
+            'email'  => 'ilike.' . addcslashes($email, '\\%_*'),
+            'select' => 'portal_preferences,important_dates',
+            'limit'  => '1',
+        ]);
+        if (!isset($rows[0])) {
+            return '';
+        }
+        return \FCP\Horizon\Domain\ClientPreferences::describe(
+            \FCP\Horizon\Domain\ClientPreferences::normalize($rows[0]['portal_preferences'] ?? []),
+            \FCP\Horizon\Domain\ClientPreferences::normalizeDates($rows[0]['important_dates'] ?? [])
+        );
+    }
+
+    /**
+     * @param array<string,string>                      $prefs
+     * @param array<int,array{label:string,date:string}> $dates
+     */
+    public function savePreferences(string $contactId, array $prefs, array $dates): void
+    {
+        $patch = [
+            'portal_preferences'     => (object) $prefs,
+            'important_dates'        => $dates,
+            'preferences_updated_at' => gmdate('Y-m-d\\TH:i:s\\Z'),
+        ];
+        $this->client->update('contacts', ['id' => 'eq.' . $contactId], $patch);
     }
 
     public function createLoginToken(string $contactId, string $tokenHash, int $ttlSeconds): void
@@ -63,7 +96,7 @@ final class PortalRepository
             [
                 'token_hash' => 'eq.' . $tokenHash,
                 'used_at'    => 'is.null',
-                'expires_at' => 'gt.' . gmdate('c'),
+                'expires_at' => 'gt.' . gmdate('Y-m-d\\TH:i:s\\Z'),
             ],
             ['used_at' => gmdate('c')]
         );

@@ -42,7 +42,7 @@ final class SupabaseClient implements SupabaseGateway
      */
     public function select(string $table, array $query = []): array
     {
-        $url = add_query_arg($query, $this->restUrl($table));
+        $url = add_query_arg(self::encodeQuery($query), $this->restUrl($table));
         $response = $this->request('GET', $url);
         return is_array($response) ? $response : [];
     }
@@ -72,13 +72,29 @@ final class SupabaseClient implements SupabaseGateway
      */
     public function update(string $table, array $filters, array $patch): void
     {
-        $url = add_query_arg($filters, $this->restUrl($table));
+        $url = add_query_arg(self::encodeQuery($filters), $this->restUrl($table));
         $this->request('PATCH', $url, $patch, ['Prefer' => 'return=minimal']);
+    }
+
+    /**
+     * Encode les valeurs de filtre : add_query_arg() ne le fait pas, et un « + »
+     * (ex. 2026-12-02T21:00:00+00:00) serait lu comme un espace par PostgREST.
+     *
+     * @param array<string,mixed> $params
+     * @return array<string,string>
+     */
+    private static function encodeQuery(array $params): array
+    {
+        $out = [];
+        foreach ($params as $k => $v) {
+            $out[$k] = rawurlencode((string) $v);
+        }
+        return $out;
     }
 
     public function updateReturning(string $table, array $filters, array $patch): array
     {
-        $url = add_query_arg($filters, $this->restUrl($table));
+        $url = add_query_arg(self::encodeQuery($filters), $this->restUrl($table));
         $response = $this->request('PATCH', $url, $patch, ['Prefer' => 'return=representation']);
         return is_array($response) ? $response : [];
     }

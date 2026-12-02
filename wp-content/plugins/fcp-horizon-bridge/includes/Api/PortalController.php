@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Api;
 
+use FCP\Horizon\Application\EnquiryServiceFactory;
 use FCP\Horizon\Data\PortalRepository;
+use FCP\Horizon\Domain\ClientPreferences;
+use FCP\Horizon\Domain\EnquiryValidator;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Support\Config;
@@ -20,6 +23,9 @@ use WP_REST_Response;
  *   POST /portal/verify   { token }   → ouvre la session (cookie HttpOnly signé, 30 jours)
  *   GET  /portal/me                   → identité + comptes (Personnel, Entreprise, Partenaire)
  *   GET  /portal/trips?account=perso|<organization id>
+ *   GET  /portal/preferences          → préférences à bord + dates qui comptent
+ *   POST /portal/preferences { prefs, dates }
+ *   POST /portal/project { kind, destination, date_start, date_end?, travellers, wishes, phone? }
  *   POST /portal/logout
  */
 final class PortalController
@@ -53,6 +59,15 @@ final class PortalController
         'partner_accounting' => 'Comptabilité',
     ];
 
+    /** Types de projet proposés dans Mon espace. */
+    private const PROJECT_KINDS = [
+        'voyage'       => 'Voyage sur mesure',
+        'experience'   => 'Expérience privée',
+        'conciergerie' => 'Conciergerie',
+        'evenement'    => 'Événement',
+        'hebergement'  => 'Hébergement',
+    ];
+
     public function __construct(private Config $config)
     {
     }
@@ -64,6 +79,9 @@ final class PortalController
         register_rest_route(self::NS, '/portal/verify', ['methods' => 'POST', 'callback' => [$this, 'verify'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/me', ['methods' => 'GET', 'callback' => [$this, 'me'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/trips', ['methods' => 'GET', 'callback' => [$this, 'trips'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/preferences', ['methods' => 'GET', 'callback' => [$this, 'preferences'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/preferences', ['methods' => 'POST', 'callback' => [$this, 'savePreferences'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/project', ['methods' => 'POST', 'callback' => [$this, 'project'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
 
@@ -144,7 +162,7 @@ final class PortalController
         }
         return $this->noStore(new WP_REST_Response([
             'ok'       => true,
-            'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email']],
+            'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== ''],
             'accounts' => $accounts,
         ], 200));
     }
@@ -189,9 +207,137 @@ final class PortalController
                 'traveller'   => (string) $r['contact_id'] === $contactId ? '' : $traveller,
                 'total'       => $total,
                 'upcoming'    => $date === '' || $date >= $today,
+                'kind'        => (string) $r['category'] === 'private' ? 'project' : 'trip',
+                'subcategory' => (string) ($r['subcategory'] ?? ''),
+                'wishes'      => (string) $r['category'] === 'private' ? mb_substr(preg_replace('/^\[[^\]]*\]\s*/u', '', $notes) ?? '', 0, 400) : '',
             ];
         }
         return $this->noStore(new WP_REST_Response(['ok' => true, 'role' => $res['role'], 'trips' => $out], 200));
+    }
+
+    public function preferences(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $c = $this->repo()->findContact($contactId);
+        if ($c === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        return $this->noStore(new WP_REST_Response([
+            'ok'      => true,
+            'prefs'   => (object) ClientPreferences::normalize($c['portal_preferences'] ?? []),
+            'dates'   => ClientPreferences::normalizeDates($c['important_dates'] ?? []),
+            'choices' => ClientPreferences::CHOICES,
+        ], 200));
+    }
+
+    public function savePreferences(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(20))->allow('portal_prefs_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        $prefs = ClientPreferences::normalize($request->get_param('prefs'));
+        $dates = ClientPreferences::normalizeDates($request->get_param('dates'));
+        try {
+            $this->repo()->savePreferences($contactId, $prefs, $dates);
+        } catch (\Throwable $e) {
+            Logger::error('Portal preferences failed', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'L’enregistrement n’a pas abouti. Réessayez.'], 503);
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'prefs' => (object) $prefs, 'dates' => $dates], 200));
+    }
+
+    public function project(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(5))->allow('portal_project_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        $kind = (string) $request->get_param('kind');
+        if (!isset(self::PROJECT_KINDS[$kind])) {
+            $kind = 'voyage';
+        }
+        $c = $this->repo()->findContact($contactId);
+        if ($c === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $start = (string) $request->get_param('date_start');
+        $end = (string) $request->get_param('date_end');
+        $fmt = static function (string $d): string {
+            $x = \DateTimeImmutable::createFromFormat('!Y-m-d', $d);
+            return $x ? $x->format('d/m/Y') : '';
+        };
+        $wishes = (string) $request->get_param('wishes');
+        $lines = [];
+        if ($end !== '' && $fmt($end) !== '') {
+            $lines[] = 'Du ' . $fmt($start) . ' au ' . $fmt($end) . '.';
+        }
+        if (trim($wishes) !== '') {
+            $lines[] = 'Envies : ' . $wishes;
+        }
+        $lines[] = '(Demande envoyée depuis Mon espace.)';
+        $params = [
+            'profile'            => 'individual',
+            'first_name'         => (string) ($c['first_name'] ?? ''),
+            'last_name'          => (string) ($c['last_name'] ?? ''),
+            'email'              => (string) $c['email'],
+            'phone'              => (string) ($c['phone'] ?? '') !== '' ? (string) $c['phone'] : (string) $request->get_param('phone'),
+            'preferred_channel'  => 'whatsapp',
+            'locale'             => (string) $request->get_param('locale') === 'en' ? 'en' : 'fr',
+            'category'           => 'private',
+            'subcategory'        => $kind,
+            'service_date'       => $start,
+            'origin'             => self::PROJECT_KINDS[$kind],
+            'destination'        => (string) $request->get_param('destination'),
+            'passengers'         => (int) $request->get_param('travellers'),
+            'message'            => implode(' ', $lines),
+            'consent_processing' => $request->get_param('consent'),
+        ];
+        $pl = ClientPreferences::describe(
+            ClientPreferences::normalize($c['portal_preferences'] ?? []),
+            ClientPreferences::normalizeDates($c['important_dates'] ?? [])
+        );
+        if ($pl !== '') {
+            $params['message'] = '[' . $pl . '] ' . $params['message'];
+        }
+        $result = (new EnquiryValidator())->validate($params);
+        if (!$result->isValid()) {
+            $errors = $result->errors();
+            $map = ['service_date' => 'date_start', 'passengers' => 'travellers', 'consent_processing' => 'consent'];
+            $out = [];
+            foreach ($errors as $k => $v) {
+                $out[$map[$k] ?? $k] = $k === 'passengers' ? 'Indiquez le nombre de personnes (1 à 60).' : $v;
+            }
+            return new WP_REST_Response(['ok' => false, 'errors' => $out], 422);
+        }
+        try {
+            $outcome = EnquiryServiceFactory::make($this->config)->submit($result->input(), [
+                'ip'         => $this->clientIp(),
+                'request_id' => wp_generate_uuid4(),
+                'fiche_base' => admin_url('admin.php?page=fcp-horizon-enquiry&ref='),
+            ]);
+        } catch (\Throwable $e) {
+            Logger::error('Portal project failed', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'Votre projet n’a pas pu être enregistré. Réessayez, ou écrivez-nous sur WhatsApp.'], 503);
+        }
+        try {
+            wp_schedule_single_event(time(), 'fcp_horizon_process_outbox_now');
+            if (function_exists('spawn_cron')) {
+                spawn_cron();
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Déclenchement outbox impossible', []);
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'reference' => $outcome['reference']], 200));
     }
 
     public function logout(WP_REST_Request $request): WP_REST_Response

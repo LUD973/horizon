@@ -1,9 +1,10 @@
-/*! French Class Prestige — Mon espace (connexion sans mot de passe, comptes, trajets) */
+/*! French Class Prestige — Mon espace v2 (accueil, trajets, projets, préférences) */
 (function () {
   'use strict';
   var API = '/wp-json/fcp/v1/portal/';
   var LOGO = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png';
-  var WA = 'https://wa.me/33656898611?text=' + encodeURIComponent('Bonjour French Class Prestige, je vous écris depuis mon espace.');
+  var WA_NUM = '33656898611';
+  function wa(t) { return 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent(t || 'Bonjour French Class Prestige, je vous écris depuis mon espace.'); }
   var FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap';
 
   var CSS = [
@@ -12,49 +13,109 @@
     'body.fcp-espace-page #main-content .container:before{display:none!important}',
     'body.fcp-espace-page #left-area{width:100%!important;padding:0!important;float:none!important}',
     'body.fcp-espace-page article.page,body.fcp-espace-page .entry-content{padding:0!important;margin:0!important}',
-    '#fcp-espace{--navy:#0B1F3A;--gold:#C6A15B;--gold-t:#7A5C2B;--ivory:#F6F1E7;min-height:100vh;background:var(--ivory);color:var(--navy);font-family:Jost,Helvetica,Arial,sans-serif;font-weight:300;font-size:16px;line-height:1.5;text-align:left}',
+    '#fcp-espace{--navy:#0B1F3A;--gold:#C6A15B;--gold-l:#C9A867;--gold-t:#7A5C2B;--ivory:#F6F1E7;--line:rgba(11,31,58,.1);min-height:100vh;background:var(--ivory);color:var(--navy);font-family:Jost,Helvetica,Arial,sans-serif;font-weight:300;font-size:16px;line-height:1.5;text-align:left}',
     '#fcp-espace *{box-sizing:border-box}',
     '#fcp-espace .es-top{background:var(--navy);color:var(--ivory)}',
     '#fcp-espace .es-bar{max-width:1080px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}',
     '#fcp-espace .es-bar img{display:block;width:150px;height:auto}',
-    '#fcp-espace .es-bar a,#fcp-espace .es-link{color:#C9A867;font-size:13px;letter-spacing:.06em;text-decoration:none;background:none;border:0;cursor:pointer;font-family:inherit;padding:8px 0}',
-    '#fcp-espace .es-hero{max-width:1080px;margin:0 auto;padding:28px 24px 40px}',
-    '#fcp-espace .es-eb{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#C9A867}',
+    '#fcp-espace .es-bar a,#fcp-espace .es-link{color:var(--gold-l);font-size:13px;letter-spacing:.06em;text-decoration:none;background:none;border:0;cursor:pointer;font-family:inherit;padding:8px 0}',
+    '#fcp-espace .es-hero{max-width:1080px;margin:0 auto;padding:22px 24px 30px}',
+    '#fcp-espace .es-eb{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-l)}',
+    '#fcp-espace .es-k{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-t)}',
     '#fcp-espace h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:8px 0 0;color:inherit}',
-    '#fcp-espace h1 em{color:#C9A867}',
-    '#fcp-espace .es-main{max-width:1080px;margin:0 auto;padding:28px 24px 64px;display:flex;flex-direction:column;gap:20px}',
-    '#fcp-espace .es-card{background:#fff;border:1px solid rgba(11,31,58,.1);border-radius:8px;padding:22px}',
-    '#fcp-espace .es-login{max-width:480px;margin:40px auto;display:flex;flex-direction:column;gap:14px}',
+    '#fcp-espace h1 em{color:var(--gold-l)}',
+    '#fcp-espace h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:30px;line-height:1.1;margin:0;color:inherit}',
+    '#fcp-espace .es-main{max-width:1080px;margin:0 auto;padding:24px 24px 64px;display:flex;flex-direction:column;gap:18px}',
+    '#fcp-espace .es-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:10px}',
+    '#fcp-espace .es-card.dark{background:var(--navy);color:var(--ivory);border-color:var(--navy)}',
+    '#fcp-espace .es-card.dark .es-k{color:var(--gold-l)}',
+    '#fcp-espace .es-card.dark .es-meta{color:rgba(246,241,231,.72)}',
+    '#fcp-espace .es-card.gold{border-color:#B08D4F}',
+    '#fcp-espace .es-login{max-width:480px;margin:40px auto;gap:14px}',
     '#fcp-espace label{display:flex;flex-direction:column;gap:6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-t)}',
-    '#fcp-espace input{height:48px;border:0;border-bottom:1px solid rgba(11,31,58,.35);background:transparent;font-family:inherit;font-size:17px;color:var(--navy);padding:0;outline:none;border-radius:0}',
-    '#fcp-espace input:focus{border-bottom-color:var(--gold)}',
-    '#fcp-espace .es-btn{height:50px;padding:0 24px;background:var(--gold);color:var(--navy);border:0;border-radius:2px;font-family:inherit;font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}',
-    '#fcp-espace .es-btn.ghost{background:transparent;border:1px solid rgba(11,31,58,.3);font-weight:400}',
+    '#fcp-espace input,#fcp-espace select,#fcp-espace textarea{border:0;border-bottom:1px solid rgba(11,31,58,.35);background:transparent;font-family:inherit;font-size:17px;font-weight:300;color:var(--navy);padding:0;outline:none;border-radius:0;letter-spacing:0;text-transform:none}',
+    '#fcp-espace input,#fcp-espace select{height:46px}',
+    '#fcp-espace textarea{min-height:84px;padding-top:10px;resize:vertical}',
+    '#fcp-espace input:focus,#fcp-espace select:focus,#fcp-espace textarea:focus{border-bottom-color:var(--gold)}',
+    '#fcp-espace .es-check{flex-direction:row;align-items:flex-start;gap:10px;font-size:13px;letter-spacing:0;text-transform:none;color:var(--navy)}',
+    '#fcp-espace .es-check input{height:18px;width:18px;flex:none;margin-top:2px;accent-color:var(--navy)}',
+    '#fcp-espace .es-btn{height:50px;padding:0 24px;background:var(--gold);color:var(--navy);border:0;border-radius:2px;font-family:inherit;font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}',
+    '#fcp-espace .es-btn.ghost{background:transparent;border:1px solid rgba(11,31,58,.3);font-weight:400;color:var(--navy)}',
+    '#fcp-espace .dark .es-btn.ghost{border-color:rgba(246,241,231,.4);color:var(--ivory)}',
     '#fcp-espace .es-btn[disabled]{opacity:.6;cursor:wait}',
-    '#fcp-espace .es-note{font-size:13px;color:rgba(11,31,58,.7)}',
-    '#fcp-espace .es-err{font-size:14px;color:#9A3A2C}',
+    '#fcp-espace .es-note{font-size:13px;color:rgba(11,31,58,.7);margin:0}',
+    '#fcp-espace .es-err{font-size:14px;color:#9A3A2C;margin:0}',
+    '#fcp-espace .es-ok{font-size:14px;color:#2F5D3A;margin:0}',
     '#fcp-espace .es-accts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}',
     '#fcp-espace .es-acct{height:38px;padding:0 16px;border-radius:19px;border:1px solid rgba(198,161,91,.7);background:transparent;color:var(--ivory);font-family:inherit;font-size:13px;cursor:pointer}',
     '#fcp-espace .es-acct[aria-pressed="true"]{background:var(--gold);color:var(--navy)}',
     '#fcp-espace .es-acct small{opacity:.75;margin-left:6px;font-size:11px}',
-    '#fcp-espace .es-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between}',
-    '#fcp-espace .es-tab{height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--navy);background:transparent;color:var(--navy);font-family:inherit;font-size:13px;cursor:pointer}',
-    '#fcp-espace .es-tab[aria-pressed="true"]{background:var(--navy);color:var(--ivory)}',
-    '#fcp-espace .es-trips{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}',
-    '#fcp-espace .es-trip{background:#fff;border:1px solid rgba(11,31,58,.1);border-radius:8px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}',
+    '#fcp-espace .es-nav{display:flex;gap:4px;margin-top:22px;border-bottom:1px solid rgba(246,241,231,.15)}',
+    '#fcp-espace .es-nav button{background:none;border:0;border-bottom:2px solid transparent;color:rgba(246,241,231,.7);font-family:inherit;font-size:14px;padding:10px 14px;cursor:pointer;margin-bottom:-1px}',
+    '#fcp-espace .es-nav button[aria-current="page"]{color:var(--ivory);border-bottom-color:var(--gold)}',
+    '#fcp-espace .es-nav svg{display:none}',
+    '#fcp-espace .es-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}',
+    '#fcp-espace .es-chips{display:flex;flex-wrap:wrap;gap:6px}',
+    '#fcp-espace .es-chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(11,31,58,.25);background:transparent;color:var(--navy);font-family:inherit;font-size:13px;cursor:pointer}',
+    '#fcp-espace .es-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--ivory)}',
+    '#fcp-espace .es-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}',
+    '#fcp-espace .es-quick{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}',
+    '#fcp-espace .es-q{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:4px;text-align:left;color:var(--navy);text-decoration:none;font-family:inherit;cursor:pointer;min-height:96px}',
+    '#fcp-espace .es-q b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:21px;line-height:1.1}',
+    '#fcp-espace .es-q span{font-size:12px;color:rgba(11,31,58,.68)}',
     '#fcp-espace .es-when{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-t)}',
-    '#fcp-espace .es-route{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;line-height:1.2}',
+    '#fcp-espace .dark .es-when{color:var(--gold-l)}',
+    '#fcp-espace .es-route{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;line-height:1.15}',
     '#fcp-espace .es-meta{font-size:13px;color:rgba(11,31,58,.7)}',
     '#fcp-espace .es-pill{align-self:flex-start;font-size:11px;padding:4px 10px;border-radius:12px;background:rgba(176,141,79,.18);color:var(--gold-t)}',
+    '#fcp-espace .dark .es-pill{background:rgba(198,161,91,.22);color:var(--gold-l)}',
     '#fcp-espace .es-pill.done{background:rgba(11,31,58,.07);color:rgba(11,31,58,.75)}',
-    '#fcp-espace .es-actions{display:flex;flex-wrap:wrap;gap:10px}',
-    '#fcp-espace .es-empty{text-align:center;padding:36px 20px;display:flex;flex-direction:column;gap:12px;align-items:center}',
+    '#fcp-espace .es-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}',
+    '#fcp-espace .es-steps span{display:flex;flex-direction:column;gap:6px;font-size:11px;color:rgba(11,31,58,.55)}',
+    '#fcp-espace .es-steps i{height:3px;border-radius:2px;background:rgba(11,31,58,.15)}',
+    '#fcp-espace .es-steps .on{color:var(--navy)}',
+    '#fcp-espace .es-steps .on i{background:#B08D4F}',
+    '#fcp-espace .es-empty{text-align:center;padding:30px 20px;align-items:center}',
     '#fcp-espace .es-empty p{margin:0}',
-    '#fcp-espace .es-serif{font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;line-height:1.15}',
-    '#fcp-espace a:focus-visible,#fcp-espace button:focus-visible,#fcp-espace input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}'
+    '#fcp-espace .es-serif{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;line-height:1.15}',
+    '#fcp-espace .es-form{display:grid;gap:16px;grid-template-columns:1fr 1fr}',
+    '#fcp-espace .es-form .full{grid-column:1/-1}',
+    '#fcp-espace .es-date{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px;border-bottom:1px solid rgba(11,31,58,.08);font-size:15px}',
+    '#fcp-espace .es-x{background:none;border:0;color:rgba(11,31,58,.55);font-size:20px;line-height:1;cursor:pointer;padding:4px 8px}',
+    '#fcp-espace .es-adddate{display:grid;grid-template-columns:1.4fr .6fr .9fr auto;gap:10px;align-items:end}',
+    '#fcp-espace .es-sticky{position:sticky;bottom:0;background:linear-gradient(rgba(246,241,231,0),var(--ivory) 30%);padding:18px 0 6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}',
+    '#fcp-espace a:focus-visible,#fcp-espace button:focus-visible,#fcp-espace input:focus-visible,#fcp-espace select:focus-visible,#fcp-espace textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}',
+    '@media (max-width:760px){',
+    '#fcp-espace .es-bar{padding:14px 18px}#fcp-espace .es-bar img{width:118px}',
+    '#fcp-espace .es-hero{padding:14px 18px 24px}#fcp-espace .es-main{padding:18px 16px 110px;gap:14px}',
+    '#fcp-espace h1{font-size:34px}',
+    '#fcp-espace .es-nav{position:fixed;left:0;right:0;bottom:0;z-index:99990;margin:0;background:var(--navy);border:0;border-top:1px solid rgba(198,161,91,.35);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:0}',
+    '#fcp-espace .es-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:6px 2px;border:0;margin:0}',
+    '#fcp-espace .es-nav button[aria-current="page"]{color:var(--gold-l)}',
+    '#fcp-espace .es-nav svg{display:block;width:22px;height:22px}',
+    '#fcp-espace .es-quick{grid-template-columns:1fr 1fr}#fcp-espace .es-quick .es-q:first-child{grid-column:1/-1}',
+    '#fcp-espace .es-q{min-height:0;padding:14px}#fcp-espace .es-q b{font-size:19px}',
+    '#fcp-espace .es-form{grid-template-columns:1fr}',
+    '#fcp-espace .es-sticky{bottom:calc(62px + env(safe-area-inset-bottom))}',
+    '#fcp-espace .es-adddate{grid-template-columns:1fr 1fr}#fcp-espace .es-adddate label:first-child{grid-column:1/-1}',
+    'body.fcp-espace-page.es-dash .gt_float_switcher,body.fcp-espace-page.es-dash #gt_float_wrapper,body.fcp-espace-page.es-dash [class*="wa__btn_popup"],body.fcp-espace-page.es-dash [class*="joinchat"],body.fcp-espace-page.es-dash [class*="whatsapp-float"],body.fcp-espace-page.es-dash [class*="wa-float"],body.fcp-espace-page.es-dash .qlwapp,body.fcp-espace-page.es-dash #ht-ctc-chat{display:none!important}',
+    '}'
   ].join('\n');
 
-  var S = { view: 'loading', me: null, account: 'perso', tab: 'up', trips: null, role: '', email: '', err: '', busy: false };
+  var ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+    trips: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 16l1.6-5.2A2 2 0 0 1 7.5 9.4h9a2 2 0 0 1 1.9 1.4L20 16v3h-2.5M4 16v3h2.5M4 16h16M8 19h8"/><circle cx="7.5" cy="16.5" r="0.6"/><circle cx="16.5" cy="16.5" r="0.6"/></svg>',
+    projects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v18M12 8h4M12 12h4M12 16h2"/></svg>',
+    prefs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
+  };
+  var KINDS = [['voyage', 'Voyage sur mesure'], ['experience', 'Expérience privée'], ['conciergerie', 'Conciergerie'], ['evenement', 'Événement'], ['hebergement', 'Hébergement']];
+  var KIND_L = {}; KINDS.forEach(function (k) { KIND_L[k[0]] = k[1]; });
+  var MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  var MONTHS_L = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+
+  var S = { view: 'loading', me: null, account: 'perso', sec: 'home', tab: 'up', trips: null, role: '', email: '', err: '', busy: false,
+    prefs: null, dates: [], choices: null, prefsDirty: false, prefsMsg: '', pj: null, pjErr: {}, pjMsg: '', pjDone: '' };
   var root;
 
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -67,99 +128,210 @@
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.__status = r.status; return j; }); });
   }
   function set(p) { for (var k in p) S[k] = p[k]; render(); }
-  var MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-  var DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
   function fmtDate(d, t) {
     if (!d) return 'Date à confirmer';
     var p = d.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
     return DAYS[dt.getDay()] + ' ' + (+p[2]) + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0] + (t ? ' · ' + t.replace(':', ' h ') : '');
   }
+  function greet() { var h = new Date().getHours(); return h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour'; }
+  function acc() { var me = S.me; return (me.accounts || []).filter(function (a) { return a.id === S.account; })[0] || me.accounts[0]; }
+  function isDone(st) { return /closed|rejected|expired/.test(st); }
+  function trips() { return (S.trips || []).filter(function (t) { return t.kind !== 'project'; }); }
+  function projects() { return (S.trips || []).filter(function (t) { return t.kind === 'project'; }); }
+  function prefsCount() { var n = 0; if (S.prefs) for (var k in S.prefs) if (S.prefs[k]) n++; return n; }
+  function step(st) { return /accepted|mission|closed/.test(st) ? 3 : st === 'quote_sent' ? 2 : 1; }
 
+  /* ---------- Connexion ---------- */
   function viewLogin() {
     if (S.view === 'sent') {
       return '<div class="es-card es-login"><span class="es-serif">Le lien est parti.</span>' +
         '<p style="margin:0">Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail. Ouvrez le lien depuis cet appareil : il est valable 20 minutes et ne sert qu’une fois.</p>' +
-        '<p class="es-note" style="margin:0">Rien reçu ? Regardez dans les indésirables, ou écrivez-nous sur WhatsApp.</p>' +
-        '<div class="es-actions"><button type="button" class="es-btn ghost" data-act="again">Utiliser une autre adresse</button><a class="es-btn ghost" href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a></div></div>';
+        '<p class="es-note">Rien reçu ? Regardez dans les indésirables, ou écrivez-nous sur WhatsApp.</p>' +
+        '<div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn ghost" data-act="again">Utiliser une autre adresse</button><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">WhatsApp</a></div></div>';
     }
     return '<form class="es-card es-login" data-form="login" novalidate>' +
       '<span class="es-serif">Accédez à votre espace</span>' +
       '<p style="margin:0">Indiquez l’adresse e-mail utilisée pour vos demandes. Nous vous envoyons un lien de connexion, sans mot de passe.</p>' +
       '<label>Adresse e-mail<input type="email" name="email" autocomplete="email" required value="' + esc(S.email) + '" placeholder="vous@exemple.com"></label>' +
-      (S.err ? '<p class="es-err" role="alert" style="margin:0">' + esc(S.err) + '</p>' : '') +
+      (S.err ? '<p class="es-err" role="alert">' + esc(S.err) + '</p>' : '') +
       '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Recevoir mon lien') + '</button>' +
-      '<p class="es-note" style="margin:0">Votre espace s’ouvre dès votre première demande. Entreprises et partenaires : votre accès est créé par la Maison.</p>' +
+      '<p class="es-note">Votre espace s’ouvre dès votre première demande. Entreprises et partenaires : votre accès est créé par la Maison.</p>' +
       '</form>';
   }
 
-  function viewDash() {
-    var me = S.me, acc = (me.accounts || []).filter(function (a) { return a.id === S.account; })[0] || me.accounts[0];
-    var trips = S.trips || [];
-    var up = trips.filter(function (t) { return t.upcoming; }), past = trips.filter(function (t) { return !t.upcoming; });
-    var list = S.tab === 'up' ? up : past;
-    var isAcc = acc.role === 'accounting' || acc.role === 'partner_accounting';
-    var bookLabel = acc.kind === 'partner' ? 'Réserver pour un client' : acc.kind === 'company' && acc.role !== 'executive' && acc.role !== 'traveller' ? 'Réserver pour un collaborateur' : 'Nouvelle demande';
+  /* ---------- Éléments ---------- */
+  function tripCard(t, dark) {
+    var meta = [t.reference, t.passengers ? t.passengers + (t.passengers > 1 ? ' passagers' : ' passager') : '', t.flight ? 'Vol ' + t.flight : '', t.train ? 'Train ' + t.train : ''].filter(Boolean).join(' · ');
+    return '<article class="es-card' + (dark ? ' dark' : '') + '">' +
+      (dark ? '<span class="es-k">Votre prochaine prise en charge</span>' : '') +
+      '<span class="es-when">' + esc(fmtDate(t.date, t.time)) + '</span>' +
+      '<span class="es-route">' + esc(t.origin || 'Départ à préciser') + ' → ' + esc(t.destination || 'À préciser') + '</span>' +
+      (t.traveller ? '<span class="es-meta">Pour ' + esc(t.traveller) + '</span>' : '') +
+      '<span class="es-meta">' + esc(meta) + (t.total ? ' · ' + esc(t.total) : '') + '</span>' +
+      '<span class="es-pill' + (isDone(t.status) ? ' done' : '') + '">' + esc(t.statusLabel) + '</span>' +
+      (dark ? '<div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + t.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a></div>' : '') +
+      '</article>';
+  }
+  function projectCard(p) {
+    var n = step(p.status), labels = ['Envies reçues', 'Proposition', 'Accompagnement'];
+    var title = (p.destination || KIND_L[p.subcategory] || 'Votre projet') + (p.date ? ' · ' + fmtDate(p.date).replace(/^\S+ /, '') : '');
+    return '<article class="es-card gold">' +
+      '<div class="es-row"><span class="es-k">' + esc(KIND_L[p.subcategory] || 'Projet sur mesure') + '</span><span class="es-pill' + (isDone(p.status) ? ' done' : '') + '">' + esc(p.statusLabel) + '</span></div>' +
+      '<span class="es-route">' + esc(title) + '</span>' +
+      (p.passengers ? '<span class="es-meta">' + p.passengers + (p.passengers > 1 ? ' personnes' : ' personne') + ' · ' + esc(p.reference) + '</span>' : '') +
+      (p.wishes ? '<span class="es-meta">' + esc(p.wishes) + '</span>' : '') +
+      (/rejected|expired/.test(p.status) ? '' : '<div class="es-steps">' + labels.map(function (l, i) { return '<span class="' + (i < n ? 'on' : '') + '"><i></i>' + l + '</span>'; }).join('') + '</div>') +
+      '</article>';
+  }
+
+  /* ---------- Sections ---------- */
+  function secHome() {
+    var a = acc(), up = trips().filter(function (t) { return t.upcoming && !isDone(t.status); });
+    up.sort(function (x, y) { return (x.date || '9') < (y.date || '9') ? -1 : 1; });
+    var pj = projects().filter(function (p) { return !isDone(p.status); })[0];
     var h = '';
-    if (isAcc) {
-      h += '<div class="es-card es-empty"><span class="es-serif">Vos factures et relevés</span><p>Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-btn ghost" href="' + WA + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
-      return h;
-    }
-    h += '<div class="es-tabs"><div style="display:flex;gap:6px;flex-wrap:wrap">' +
-      '<button type="button" class="es-tab" data-tab="up" aria-pressed="' + (S.tab === 'up') + '">À venir (' + up.length + ')</button>' +
-      '<button type="button" class="es-tab" data-tab="past" aria-pressed="' + (S.tab === 'past') + '">Passés (' + past.length + ')</button></div>' +
+    if (S.trips === null) return '<p class="es-note">Chargement…</p>';
+    if (up.length) h += tripCard(up[0], true);
+    else h += '<div class="es-card dark"><span class="es-k">Votre prochain trajet</span><span class="es-route">Aucun trajet prévu pour le moment.</span><span class="es-meta">Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.</span><div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn" href="/#reserver">Réserver un trajet</a></div></div>';
+    if (pj) h += '<span class="es-k" style="margin-top:6px">Mon projet en cours</span>' + projectCard(pj);
+    var pc = prefsCount();
+    h += '<div class="es-quick">' +
+      '<a class="es-q" href="/#reserver"><b>Réserver un trajet</b><span>Aéroport, gare, mise à disposition</span></a>' +
+      (S.account === 'perso' ? '<button type="button" class="es-q" data-sec="projects" data-new="1"><b>Composer un projet</b><span>Voyage, expérience, conciergerie</span></button>' : '<button type="button" class="es-q" data-sec="trips"><b>Mes trajets</b><span>À venir et passés</span></button>') +
+      '<button type="button" class="es-q" data-sec="prefs"><b>Mes préférences</b><span>' + (pc ? pc + ' préférence' + (pc > 1 ? 's' : '') + ' enregistrée' + (pc > 1 ? 's' : '') : 'Dites-le une fois') + '</span></button>' +
+      '</div>';
+    h += '<div class="es-card"><div class="es-row"><span><span class="es-k">La Maison, à votre écoute</span><br><span class="es-serif">Une question, un changement ?</span><br><span class="es-note">Nous vous répondons, en général sous 30 minutes.</span></span><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a></div></div>';
+    return h;
+  }
+
+  function secTrips() {
+    var a = acc(), list0 = trips();
+    var up = list0.filter(function (t) { return t.upcoming; }), past = list0.filter(function (t) { return !t.upcoming; });
+    var list = S.tab === 'up' ? up : past;
+    var bookLabel = a.kind === 'partner' ? 'Réserver pour un client' : a.kind === 'company' && a.role !== 'executive' && a.role !== 'traveller' ? 'Réserver pour un collaborateur' : 'Réserver un trajet';
+    var h = '<div class="es-row"><div class="es-chips">' +
+      '<button type="button" class="es-chip" data-tab="up" aria-pressed="' + (S.tab === 'up') + '">À venir (' + up.length + ')</button>' +
+      '<button type="button" class="es-chip" data-tab="past" aria-pressed="' + (S.tab === 'past') + '">Passés (' + past.length + ')</button></div>' +
       '<a class="es-btn" href="/#reserver">' + bookLabel + '</a></div>';
     if (S.trips === null) return h + '<p class="es-note">Chargement de vos trajets…</p>';
-    if (!list.length) {
-      h += '<div class="es-card es-empty"><span class="es-serif">' + (S.tab === 'up' ? 'Aucun trajet à venir' : 'Aucun trajet passé') + '</span>' +
-        '<p>' + (S.tab === 'up' ? 'Votre prochaine demande apparaîtra ici, avec son statut et votre chauffeur.' : 'Vos trajets réalisés s’afficheront ici.') + '</p></div>';
-      return h;
-    }
-    h += '<div class="es-trips">' + list.map(function (t) {
-      var done = /closed|rejected|expired/.test(t.status);
-      var meta = [t.reference, t.passengers ? t.passengers + (t.passengers > 1 ? ' passagers' : ' passager') : '', t.flight ? 'Vol ' + t.flight : '', t.train ? 'Train ' + t.train : ''].filter(Boolean).join(' · ');
-      return '<article class="es-trip"><span class="es-when">' + esc(fmtDate(t.date, t.time)) + '</span>' +
-        '<span class="es-route">' + esc(t.origin || 'Départ à préciser') + ' → ' + esc(t.destination || 'À préciser') + '</span>' +
-        (t.traveller ? '<span class="es-meta">Pour ' + esc(t.traveller) + '</span>' : '') +
-        '<span class="es-meta">' + esc(meta) + (t.total ? ' · ' + esc(t.total) : '') + '</span>' +
-        '<span class="es-pill' + (done ? ' done' : '') + '">' + esc(t.statusLabel) + '</span></article>';
-    }).join('') + '</div>';
+    if (!list.length) return h + '<div class="es-card es-empty"><span class="es-serif">' + (S.tab === 'up' ? 'Aucun trajet à venir' : 'Aucun trajet passé') + '</span><p>' + (S.tab === 'up' ? 'Votre prochaine demande apparaîtra ici, avec son statut.' : 'Vos trajets réalisés s’afficheront ici.') + '</p></div>';
+    return h + '<div class="es-grid">' + list.map(function (t) { return tripCard(t, false); }).join('') + '</div>';
+  }
+
+  function pjForm() {
+    var f = S.pj, E = S.pjErr || {};
+    function err(k) { return E[k] ? '<span class="es-err" style="font-size:12px;letter-spacing:0;text-transform:none">' + esc(E[k]) + '</span>' : ''; }
+    var today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset()); var min = today.toISOString().slice(0, 10);
+    return '<form class="es-card" data-form="project" novalidate>' +
+      '<span class="es-k">Nouveau projet</span><h2>Où vous emmène-t-on ?</h2>' +
+      '<p class="es-note">Quelques mots suffisent. La Maison compose votre programme et vous adresse une proposition personnalisée.</p>' +
+      '<div class="es-chips" role="group" aria-label="Type de projet">' + KINDS.map(function (k) { return '<button type="button" class="es-chip" data-kind="' + k[0] + '" aria-pressed="' + (f.kind === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="es-form">' +
+      '<label class="full">Destination ou lieu<input name="destination" value="' + esc(f.destination) + '" placeholder="Ex. Cannes et la Riviera">' + err('destination') + '</label>' +
+      '<label>Du<input type="date" name="date_start" min="' + min + '" value="' + esc(f.date_start) + '">' + err('date_start') + '</label>' +
+      '<label>Au (facultatif)<input type="date" name="date_end" min="' + min + '" value="' + esc(f.date_end) + '"></label>' +
+      '<label>Nombre de personnes<input type="number" name="travellers" min="1" max="60" inputmode="numeric" value="' + esc(f.travellers) + '">' + err('travellers') + '</label>' +
+      (S.me.contact.has_phone ? '' : '<label>Téléphone (WhatsApp)<input type="tel" name="phone" autocomplete="tel" value="' + esc(f.phone) + '" placeholder="+33 6 …">' + err('phone') + '</label>') +
+      '<label class="full">Vos envies<textarea name="wishes" maxlength="1200" placeholder="Rythme, adresses, occasion, budget indicatif…">' + esc(f.wishes) + '</textarea></label>' +
+      '<label class="es-check full"><input type="checkbox" name="consent"' + (f.consent ? ' checked' : '') + '><span>J’accepte que French Class Prestige utilise ces informations pour préparer ma proposition, conformément à la <a href="/politique-de-confidentialite/" style="color:inherit">politique de confidentialité</a>.</span></label>' + (E.consent ? '<span class="es-err full">' + esc(E.consent) + '</span>' : '') +
+      '</div>' +
+      (S.pjMsg ? '<p class="es-err" role="alert">' + esc(S.pjMsg) + '</p>' : '') +
+      '<div class="es-row" style="justify-content:flex-start"><button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Confier mon projet à la Maison') + '</button><button type="button" class="es-btn ghost" data-act="pjcancel">Annuler</button></div>' +
+      '</form>';
+  }
+
+  function secProjects() {
+    var list = projects(), h = '';
+    if (S.pjDone) h += '<div class="es-card gold"><span class="es-k">Demande ' + esc(S.pjDone) + '</span><span class="es-serif">Votre projet est entre nos mains.</span><p class="es-note">Un membre de la Maison vous recontacte, en général sous 30 minutes, puis vous adresse une proposition personnalisée.</p></div>';
+    if (S.pj) h += pjForm();
+    else h += '<div class="es-row"><span class="es-note">Voyages, expériences, conciergerie : tout ce que la Maison compose pour vous.</span><button type="button" class="es-btn" data-act="pjnew">Nouveau projet</button></div>';
+    if (S.trips === null) return h + '<p class="es-note">Chargement…</p>';
+    if (!list.length && !S.pj) h += '<div class="es-card es-empty"><span class="es-serif">Aucun projet pour le moment</span><p>Un séjour, une soirée, une surprise : dites-nous votre envie, nous composons le reste.</p></div>';
+    if (list.length) h += '<div class="es-grid">' + list.map(projectCard).join('') + '</div>';
     return h;
+  }
+
+  function secPrefs() {
+    if (S.choices === 'off') return '<div class="es-card es-empty"><span class="es-serif">Vos préférences arrivent très bientôt</span><p>En attendant, dites-nous comment vous aimez voyager : la Maison le note pour chaque trajet.</p><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, voici mes préférences à bord : ') + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
+    if (!S.choices) return '<p class="es-note">Chargement de vos préférences…</p>';
+    var P = S.prefs || {}, h = '<div class="es-card"><span class="es-k">À bord, comme vous l’aimez</span><h2>Mes préférences</h2><p class="es-note">Dites-le une fois. La Maison les transmet à chaque chauffeur, à chaque trajet. Visibles uniquement par votre chauffeur et la Maison.</p>';
+    Object.keys(S.choices).forEach(function (k) {
+      var g = S.choices[k];
+      h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px"><span style="font-size:14px">' + esc(g[0]) + '</span><div class="es-chips">' +
+        Object.keys(g[1]).map(function (v) { return '<button type="button" class="es-chip" data-pref="' + k + '" data-val="' + esc(v) + '" aria-pressed="' + (P[k] === v) + '">' + esc(g[1][v]) + '</button>'; }).join('') + '</div></div>';
+    });
+    h += '<label style="margin-top:8px">Un mot pour votre chauffeur (facultatif)<textarea name="note" maxlength="300" data-prefnote placeholder="Ex. siège avant reculé, arrêt fleuriste possible">' + esc(P.note || '') + '</textarea></label></div>';
+    h += '<div class="es-card"><span class="es-k">Les dates qui comptent</span><p class="es-note">Si vous voyagez avec nous ce jour-là, la Maison prévoit une attention discrète.</p>';
+    h += (S.dates.length ? S.dates.map(function (d, i) { var p = d.date.split('-'); return '<div class="es-date"><span>' + esc(d.label) + '</span><span style="display:flex;align-items:center;gap:6px;color:var(--gold-t)">' + (+p[1]) + ' ' + MONTHS_L[+p[0] - 1] + '<button type="button" class="es-x" data-deldate="' + i + '" aria-label="Retirer ' + esc(d.label) + '">×</button></span></div>'; }).join('') : '') +
+      (S.dates.length < 6 ? '<div class="es-adddate"><label>Occasion<input name="dlabel" maxlength="40" placeholder="Ex. Anniversaire de mariage"></label><label>Jour<select name="dday">' + Array.apply(null, Array(31)).map(function (_, i) { return '<option>' + (i + 1) + '</option>'; }).join('') + '</select></label><label>Mois<select name="dmonth">' + MONTHS_L.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + '</option>'; }).join('') + '</select></label><button type="button" class="es-btn ghost" data-act="adddate" style="height:46px">Ajouter</button></div>' : '');
+    h += '</div>';
+    h += '<div class="es-sticky"><button type="button" class="es-btn" data-act="saveprefs"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Enregistrement…' : 'Enregistrer') + '</button>' +
+      (S.prefsMsg ? '<span class="' + (S.prefsMsg.ok ? 'es-ok' : 'es-err') + '" role="status">' + esc(S.prefsMsg.t) + '</span>' : (S.prefsDirty ? '<span class="es-note">Modifications non enregistrées</span>' : '')) + '</div>';
+    return h;
+  }
+
+  /* ---------- Rendu ---------- */
+  function sections() {
+    var a = acc();
+    if (a.role === 'accounting' || a.role === 'partner_accounting') return [];
+    var s = [['home', 'Accueil'], ['trips', 'Trajets']];
+    if (S.account === 'perso') s.push(['projects', 'Projets']);
+    s.push(['prefs', 'Préférences']);
+    return s;
   }
 
   function render() {
     if (!root) return;
+    var dash = S.view === 'dash';
+    document.body.classList.toggle('es-dash', dash);
     var top = '<div class="es-top"><div class="es-bar"><a href="/" aria-label="French Class Prestige, accueil"><img src="' + LOGO + '" alt="French Class Prestige"></a>' +
-      (S.view === 'dash' ? '<button type="button" class="es-link" data-act="logout">Se déconnecter</button>' : '<a href="/">Retour au site</a>') + '</div>';
+      (dash ? '<button type="button" class="es-link" data-act="logout">Se déconnecter</button>' : '<a href="/">Retour au site</a>') + '</div>';
     var hero = '', body = '';
-    if (S.view === 'dash') {
-      var me = S.me, first = me.contact.first_name || '';
-      hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>Bonjour' + (first ? ',<br><em>' + esc(first) + '.</em>' : '.') + '</h1>';
+    if (dash) {
+      var me = S.me, first = me.contact.first_name || '', a = acc(), secs = sections();
+      if (!secs.some(function (x) { return x[0] === S.sec; })) S.sec = secs.length ? secs[0][0] : 'home';
+      hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>' + greet() + (first ? ',<br><em>' + esc(first) + '.</em>' : '.') + '</h1>';
       if (me.accounts.length > 1) {
-        hero += '<div class="es-accts" role="group" aria-label="Choisir le compte">' + me.accounts.map(function (a) {
-          return '<button type="button" class="es-acct" data-acct="' + esc(a.id) + '" aria-pressed="' + (a.id === S.account) + '">' + esc(a.name) + (a.role_label ? '<small>' + esc(a.role_label) + '</small>' : '') + '</button>';
-        }).join('') + '</div><p class="es-note" style="color:rgba(246,241,231,.7);margin:10px 0 0">Une seule connexion. Chaque compte garde ses propres trajets.</p>';
+        hero += '<div class="es-accts" role="group" aria-label="Choisir le compte">' + me.accounts.map(function (x) {
+          return '<button type="button" class="es-acct" data-acct="' + esc(x.id) + '" aria-pressed="' + (x.id === S.account) + '">' + esc(x.name) + (x.role_label ? '<small>' + esc(x.role_label) + '</small>' : '') + '</button>';
+        }).join('') + '</div>';
+      }
+      if (secs.length) {
+        hero += '<nav class="es-nav" aria-label="Mon espace" style="--n:' + secs.length + '">' + secs.map(function (x) {
+          return '<button type="button" data-sec="' + x[0] + '"' + (S.sec === x[0] ? ' aria-current="page"' : '') + '>' + ICONS[x[0]] + '<span>' + x[1] + '</span></button>';
+        }).join('') + '</nav>';
       }
       hero += '</div>';
-      body = viewDash();
-      body += '<div class="es-card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px"><span><span class="es-serif" style="font-size:22px">Une question, un changement ?</span><br><span class="es-note">La Maison vous répond, en général sous 30 minutes.</span></span><a class="es-btn ghost" href="' + WA + '" target="_blank" rel="noopener">Écrire sur WhatsApp</a></div>';
+      if (!secs.length) body = '<div class="es-card es-empty"><span class="es-serif">Vos factures et relevés</span><p>Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
+      else body = S.sec === 'trips' ? secTrips() : S.sec === 'projects' ? secProjects() : S.sec === 'prefs' ? secPrefs() : secHome();
     } else if (S.view === 'loading' || S.view === 'verify') {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>' + (S.view === 'verify' ? 'Connexion…' : 'Un instant.') + '</h1></div>';
-      body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert" style="margin:0">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>' : '';
+      body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>' : '';
     } else {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>Vos trajets,<br><em>en un seul endroit.</em></h1></div>';
       body = viewLogin();
     }
+    var keepFocus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.name : null;
     root.innerHTML = top + hero + '</div><main class="es-main">' + body + '</main>';
     var inp = root.querySelector('input[name="email"]');
     if (inp && S.view === 'login' && !S.busy) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+    else if (keepFocus) { var el = root.querySelector('[name="' + keepFocus + '"]'); if (el) try { el.focus({ preventScroll: true }); } catch (e) {} }
   }
 
+  /* ---------- Données ---------- */
   function loadTrips() {
     S.trips = null; render();
     api('trips?account=' + encodeURIComponent(S.account)).then(function (j) {
       if (j.__status === 401) { set({ view: 'login', me: null }); return; }
       set({ trips: j.trips || [], role: j.role || '' });
     }).catch(function () { set({ trips: [] }); });
+  }
+  function loadPrefs() {
+    api('preferences').then(function (j) {
+      if (!j.ok) { if (j.__status !== 401) set({ choices: 'off' }); return; }
+      var p = j.prefs || {}; if (Array.isArray(p)) p = {};
+      set({ prefs: p, dates: j.dates || [], choices: j.choices || null, prefsDirty: false });
+    }).catch(function () {});
   }
   function loadMe() {
     return api('me').then(function (j) {
@@ -169,22 +341,71 @@
       var ids = j.accounts.map(function (a) { return a.id; });
       var acct = ids.indexOf(saved) > -1 ? saved : (j.accounts.length > 1 ? j.accounts[1].id : 'perso');
       S.me = j; S.account = acct; S.view = 'dash';
-      loadTrips();
+      var m = /#(trajets|projets|preferences)/.exec(location.hash);
+      if (m) S.sec = { trajets: 'trips', projets: 'projects', preferences: 'prefs' }[m[1]];
+      loadTrips(); loadPrefs();
     }).catch(function () { set({ view: 'login', err: 'Connexion impossible pour le moment. Réessayez.' }); });
   }
+  function readPj() {
+    var f = root.querySelector('form[data-form="project"]'); if (!f || !S.pj) return;
+    ['destination', 'date_start', 'date_end', 'travellers', 'phone', 'wishes'].forEach(function (n) { var el = f.querySelector('[name="' + n + '"]'); if (el) S.pj[n] = el.value; });
+    var c = f.querySelector('[name="consent"]'); if (c) S.pj.consent = c.checked;
+  }
+  function readNote() { var t = root.querySelector('[data-prefnote]'); if (t && S.prefs) { if ((S.prefs.note || '') !== t.value) S.prefsDirty = true; S.prefs.note = t.value; } }
 
   function onClick(e) {
-    var t = e.target.closest('[data-act],[data-acct],[data-tab]');
+    var t = e.target.closest('[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate]');
     if (!t) return;
+    readPj(); readNote();
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); return; }
+    if (t.dataset.sec) { S.sec = t.dataset.sec; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
-    if (t.dataset.act === 'again') { set({ view: 'login', err: '' }); return; }
-    if (t.dataset.act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null }); }); }
+    if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }
+    if (t.dataset.pref) { var k = t.dataset.pref, v = t.dataset.val; S.prefs = S.prefs || {}; S.prefs[k] = S.prefs[k] === v ? '' : v; set({ prefsDirty: true, prefsMsg: '' }); return; }
+    if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
+    var act = t.dataset.act;
+    if (act === 'again') { set({ view: 'login', err: '' }); return; }
+    if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
+    if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }
+    if (act === 'pjcancel') { set({ pj: null, pjErr: {}, pjMsg: '' }); return; }
+    if (act === 'adddate') {
+      var l = (root.querySelector('[name="dlabel"]').value || '').trim(), d = +root.querySelector('[name="dday"]').value, m = +root.querySelector('[name="dmonth"]').value;
+      if (l.length < 2) { set({ prefsMsg: { ok: false, t: 'Indiquez l’occasion, par exemple « Anniversaire ».' } }); return; }
+      var maxd = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]; if (d > maxd) d = maxd;
+      S.dates.push({ label: l, date: (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d });
+      set({ prefsDirty: true, prefsMsg: '' }); return;
+    }
+    if (act === 'saveprefs') {
+      set({ busy: true, prefsMsg: '' });
+      api('preferences', { method: 'POST', body: { prefs: S.prefs || {}, dates: S.dates } }).then(function (j) {
+        if (j.ok) { var p = j.prefs || {}; if (Array.isArray(p)) p = {}; set({ busy: false, prefs: p, dates: j.dates || [], prefsDirty: false, prefsMsg: { ok: true, t: 'Enregistré. La Maison en tiendra compte à chaque trajet.' } }); }
+        else if (j.__status === 401) set({ busy: false, view: 'login', me: null });
+        else set({ busy: false, prefsMsg: { ok: false, t: j.message || 'L’enregistrement n’a pas abouti. Réessayez.' } });
+      }).catch(function () { set({ busy: false, prefsMsg: { ok: false, t: 'Connexion interrompue. Réessayez.' } }); });
+    }
   }
+  function onInput(e) { if (e.target.closest('[data-prefnote]')) { S.prefsDirty = true; } }
   function onSubmit(e) {
-    var f = e.target.closest('form[data-form="login"]');
+    var f = e.target.closest('form[data-form]');
     if (!f) return;
     e.preventDefault();
+    if (f.dataset.form === 'project') {
+      readPj();
+      var P = S.pj, E = {};
+      if ((P.destination || '').trim().length < 2) E.destination = 'Indiquez une destination ou un lieu.';
+      if (!P.date_start) E.date_start = 'Choisissez une date de début.';
+      if (!(+P.travellers >= 1 && +P.travellers <= 60)) E.travellers = 'Indiquez le nombre de personnes (1 à 60).';
+      if (!S.me.contact.has_phone && (P.phone || '').replace(/\D/g, '').length < 8) E.phone = 'Indiquez un numéro joignable.';
+      if (!P.consent) E.consent = 'Merci d’accepter le traitement de votre demande.';
+      if (Object.keys(E).length) { set({ pjErr: E, pjMsg: '' }); return; }
+      set({ busy: true, pjErr: {}, pjMsg: '' });
+      api('project', { method: 'POST', body: { kind: P.kind, destination: P.destination, date_start: P.date_start, date_end: P.date_end || '', travellers: +P.travellers, wishes: P.wishes || '', phone: P.phone || '', consent: true, locale: 'fr' } }).then(function (j) {
+        if (j.ok) { S.busy = false; S.pj = null; S.pjDone = j.reference || ''; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} }
+        else if (j.__status === 401) set({ busy: false, view: 'login', me: null });
+        else set({ busy: false, pjErr: j.errors || {}, pjMsg: j.message || (j.errors ? 'Vérifiez les champs indiqués.' : 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.') });
+      }).catch(function () { set({ busy: false, pjMsg: 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.' }); });
+      return;
+    }
     var email = (f.querySelector('input[name="email"]').value || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { set({ email: email, err: 'Indiquez une adresse e-mail valide.' }); return; }
     set({ email: email, busy: true, err: '' });
@@ -202,6 +423,8 @@
     if (!document.querySelector('link[data-fcp-fonts]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = FONTS; l.setAttribute('data-fcp-fonts', ''); document.head.appendChild(l); }
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);
+    root.addEventListener('input', onInput);
+    window.addEventListener('beforeunload', function (e) { readNote(); if (S.prefsDirty && S.sec === 'prefs') { e.preventDefault(); e.returnValue = ''; } });
     var m = /[?&]t=([a-f0-9]{64})/.exec(location.search);
     if (m) {
       set({ view: 'verify' });

@@ -176,6 +176,9 @@ final class RestController
                 . ($leg->arrLocal !== '' ? ', arrivée ' . FlightLeg::hour($leg->arrLocal) : '') . '] ' . (string) ($params['message'] ?? ''));
         }
 
+        // 4c. Préférences enregistrées par le client dans Mon espace : jointes à la demande.
+        $params['message'] = $this->withClientPreferences($params);
+
         // 5. Validation + normalisation serveur.
         $result = (new EnquiryValidator())->validate($params);
         if (!$result->isValid()) {
@@ -427,21 +430,25 @@ final class RestController
         return 'fcp_idem_' . md5(trim($key));
     }
 
+    /** @param array<string,mixed> $params */
+    private function withClientPreferences(array $params): string
+    {
+        $message = (string) ($params['message'] ?? '');
+        $email = sanitize_email((string) ($params['email'] ?? ''));
+        if ($email === '' || !is_email($email)) {
+            return $message;
+        }
+        try {
+            $line = (new \FCP\Horizon\Data\PortalRepository(new SupabaseClient($this->config)))->preferencesLineByEmail($email);
+        } catch (\Throwable $e) {
+            return $message;
+        }
+        return $line === '' ? $message : trim('[' . $line . '] ' . $message);
+    }
+
     private function makeEnquiryService(): EnquiryService
     {
-        $client = new SupabaseClient($this->config);
-        $notifications = new NotificationService(
-            new MessageRepository($client),
-            $this->config->get('FCP_MAIL_INTERNAL'),
-        );
-        return new EnquiryService(
-            new ContactRepository($client),
-            new EnquiryRepository($client),
-            new CommunicationRepository($client),
-            new AuditLogRepository($client),
-            $this->config->get('FCP_WHATSAPP_NUMBER'),
-            $notifications,
-        );
+        return \FCP\Horizon\Application\EnquiryServiceFactory::make($this->config);
     }
 
     // --- Paiement en ligne (Stripe Checkout) ---

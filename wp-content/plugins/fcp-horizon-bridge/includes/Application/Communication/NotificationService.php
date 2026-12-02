@@ -24,6 +24,7 @@ final class NotificationService
         'mobility'    => 'Mobilité',
         'events'      => 'Événements',
         'experiences' => 'Expériences',
+        'private'     => 'Projet sur mesure',
     ];
 
     public function __construct(
