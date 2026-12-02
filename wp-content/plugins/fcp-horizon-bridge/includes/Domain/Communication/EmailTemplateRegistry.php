@@ -31,7 +31,7 @@ final class EmailTemplateRegistry
     public function render(string $templateKey, string $locale, array $params): RenderedEmail
     {
         return match ($templateKey) {
-            self::CLIENT_ACK      => $this->clientAck($params),
+            self::CLIENT_ACK      => str_starts_with(strtolower($locale), 'en') ? $this->clientAckEn($params) : $this->clientAck($params),
             self::INTERNAL_ALERT  => $this->internalAlert($params),
             self::PAYMENT_CLIENT  => $this->paymentClient($params),
             self::PAYMENT_INTERNAL => $this->paymentInternal($params),
@@ -74,6 +74,42 @@ final class EmailTemplateRegistry
         $lines[] = 'French Class Prestige';
 
         return $this->fromLines($subject, $lines);
+    }
+
+    /** Accusé de réception en anglais (pages /en/). @param array<string,scalar> $p */
+    private function clientAckEn(array $p): RenderedEmail
+    {
+        $labels = ['Mobilité' => 'Private chauffeur', 'Événements' => 'Events', 'Expériences' => 'Experiences', 'Demande sur mesure' => 'Bespoke request'];
+        $ref    = $this->e($p['reference'] ?? '');
+        $first  = $this->e($p['first_name'] ?? '');
+        $label  = (string) ($p['service_label'] ?? '');
+        $type   = $this->e($labels[$label] ?? ($label !== '' ? $label : 'your request'));
+        $date   = $this->e($p['service_date'] ?? '');
+        $trajet = $this->e($p['trajet'] ?? '');
+
+        $lines = [
+            $first !== '' ? 'Dear ' . $first . ',' : 'Dear guest,',
+            '',
+            'Thank you for your request to French Class Prestige, a French Maison of premium mobility and services.',
+            '',
+            'Reference: ' . $ref,
+            'Request: ' . $type,
+        ];
+        if ($trajet !== '') {
+            $lines[] = 'Journey: ' . $trajet;
+        }
+        if ($date !== '') {
+            $lines[] = 'Requested date: ' . $date;
+        }
+        $lines[] = '';
+        $lines[] = 'Our team will get back to you very shortly.';
+        $lines[] = '';
+        $lines[] = 'This request is not yet a confirmed booking: it will become one once our team has validated it.';
+        $lines[] = '';
+        $lines[] = 'We remain at your entire disposal.';
+        $lines[] = 'French Class Prestige';
+
+        return $this->fromLines('Your request ' . $ref . ' — French Class Prestige', $lines);
     }
 
     /** @param array<string,scalar> $p */

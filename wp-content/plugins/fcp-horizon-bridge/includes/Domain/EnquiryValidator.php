@@ -109,7 +109,7 @@ final class EnquiryValidator
             'email'             => $email,
             'phone'             => $phone,
             'preferred_channel' => $channel,
-            'locale'            => $this->str($raw['locale'] ?? 'fr') ?: 'fr',
+            'locale'            => in_array($this->str($raw['locale'] ?? 'fr'), ['fr', 'en'], true) ? $this->str($raw['locale'] ?? 'fr') : 'fr',
             'category'          => $this->str($raw['category'] ?? 'mobility') ?: 'mobility',
             'subcategory'       => $this->str($raw['subcategory'] ?? ''),
             'service_date'      => $serviceDate,

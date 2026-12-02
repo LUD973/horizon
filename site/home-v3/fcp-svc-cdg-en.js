@@ -196,7 +196,7 @@ var API = {
     if (FCPV('pax_name')) lines.push('Passager : ' + FCPV('pax_name'));
     if (k.retM) lines.push('Retour : ' + [FCPV('ret_date'), FCPV('ret_time'), FCPV('ret_flight')].filter(Boolean).join(' · '));
     var payload = {
-      _fcp_nonce: '', category: 'mobility', subcategory: k.isTransfer ? 'transfer' : ({ tour: 'city_tour', excursion: 'excursion' })[S.bMode] || 'hourly', locale: 'fr', profile: 'individual',
+      _fcp_nonce: '', category: 'mobility', subcategory: k.isTransfer ? 'transfer' : ({ tour: 'city_tour', excursion: 'excursion' })[S.bMode] || 'hourly', locale: window.FCP_LANG === 'en' ? 'en' : 'fr', profile: 'individual',
       first_name: name[0], last_name: name.slice(1).join(' '), email: email, phone: phone,
       service_date: date, service_time: FCPV('time') || FCPV('qtime') || '', origin: origin.slice(0, 160), destination: dest.slice(0, 160),
       passengers: pax, luggage: (k.bagS || 0) + (k.bagC || 0), flight_number: (fl.code || FCPV('flight') || '').replace(' ', ''), train_number: '',
