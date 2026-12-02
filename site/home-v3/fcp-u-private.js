@@ -9,7 +9,7 @@ class Component extends DCLogic {
     const home = (typeof window !== 'undefined' && window.FCP_HOME_URL) || '/';
     const proj = () => { if (typeof FCP_API !== 'undefined' && FCP_API && FCP_API.goProject) FCP_API.goProject('private'); };
     return {
-      nav: [{ l: "Corporate", h: "/?page_id=922&preview=true" }, { l: "Private", h: "/?page_id=923&preview=true" }, { l: "Partner Hub", h: "/?page_id=924&preview=true" }, { l: "Destinations", h: "/?page_id=808&preview=true" }, { l: "Conciergerie", h: "/?page_id=923&preview=true" }, { l: "Notre Maison", h: (window.FCP_HOME_URL || '/') }],
+      nav: [{ l: "Corporate", h: "/?page_id=922&preview=true" }, { l: "Private", h: "/?page_id=923&preview=true" }, { l: "Partner Hub", h: "/?page_id=924&preview=true" }, { l: "Destinations", h: "/?page_id=975&preview=true" }, { l: "Expériences", h: "/?page_id=976&preview=true" }, { l: "La Maison", h: "/?page_id=974&preview=true" }],
       proofs: ["Un interlocuteur unique", "Chauffeurs bilingues", "Familles bienvenues", "Prix connus à l’avance"],
       svc: [{"t": "Votre arrivée", "d": "Votre chauffeur vous attend à l’aéroport ou à la gare, suit votre vol et vous conduit à votre hôtel. Service Greeter à la sortie de l’avion sur demande.", "href": "/?page_id=764&preview=true", "link": "Transfert aéroport CDG"}, {"t": "Excursions", "d": "Versailles, Giverny, la Champagne ou la Loire : une journée hors de Paris, avec ou sans guide-conférencier, billets réservés par la Maison.", "href": "/?page_id=808&preview=true", "link": "Voir les excursions"}, {"t": "City tours", "d": "Paris de jour, Paris la nuit, Paris shopping : un circuit privé à votre rythme, au départ de votre hôtel.", "href": "/?page_id=809&preview=true", "link": "Voir les city tours"}, {"t": "Conciergerie", "d": "Une table, un spectacle, un rendez-vous, une attention pour une occasion : la Maison s’en charge pour vous.", "href": false, "link": ""}, {"t": "Hébergements", "d": "Hôtels et résidences sélectionnés selon vos envies et votre budget, sur demande.", "href": false, "link": ""}, {"t": "Familles", "d": "Sièges enfants fournis, vans spacieux, rythme adapté : voyager avec des enfants devient simple.", "href": false, "link": ""}],
       eng: [{"t": "Un interlocuteur unique", "d": "Une personne connaît votre séjour, vos préférences et vos habitudes."}, {"t": "Discrétion", "d": "Nos chauffeurs s’engagent à la confidentialité. Votre séjour reste le vôtre."}, {"t": "Des prix connus à l’avance", "d": "Transferts, city tours et excursions à prix fixe, par véhicule et non par personne."}, {"t": "Des imprévus pris en charge", "d": "Vol retardé, programme modifié : la Maison s’adapte, sans frais pour un retard."}],
@@ -690,6 +690,47 @@ function showError(root, e) {
 }
 
 var AIRPORTS = { cdg: 'Aéroport Paris-Charles de Gaulle (CDG)', orly: 'Aéroport Paris-Orly (ORY)', lbg: 'Aéroport Paris-Le Bourget (LBG)', bva: 'Aéroport Paris-Beauvais (BVA)' };
+/* Avis Google en direct : lus dans le widget Trustindex caché de la page (#fcp-reviews-src). */
+function syncReviews(inst) {
+  var tries = 0;
+  function nameOf(n) {
+    n = (n || '').trim().replace(/\s+/g, ' ');
+    if (!n) return 'Client';
+    var p = n.split(' ');
+    var cap = function (w) { return w.split('-').map(function (x) { return x ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x; }).join('-'); };
+    return cap(p[0]) + (p.length > 1 ? ' ' + p[p.length - 1].charAt(0).toUpperCase() + '.' : '');
+  }
+  function cut(t) {
+    t = (t || '').replace(/\s+/g, ' ').replace(/^[«"\s]+|[»"\s]+$/g, '').trim();
+    if (t.length <= 230) return t;
+    var c = t.slice(0, 230), i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('! '));
+    return (i > 80 ? c.slice(0, i + 1) : c.slice(0, c.lastIndexOf(' ')) + '…');
+  }
+  function run() {
+    var src = document.getElementById('fcp-reviews-src');
+    var items = src ? src.querySelectorAll('.ti-review-item') : [];
+    if (!items.length) { if (++tries < 20) setTimeout(run, 500); return; }
+    var out = [];
+    for (var i = 0; i < items.length && out.length < 3; i++) {
+      var it = items[i];
+      var stars = it.querySelectorAll('.ti-star.f').length || it.querySelectorAll('.ti-star').length;
+      var txtEl = it.querySelector('.ti-review-content, .ti-review-text-container');
+      var txt = txtEl ? txtEl.textContent : '';
+      if (stars && stars < 5) continue;
+      if (!txt || txt.replace(/\s/g, '').length < 35) continue;
+      var nm = it.querySelector('.ti-name');
+      out.push({ q: '« ' + cut(txt) + ' »', a: nameOf(nm ? nm.textContent : '') + ' · Avis Google', col: '#F6F1E7' });
+    }
+    if (out.length) {
+      window.FCP_REVIEWS = out;
+      if (inst && inst.comp) {
+        inst.comp.setState({ revAt: Date.now(), revI: 0 });
+        if (out.length > 1) setInterval(function () { if (!document.hidden) inst.comp.setState({ revI: ((inst.comp.state.revI || 0) + 1) % out.length }); }, 8000);
+      }
+    }
+  }
+  run();
+}
 function deepLink(inst) {
   var h = location.hash || '';
   if (!inst || !inst.comp || (h.indexOf('#reserver') !== 0 && h.indexOf('#paiement') !== 0 && h.indexOf('#projet') !== 0)) return;
@@ -764,10 +805,11 @@ function boot() {
   mount();
   try { deepLink(inst); } catch (e) {}
   window.addEventListener('hashchange', function () { try { deepLink(inst); } catch (e) {} });
+  try { syncReviews(inst); } catch (e) {}
   var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(mount, 150); });
 }
 function safeBoot() { try { boot(); } catch (e) { var r = document.getElementById('fcp-home'); if (r) showError(r, e); } }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', safeBoot); else safeBoot();
 
-(function(){var ITEMS=[["Corporate", "/?page_id=922&preview=true"], ["Private", "/?page_id=923&preview=true"], ["Partner Hub", "/?page_id=924&preview=true"], ["Destinations", "/?page_id=808&preview=true"], ["Notre Maison", null]];function close(){var o=document.getElementById('fcp-menu');if(o)o.remove();document.documentElement.style.overflow='';}function open(){close();var o=document.createElement('div');o.id='fcp-menu';o.setAttribute('role','dialog');o.setAttribute('aria-label','Menu');o.style.cssText='position:fixed;inset:0;z-index:99999;background:#050E1F;color:#F6F1E7;display:flex;flex-direction:column;padding:22px 24px 32px;font-family:Jost,sans-serif;overflow-y:auto';var h='<button type="button" aria-label="Fermer le menu" style="align-self:flex-end;width:44px;height:44px;border-radius:50%;border:1px solid rgba(246,241,231,.3);background:transparent;color:#F6F1E7;font-size:20px">×</button><nav aria-label="Navigation principale" style="display:flex;flex-direction:column;margin-top:24px">';ITEMS.forEach(function(x){h+='<a href="'+(x[1]||window.FCP_HOME_URL||'/')+'" style="padding:16px 0;border-bottom:1px solid rgba(246,241,231,.12);color:#F6F1E7;text-decoration:none;font-family:Cormorant Garamond,serif;font-size:30px">'+x[0]+'</a>';});h+='</nav><a href="'+(window.FCP_HOME_URL||'/')+'#reserver" style="margin-top:28px;height:52px;display:flex;align-items:center;justify-content:center;background:#C9A867;color:#0B1F3A;text-decoration:none;font-size:13px;letter-spacing:1.5px;text-transform:uppercase">Réserver</a><a href="https://wa.me/33656898611" target="_blank" rel="noopener" style="margin-top:12px;height:52px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(246,241,231,.35);color:#F6F1E7;text-decoration:none;font-size:13px;letter-spacing:1.5px;text-transform:uppercase">WhatsApp</a>';o.innerHTML=h;o.querySelector('button').addEventListener('click',close);document.body.appendChild(o);document.documentElement.style.overflow='hidden';}document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-fcp-menu]');if(t){e.preventDefault();open();}});document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});})();
+(function(){var ITEMS=[["Corporate", "/?page_id=922&preview=true"], ["Private", "/?page_id=923&preview=true"], ["Partner Hub", "/?page_id=924&preview=true"], ["Destinations", "/?page_id=975&preview=true"], ["Expériences", "/?page_id=976&preview=true"], ["La Maison", "/?page_id=974&preview=true"]];function close(){var o=document.getElementById('fcp-menu');if(o)o.remove();document.documentElement.style.overflow='';}function open(){close();var o=document.createElement('div');o.id='fcp-menu';o.setAttribute('role','dialog');o.setAttribute('aria-label','Menu');o.style.cssText='position:fixed;inset:0;z-index:99999;background:#050E1F;color:#F6F1E7;display:flex;flex-direction:column;padding:22px 24px 32px;font-family:Jost,sans-serif;overflow-y:auto';var h='<button type="button" aria-label="Fermer le menu" style="align-self:flex-end;width:44px;height:44px;border-radius:50%;border:1px solid rgba(246,241,231,.3);background:transparent;color:#F6F1E7;font-size:20px">×</button><nav aria-label="Navigation principale" style="display:flex;flex-direction:column;margin-top:24px">';ITEMS.forEach(function(x){h+='<a href="'+(x[1]||window.FCP_HOME_URL||'/')+'" style="padding:16px 0;border-bottom:1px solid rgba(246,241,231,.12);color:#F6F1E7;text-decoration:none;font-family:Cormorant Garamond,serif;font-size:30px">'+x[0]+'</a>';});h+='</nav><a href="'+(window.FCP_HOME_URL||'/')+'#reserver" style="margin-top:28px;height:52px;display:flex;align-items:center;justify-content:center;background:#C9A867;color:#0B1F3A;text-decoration:none;font-size:13px;letter-spacing:1.5px;text-transform:uppercase">Réserver</a><a href="https://wa.me/33656898611" target="_blank" rel="noopener" style="margin-top:12px;height:52px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(246,241,231,.35);color:#F6F1E7;text-decoration:none;font-size:13px;letter-spacing:1.5px;text-transform:uppercase">WhatsApp</a>';o.innerHTML=h;o.querySelector('button').addEventListener('click',close);document.body.appendChild(o);document.documentElement.style.overflow='hidden';}document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-fcp-menu]');if(t){e.preventDefault();open();}});document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});})();
 })();
