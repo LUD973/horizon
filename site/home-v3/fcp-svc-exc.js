@@ -102,16 +102,20 @@ function Instance(def, root) {
     if (!root.firstChild) root.innerHTML = html;
     else { var tmp = document.createElement('div'); tmp.innerHTML = html; morphKids(root, tmp); }
     restore();
+    [].forEach.call(root.querySelectorAll('button'), function (b) {
+      var t = b.dataset.lang || b.textContent.trim();
+      if (/^(FR|EN|PT|ES)$/.test(t)) { b.dataset.lang = t; b.setAttribute('translate', 'no'); b.classList.add('notranslate'); }
+    });
   }
   var Base = function (p) { this.props = p || {}; this.state = {}; };
   Base.prototype.setState = function (p) { var n = typeof p === 'function' ? p(this.state) : p; for (var k in n) this.state[k] = n[k]; paint(); };
   var Cls = def.C(Base, FCPV, API);
   this.onClick = function (ev) {
     var lb = ev.target.closest('button');
-    if (lb && !lb.hasAttribute('data-click') && /^(FR|EN|PT|ES)$/.test(lb.textContent.trim())) {
-      var lang = lb.textContent.trim().toLowerCase();
-      if (typeof window.doGTranslate === 'function') window.doGTranslate('fr|' + lang);
+    var lt = lb ? (lb.dataset.lang || lb.textContent.trim()) : '';
+    if (lb && !lb.hasAttribute('data-click') && /^(FR|EN|PT|ES)$/.test(lt)) {
       [].forEach.call(lb.parentNode.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === lb ? 'true' : 'false'); });
+      fcpGoLang(lt.toLowerCase());
       return;
     }
     var t = ev.target.closest('[data-click]'); if (t && root.contains(t)) { if (t.tagName !== 'A' || t.getAttribute('href') === '#' || !t.getAttribute('href')) ev.preventDefault(); H[+t.dataset.click](ev); } };
@@ -138,6 +142,27 @@ function Instance(def, root) {
 }
 
 /* ---------- Enquiry API (FCP Horizon Bridge) ---------- */
+/* ---------- Langues : FR/EN = vraies pages ; PT/ES = traduction automatique (cookie googtrans) ---------- */
+var FCP_PAIRS = {'/':'/en/','/chauffeur-aeroport-cdg/':'/en/paris-cdg-airport-chauffeur/','/chauffeur-aeroport-orly/':'/en/paris-orly-airport-chauffeur/','/chauffeur-aeroport-le-bourget/':'/en/paris-le-bourget-airport-chauffeur/','/chauffeur-aeroport-beauvais/':'/en/paris-beauvais-airport-chauffeur/','/experiences/':'/en/private-experiences/'};
+function fcpGtLang() { var m = /(?:^|;\s*)googtrans=\/[a-z-]+\/([a-z-]+)/i.exec(document.cookie); return m ? m[1].toLowerCase() : ''; }
+function fcpGtSet(v) {
+  var h = location.hostname, b = h.replace(/^www\./, ''), exp = v ? '' : '; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  ['', '; domain=' + h, '; domain=.' + h, '; domain=' + b, '; domain=.' + b].forEach(function (d) { document.cookie = 'googtrans=' + (v || '') + exp + '; path=/' + d; });
+}
+function fcpGoLang(lang) {
+  var path = location.pathname, en = window.FCP_LANG === 'en', inv = {}, k;
+  for (k in FCP_PAIRS) inv[FCP_PAIRS[k]] = k;
+  var frPath = en ? (inv[path] || '/') : path, cur = fcpGtLang();
+  var target;
+  if (lang === 'en') { fcpGtSet(''); target = en ? path : (FCP_PAIRS[path] || '/en/'); }
+  else if (lang === 'fr') { fcpGtSet(''); target = frPath; }
+  else { fcpGtSet('/fr/' + lang); target = frPath; }
+  if (target !== path) location.href = target;
+  else if (cur !== (lang === 'fr' || lang === 'en' ? '' : lang)) location.reload();
+}
+window.FCP_LANGGO = fcpGoLang;
+window.FCP_GTLANG = fcpGtLang;
+
 var API_ROOT = '/wp-json/fcp/v1/';
 /* Lancement en mode demande : paiement en ligne désactivé. Pour l’activer avec des clés Stripe live : FCP_PAY_ENABLED = true. */
 var FCP_PAY_ENABLED = false;

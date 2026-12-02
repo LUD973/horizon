@@ -262,7 +262,7 @@ class Component extends DCLogic {
     const pw2 = (S.pw || 0) % 5;
     const valsV2 = VALS2.map((v, i) => { const on = pw2 === i; return { t: v[0], on: on ? 'true' : 'false', col: on ? '#E2C58A' : 'rgba(246,241,231,.45)', bar: on ? '100%' : '0%', dur: on ? '4.5s' : '0s', pick: () => { this.setState({ pw: i }); this.restartWhy && this.restartWhy(); } }; });
     const HL = { FR: ['Maison française · France & International', 'Votre projet.', 'Parfaitement orchestré.', 'À partir d’ici, nous orchestrons chaque détail de votre séjour, de votre déplacement ou de votre événement.'], EN: ['French Maison · France & International', 'Your project.', 'Perfectly orchestrated.', 'From here, we orchestrate every detail of your stay, your journey or your event.'], PT: ['Maison francesa · França & Internacional', 'Seu projeto.', 'Perfeitamente orquestrado.', 'A partir daqui, orquestramos cada detalhe da sua estadia, do seu deslocamento ou do seu evento.'], ES: ['Maison francesa · Francia e Internacional', 'Su proyecto.', 'Perfectamente orquestado.', 'A partir de aquí, orquestamos cada detalle de su estancia, su desplazamiento o su evento.'] };
-    const ULS = ['FR', 'EN', 'PT', 'ES']; const SITE_EN = typeof window !== 'undefined' && window.FCP_LANG === 'en'; const ul = SITE_EN ? 'EN' : 'FR'; const H = HL[ul];
+    const ULS = ['FR', 'EN', 'PT', 'ES']; const SITE_EN = typeof window !== 'undefined' && window.FCP_LANG === 'en'; const ul = SITE_EN ? 'EN' : (({ pt: 'PT', es: 'ES' })[typeof window !== 'undefined' && window.FCP_GTLANG ? window.FCP_GTLANG() : ''] || 'FR'); const H = HL[ul];
     return {
       madShowH: S.bDur === 'À l’heure', madShowD: S.bDur === 'Plusieurs jours', madHLabel: madH + ' h', madDLabel: madD + ' j',
       madHMinus: () => this.setState({ madH: Math.max(3, madH - 1) }), madHPlus: () => this.setState({ madH: Math.min(12, madH + 1) }),
@@ -270,7 +270,7 @@ class Component extends DCLogic {
       madPromiseT: S.bDur === 'Plusieurs jours' ? 'Le même chauffeur, du premier au dernier jour' : 'Votre chauffeur reste à vos côtés',
       madPromise: S.bDur === 'Plusieurs jours' ? 'Il connaît votre programme et vos préférences. En cas d’imprévu, la Maison désigne aussitôt un remplaçant, déjà informé de tout : vous êtes prévenu, rien ne s’interrompt.' : 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.',
       cgFree: S.bMode === 'dispo' ? '48 h' : '24 h',
-      hk: H[0], h1a: H[1], h1b: H[2], hp: H[3], ulab: SITE_EN ? 'FR' : 'EN', cycleLang: () => { location.href = SITE_EN ? '/' : '/en/'; }, langD: [['FR', '/'], ['EN', '/en/']].map(x => ({ l: x[0], op: x[0] === ul ? '1' : '.5', line: x[0] === ul ? '#C6A15B' : 'transparent', pick: () => { if (x[0] !== ul) location.href = x[1]; } })),
+      hk: H[0], h1a: H[1], h1b: H[2], hp: H[3], ulab: SITE_EN ? 'FR' : 'EN', cycleLang: () => { window.FCP_LANGGO(SITE_EN ? 'fr' : 'en'); }, langD: [['FR', '/'], ['EN', '/en/']].map(x => ({ l: x[0], op: x[0] === ul ? '1' : '.5', line: x[0] === ul ? '#C6A15B' : 'transparent', pick: () => { if (x[0] !== ul) window.FCP_LANGGO(x[0].toLowerCase()); } })),
       valsV: valsV2, valCur: VALS2[pw2][1],
       isVille: isTr && S.bRoute === 'ville', zones,
       bModes, bModesLight, routes, tiers, bigGroup, notBigGroup: !bigGroup, gOpts, gPaxLabel: String(gPax), gBagsLabel: gBags ? gBags + ' bagages' : 'leurs bagages',
@@ -650,7 +650,7 @@ class Component extends DCLogic {
     const pw2 = (S.pw || 0) % 5;
     const valsV2 = VALS2.map((v, i) => { const on = pw2 === i; return { t: v[0], on: on ? 'true' : 'false', col: on ? '#E2C58A' : 'rgba(246,241,231,.45)', bar: on ? '100%' : '0%', dur: on ? '4.5s' : '0s', pick: () => { this.setState({ pw: i }); this.restartWhy && this.restartWhy(); } }; });
     const HL = { FR: ['Maison française · France & International', 'Votre projet.', 'Parfaitement orchestré.', 'À partir d’ici, nous orchestrons chaque détail de votre séjour, de votre déplacement ou de votre événement.'], EN: ['French Maison · France & International', 'Your project.', 'Perfectly orchestrated.', 'From here, we orchestrate every detail of your stay, your journey or your event.'], PT: ['Maison francesa · França & Internacional', 'Seu projeto.', 'Perfeitamente orquestrado.', 'A partir daqui, orquestramos cada detalhe da sua estadia, do seu deslocamento ou do seu evento.'], ES: ['Maison francesa · Francia e Internacional', 'Su proyecto.', 'Perfectamente orquestado.', 'A partir de aquí, orquestamos cada detalle de su estancia, su desplazamiento o su evento.'] };
-    const ULS = ['FR', 'EN', 'PT', 'ES']; const SITE_EN = typeof window !== 'undefined' && window.FCP_LANG === 'en'; const ul = SITE_EN ? 'EN' : 'FR'; const H = HL[ul];
+    const ULS = ['FR', 'EN', 'PT', 'ES']; const SITE_EN = typeof window !== 'undefined' && window.FCP_LANG === 'en'; const ul = SITE_EN ? 'EN' : (({ pt: 'PT', es: 'ES' })[typeof window !== 'undefined' && window.FCP_GTLANG ? window.FCP_GTLANG() : ''] || 'FR'); const H = HL[ul];
     return {
       madShowH: S.bDur === 'À l’heure', madShowD: S.bDur === 'Plusieurs jours', madHLabel: madH + ' h', madDLabel: madD + ' j',
       madHMinus: () => this.setState({ madH: Math.max(3, madH - 1) }), madHPlus: () => this.setState({ madH: Math.min(12, madH + 1) }),
@@ -658,7 +658,7 @@ class Component extends DCLogic {
       madPromiseT: S.bDur === 'Plusieurs jours' ? 'Le même chauffeur, du premier au dernier jour' : 'Votre chauffeur reste à vos côtés',
       madPromise: S.bDur === 'Plusieurs jours' ? 'Il connaît votre programme et vos préférences. En cas d’imprévu, la Maison désigne aussitôt un remplaçant, déjà informé de tout : vous êtes prévenu, rien ne s’interrompt.' : 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.',
       cgFree: S.bMode === 'dispo' ? '48 h' : '24 h',
-      hk: H[0], h1a: H[1], h1b: H[2], hp: H[3], ulab: SITE_EN ? 'FR' : 'EN', cycleLang: () => { location.href = SITE_EN ? '/' : '/en/'; }, langD: [['FR', '/'], ['EN', '/en/']].map(x => ({ l: x[0], op: x[0] === ul ? '1' : '.5', line: x[0] === ul ? '#C6A15B' : 'transparent', pick: () => { if (x[0] !== ul) location.href = x[1]; } })),
+      hk: H[0], h1a: H[1], h1b: H[2], hp: H[3], ulab: SITE_EN ? 'FR' : 'EN', cycleLang: () => { window.FCP_LANGGO(SITE_EN ? 'fr' : 'en'); }, langD: [['FR', '/'], ['EN', '/en/']].map(x => ({ l: x[0], op: x[0] === ul ? '1' : '.5', line: x[0] === ul ? '#C6A15B' : 'transparent', pick: () => { if (x[0] !== ul) window.FCP_LANGGO(x[0].toLowerCase()); } })),
       valsV: valsV2, valCur: VALS2[pw2][1],
       isVille: isTr && S.bRoute === 'ville', zones,
       bModes, bModesLight, routes, tiers, bigGroup, notBigGroup: !bigGroup, gOpts, gPaxLabel: String(gPax), gBagsLabel: gBags ? gBags + ' bagages' : 'leurs bagages',
@@ -867,7 +867,7 @@ class Component extends DCLogic {
     const greet = bkAir && !!S.greet;
     const retD = (S.mode || 'ville') !== 'dispo' && !!S.ret;
     const HL = { FR: ['Maison française · France & International', 'Votre projet.', 'Parfaitement orchestré.', 'À partir d’ici, nous orchestrons chaque détail de votre séjour, de votre déplacement ou de votre événement.'], EN: ['French Maison · France & International', 'Your project.', 'Perfectly orchestrated.', 'From here, we orchestrate every detail of your stay, your journey or your event.'], PT: ['Maison francesa · França & Internacional', 'Seu projeto.', 'Perfeitamente orquestrado.', 'A partir daqui, orquestramos cada detalhe da sua estadia, do seu deslocamento ou do seu evento.'], ES: ['Maison francesa · Francia e Internacional', 'Su proyecto.', 'Perfectamente orquestado.', 'A partir de aquí, orquestamos cada detalle de su estancia, su desplazamiento o su evento.'] };
-    const ULS = ['FR', 'EN', 'PT', 'ES']; const SITE_EN = typeof window !== 'undefined' && window.FCP_LANG === 'en'; const ul = SITE_EN ? 'EN' : 'FR'; const H = HL[ul];
+    const ULS = ['FR', 'EN', 'PT', 'ES']; const SITE_EN = typeof window !== 'undefined' && window.FCP_LANG === 'en'; const ul = SITE_EN ? 'EN' : (({ pt: 'PT', es: 'ES' })[typeof window !== 'undefined' && window.FCP_GTLANG ? window.FCP_GTLANG() : ''] || 'FR'); const H = HL[ul];
     const MB = this.mbVals();
     return {
       __bk: MB.__bk, bkErr: MB.bkErr, bkBusy: MB.bkBusy, bkRefLabel: MB.bkRefLabel, bkWa: MB.bkWa, bkWaOpen: MB.bkWaOpen, pjSend: MB.pjSend, proposalOpen: MB.proposalOpen, pTabs: MB.pTabs, pNeeds: MB.pNeeds, pFields: MB.pFields, pj: MB.pj, fl: MB.fl, routeNote: MB.routeNote, gMix: MB.gMix, gBers: MB.gBers, gBerSub: MB.gBerSub, gBerTitle: MB.gBerTitle,
@@ -890,7 +890,7 @@ class Component extends DCLogic {
       madShowD: MB.madShowD,
       madShowH: MB.madShowH,
       cgFree: MB.cgFree,
-      hk: H[0], h1a: H[1], h1b: H[2], hp: H[3], ulab: SITE_EN ? 'FR' : 'EN', cycleLang: () => { location.href = SITE_EN ? '/' : '/en/'; }, langD: [['FR', '/'], ['EN', '/en/']].map(x => ({ l: x[0], op: x[0] === ul ? '1' : '.5', line: x[0] === ul ? '#C6A15B' : 'transparent', pick: () => { if (x[0] !== ul) location.href = x[1]; } })),
+      hk: H[0], h1a: H[1], h1b: H[2], hp: H[3], ulab: SITE_EN ? 'FR' : 'EN', cycleLang: () => { window.FCP_LANGGO(SITE_EN ? 'fr' : 'en'); }, langD: [['FR', '/'], ['EN', '/en/']].map(x => ({ l: x[0], op: x[0] === ul ? '1' : '.5', line: x[0] === ul ? '#C6A15B' : 'transparent', pick: () => { if (x[0] !== ul) window.FCP_LANGGO(x[0].toLowerCase()); } })),
       addKid: MB.addKid, ageOpts: MB.ageOpts, bModesLight: MB.bModesLight, backToForm: MB.backToForm, backToRecap: MB.backToRecap, bags: MB.bags, bagsOver: MB.bagsOver, bigGroup: MB.bigGroup, booked: MB.booked, bookingForm: MB.bookingForm, bookingOpen: MB.bookingOpen, bookingPay: MB.bookingPay, bookingRecap: MB.bookingRecap, closeAll: MB.closeAll, confirmBooking: MB.confirmBooking, doneText: MB.doneText, doneTitle: MB.doneTitle, durs: MB.durs, forOther: MB.forOther, gKnob: MB.gKnob, gOn: MB.gOn, gTrack: MB.gTrack, isAirport: MB.isAirport, isDispo: MB.isDispo, isTour: MB.isTour, isExc: MB.isExc, tours: MB.tours, excs: MB.excs, xo: MB.xo, kmRule: MB.kmRule, isTransfer: MB.isTransfer, isVille: MB.isVille, kids: MB.kids, kidsKnob: MB.kidsKnob, kidsOn: MB.kidsOn, kidsOnStr: MB.kidsOnStr, kidsTrack: MB.kidsTrack, locLabel: MB.locLabel, opts: MB.opts, paxs: MB.paxs, pwaText: MB.pwaText, recap: MB.recap, recapAction: MB.recapAction, recapLabel: MB.recapLabel, retAir: MB.retAir, retAvail: MB.retAvail, retKnob: MB.retKnob, retNote: MB.retNote, retOn: MB.retOn, retShow: MB.retShow, retTrack: MB.retTrack, routes: MB.routes, tiers: MB.tiers, toRecap: MB.toRecap, toggleGreeter: MB.toggleGreeter, toggleKids: MB.toggleKids, toggleRet: MB.toggleRet, totalLabel: MB.totalLabel, useLoc: MB.useLoc, zones: MB.zones,
       bkOpen: false, openBk: () => this.setState({ sheet: 'booking', bStep: 'form', requested: false, bMode: (S.mode || 'ville') === 'dispo' ? 'dispo' : 'transfer', bRoute: { ville: 'ville', airport: 'airport', gare: 'gare' }[S.mode || 'ville'] || 'airport' }), closeBk: () => this.setState({ bk: false }), bkMode, bkAir, bkTiers, bkVanNote: vanOnlyD,
       bkPax: stp2('bkPax', 2, 1, 7), bkBag: stp2('bkBag', 1, 0, 8), bkCab: stp2('bkCab', 1, 0, 8),
@@ -970,16 +970,20 @@ function Instance(def, root) {
     if (!root.firstChild) root.innerHTML = html;
     else { var tmp = document.createElement('div'); tmp.innerHTML = html; morphKids(root, tmp); }
     restore();
+    [].forEach.call(root.querySelectorAll('button'), function (b) {
+      var t = b.dataset.lang || b.textContent.trim();
+      if (/^(FR|EN|PT|ES)$/.test(t)) { b.dataset.lang = t; b.setAttribute('translate', 'no'); b.classList.add('notranslate'); }
+    });
   }
   var Base = function (p) { this.props = p || {}; this.state = {}; };
   Base.prototype.setState = function (p) { var n = typeof p === 'function' ? p(this.state) : p; for (var k in n) this.state[k] = n[k]; paint(); };
   var Cls = def.C(Base, FCPV, API);
   this.onClick = function (ev) {
     var lb = ev.target.closest('button');
-    if (lb && !lb.hasAttribute('data-click') && /^(FR|EN|PT|ES)$/.test(lb.textContent.trim())) {
-      var lang = lb.textContent.trim().toLowerCase();
-      if (typeof window.doGTranslate === 'function') window.doGTranslate('fr|' + lang);
+    var lt = lb ? (lb.dataset.lang || lb.textContent.trim()) : '';
+    if (lb && !lb.hasAttribute('data-click') && /^(FR|EN|PT|ES)$/.test(lt)) {
       [].forEach.call(lb.parentNode.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === lb ? 'true' : 'false'); });
+      fcpGoLang(lt.toLowerCase());
       return;
     }
     var t = ev.target.closest('[data-click]'); if (t && root.contains(t)) { if (t.tagName !== 'A' || t.getAttribute('href') === '#' || !t.getAttribute('href')) ev.preventDefault(); H[+t.dataset.click](ev); } };
@@ -1006,6 +1010,27 @@ function Instance(def, root) {
 }
 
 /* ---------- Enquiry API (FCP Horizon Bridge) ---------- */
+/* ---------- Langues : FR/EN = vraies pages ; PT/ES = traduction automatique (cookie googtrans) ---------- */
+var FCP_PAIRS = {'/':'/en/','/chauffeur-aeroport-cdg/':'/en/paris-cdg-airport-chauffeur/','/chauffeur-aeroport-orly/':'/en/paris-orly-airport-chauffeur/','/chauffeur-aeroport-le-bourget/':'/en/paris-le-bourget-airport-chauffeur/','/chauffeur-aeroport-beauvais/':'/en/paris-beauvais-airport-chauffeur/','/experiences/':'/en/private-experiences/'};
+function fcpGtLang() { var m = /(?:^|;\s*)googtrans=\/[a-z-]+\/([a-z-]+)/i.exec(document.cookie); return m ? m[1].toLowerCase() : ''; }
+function fcpGtSet(v) {
+  var h = location.hostname, b = h.replace(/^www\./, ''), exp = v ? '' : '; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  ['', '; domain=' + h, '; domain=.' + h, '; domain=' + b, '; domain=.' + b].forEach(function (d) { document.cookie = 'googtrans=' + (v || '') + exp + '; path=/' + d; });
+}
+function fcpGoLang(lang) {
+  var path = location.pathname, en = window.FCP_LANG === 'en', inv = {}, k;
+  for (k in FCP_PAIRS) inv[FCP_PAIRS[k]] = k;
+  var frPath = en ? (inv[path] || '/') : path, cur = fcpGtLang();
+  var target;
+  if (lang === 'en') { fcpGtSet(''); target = en ? path : (FCP_PAIRS[path] || '/en/'); }
+  else if (lang === 'fr') { fcpGtSet(''); target = frPath; }
+  else { fcpGtSet('/fr/' + lang); target = frPath; }
+  if (target !== path) location.href = target;
+  else if (cur !== (lang === 'fr' || lang === 'en' ? '' : lang)) location.reload();
+}
+window.FCP_LANGGO = fcpGoLang;
+window.FCP_GTLANG = fcpGtLang;
+
 var API_ROOT = '/wp-json/fcp/v1/';
 /* Lancement en mode demande : paiement en ligne désactivé. Pour l’activer avec des clés Stripe live : FCP_PAY_ENABLED = true. */
 var FCP_PAY_ENABLED = false;
