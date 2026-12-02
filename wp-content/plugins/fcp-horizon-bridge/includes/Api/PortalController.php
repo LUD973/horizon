@@ -1,0 +1,291 @@
+<?php
+declare(strict_types=1);
+
+namespace FCP\Horizon\Api;
+
+use FCP\Horizon\Data\PortalRepository;
+use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
+use FCP\Horizon\Data\SupabaseClient;
+use FCP\Horizon\Support\Config;
+use FCP\Horizon\Support\Logger;
+use FCP\Horizon\Support\RateLimiter;
+use WP_REST_Request;
+use WP_REST_Response;
+
+/**
+ * Espace client « Mon espace » — connexion sans mot de passe.
+ *
+ * Routes (fcp/v1) :
+ *   POST /portal/login    { email }   → envoie un lien de connexion (réponse identique que le compte existe ou non)
+ *   POST /portal/verify   { token }   → ouvre la session (cookie HttpOnly signé, 30 jours)
+ *   GET  /portal/me                   → identité + comptes (Personnel, Entreprise, Partenaire)
+ *   GET  /portal/trips?account=perso|<organization id>
+ *   POST /portal/logout
+ */
+final class PortalController
+{
+    private const NS = 'fcp/v1';
+    private const COOKIE = 'fcp_portal';
+    private const SESSION_TTL = 30 * DAY_IN_SECONDS;
+    private const TOKEN_TTL = 20 * MINUTE_IN_SECONDS;
+
+    private const STATUS_LABEL = [
+        'new'         => 'Demande reçue',
+        'qualified'   => 'En préparation',
+        'quote_draft' => 'En préparation',
+        'quote_sent'  => 'Proposition envoyée',
+        'accepted'    => 'Confirmée',
+        'mission'     => 'Confirmée · chauffeur attribué',
+        'closed'      => 'Terminée',
+        'rejected'    => 'Annulée',
+        'expired'     => 'Expirée',
+    ];
+
+    private const ROLE_LABEL = [
+        'admin'              => 'Administrateur',
+        'travel_manager'     => 'Travel manager',
+        'assistant'          => 'Assistante',
+        'executive'          => 'Dirigeant',
+        'accounting'         => 'Comptabilité',
+        'traveller'          => 'Voyageur',
+        'partner_admin'      => 'Direction',
+        'partner_operator'   => 'Réservations',
+        'partner_accounting' => 'Comptabilité',
+    ];
+
+    public function __construct(private Config $config)
+    {
+    }
+
+    public function registerRoutes(): void
+    {
+        $open = '__return_true';
+        register_rest_route(self::NS, '/portal/login', ['methods' => 'POST', 'callback' => [$this, 'login'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/verify', ['methods' => 'POST', 'callback' => [$this, 'verify'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/me', ['methods' => 'GET', 'callback' => [$this, 'me'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/trips', ['methods' => 'GET', 'callback' => [$this, 'trips'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
+    }
+
+    public function login(WP_REST_Request $request): WP_REST_Response
+    {
+        $done = new WP_REST_Response(['ok' => true], 200);
+        $email = sanitize_email((string) $request->get_param('email'));
+        if ($email === '' || !is_email($email)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Indiquez une adresse e-mail valide.'], 422);
+        }
+        $limiter = new RateLimiter(5);
+        if (!$limiter->allow('portal_login_' . $this->clientIp()) || !$limiter->allow('portal_login_' . strtolower($email))) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+
+        try {
+            $repo = $this->repo();
+            $contact = $repo->findContactByEmail($email);
+            if ($contact === null) {
+                return $done; // Même réponse : on ne révèle pas si un compte existe.
+            }
+            $token = bin2hex(random_bytes(32));
+            $repo->createLoginToken((string) $contact['id'], hash('sha256', $token), self::TOKEN_TTL);
+            $this->sendLoginEmail((string) $contact['email'], (string) ($contact['first_name'] ?? ''), $token);
+        } catch (\Throwable $e) {
+            Logger::error('Portal login failed', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'Le lien n’a pas pu être envoyé. Réessayez ou écrivez-nous sur WhatsApp.'], 503);
+        }
+        return $done;
+    }
+
+    public function verify(WP_REST_Request $request): WP_REST_Response
+    {
+        $token = (string) $request->get_param('token');
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Ce lien n’est pas valide.'], 400);
+        }
+        try {
+            $contactId = $this->repo()->consumeLoginToken(hash('sha256', $token));
+        } catch (\Throwable $e) {
+            Logger::error('Portal verify failed', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'Connexion momentanément indisponible.'], 503);
+        }
+        if ($contactId === null) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.'], 410);
+        }
+        $this->setSession($contactId);
+        return new WP_REST_Response(['ok' => true], 200);
+    }
+
+    public function me(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $repo = $this->repo();
+        $contact = $repo->findContact($contactId);
+        if ($contact === null) {
+            $this->clearSession();
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $accounts = [['id' => 'perso', 'name' => 'Personnel', 'kind' => 'personal', 'role' => 'personal', 'role_label' => '']];
+        foreach ($repo->memberships($contactId) as $m) {
+            $org = $m['organization'] ?? null;
+            if (!is_array($org)) {
+                continue;
+            }
+            $accounts[] = [
+                'id'         => (string) $org['id'],
+                'name'       => (string) $org['name'],
+                'kind'       => (string) $org['kind'],
+                'trade'      => (string) ($org['partner_trade'] ?? ''),
+                'role'       => (string) $m['role'],
+                'role_label' => self::ROLE_LABEL[(string) $m['role']] ?? '',
+                'job_title'  => (string) ($m['job_title'] ?? ''),
+            ];
+        }
+        return $this->noStore(new WP_REST_Response([
+            'ok'       => true,
+            'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email']],
+            'accounts' => $accounts,
+        ], 200));
+    }
+
+    public function trips(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $account = (string) $request->get_param('account');
+        if ($account !== 'perso' && !preg_match('/^[0-9a-f-]{36}$/', $account)) {
+            $account = 'perso';
+        }
+        $res = $this->repo()->trips($contactId, $account);
+        if ($res === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Accès refusé.'], 403));
+        }
+        $today = wp_date('Y-m-d');
+        $out = [];
+        foreach ($res['rows'] as $r) {
+            $d = $r['details'][0] ?? ($r['details'] ?? []);
+            $d = is_array($d) ? $d : [];
+            $date = (string) ($d['service_date'] ?? '');
+            $notes = (string) ($d['notes'] ?? '');
+            $total = '';
+            if ($res['can_see_prices'] && preg_match('/Total indicatif\s*:\s*([^•\n]+)/u', $notes, $mm)) {
+                $total = trim($mm[1]);
+            }
+            $traveller = trim((string) ($r['contact']['first_name'] ?? '') . ' ' . (string) ($r['contact']['last_name'] ?? ''));
+            $out[] = [
+                'reference'   => (string) $r['public_reference'],
+                'status'      => (string) $r['status'],
+                'statusLabel' => self::STATUS_LABEL[(string) $r['status']] ?? (string) $r['status'],
+                'date'        => $date,
+                'time'        => substr((string) ($d['service_time'] ?? ''), 0, 5),
+                'origin'      => (string) ($d['origin'] ?? ''),
+                'destination' => (string) ($d['destination'] ?? ''),
+                'passengers'  => (int) ($d['passengers'] ?? 0),
+                'flight'      => (string) ($d['flight_number'] ?? ''),
+                'train'       => (string) ($d['train_number'] ?? ''),
+                'traveller'   => (string) $r['contact_id'] === $contactId ? '' : $traveller,
+                'total'       => $total,
+                'upcoming'    => $date === '' || $date >= $today,
+            ];
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'role' => $res['role'], 'trips' => $out], 200));
+    }
+
+    public function logout(WP_REST_Request $request): WP_REST_Response
+    {
+        $this->clearSession();
+        return new WP_REST_Response(['ok' => true], 200);
+    }
+
+    /* ---------- Session ---------- */
+
+    private function sign(string $payload): string
+    {
+        return hash_hmac('sha256', $payload, wp_salt('auth') . '|fcp_portal');
+    }
+
+    private function setSession(string $contactId): void
+    {
+        $exp = time() + self::SESSION_TTL;
+        $payload = $contactId . '.' . $exp;
+        $value = $payload . '.' . $this->sign($payload);
+        setcookie(self::COOKIE, $value, [
+            'expires'  => $exp,
+            'path'     => '/',
+            'secure'   => is_ssl(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
+    private function clearSession(): void
+    {
+        setcookie(self::COOKIE, '', ['expires' => time() - 3600, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax']);
+    }
+
+    private function sessionContact(): ?string
+    {
+        $raw = isset($_COOKIE[self::COOKIE]) ? (string) wp_unslash($_COOKIE[self::COOKIE]) : '';
+        $parts = explode('.', $raw);
+        if (count($parts) !== 3) {
+            return null;
+        }
+        [$id, $exp, $sig] = $parts;
+        if (!preg_match('/^[0-9a-f-]{36}$/', $id) || !ctype_digit($exp) || (int) $exp < time()) {
+            return null;
+        }
+        return hash_equals($this->sign($id . '.' . $exp), $sig) ? $id : null;
+    }
+
+    /* ---------- E-mail ---------- */
+
+    private function sendLoginEmail(string $to, string $firstName, string $token): void
+    {
+        $brevo = new BrevoClient($this->config);
+        if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
+            throw new \RuntimeException('mail_not_configured');
+        }
+        $url = home_url('/mon-espace/?t=' . $token);
+        $hello = $firstName !== '' ? 'Bonjour ' . esc_html($firstName) . ',' : 'Bonjour,';
+        $html = '<div style="font-family:Georgia,serif;background:#F6F1E7;padding:32px 16px"><div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e5dcc8;padding:32px">'
+            . '<p style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 16px">French Class Prestige</p>'
+            . '<p style="font-size:18px;color:#0B1F3A">' . $hello . '</p>'
+            . '<p style="font-size:16px;color:#0B1F3A;line-height:1.6">Voici votre lien pour ouvrir votre espace. Il est valable 20 minutes et ne sert qu’une fois.</p>'
+            . '<p style="margin:28px 0"><a href="' . esc_url($url) . '" style="display:inline-block;background:#C6A15B;color:#0B1F3A;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px">Ouvrir mon espace</a></p>'
+            . '<p style="font-size:13px;color:#555;line-height:1.6">Vous n’avez rien demandé ? Ignorez simplement ce message : personne ne peut se connecter sans ce lien.</p>'
+            . '</div></div>';
+        $text = ($firstName !== '' ? 'Bonjour ' . $firstName . ",\n\n" : "Bonjour,\n\n")
+            . "Voici votre lien pour ouvrir votre espace French Class Prestige (valable 20 minutes, un seul usage) :\n" . $url
+            . "\n\nVous n'avez rien demandé ? Ignorez ce message.";
+        $brevo->sendEmail(
+            $this->config->get('FCP_MAIL_FROM'),
+            $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'),
+            $to,
+            'Votre lien de connexion · French Class Prestige',
+            $html,
+            $text
+        );
+    }
+
+    /* ---------- Utilitaires ---------- */
+
+    private function repo(): PortalRepository
+    {
+        return new PortalRepository(new SupabaseClient($this->config));
+    }
+
+    private function noStore(WP_REST_Response $r): WP_REST_Response
+    {
+        $r->header('Cache-Control', 'no-store, private');
+        return $r;
+    }
+
+    private function clientIp(): string
+    {
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
+        return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
+    }
+}

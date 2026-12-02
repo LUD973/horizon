@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace FCP\Horizon;
 
 use FCP\Horizon\Admin\BackOffice;
+use FCP\Horizon\Api\PortalController;
 use FCP\Horizon\Api\RestController;
 use FCP\Horizon\Application\Communication\OutboxProcessor;
 use FCP\Horizon\Application\Communication\ProviderRegistry;
@@ -42,6 +43,10 @@ final class Plugin
         // API v1.
         $rest = new RestController($this->config);
         add_action('rest_api_init', [$rest, 'registerRoutes']);
+
+        // Espace client « Mon espace » (connexion sans mot de passe).
+        $portal = new PortalController($this->config);
+        add_action('rest_api_init', [$portal, 'registerRoutes']);
 
         // Présentation publique : shortcode du formulaire.
         add_action('init', [$this, 'registerAssets']);
