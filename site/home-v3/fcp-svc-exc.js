@@ -857,12 +857,16 @@ function i18nStart() {
   }
   var busy = false;
   function run(muts) {
-    if (busy) return; busy = true;
+    if (busy) return;
+    // La traduction automatique (PT/ES) a pris la main : on se retire pour ne jamais se battre avec elle.
+    if (/translated-(ltr|rtl)/.test(document.documentElement.className) || fcpGtLang()) { obs.disconnect(); return; }
+    busy = true;
     try { muts.forEach(function (m) { if (m.type === 'characterData') node(m.target); else if (m.type === 'attributes') node(m.target); else for (var i = 0; i < m.addedNodes.length; i++) node(m.addedNodes[i]); }); } catch (e) {}
     busy = false;
   }
   node(document.body);
-  new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR.concat(['href']) });
+  var obs = new MutationObserver(run);
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR.concat(['href']) });
   document.documentElement.setAttribute('lang', 'en');
 }
 
@@ -906,7 +910,26 @@ function acctStart() {
   soon();
 }
 
+/* Version anglaise rédigée + traduction automatique ne doivent jamais se cumuler (la page se figeait). */
+function langGuard() {
+  var gl = fcpGtLang(), en = window.FCP_LANG === 'en', path = location.pathname, inv = {}, k;
+  var key = 'fcp_lang_fix', seen = '';
+  if (!gl || (!en && gl !== 'en' && gl !== 'fr')) { try { sessionStorage.removeItem(key); } catch (e) {} return false; } // cas normal
+  try { seen = sessionStorage.getItem(key) || ''; } catch (e) {}
+  if (seen === path) { fcpGtSet(''); return false; } // sécurité : jamais deux redirections de suite
+  try { sessionStorage.setItem(key, path); } catch (e) {}
+  for (k in FCP_PAIRS) inv[FCP_PAIRS[k]] = k;
+  if (gl === 'en' || gl === 'fr') {
+    fcpGtSet('');
+    if (!en && gl === 'en') location.replace(FCP_PAIRS[path] || '/en/'); else location.reload();
+    return true;
+  }
+  location.replace(inv[path] || '/'); // page anglaise + PT/ES : on traduit depuis la page française
+  return true;
+}
+
 function boot() {
+  try { if (langGuard()) return; } catch (e) {}
   var root = document.getElementById('fcp-home');
   if (!root) { root = document.createElement('div'); root.id = 'fcp-home'; document.body.insertBefore(root, document.body.firstChild); }
   root.removeAttribute('style');
