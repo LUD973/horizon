@@ -194,7 +194,7 @@ var API = {
     if (FCPV('pax_name')) lines.push('Passager : ' + FCPV('pax_name'));
     if (k.retM) lines.push('Retour : ' + [FCPV('ret_date'), FCPV('ret_time'), FCPV('ret_flight')].filter(Boolean).join(' · '));
     var payload = {
-      _fcp_nonce: '', category: 'mobility', subcategory: k.isTransfer ? 'transfer' : ({ tour: 'city_tour', excursion: 'excursion' })[S.bMode] || 'hourly', locale: 'fr', profile: 'individual',
+      _fcp_nonce: '', category: 'mobility', subcategory: k.isTransfer ? 'transfer' : ({ tour: 'city_tour', excursion: 'excursion' })[S.bMode] || 'hourly', locale: window.FCP_LANG === 'en' ? 'en' : 'fr', profile: 'individual',
       first_name: name[0], last_name: name.slice(1).join(' '), email: email, phone: phone,
       service_date: date, service_time: FCPV('time') || FCPV('qtime') || '', origin: origin.slice(0, 160), destination: dest.slice(0, 160),
       passengers: pax, luggage: (k.bagS || 0) + (k.bagC || 0), flight_number: (fl.code || FCPV('flight') || '').replace(' ', ''), train_number: '',
@@ -768,7 +768,7 @@ function deepLink(inst) {
   if (!inst || !inst.comp || (h.indexOf('#reserver') !== 0 && h.indexOf('#paiement') !== 0 && h.indexOf('#projet') !== 0)) return;
   var q = {}; (h.split('?')[1] || '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) q[p[0]] = decodeURIComponent((p[1] || '').replace(/\+/g, ' ')); });
   if (h.indexOf('#projet') === 0) {
-    inst.comp.setState({ sheet: 'proposal', pTab: ({ corporate: 1, private: 1, partners: 1 })[q.u] ? q.u : 'private', pNeed: null });
+    inst.comp.setState({ sheet: 'proposal', pTab: ({ corporate: 1, private: 1, partners: 1 })[q.u] ? q.u : 'private', pNeed: q.need ? q.need.slice(0, 60) : null, pTopic: q.sujet ? q.sujet.slice(0, 60) : null });
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     return;
   }
@@ -810,6 +810,85 @@ API.goBook = function (o) {
   location.href = (window.FCP_HOME_URL || '/') + '#reserver?' + p.join('&');
 };
 
+
+/* ---------- i18n (display layer only; logic and data stay in French) ---------- */
+function i18nStart() {
+  var D = window.FCP_I18N, L = window.FCP_LINKS || {};
+  if (!D || window.FCP_LANG !== 'en') return;
+  var MAP = D.map || {}, PAT = [];
+  Object.keys(MAP).forEach(function (k) {
+    if (k.indexOf('{{') < 0) return;
+    var names = [], rx = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\{[\w.]+\}\}/g, function () { names.push(1); return '(.+?)'; });
+    var n = 0, v = MAP[k].replace(/\{\{[\w.]+\}\}/g, function () { n++; return '$' + n; });
+    PAT.push([new RegExp('^' + rx + '$'), v]);
+  });
+  PAT = (D.rx || []).map(function (r) { return [new RegExp(r[0]), r[1]]; }).concat(PAT);
+  function tr(t) {
+    var k = t.replace(/\s+/g, ' ').trim(); if (!k || !/[A-Za-zÀ-ÿ€]/.test(k)) return null;
+    if (MAP.hasOwnProperty(k)) return MAP[k];
+    for (var i = 0; i < PAT.length; i++) if (PAT[i][0].test(k)) return k.replace(PAT[i][0], PAT[i][1]);
+    return null;
+  }
+  var ATTR = ['placeholder', 'aria-label', 'alt', 'title'];
+  function node(n) {
+    if (n.nodeType === 3) {
+      var v = tr(n.nodeValue); if (v != null) { var m = n.nodeValue.match(/^(\s*)[\s\S]*?(\s*)$/); var nv = m[1] + v + m[2]; if (nv !== n.nodeValue) n.nodeValue = nv; }
+      return;
+    }
+    if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+    for (var a = 0; a < ATTR.length; a++) { var x = n.getAttribute(ATTR[a]); if (x) { var y = tr(x); if (y != null && y !== x) n.setAttribute(ATTR[a], y); } }
+    if (n.tagName === 'A') { var h = n.getAttribute('href'); if (h) { var p = h.replace(/^https?:\/\/www\.frenchclassprestige\.com/, ''); var hp = p.split('#'); if (L[hp[0]]) n.setAttribute('href', L[hp[0]] + (hp[1] != null ? '#' + hp[1] : '')); } }
+    if (n.tagName === 'TEXTAREA') return;
+    for (var c = n.firstChild; c; c = c.nextSibling) node(c);
+  }
+  var busy = false;
+  function run(muts) {
+    if (busy) return; busy = true;
+    try { muts.forEach(function (m) { if (m.type === 'characterData') node(m.target); else if (m.type === 'attributes') node(m.target); else for (var i = 0; i < m.addedNodes.length; i++) node(m.addedNodes[i]); }); } catch (e) {}
+    busy = false;
+  }
+  node(document.body);
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR.concat(['href']) });
+  document.documentElement.setAttribute('lang', 'en');
+}
+
+
+/* ---------- Accès « Mon espace » : icône de profil dans l'en-tête ---------- */
+var FCP_ESPACE_ON = true;
+function acctStart() {
+  if (!FCP_ESPACE_ON) return;
+  var en = window.FCP_LANG === 'en', label = en ? 'My account' : 'Mon espace';
+  var css = '.fcp-acct{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 38px;margin-right:10px;border:1px solid rgba(198,161,91,.55);border-radius:50%;color:#C6A15B;text-decoration:none;transition:border-color .3s,background .3s;vertical-align:middle;box-sizing:border-box}'
+    + '.fcp-acct:hover,.fcp-acct:focus-visible{border-color:#C6A15B;background:rgba(198,161,91,.12)}.fcp-acct svg{width:17px;height:17px;display:block}.fcp-acct-w{position:relative;display:inline-block;width:0;height:38px;align-self:center;flex:0 0 0}';
+  addStyle('fcp-acct-css', css);
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20.2c1.3-3.9 4.2-5.9 7.5-5.9s6.2 2 7.5 5.9"/></svg>';
+  var pending = false;
+  function place() {
+    pending = false;
+    var root = document.getElementById('fcp-home'); if (!root || root.querySelector('.fcp-acct')) return;
+    var best = null, bx = -1;
+    root.querySelectorAll('a,button').forEach(function (e) {
+      var r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.top >= 0 && r.top < 90 && r.left > bx && r.left > window.innerWidth * 0.55) { best = e; bx = r.left; }
+    });
+    if (!best || !best.parentNode) return;
+    var a = document.createElement('a');
+    a.className = 'fcp-acct'; a.href = '/mon-espace/'; a.setAttribute('aria-label', label); a.title = label; a.innerHTML = ICON;
+    var t0 = best.getBoundingClientRect().top;
+    best.parentNode.insertBefore(a, best);
+    if (Math.abs(best.getBoundingClientRect().top - t0) > 12) {
+      // pas la place dans l'en-tête : l'icône se loge dans la marge, juste après le dernier bouton, sans pousser la mise en page
+      var w = document.createElement('span'); w.className = 'fcp-acct-w';
+      a.style.position = 'absolute'; a.style.left = '12px'; a.style.top = '50%'; a.style.transform = 'translateY(-50%)'; a.style.margin = '0';
+      w.appendChild(a); best.parentNode.insertBefore(w, best.nextSibling);
+    }
+  }
+  function soon() { if (!pending) { pending = true; (window.requestAnimationFrame || setTimeout)(place); } }
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', soon);
+  soon();
+}
+
 function boot() {
   var root = document.getElementById('fcp-home');
   if (!root) { root = document.createElement('div'); root.id = 'fcp-home'; document.body.insertBefore(root, document.body.firstChild); }
@@ -822,6 +901,8 @@ function boot() {
   if (!document.querySelector('link[data-fcp-fonts]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = FONTS; l.setAttribute('data-fcp-fonts', ''); document.head.appendChild(l); }
   addStyle('fcp-home-wrap', WRAP_CSS);
   try { acInit(); } catch (e) {}
+  try { i18nStart(); } catch (e) {}
+  try { acctStart(); } catch (e) {}
   var cur = null, inst = null;
   function pick() { return !LAYOUTS.m ? 'd' : window.innerWidth >= 1024 ? 'd' : 'm'; }
   function mount() {

@@ -854,6 +854,43 @@ function i18nStart() {
   document.documentElement.setAttribute('lang', 'en');
 }
 
+
+/* ---------- Accès « Mon espace » : icône de profil dans l'en-tête ---------- */
+var FCP_ESPACE_ON = true;
+function acctStart() {
+  if (!FCP_ESPACE_ON) return;
+  var en = window.FCP_LANG === 'en', label = en ? 'My account' : 'Mon espace';
+  var css = '.fcp-acct{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 38px;margin-right:10px;border:1px solid rgba(198,161,91,.55);border-radius:50%;color:#C6A15B;text-decoration:none;transition:border-color .3s,background .3s;vertical-align:middle;box-sizing:border-box}'
+    + '.fcp-acct:hover,.fcp-acct:focus-visible{border-color:#C6A15B;background:rgba(198,161,91,.12)}.fcp-acct svg{width:17px;height:17px;display:block}.fcp-acct-w{position:relative;display:inline-block;width:0;height:38px;align-self:center;flex:0 0 0}';
+  addStyle('fcp-acct-css', css);
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20.2c1.3-3.9 4.2-5.9 7.5-5.9s6.2 2 7.5 5.9"/></svg>';
+  var pending = false;
+  function place() {
+    pending = false;
+    var root = document.getElementById('fcp-home'); if (!root || root.querySelector('.fcp-acct')) return;
+    var best = null, bx = -1;
+    root.querySelectorAll('a,button').forEach(function (e) {
+      var r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.top >= 0 && r.top < 90 && r.left > bx && r.left > window.innerWidth * 0.55) { best = e; bx = r.left; }
+    });
+    if (!best || !best.parentNode) return;
+    var a = document.createElement('a');
+    a.className = 'fcp-acct'; a.href = '/mon-espace/'; a.setAttribute('aria-label', label); a.title = label; a.innerHTML = ICON;
+    var t0 = best.getBoundingClientRect().top;
+    best.parentNode.insertBefore(a, best);
+    if (Math.abs(best.getBoundingClientRect().top - t0) > 12) {
+      // pas la place dans l'en-tête : l'icône se loge dans la marge, juste après le dernier bouton, sans pousser la mise en page
+      var w = document.createElement('span'); w.className = 'fcp-acct-w';
+      a.style.position = 'absolute'; a.style.left = '12px'; a.style.top = '50%'; a.style.transform = 'translateY(-50%)'; a.style.margin = '0';
+      w.appendChild(a); best.parentNode.insertBefore(w, best.nextSibling);
+    }
+  }
+  function soon() { if (!pending) { pending = true; (window.requestAnimationFrame || setTimeout)(place); } }
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', soon);
+  soon();
+}
+
 function boot() {
   var root = document.getElementById('fcp-home');
   if (!root) { root = document.createElement('div'); root.id = 'fcp-home'; document.body.insertBefore(root, document.body.firstChild); }
@@ -867,6 +904,7 @@ function boot() {
   addStyle('fcp-home-wrap', WRAP_CSS);
   try { acInit(); } catch (e) {}
   try { i18nStart(); } catch (e) {}
+  try { acctStart(); } catch (e) {}
   var cur = null, inst = null;
   function pick() { return !LAYOUTS.m ? 'd' : window.innerWidth >= 1024 ? 'd' : 'm'; }
   function mount() {
