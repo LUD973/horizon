@@ -697,6 +697,10 @@ var WRAP_CSS =
   '#fcp-home img{max-width:none}' +
   '#fcp-home p,#fcp-home h1,#fcp-home h2,#fcp-home h3{padding-bottom:0}' +
   '#fcp-home button{cursor:pointer}' +
+  '#fcp-home .fcp-hd>*{flex-shrink:0}#fcp-home .fcp-hd-nav a{white-space:nowrap}' +
+  '@media (max-width:1439px){#fcp-home .fcp-hd{padding:24px 40px!important;gap:18px!important}#fcp-home .fcp-hd-nav{gap:20px!important}#fcp-home .fcp-hd-nav a{font-size:12px!important;letter-spacing:1.1px!important}}' +
+  '@media (max-width:1240px){#fcp-home .fcp-hd{padding:22px 28px!important;gap:14px!important}#fcp-home .fcp-hd img{width:104px!important}#fcp-home .fcp-hd-nav{gap:14px!important}#fcp-home .fcp-hd-nav a{letter-spacing:.5px!important}#fcp-home .fcp-hd>div:last-child>a:last-child{padding:0 14px!important;letter-spacing:1px!important}}' +
+  '@media (max-width:1100px){#fcp-home .fcp-hd>div:last-child>span[role=group]{display:none!important}}' +
   'html.fcp-home-mobile,html.fcp-home-mobile body{overflow:hidden;height:100%}' +
   'html.fcp-home-mobile #fcp-home{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:99990;background:#0B1F3A;-webkit-transform:none;transform:none}' +
   'html.fcp-home-mobile body>*:not(#fcp-home):not(#fcp-ac){display:none!important}' +
@@ -868,10 +872,11 @@ function acctStart() {
   function place() {
     pending = false;
     var root = document.getElementById('fcp-home'); if (!root || root.querySelector('.fcp-acct')) return;
-    var best = null, bx = -1;
+    var best = null, bx = -1, rt = root.getBoundingClientRect().top;
     root.querySelectorAll('a,button').forEach(function (e) {
       var r = e.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0 && r.top >= 0 && r.top < 90 && r.left > bx && r.left > window.innerWidth * 0.55) { best = e; bx = r.left; }
+      var top = r.top - rt;
+      if (r.width > 0 && r.height > 0 && top > -20 && top < 110 && r.left > bx && r.left > window.innerWidth * 0.55) { best = e; bx = r.left; }
     });
     if (!best || !best.parentNode) return;
     var a = document.createElement('a');
@@ -888,6 +893,8 @@ function acctStart() {
   function soon() { if (!pending) { pending = true; (window.requestAnimationFrame || setTimeout)(place); } }
   new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', soon);
+  window.addEventListener('load', soon);
+  [300, 1000, 2500, 5000].forEach(function (t) { setTimeout(soon, t); });
   soon();
 }
 
