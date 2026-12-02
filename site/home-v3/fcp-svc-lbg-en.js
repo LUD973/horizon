@@ -120,7 +120,10 @@ function Instance(def, root) {
     restore();
     [].forEach.call(root.querySelectorAll('button'), function (b) {
       var t = b.dataset.lang || b.textContent.trim();
-      if (/^(FR|EN|PT|ES)$/.test(t)) { b.dataset.lang = t; b.setAttribute('translate', 'no'); b.classList.add('notranslate'); }
+      if (/^(FR|EN|PT|ES)$/.test(t)) {
+        b.dataset.lang = t; b.setAttribute('translate', 'no'); b.classList.add('notranslate');
+        if (t === 'PT' || t === 'ES') { b.hidden = true; b.style.display = 'none'; } // FR et EN seulement, jusqu'aux versions rédigées
+      }
     });
   }
   var Base = function (p) { this.props = p || {}; this.state = {}; };
@@ -928,19 +931,14 @@ function acctStart() {
 
 /* Version anglaise rédigée + traduction automatique ne doivent jamais se cumuler (la page se figeait). */
 function langGuard() {
-  var gl = fcpGtLang(), en = window.FCP_LANG === 'en', path = location.pathname, inv = {}, k;
-  var key = 'fcp_lang_fix', seen = '';
-  if (!gl || (!en && gl !== 'en' && gl !== 'fr')) { try { sessionStorage.removeItem(key); } catch (e) {} return false; } // cas normal
+  // Traduction automatique retirée : on efface toute langue restée en mémoire (une seule fois par page).
+  var gl = fcpGtLang(), key = 'fcp_lang_fix', path = location.pathname, seen = '';
   try { seen = sessionStorage.getItem(key) || ''; } catch (e) {}
-  if (seen === path) { fcpGtSet(''); return false; } // sécurité : jamais deux redirections de suite
+  if (!gl) { if (seen) try { sessionStorage.removeItem(key); } catch (e) {} return false; }
+  fcpGtSet('');
+  if (seen === path) return false;
   try { sessionStorage.setItem(key, path); } catch (e) {}
-  for (k in FCP_PAIRS) inv[FCP_PAIRS[k]] = k;
-  if (gl === 'en' || gl === 'fr') {
-    fcpGtSet('');
-    if (!en && gl === 'en') location.replace(FCP_PAIRS[path] || '/en/'); else location.reload();
-    return true;
-  }
-  location.replace(inv[path] || '/'); // page anglaise + PT/ES : on traduit depuis la page française
+  if (gl === 'en' && window.FCP_LANG !== 'en') location.replace(FCP_PAIRS[path] || '/en/'); else location.reload();
   return true;
 }
 
