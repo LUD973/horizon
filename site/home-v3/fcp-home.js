@@ -37,10 +37,21 @@ class Component extends DCLogic {
       partners: { who: 'Partenaire', label: 'Partner Hub', kicker: 'Partner Hub', title: 'Rejoindre le Partner Hub', needLabel: 'Votre activité', needs: ['Hôtel', 'Agence de voyages', 'Agence événementielle', 'Conciergerie Airbnb', 'Tour-opérateur'], fields: [['Établissement', 'text', 'Nom de votre établissement'], ['Ville', 'text', 'Ex. Paris'], ['Nom & fonction', 'text', 'Prénom Nom, fonction'], ['E-mail ou téléphone', 'text', 'Pour vous répondre']], msgPh: 'Volume de clients, besoins récurrents, attentes…', cta: 'Rejoindre le Partner Hub', reassure: 'Notre équipe partenaires vous recontacte pour présenter le Partner Hub.' }
     };
     const pk2 = S.pTab || 'private';
-    const pTabs = keys.map(k => { const on = pk2 === k; return { who: PJ[k].who, label: PJ[k].label, sel: on ? 'true' : 'false', bg: on ? '#0B1F3A' : 'transparent', fg: on ? '#F6F1E7' : '#0B1F3A', pick: () => this.setState({ pTab: k, pNeed: null }) }; });
-    const pj = PJ[pk2];
+    const pTabs = keys.map(k => { const on = pk2 === k; return { who: PJ[k].who, label: PJ[k].label, sel: on ? 'true' : 'false', bg: on ? '#0B1F3A' : 'transparent', fg: on ? '#F6F1E7' : '#0B1F3A', pick: () => this.setState({ pTab: k, pNeed: null, pTopic: null }) }; });
+    const pj = Object.assign({}, PJ[pk2], (pk2 === 'private' && S.pNeed === 'Expériences' && S.pTopic) ? { title: S.pTopic, msgPh: 'Vos envies, préférences, occasion…' } : null);
     const pNeeds = pj.needs.map(n => ({ label: n, bg: S.pNeed === n ? '#0B1F3A' : 'transparent', fg: S.pNeed === n ? '#F6F1E7' : '#0B1F3A', pick: () => this.setState({ pNeed: n }) }));
-    const pFields = pj.fields.map((f, i) => ({ label: f[0], type: f[1], ph: f[2], name: 'pj' + i }));
+        const PJ_NM = ['Nom', 'text', 'Prénom Nom'], PJ_CT = ['E-mail ou téléphone', 'text', 'Pour vous répondre'];
+    const PJFX = {
+      'Tables & soirées': [PJ_NM, PJ_CT, ['Date et heure', 'text', 'Ex. samedi 14 mars, 20 h'], ['Nombre de personnes', 'number', 'Ex. 4'], ['Adresse souhaitée', 'text', 'Un restaurant précis, ou laissez-nous choisir']],
+      'Bien-être': [PJ_NM, PJ_CT, ['Date et heure', 'text', 'Ex. vendredi 13 mars, 18 h'], ['Lieu', 'text', 'Votre hôtel ou votre adresse'], ['Nombre de personnes', 'number', 'Ex. 2']],
+      'Grands événements': [PJ_NM, PJ_CT, ['Événement', 'text', 'Ex. Roland-Garros, Fashion Week, salon'], ['Dates', 'text', 'Ex. du 12 au 15 mars'], ['Nombre de personnes', 'number', 'Ex. 4']],
+      'Expériences': [PJ_NM, PJ_CT, ['Date(s)', 'text', 'Ex. samedi 14 mars'], ['Ville ou hôtel', 'text', 'Ex. Paris 8e, Hôtel Plaza Athénée'], ['Nombre de personnes', 'number', 'Ex. 4']],
+      'Conciergerie': [PJ_NM, PJ_CT, ['Date(s)', 'text', 'Ex. du 12 au 15 mars'], ['Ville ou hôtel', 'text', 'Ex. Paris 8e, Hôtel Plaza Athénée'], ['Nombre de personnes', 'number', 'Ex. 2']],
+      'Célébration': [PJ_NM, PJ_CT, ['Date', 'text', 'Ex. samedi 14 mars'], ['Ville', 'text', 'Ex. Paris, Côte d’Azur'], ['Nombre d’invités', 'number', 'Ex. 20']]
+    };
+    const pTopicOn = pk2 === 'private' && S.pNeed === 'Expériences' && S.pTopic && PJFX[S.pTopic] ? S.pTopic : null;
+    const pjF = pk2 === 'private' ? (PJFX[pTopicOn] || PJFX[S.pNeed] || pj.fields) : pj.fields;
+    const pFields = pjF.map(f => ({ label: f[0], type: f[1], ph: f[2], name: 'pj_' + f[0].toLowerCase().normalize('NFD').replace(/[^a-z]+/g, '_') }));
     const footData = [
       { t: 'La Maison', links: ['Notre Maison', 'Journal', 'Le Cercle'] },
       { t: 'Univers', links: ['Corporate', 'Private', 'Partner Hub', 'Destinations'] },
@@ -364,7 +375,7 @@ class Component extends DCLogic {
       menuOpen: S.sheet === 'menu',
       proposalOpen: S.sheet === 'proposal',
       openMenu: () => this.setState({ sheet: 'menu' }),
-      openProposal: () => this.setState({ sheet: 'proposal', pTab: S.tab, pNeed: null }),
+      openProposal: () => this.setState({ sheet: 'proposal', pTab: S.tab, pNeed: null, pTopic: null }),
       concSvc: [
         { t: 'Séjours sur mesure', d2: 'Itinéraire, rythme et adresses composés pour vous.', d: 'M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18' },
         { t: 'Tables & restaurants', d2: 'Les bonnes tables, aux bonnes heures.', d: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10' },
@@ -379,7 +390,7 @@ class Component extends DCLogic {
       ],
       w: (() => { const O = { what: ['un séjour', 'une villa', 'une table', 'un bateau privé', 'des billets', 'une expérience privée'], where: ['Cannes', 'Paris', 'Courchevel', 'Rio', 'la Martinique', 'la Guyane'], who: ['pour deux', 'en famille', 'entre amis', 'en solo'], when: ['en avril', 'ce week-end', 'cet été', 'pour les fêtes'] }; const r = {}; Object.keys(O).forEach(k => { const i = (S['cw_' + k] || 0) % O[k].length; r[k] = { v: O[k][i], next: () => this.setState({ ['cw_' + k]: i + 1 }) }; }); return r; })(),
       waHref: (() => { const O = { what: ['un séjour', 'une villa', 'une table', 'un bateau privé', 'des billets', 'une expérience privée'], where: ['Cannes', 'Paris', 'Courchevel', 'Rio', 'la Martinique', 'la Guyane'], who: ['pour deux', 'en famille', 'entre amis', 'en solo'], when: ['en avril', 'ce week-end', 'cet été', 'pour les fêtes'] }; const g = k => O[k][(S['cw_' + k] || 0) % O[k].length]; return 'https://wa.me/33656898611?text=' + encodeURIComponent('Bonjour French Class Prestige, je souhaite ' + g('what') + ' à ' + g('where') + ', ' + g('who') + ', ' + g('when') + '.'); })(),
-      openPrivateProject: () => this.setState({ sheet: 'proposal', pTab: 'private', pNeed: 'Séjour & hébergement' }),
+      openPrivateProject: () => this.setState({ sheet: 'proposal', pTab: 'private', pNeed: 'Séjour & hébergement', pTopic: null }),
 
       closeAll: () => this.setState({ sheet: null })
     };
@@ -414,10 +425,21 @@ class Component extends DCLogic {
       partners: { who: 'Partenaire', label: 'Partner Hub', kicker: 'Partner Hub', title: 'Rejoindre le Partner Hub', needLabel: 'Votre activité', needs: ['Hôtel', 'Agence de voyages', 'Agence événementielle', 'Conciergerie Airbnb', 'Tour-opérateur'], fields: [['Établissement', 'text', 'Nom de votre établissement'], ['Ville', 'text', 'Ex. Paris'], ['Nom & fonction', 'text', 'Prénom Nom, fonction'], ['E-mail ou téléphone', 'text', 'Pour vous répondre']], msgPh: 'Volume de clients, besoins récurrents, attentes…', cta: 'Rejoindre le Partner Hub', reassure: 'Notre équipe partenaires vous recontacte pour présenter le Partner Hub.' }
     };
     const pk2 = S.pTab || 'private';
-    const pTabs = keys.map(k => { const on = pk2 === k; return { who: PJ[k].who, label: PJ[k].label, sel: on ? 'true' : 'false', bg: on ? '#0B1F3A' : 'transparent', fg: on ? '#F6F1E7' : '#0B1F3A', pick: () => this.setState({ pTab: k, pNeed: null }) }; });
-    const pj = PJ[pk2];
+    const pTabs = keys.map(k => { const on = pk2 === k; return { who: PJ[k].who, label: PJ[k].label, sel: on ? 'true' : 'false', bg: on ? '#0B1F3A' : 'transparent', fg: on ? '#F6F1E7' : '#0B1F3A', pick: () => this.setState({ pTab: k, pNeed: null, pTopic: null }) }; });
+    const pj = Object.assign({}, PJ[pk2], (pk2 === 'private' && S.pNeed === 'Expériences' && S.pTopic) ? { title: S.pTopic, msgPh: 'Vos envies, préférences, occasion…' } : null);
     const pNeeds = pj.needs.map(n => ({ label: n, bg: S.pNeed === n ? '#0B1F3A' : 'transparent', fg: S.pNeed === n ? '#F6F1E7' : '#0B1F3A', pick: () => this.setState({ pNeed: n }) }));
-    const pFields = pj.fields.map((f, i) => ({ label: f[0], type: f[1], ph: f[2], name: 'pj' + i }));
+        const PJ_NM = ['Nom', 'text', 'Prénom Nom'], PJ_CT = ['E-mail ou téléphone', 'text', 'Pour vous répondre'];
+    const PJFX = {
+      'Tables & soirées': [PJ_NM, PJ_CT, ['Date et heure', 'text', 'Ex. samedi 14 mars, 20 h'], ['Nombre de personnes', 'number', 'Ex. 4'], ['Adresse souhaitée', 'text', 'Un restaurant précis, ou laissez-nous choisir']],
+      'Bien-être': [PJ_NM, PJ_CT, ['Date et heure', 'text', 'Ex. vendredi 13 mars, 18 h'], ['Lieu', 'text', 'Votre hôtel ou votre adresse'], ['Nombre de personnes', 'number', 'Ex. 2']],
+      'Grands événements': [PJ_NM, PJ_CT, ['Événement', 'text', 'Ex. Roland-Garros, Fashion Week, salon'], ['Dates', 'text', 'Ex. du 12 au 15 mars'], ['Nombre de personnes', 'number', 'Ex. 4']],
+      'Expériences': [PJ_NM, PJ_CT, ['Date(s)', 'text', 'Ex. samedi 14 mars'], ['Ville ou hôtel', 'text', 'Ex. Paris 8e, Hôtel Plaza Athénée'], ['Nombre de personnes', 'number', 'Ex. 4']],
+      'Conciergerie': [PJ_NM, PJ_CT, ['Date(s)', 'text', 'Ex. du 12 au 15 mars'], ['Ville ou hôtel', 'text', 'Ex. Paris 8e, Hôtel Plaza Athénée'], ['Nombre de personnes', 'number', 'Ex. 2']],
+      'Célébration': [PJ_NM, PJ_CT, ['Date', 'text', 'Ex. samedi 14 mars'], ['Ville', 'text', 'Ex. Paris, Côte d’Azur'], ['Nombre d’invités', 'number', 'Ex. 20']]
+    };
+    const pTopicOn = pk2 === 'private' && S.pNeed === 'Expériences' && S.pTopic && PJFX[S.pTopic] ? S.pTopic : null;
+    const pjF = pk2 === 'private' ? (PJFX[pTopicOn] || PJFX[S.pNeed] || pj.fields) : pj.fields;
+    const pFields = pjF.map(f => ({ label: f[0], type: f[1], ph: f[2], name: 'pj_' + f[0].toLowerCase().normalize('NFD').replace(/[^a-z]+/g, '_') }));
     const footData = [
       { t: 'La Maison', links: ['Notre Maison', 'Journal', 'Le Cercle'] },
       { t: 'Univers', links: ['Corporate', 'Private', 'Partner Hub', 'Destinations'] },
@@ -741,7 +763,7 @@ class Component extends DCLogic {
       menuOpen: S.sheet === 'menu',
       proposalOpen: S.sheet === 'proposal',
       openMenu: () => this.setState({ sheet: 'menu' }),
-      openProposal: () => this.setState({ sheet: 'proposal', pTab: S.tab, pNeed: null }),
+      openProposal: () => this.setState({ sheet: 'proposal', pTab: S.tab, pNeed: null, pTopic: null }),
       concSvc: [
         { t: 'Séjours sur mesure', d2: 'Itinéraire, rythme et adresses composés pour vous.', d: 'M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18' },
         { t: 'Tables & restaurants', d2: 'Les bonnes tables, aux bonnes heures.', d: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10' },
@@ -756,7 +778,7 @@ class Component extends DCLogic {
       ],
       w: (() => { const O = { what: ['un séjour', 'une villa', 'une table', 'un bateau privé', 'des billets', 'une expérience privée'], where: ['Cannes', 'Paris', 'Courchevel', 'Rio', 'la Martinique', 'la Guyane'], who: ['pour deux', 'en famille', 'entre amis', 'en solo'], when: ['en avril', 'ce week-end', 'cet été', 'pour les fêtes'] }; const r = {}; Object.keys(O).forEach(k => { const i = (S['cw_' + k] || 0) % O[k].length; r[k] = { v: O[k][i], next: () => this.setState({ ['cw_' + k]: i + 1 }) }; }); return r; })(),
       waHref: (() => { const O = { what: ['un séjour', 'une villa', 'une table', 'un bateau privé', 'des billets', 'une expérience privée'], where: ['Cannes', 'Paris', 'Courchevel', 'Rio', 'la Martinique', 'la Guyane'], who: ['pour deux', 'en famille', 'entre amis', 'en solo'], when: ['en avril', 'ce week-end', 'cet été', 'pour les fêtes'] }; const g = k => O[k][(S['cw_' + k] || 0) % O[k].length]; return 'https://wa.me/33656898611?text=' + encodeURIComponent('Bonjour French Class Prestige, je souhaite ' + g('what') + ' à ' + g('where') + ', ' + g('who') + ', ' + g('when') + '.'); })(),
-      openPrivateProject: () => this.setState({ sheet: 'proposal', pTab: 'private', pNeed: 'Séjour & hébergement' }),
+      openPrivateProject: () => this.setState({ sheet: 'proposal', pTab: 'private', pNeed: 'Séjour & hébergement', pTopic: null }),
 
       closeAll: () => this.setState({ sheet: null })
     };
@@ -1598,8 +1620,7 @@ function deepLink(inst) {
   if (!inst || !inst.comp || (h.indexOf('#reserver') !== 0 && h.indexOf('#paiement') !== 0 && h.indexOf('#projet') !== 0)) return;
   var q = {}; (h.split('?')[1] || '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) q[p[0]] = decodeURIComponent((p[1] || '').replace(/\+/g, ' ')); });
   if (h.indexOf('#projet') === 0) {
-    if (q.sujet) VALS.pj_msg = q.sujet.slice(0, 80) + ' : ';
-    inst.comp.setState({ sheet: 'proposal', pTab: ({ corporate: 1, private: 1, partners: 1 })[q.u] ? q.u : 'private', pNeed: q.need ? q.need.slice(0, 60) : null });
+    inst.comp.setState({ sheet: 'proposal', pTab: ({ corporate: 1, private: 1, partners: 1 })[q.u] ? q.u : 'private', pNeed: q.need ? q.need.slice(0, 60) : null, pTopic: q.sujet ? q.sujet.slice(0, 60) : null });
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     return;
   }
