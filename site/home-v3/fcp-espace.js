@@ -210,11 +210,11 @@
     var h = '';
     if (S.trips === null) return '<p class="es-note">Chargement…</p>';
     if (up.length) h += tripCard(up[0], true);
-    else h += '<div class="es-card dark"><span class="es-k">Votre prochain trajet</span><span class="es-route">Aucun trajet prévu pour le moment.</span><span class="es-meta">Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.</span><div class="es-row" style="justify-content:flex-start;margin-top:6px"><button type="button" class="es-btn" data-sec="book" data-newbk="1">Réserver un trajet</button></div></div>';
+    else h += '<div class="es-card dark"><span class="es-k">Votre prochain trajet</span><span class="es-route">Aucun trajet prévu pour le moment.</span><span class="es-meta">Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.</span><div class="es-row" style="justify-content:flex-start;margin-top:6px">' + bookBtn('es-btn', 'Réserver un trajet') + '</div></div>';
     if (pj) h += '<span class="es-k" style="margin-top:6px">Mon projet en cours</span>' + projectCard(pj);
     var pc = prefsCount();
     h += '<div class="es-quick">' +
-      '<button type="button" class="es-q" data-sec="book" data-newbk="1"><b>Réserver un trajet</b><span>Vos adresses et préférences, déjà prêtes</span></button>' +
+      (canBook() ? '<button type="button" class="es-q" data-sec="book" data-newbk="1"><b>Réserver un trajet</b><span>Vos adresses et préférences, déjà prêtes</span></button>' : '<a class="es-q" href="/#reserver"><b>Réserver un trajet</b><span>Aéroport, gare, mise à disposition</span></a>') +
       (S.account === 'perso' ? '<button type="button" class="es-q" data-sec="projects" data-new="1"><b>Composer un projet</b><span>Voyage, expérience, conciergerie</span></button>' : '<button type="button" class="es-q" data-sec="trips"><b>Mes trajets</b><span>À venir et passés</span></button>') +
       '<button type="button" class="es-q" data-sec="prefs"><b>Mes préférences</b><span>' + (pc ? pc + ' préférence' + (pc > 1 ? 's' : '') + ' enregistrée' + (pc > 1 ? 's' : '') : 'Dites-le une fois') + '</span></button>' +
       '</div>';
@@ -230,7 +230,7 @@
     var h = '<div class="es-row"><div class="es-chips">' +
       '<button type="button" class="es-chip" data-tab="up" aria-pressed="' + (S.tab === 'up') + '">À venir (' + up.length + ')</button>' +
       '<button type="button" class="es-chip" data-tab="past" aria-pressed="' + (S.tab === 'past') + '">Passés (' + past.length + ')</button></div>' +
-      (S.account === 'perso' ? '<button type="button" class="es-btn" data-sec="book" data-newbk="1">' + bookLabel + '</button>' : '<a class="es-btn" href="/#reserver">' + bookLabel + '</a>') + '</div>';
+      bookBtn('es-btn', bookLabel) + '</div>';
     if (S.trips === null) return h + '<p class="es-note">Chargement de vos trajets…</p>';
     if (!list.length) return h + '<div class="es-card es-empty"><span class="es-serif">' + (S.tab === 'up' ? 'Aucun trajet à venir' : 'Aucun trajet passé') + '</span><p>' + (S.tab === 'up' ? 'Votre prochaine demande apparaîtra ici, avec son statut.' : 'Vos trajets réalisés s’afficheront ici.') + '</p></div>';
     return h + '<div class="es-grid">' + list.map(function (t) { return tripCard(t, false); }).join('') + '</div>';
@@ -277,6 +277,8 @@
     ['date', 'time', 'origin', 'destination', 'hours', 'passengers', 'luggage', 'flight', 'train', 'pax_name', 'pax_phone', 'note', 'phone'].forEach(function (n) { var el = f.querySelector('[name="' + n + '"]'); if (el) S.bk[n] = el.value; });
     var o = f.querySelector('[name="other"]'); if (o) S.bk.other = o.checked;
   }
+  function canBook() { return !!(S.me && S.me.features && S.me.features.book) && S.account === 'perso'; }
+  function bookBtn(cls, label) { return canBook() ? '<button type="button" class="' + cls + '" data-sec="book" data-newbk="1">' + label + '</button>' : '<a class="' + cls + '" href="/#reserver">' + label + '</a>'; }
   function places() { return (S.prefs && Array.isArray(S.prefs.places)) ? S.prefs.places : []; }
   function recentPlaces() {
     var seen = {}, out = [];
@@ -386,7 +388,7 @@
     var a = acc();
     if (a.role === 'accounting' || a.role === 'partner_accounting') return [];
     var s = [['home', 'Accueil'], ['trips', 'Trajets']];
-    if (S.account === 'perso') s.push(['book', 'Réserver']);
+    if (canBook()) s.push(['book', 'Réserver']);
     if (S.account === 'perso') s.push(['projects', 'Projets']);
     s.push(['prefs', 'Préférences']);
     return s;

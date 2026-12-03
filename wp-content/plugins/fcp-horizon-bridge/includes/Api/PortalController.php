@@ -166,6 +166,7 @@ final class PortalController
         }
         return $this->noStore(new WP_REST_Response([
             'ok'       => true,
+            'features' => ['book' => true, 'chat' => true],
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== ''],
             'accounts' => $accounts,
         ], 200));
