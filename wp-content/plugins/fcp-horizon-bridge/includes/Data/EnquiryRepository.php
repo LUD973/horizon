@@ -77,7 +77,7 @@ final class EnquiryRepository
     {
         return $this->client->select('enquiries', [
             'select' => 'id,public_reference,status,category,created_at,'
-                . 'contacts(first_name,last_name,email),'
+                . 'contacts!enquiries_contact_id_fkey(first_name,last_name,email),'
                 . 'enquiry_details(service_date,origin,destination,passengers)',
             'order'  => 'created_at.desc',
             'limit'  => (string) $limit,
@@ -96,7 +96,7 @@ final class EnquiryRepository
             'public_reference' => 'eq.' . $reference,
             'select' => 'id,public_reference,status,category,subcategory,source,'
                 . 'preferred_channel,locale,summary,created_at,updated_at,'
-                . 'contacts(type,first_name,last_name,email,phone,preferred_language,preferred_channel,consent_marketing),'
+                . 'contacts!enquiries_contact_id_fkey(type,first_name,last_name,email,phone,preferred_language,preferred_channel,consent_marketing),'
                 . 'enquiry_details(service_date,service_time,origin,destination,passengers,luggage,flight_number,train_number,notes,flexible_json)',
             'limit'  => '1',
         ]);
