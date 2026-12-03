@@ -83,6 +83,8 @@ final class PortalController
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'GET', 'callback' => [$this, 'preferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'POST', 'callback' => [$this, 'savePreferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/project', ['methods' => 'POST', 'callback' => [$this, 'project'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
 
@@ -219,6 +221,7 @@ final class PortalController
                 'traveller'   => (string) $r['contact_id'] === $contactId ? '' : $traveller,
                 'ride'        => $ride,
                 'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
+                'chatUnread'  => \FCP\Horizon\Api\DriverController::lastFrom(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) === 'driver',
                 'total'       => $total,
                 'upcoming'    => $date === '' || $date >= $today,
                 'kind'        => (string) $r['category'] === 'private' ? 'project' : 'trip',
@@ -352,6 +355,67 @@ final class PortalController
             Logger::error('Déclenchement outbox impossible', []);
         }
         return $this->noStore(new WP_REST_Response(['ok' => true, 'reference' => $outcome['reference']], 200));
+    }
+
+    /* ---------- Messagerie avec le chauffeur ---------- */
+
+    /** @return array{0:?array,1:?WP_REST_Response} course si elle appartient au client connecté */
+    private function chatCourse(WP_REST_Request $request): array
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return [null, $this->noStore(new WP_REST_Response(['ok' => false], 401))];
+        }
+        $ref = (string) $request->get_param('ref');
+        try {
+            $course = \FCP\Horizon\Domain\PublicReference::isValid($ref)
+                ? (new \FCP\Horizon\Application\RideChat(new \FCP\Horizon\Data\SupabaseClient($this->config)))->course($ref)
+                : null;
+        } catch (\Throwable $e) {
+            return [null, $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Service momentanément indisponible.'], 503))];
+        }
+        if ($course === null || !in_array($contactId, [(string) ($course['contact_id'] ?? ''), (string) ($course['booked_by_contact_id'] ?? '')], true)) {
+            return [null, $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Accès refusé.'], 403))];
+        }
+        return [$course, null];
+    }
+
+    public function chat(WP_REST_Request $request): WP_REST_Response
+    {
+        [$course, $err] = $this->chatCourse($request);
+        if ($err !== null) {
+            return $err;
+        }
+        $lang = \FCP\Horizon\Application\Translator::lang((string) $request->get_param('lang'), \FCP\Horizon\Application\RideChat::clientLang($course));
+        return $this->noStore(new WP_REST_Response([
+            'ok'   => true,
+            'open' => \FCP\Horizon\Application\RideChat::isOpen($course),
+            'msgs' => \FCP\Horizon\Application\RideChat::view($course, 'client', $lang),
+        ], 200));
+    }
+
+    public function chatPost(WP_REST_Request $request): WP_REST_Response
+    {
+        [$course, $err] = $this->chatCourse($request);
+        if ($err !== null) {
+            return $err;
+        }
+        if (!\FCP\Horizon\Application\RideChat::isOpen($course)) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'La messagerie ouvre dès qu’un chauffeur est affecté à votre course.'], 409));
+        }
+        if (!(new \FCP\Horizon\Support\RateLimiter(20))->allow('chat_c_' . $course['public_reference'])) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Trop de messages. Patientez une minute.'], 429));
+        }
+        $lang = \FCP\Horizon\Application\Translator::lang((string) $request->get_param('lang'), \FCP\Horizon\Application\RideChat::clientLang($course));
+        try {
+            $course = (new \FCP\Horizon\Application\RideChat(new \FCP\Horizon\Data\SupabaseClient($this->config)))
+                ->post((string) $course['public_reference'], 'client', (string) $request->get_param('text'), $lang);
+        } catch (\InvalidArgumentException $e) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Message vide.'], 422));
+        } catch (\Throwable $e) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Le message n’a pas pu être envoyé.'], 503));
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'open' => true, 'msgs' => \FCP\Horizon\Application\RideChat::view($course, 'client', $lang)], 200));
     }
 
     public function logout(WP_REST_Request $request): WP_REST_Response

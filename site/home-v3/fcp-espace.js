@@ -186,6 +186,7 @@
       '<span class="es-meta">' + esc(meta) + (t.total ? ' · ' + esc(t.total) : '') + '</span>' +
       '<span class="es-pill' + (isDone(t.status) ? ' done' : '') + '">' + esc(t.statusLabel) + '</span>' +
       (t.chauffeur && t.upcoming ? '<span class="es-meta">' + (/^en/i.test(document.documentElement.lang || '') ? 'Your chauffeur: ' : 'Votre chauffeur : ') + esc([t.chauffeur.name, t.chauffeur.vehicle, t.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') + rideHtml(t.ride) +
+      (t.chauffeur && t.upcoming ? '<div class="es-row" style="justify-content:flex-start;margin-top:8px"><button type="button" class="es-btn ghost es-chatbtn" data-act="chat" data-ref="' + esc(t.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button></div>' : '') +
       (dark ? '<div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + t.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a></div>' : '') +
       '</article>';
   }
@@ -386,6 +387,81 @@
   }
   function readNote() { var t = root.querySelector('[data-prefnote]'); if (t && S.prefs) { if ((S.prefs.note || '') !== t.value) S.prefsDirty = true; S.prefs.note = t.value; } }
 
+
+  // ---------- Messagerie avec le chauffeur (traduite, sans échange de numéros) ----------
+  var CL = (function () { var l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'fr').slice(0, 2).toLowerCase(); return { lang: l, en: l !== 'fr' }; })();
+  var CH = { ref: '', data: null, timer: null, sending: false, err: '' };
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.es-chat{position:fixed;inset:0;z-index:100000;background:rgba(5,14,31,.55);display:flex;justify-content:flex-end}' +
+      '.es-chat .p{width:min(460px,100%);height:100%;background:#F6F1E7;color:#0B1F3A;display:flex;flex-direction:column;font-family:Jost,system-ui,sans-serif}' +
+      '.es-chat .h{padding:18px 20px;background:#0B1F3A;color:#F6F1E7;display:flex;justify-content:space-between;align-items:center;gap:12px}' +
+      '.es-chat .h b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:22px;display:block}' +
+      '.es-chat .h small{font-size:12px;color:#C6A15B}' +
+      '.es-chat .h button{background:none;border:0;color:#F6F1E7;font-size:28px;cursor:pointer;line-height:1}' +
+      '.es-chat .l{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:8px}' +
+      '.es-chat .m{max-width:85%;padding:9px 12px;border-radius:12px;background:#fff;font-size:15px;line-height:1.45;border:1px solid rgba(11,31,58,.08)}' +
+      '.es-chat .m.me{align-self:flex-end;background:#0B1F3A;color:#F6F1E7}' +
+      '.es-chat .m.mai{align-self:center;background:transparent;border-color:rgba(122,92,43,.4);font-size:13px}' +
+      '.es-chat .m small{display:block;font-size:11px;opacity:.6;margin-top:3px}' +
+      '.es-chat .m i{display:block;font-style:normal;font-size:12px;opacity:.6;margin-top:4px}' +
+      '.es-chat .f{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(11,31,58,.1);background:#fff}' +
+      '.es-chat textarea{flex:1;border:1px solid rgba(11,31,58,.2);border-radius:8px;padding:10px;font:inherit;font-size:15px;min-height:46px;resize:none}' +
+      '.es-chat .f button{background:#C6A15B;color:#0B1F3A;border:0;border-radius:8px;padding:0 16px;font:inherit;font-weight:500;cursor:pointer}' +
+      '.es-chat .n{font-size:12px;color:rgba(11,31,58,.6);padding:0 18px 10px;line-height:1.5}' +
+      '.es-chatbtn{position:relative}.es-cdot{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:#C6A15B}';
+    document.head.appendChild(st);
+  })();
+  function chatT(fr, en) { return CL.en ? en : fr; }
+  function hm(iso) { try { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); } catch (e) { return ''; } }
+  function chatRender() {
+    var el = document.getElementById('es-chat'); if (!el) return;
+    var D = CH.data, list = el.querySelector('.l');
+    var h = '';
+    if (!D) h = '<p class="n">' + chatT('Chargement…', 'Loading…') + '</p>';
+    else if (!D.msgs.length) h = '<p class="n">' + chatT('Écrivez à votre chauffeur dans votre langue : il lit votre message traduit, et ses réponses vous arrivent traduites.', 'Write to your chauffeur in your own language: he reads it translated, and his replies reach you translated.') + '</p>';
+    else D.msgs.forEach(function (m) {
+      var who = m.from === 'maison' ? 'French Class Prestige' : (m.mine ? chatT('Vous', 'You') : chatT('Votre chauffeur', 'Your chauffeur'));
+      h += '<div class="m ' + (m.mine ? 'me' : (m.from === 'maison' ? 'mai' : '')) + '">' + esc(m.text) + (m.orig ? '<i>' + chatT('Original', 'Original') + ' : ' + esc(m.orig) + '</i>' : '') + '<small>' + esc(who) + ' · ' + hm(m.at) + '</small></div>';
+    });
+    if (CH.err) h += '<p class="n" style="color:#8c2f2f">' + esc(CH.err) + '</p>';
+    list.innerHTML = h; list.scrollTop = list.scrollHeight;
+    el.querySelector('.f').style.display = D && !D.open ? 'none' : 'flex';
+  }
+  function chatLoad() {
+    if (!CH.ref) return;
+    api('chat?ref=' + encodeURIComponent(CH.ref) + '&lang=' + CL.lang).then(function (j) {
+      if (j.ok) { var changed = !CH.data || CH.data.msgs.length !== j.msgs.length; CH.data = j; if (changed) chatRender(); }
+      else { CH.err = j.message || chatT('Messagerie indisponible.', 'Messaging unavailable.'); chatRender(); }
+    });
+  }
+  function openChat(ref) {
+    closeChat();
+    CH.ref = ref; CH.data = null; CH.err = '';
+    var el = document.createElement('div'); el.id = 'es-chat'; el.className = 'es-chat';
+    el.innerHTML = '<div class="p"><div class="h"><span><b>' + chatT('Votre chauffeur', 'Your chauffeur') + '</b><small>' + esc(ref) + ' · ' + chatT('traduction automatique', 'automatic translation') + '</small></span><button type="button" aria-label="Fermer" data-x="1">×</button></div>' +
+      '<div class="l"></div><p class="n">' + chatT('Aucun numéro n’est échangé. La Maison peut lire et intervenir pour vous aider.', 'No phone numbers are shared. The Maison can read and step in to help.') + '</p>' +
+      '<div class="f"><textarea rows="2" maxlength="1000" placeholder="' + chatT('Votre message…', 'Your message…') + '"></textarea><button type="button" data-send="1">' + chatT('Envoyer', 'Send') + '</button></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      if (e.target === el || e.target.closest('[data-x]')) { closeChat(); return; }
+      if (e.target.closest('[data-send]')) chatSend();
+    });
+    chatRender(); chatLoad();
+    CH.timer = setInterval(function () { if (!document.hidden) chatLoad(); }, 15000);
+  }
+  function closeChat() { clearInterval(CH.timer); var el = document.getElementById('es-chat'); if (el) el.remove(); CH.ref = ''; }
+  function chatSend() {
+    var el = document.getElementById('es-chat'); var ta = el && el.querySelector('textarea'); var t = ta ? ta.value.trim() : '';
+    if (!t || CH.sending) return;
+    CH.sending = true; CH.err = '';
+    api('chat', { method: 'POST', body: { ref: CH.ref, text: t, lang: CL.lang } }).then(function (j) {
+      CH.sending = false;
+      if (j.ok) { CH.data = j; ta.value = ''; } else CH.err = j.message || chatT('Message non envoyé.', 'Message not sent.');
+      chatRender();
+    }).catch(function () { CH.sending = false; CH.err = chatT('Connexion interrompue.', 'Connection lost.'); chatRender(); });
+  }
+
   function onClick(e) {
     var t = e.target.closest('[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate]');
     if (!t) return;
@@ -397,6 +473,7 @@
     if (t.dataset.pref) { var k = t.dataset.pref, v = t.dataset.val; S.prefs = S.prefs || {}; S.prefs[k] = S.prefs[k] === v ? '' : v; set({ prefsDirty: true, prefsMsg: '' }); return; }
     if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     var act = t.dataset.act;
+    if (act === 'chat') { openChat(t.dataset.ref); return; }
     if (act === 'again') { set({ view: 'login', err: '' }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }

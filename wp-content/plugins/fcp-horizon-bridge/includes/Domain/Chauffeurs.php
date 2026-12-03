@@ -12,7 +12,7 @@ final class Chauffeurs
 {
     public const OPTION = 'fcp_chauffeurs';
 
-    /** @return array<int,array{id:string,name:string,phone:string,vehicle:string,plate:string,active:bool,key:string}> */
+    /** @return array<int,array{id:string,name:string,phone:string,vehicle:string,plate:string,lang:string,active:bool,key:string}> */
     public static function all(): array
     {
         $raw = get_option(self::OPTION, []);
@@ -26,7 +26,7 @@ final class Chauffeurs
         return $out;
     }
 
-    /** @return array{id:string,name:string,phone:string,vehicle:string,plate:string,active:bool,key:string}|null */
+    /** @return array{id:string,name:string,phone:string,vehicle:string,plate:string,lang:string,active:bool,key:string}|null */
     public static function find(string $id): ?array
     {
         foreach (self::all() as $c) {
@@ -74,6 +74,7 @@ final class Chauffeurs
             'phone'   => trim(mb_substr(preg_replace('/[^0-9+ ]/', '', (string) ($c['phone'] ?? '')) ?? '', 0, 24)),
             'vehicle' => trim(mb_substr(wp_strip_all_tags((string) ($c['vehicle'] ?? '')), 0, 60)),
             'plate'   => strtoupper(trim(mb_substr(preg_replace('/[^A-Za-z0-9\- ]/', '', (string) ($c['plate'] ?? '')) ?? '', 0, 16))),
+            'lang'    => \FCP\Horizon\Application\Translator::lang((string) ($c['lang'] ?? 'fr')),
             'active'  => !isset($c['active']) || (bool) $c['active'],
             'key'     => preg_match('/^[a-f0-9]{16}$/', (string) ($c['key'] ?? '')) ? (string) $c['key'] : bin2hex(random_bytes(8)),
         ];

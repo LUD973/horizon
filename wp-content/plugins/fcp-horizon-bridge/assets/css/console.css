@@ -96,3 +96,8 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-chk{display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:13px}
 .fcpc select[disabled],.fcpc-steps button[disabled]{opacity:.5;cursor:not-allowed}
 @media (max-width:782px){.fcpc-me{display:none}.fcpc-top .fcpc-btn.gold{padding:6px 10px;font-size:12px}}
+.fcpc-msg{background:#fbf8f2;border:1px solid var(--line);padding:8px 10px;margin:6px 0;font-size:13px;line-height:1.45;border-radius:2px}
+.fcpc-msg.driver{border-left:3px solid var(--navy)}
+.fcpc-msg.client{border-left:3px solid var(--gold)}
+.fcpc-msg.maison{background:#fff;border-style:dashed}
+.fcpc-msg i{display:block;font-style:normal;color:var(--mute);font-size:12px;margin-top:3px}

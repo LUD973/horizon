@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Api;
 
+use FCP\Horizon\Application\RideChat;
 use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Data\AuditLogRepository;
 use FCP\Horizon\Domain\Chauffeurs;
@@ -64,6 +65,8 @@ final class DriverController
     public function registerRoutes(): void
     {
         $open = '__return_true';
+        register_rest_route(self::NS, '/driver/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver', ['methods' => 'GET', 'callback' => [$this, 'show'], 'permission_callback' => $open]);
@@ -162,6 +165,7 @@ final class DriverController
                 'phone'       => $pax !== null ? (string) $pax['phone'] : (string) ($ct['phone'] ?? ''),
                 'cancelled'   => (string) $r['status'] === 'closed' && empty($flex['ride']['at']['done']),
                 'ride'        => is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []],
+                'unread'      => self::lastFrom($flex) === 'client',
             ];
         }
         usort($items, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
@@ -192,6 +196,59 @@ final class DriverController
         $r->header('Content-Type', 'application/manifest+json');
         $r->header('X-Robots-Tag', 'noindex');
         return $r;
+    }
+
+    /** @param array<string,mixed> $flex */
+    public static function lastFrom(array $flex): string
+    {
+        $m = is_array($flex['chat']['msgs'] ?? null) ? $flex['chat']['msgs'] : [];
+        $last = $m === [] ? null : $m[count($m) - 1];
+        return is_array($last) ? (string) ($last['from'] ?? '') : '';
+    }
+
+    /** Messagerie de la course, côté chauffeur (dans sa langue). */
+    public function chat(WP_REST_Request $request): WP_REST_Response
+    {
+        $ref = (string) $request->get_param('r');
+        if (!$this->authorized($ref, (string) $request->get_param('s'))) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide.'], 403);
+        }
+        try {
+            $course = (new RideChat(new SupabaseClient($this->config)))->course($ref);
+        } catch (\Throwable $e) {
+            return $this->out(['ok' => false, 'message' => 'Service momentanément indisponible.'], 503);
+        }
+        if ($course === null) {
+            return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+        }
+        $lang = RideChat::driverLang($course);
+        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'msgs' => RideChat::view($course, 'driver', $lang)], 200);
+    }
+
+    public function chatPost(WP_REST_Request $request): WP_REST_Response
+    {
+        $ref = (string) $request->get_param('r');
+        if (!$this->authorized($ref, (string) $request->get_param('s'))) {
+            return $this->out(['ok' => false, 'message' => 'Action refusée.'], 403);
+        }
+        if (!(new RateLimiter(20))->allow('chat_d_' . $ref)) {
+            return $this->out(['ok' => false, 'message' => 'Trop de messages. Patientez une minute.'], 429);
+        }
+        try {
+            $chat = new RideChat(new SupabaseClient($this->config));
+            $course = $chat->course($ref);
+            if ($course === null || !RideChat::isOpen($course)) {
+                return $this->out(['ok' => false, 'message' => 'La messagerie de cette course est fermée.'], 409);
+            }
+            $lang = RideChat::driverLang($course);
+            $course = $chat->post($ref, 'driver', (string) $request->get_param('text'), $lang);
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => 'Message vide.'], 422);
+        } catch (\Throwable $e) {
+            Logger::error('Driver chat failed', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Le message n’a pas pu être envoyé.'], 503);
+        }
+        return $this->out(['ok' => true, 'open' => true, 'msgs' => RideChat::view($course, 'driver', $lang)], 200);
     }
 
     public function update(WP_REST_Request $request): WP_REST_Response

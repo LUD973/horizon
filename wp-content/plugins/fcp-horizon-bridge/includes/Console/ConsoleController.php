@@ -5,6 +5,8 @@ namespace FCP\Horizon\Console;
 
 use FCP\Horizon\Admin\BackOffice;
 use FCP\Horizon\Api\DriverController;
+use FCP\Horizon\Application\RideChat;
+use FCP\Horizon\Application\Translator;
 use FCP\Horizon\Data\AuditLogRepository;
 use FCP\Horizon\Data\ContactRepository;
 use FCP\Horizon\Data\EnquiryRepository;
@@ -50,6 +52,8 @@ final class ConsoleController
         $r('drivers', 'GET', 'drivers', BackOffice::CAP);
         $r('drivers', 'POST', 'saveDrivers', Roles::MANAGE);
         $r('payments', 'GET', 'payments', Roles::MANAGE);
+        $r('chat', 'GET', 'chat', BackOffice::CAP);
+        $r('chat', 'POST', 'chatPost', BackOffice::CAP);
     }
 
     /**
@@ -347,6 +351,34 @@ final class ConsoleController
         return $this->out(['ok' => true, 'items' => $rows]);
     }
 
+    /** La Maison lit la conversation chauffeur ↔ client (en français) et peut intervenir. */
+    public function chat(WP_REST_Request $req): WP_REST_Response
+    {
+        try {
+            $course = (new RideChat(new SupabaseClient($this->config)))->course((string) $req->get_param('ref'));
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        if ($course === null) {
+            return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+        }
+        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'translate' => Translator::available(), 'msgs' => RideChat::view($course, 'maison', 'fr')]);
+    }
+
+    public function chatPost(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        try {
+            $course = (new RideChat(new SupabaseClient($this->config)))->post($ref, 'maison', (string) $req->get_param('text'), 'fr');
+            $this->audit('chat.maison', (string) ($course['id'] ?? ''), ['ref' => $ref]);
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => 'Message vide.'], 422);
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'msgs' => RideChat::view($course, 'maison', 'fr')]);
+    }
+
     /** @param array<string,mixed> $r @return array<string,mixed> */
     public function present(array $r): array
     {
@@ -394,6 +426,7 @@ final class ConsoleController
             'ride'        => $ride ? ['status' => (string) ($ride['status'] ?? ''), 'at' => (array) ($ride['at'] ?? [])] : null,
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
             'pending'     => !empty($flex['console']['pending']),
+            'chatCount'   => is_array($flex['chat']['msgs'] ?? null) ? count($flex['chat']['msgs']) : 0,
             'by'          => (string) ($flex['console']['by'] ?? ''),
             'source'      => (string) ($r['source'] ?? ''),
             'hours'       => (float) ($flex['hours'] ?? 0),

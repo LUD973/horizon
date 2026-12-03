@@ -143,6 +143,7 @@
     if (x.pending) meta.unshift('<span class="fcpc-tag bad">À valider' + (x.by ? ' · saisie ' + esc(x.by) : '') + '</span>');
     if (x.range) meta.push('<span class="fcpc-tag g">' + esc(rg(x.range)) + '</span>');
     if (x.hours) meta.push('<span class="fcpc-tag">' + x.hours + ' h</span>');
+    if (x.chatCount) meta.push('<span class="fcpc-tag g">' + x.chatCount + ' message' + (x.chatCount > 1 ? 's' : '') + '</span>');
     if (x.pax) meta.push('<span class="fcpc-tag">' + x.pax + ' pass.</span>');
     if (x.bags) meta.push('<span class="fcpc-tag">' + x.bags + ' bag.</span>');
     if (x.flight) meta.push('<span class="fcpc-tag g">Vol ' + esc(x.flight) + '</span>');
@@ -275,8 +276,33 @@
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
       '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button></div></div>' +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
+      '<h3>Messages chauffeur ↔ client</h3><div id="fcpc-chat" data-ref="' + esc(x.ref) + '"><p class="fcpc-note">Chargement…</p></div>' +
       '<h3>Plus</h3><a class="fcpc-btn sm" href="' + esc(x.detailUrl) + '">Fiche complète (notes, messages, accès Mon espace du passager)</a>';
     d.classList.add('open');
+    loadChat(x.ref);
+  }
+  var CHAT = { ref: '', data: null };
+  function loadChat(ref) {
+    CHAT.ref = ref;
+    api('chat?ref=' + encodeURIComponent(ref)).then(function (r) { if (CHAT.ref !== ref) return; CHAT.data = r.ok ? r : null; renderChat(r.ok ? '' : (r.message || 'Lecture impossible.')); });
+  }
+  function renderChat(err) {
+    var box = document.getElementById('fcpc-chat'); if (!box) return;
+    var D = CHAT.data, h = '';
+    if (err) { box.innerHTML = '<p class="fcpc-note">' + esc(err) + '</p>'; return; }
+    if (!D.msgs.length) h += '<p class="fcpc-note">' + (D.open ? 'Aucun message. Le client et le chauffeur peuvent s’écrire depuis Mon espace et l’application chauffeur, chacun dans sa langue.' : 'La messagerie s’ouvre dès qu’un chauffeur est affecté.') + '</p>';
+    D.msgs.forEach(function (m) {
+      var who = { client: 'Client', driver: 'Chauffeur', maison: 'La Maison' }[m.from] || m.from;
+      h += '<div class="fcpc-msg ' + esc(m.from) + '"><b>' + who + '</b> · ' + hm(m.at) + '<br>' + esc(m.text) + (m.orig ? '<i>Original : ' + esc(m.orig) + '</i>' : '') + '</div>';
+    });
+    if (D.translate === false) h += '<p class="fcpc-note">Traduction inactive : aucun fournisseur IA n’est configuré dans WordPress (Réglages → Connecteurs IA).</p>';
+    h += '<div class="fcpc-acts" style="margin-top:8px"><input type="text" id="fcpc-chatin" maxlength="1000" placeholder="Intervenir au nom de la Maison…" style="flex:1"><button class="fcpc-btn sm pri" data-act="chat-send">Envoyer</button></div>';
+    box.innerHTML = h;
+  }
+  function sendChatMsg(btn) {
+    var i = document.getElementById('fcpc-chatin'); var t = i ? i.value.trim() : ''; if (!t) return;
+    btn.disabled = true;
+    api('chat', { ref: CHAT.ref, text: t }).then(function (r) { btn.disabled = false; if (r.ok) { CHAT.data = r; renderChat(''); } else toast(r.message || 'Message non envoyé.'); });
   }
   function kv(k, v) { return '<dt>' + esc(k) + '</dt><dd>' + esc(v || '—') + '</dd>'; }
 
@@ -291,7 +317,7 @@
         (list.length ? list.filter(function (d) { return d.active; }).map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.phone) + '</td><td>' + esc(d.vehicle) + '</td><td>' + esc(d.plate) + '</td></tr>'; }).join('') : '<tr><td colspan="4">Aucun chauffeur enregistré.</td></tr>') + '</tbody></table>';
       main().innerHTML = h; return;
     }
-    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone (WhatsApp)</th><th>Véhicule</th><th>Immatriculation</th><th>Actif</th><th></th></tr></thead><tbody id="fcpc-drv">';
+    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone (WhatsApp)</th><th>Véhicule</th><th>Immatriculation</th><th>Langue</th><th>Actif</th><th></th></tr></thead><tbody id="fcpc-drv">';
     list.forEach(function (d, i) { h += drvRow(d, i); });
     if (!list.length) h += drvRow({ id: '', name: '', phone: '', vehicle: '', plate: '', active: true }, 0);
     main().innerHTML = h + '</tbody></table><p class="fcpc-note">Les coordonnées restent internes : seul le prénom et le véhicule pourront plus tard apparaître au client.</p>';
@@ -301,6 +327,7 @@
       '<td><input type="tel" data-f="phone" value="' + esc(d.phone) + '" placeholder="06 12 34 56 78"></td>' +
       '<td><input type="text" data-f="vehicle" value="' + esc(d.vehicle) + '" placeholder="Mercedes Classe E"></td>' +
       '<td><input type="text" data-f="plate" value="' + esc(d.plate) + '" placeholder="AB-123-CD"></td>' +
+      '<td><select data-f="lang">' + [['fr', 'Français'], ['en', 'Anglais'], ['pt', 'Portugais'], ['es', 'Espagnol'], ['ar', 'Arabe'], ['it', 'Italien'], ['de', 'Allemand']].map(function (l) { return '<option value="' + l[0] + '"' + ((d.lang || 'fr') === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></td>' +
       '<td><input type="checkbox" data-f="active"' + (d.active !== false ? ' checked' : '') + '></td>' +
       '<td style="white-space:nowrap">' + (d.appLink ? '<button class="fcpc-btn sm gold" data-wa-app="' + esc(d.id) + '">Envoyer l’application</button> <button class="fcpc-btn sm" data-copy="' + esc(d.appLink) + '">Copier le lien</button> <button class="fcpc-btn sm" data-act="new-link" title="L’ancien lien cessera de fonctionner">Nouveau lien</button> ' : '') +
       '<button class="fcpc-btn sm" data-act="del-driver">Retirer</button></td></tr>';
@@ -445,6 +472,7 @@
       case 'today': S.date = C.today; return loadBoard();
       case 'reload': return loadBoard();
       case 'new': return openNew();
+      case 'chat-send': return sendChatMsg(t);
       case 'create': return submitNew(t);
       case 'other': document.getElementById('nc-other').hidden = !t.checked; return;
       case 'close': S.open = null; document.getElementById('fcpc-drawer').classList.remove('open'); return;
