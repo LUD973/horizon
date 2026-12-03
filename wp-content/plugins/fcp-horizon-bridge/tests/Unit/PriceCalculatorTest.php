@@ -47,7 +47,11 @@ final class PriceCalculatorTest extends TestCase
 
     public function testTourAndHourly(): void
     {
-        self::assertSame(560, $this->q(['mode' => 'tour', 'tier' => 's', 'tour' => 'shopping'], '75001 Paris', '')['amount']);
+        self::assertSame(600, $this->q(['mode' => 'tour', 'tier' => 's', 'tour' => 'shopping'], '75001 Paris', '')['amount']);
+        self::assertSame(600, $this->q(['mode' => 'tour', 'tier' => 's', 'tour' => 'shopping', 'guide' => 1], '75001 Paris', '')['amount']);
+        self::assertSame(420, $this->q(['mode' => 'tour', 'tier' => 'e', 'tour' => 'classique'], '75001 Paris', '')['amount']);
+        self::assertSame(810, $this->q(['mode' => 'tour', 'tier' => 'e', 'tour' => 'classique', 'guide' => 1], '75001 Paris', '')['amount']);
+        self::assertSame(835, $this->q(['mode' => 'tour', 'tier' => 'e', 'tour' => 'nuit', 'guide' => 1, 'pax' => '4-7'], '75001 Paris', '')['amount']);
         self::assertSame(270, $this->q(['mode' => 'dispo', 'tier' => 'e', 'dur' => 'hour', 'mad_h' => 3], '75001 Paris', '')['amount']);
     }
 }

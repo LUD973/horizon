@@ -37,9 +37,9 @@ final class PriceCalculator
         'bva' => [49.4544, 2.1128], 'disney' => [48.8722, 2.7758],
     ];
     private const TOURS = [
-        'classique' => ['n' => 'Paris classique', 'h' => 3],
-        'nuit'      => ['n' => 'Paris by night', 'h' => 3],
-        'shopping'  => ['n' => 'Paris shopping', 'h' => 4],
+        'classique' => ['n' => 'Paris classique', 'h' => 4, 'P' => ['c' => 390, 'e' => 420, 'v' => 460, 's' => 600], 'G' => ['c' => 780, 'e' => 810, 'v' => 890, 's' => 990]],
+        'nuit'      => ['n' => 'Paris by night', 'h' => 3, 'P' => ['c' => 350, 'e' => 375, 'v' => 435, 's' => 520], 'G' => ['c' => 690, 'e' => 715, 'v' => 835, 's' => 860]],
+        'shopping'  => ['n' => 'Paris shopping', 'h' => 4, 'P' => ['c' => 390, 'e' => 420, 'v' => 460, 's' => 600], 'G' => null],
     ];
     private const EXCS = [
         'versailles' => ['n' => 'Château de Versailles', 'h' => 6, 'P' => ['c' => 690, 'e' => 850, 'v' => 950, 's' => 1290]],
@@ -130,8 +130,9 @@ final class PriceCalculator
                 if ($tour === null) {
                     return null;
                 }
-                $amount = self::HOURLY[$tier] * $tour['h'];
-                $label = 'City tour · ' . $tour['n'] . ' · ' . $tour['h'] . ' h';
+                $guided = !empty($p['guide']) && $tour['G'] !== null;
+                $amount = $guided ? $tour['G'][$tier] : $tour['P'][$tier];
+                $label = 'City tour · ' . $tour['n'] . ' · ' . $tour['h'] . ' h' . ($guided ? ' · avec guide-conférencier' : '');
                 break;
 
             case 'excursion':
@@ -141,7 +142,7 @@ final class PriceCalculator
                 }
                 $guide = !empty($p['guide']);
                 $amount = $x['P'][$tier] + ($guide ? ($x['h'] <= 6 ? 300 : 450) : 0);
-                $label = 'Excursion · ' . $x['n'] . ' · ' . $x['h'] . ' h · ' . ($guide ? 'avec guide-conférencier' : 'visite libre');
+                $label = 'Excursion · ' . $x['n'] . ' · ' . $x['h'] . ' h · ' . ($guide ? 'avec guide-conférencier et billets coupe-file' : 'visite libre');
                 break;
 
             default:
