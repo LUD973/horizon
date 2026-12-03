@@ -12,7 +12,7 @@ final class Chauffeurs
 {
     public const OPTION = 'fcp_chauffeurs';
 
-    /** @return array<int,array{id:string,name:string,phone:string,vehicle:string,plate:string,active:bool}> */
+    /** @return array<int,array{id:string,name:string,phone:string,vehicle:string,plate:string,active:bool,key:string}> */
     public static function all(): array
     {
         $raw = get_option(self::OPTION, []);
@@ -26,7 +26,7 @@ final class Chauffeurs
         return $out;
     }
 
-    /** @return array{id:string,name:string,phone:string,vehicle:string,plate:string,active:bool}|null */
+    /** @return array{id:string,name:string,phone:string,vehicle:string,plate:string,active:bool,key:string}|null */
     public static function find(string $id): ?array
     {
         foreach (self::all() as $c) {
@@ -40,9 +40,18 @@ final class Chauffeurs
     /** @param array<int,mixed> $list @return array<int,array<string,mixed>> */
     public static function saveAll(array $list): array
     {
+        $keys = [];
+        foreach (self::all() as $old) {
+            $keys[$old['id']] = $old['key'];
+        }
         $out = [];
         foreach ($list as $c) {
-            $c = self::clean(is_array($c) ? $c : []);
+            $c = is_array($c) ? $c : [];
+            $id = (string) ($c['id'] ?? '');
+            // La clé de l'application n'est jamais envoyée par l'interface : on garde l'existante,
+            // sauf demande explicite de nouveau lien (l'ancien lien cesse alors de fonctionner).
+            $c['key'] = ($id !== '' && isset($keys[$id]) && empty($c['new_link'])) ? $keys[$id] : '';
+            $c = self::clean($c);
             if ($c !== null) {
                 $out[] = $c;
             }
@@ -66,6 +75,7 @@ final class Chauffeurs
             'vehicle' => trim(mb_substr(wp_strip_all_tags((string) ($c['vehicle'] ?? '')), 0, 60)),
             'plate'   => strtoupper(trim(mb_substr(preg_replace('/[^A-Za-z0-9\- ]/', '', (string) ($c['plate'] ?? '')) ?? '', 0, 16))),
             'active'  => !isset($c['active']) || (bool) $c['active'],
+            'key'     => preg_match('/^[a-f0-9]{16}$/', (string) ($c['key'] ?? '')) ? (string) $c['key'] : bin2hex(random_bytes(8)),
         ];
     }
 

@@ -5,8 +5,12 @@
   if (!root) return;
   var q = new URLSearchParams(location.search);
   var R = q.get('r') || '', SIG = q.get('s') || '';
+  var DRV = q.get('d') || '', KEY = q.get('k') || '';
+  var APP = !!(DRV && KEY);
   var API = '/wp-json/fcp/v1/';
-  var S = { data: null, err: '', busy: '' };
+  var S = { data: null, err: '', busy: '', app: null, view: 'list', prompt: null };
+  var RANGE = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van', w: 'Van VIP', p: 'Sprinter VIP', g: 'Groupe' };
+  var SUB = { transfer: 'Transfert', hourly: 'Mise à disposition', city_tour: 'City tour', excursion: 'Excursion' };
   var STEPS = [
     ['en_route', 'En route', 'Je pars vers le lieu de prise en charge'],
     ['on_site', 'Sur place', 'Je suis arrivé, j’attends le passager'],
@@ -34,7 +38,21 @@
     '#fcp-chauffeur button.st.cur small{color:rgba(11,31,58,.75)}',
     '#fcp-chauffeur button.st[disabled]{opacity:.6}',
     '#fcp-chauffeur .err{color:#F2B8A0;font-size:14px}',
-    '#fcp-chauffeur .note{font-size:12px;color:rgba(246,241,231,.55);margin-top:18px;line-height:1.6}'
+    '#fcp-chauffeur .note{font-size:12px;color:rgba(246,241,231,.55);margin-top:18px;line-height:1.6}',
+    '#fcp-chauffeur .back{background:none;border:0;color:#C6A15B;font:inherit;font-size:14px;padding:0 0 14px;cursor:pointer}',
+    '#fcp-chauffeur .sec{margin:26px 0 8px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#C6A15B;border-bottom:1px solid rgba(198,161,91,.25);padding-bottom:6px}',
+    '#fcp-chauffeur .it{display:flex;gap:14px;width:100%;text-align:left;background:rgba(246,241,231,.05);border:1px solid rgba(198,161,91,.25);border-radius:6px;padding:14px;margin:8px 0;color:#F6F1E7;font:inherit;cursor:pointer}',
+    '#fcp-chauffeur .it.live{border-color:#C6A15B;background:rgba(198,161,91,.12)}',
+    '#fcp-chauffeur .it.done{opacity:.5}',
+    '#fcp-chauffeur .it .t{font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;line-height:1;min-width:62px;color:#C6A15B}',
+    '#fcp-chauffeur .it .b{flex:1;min-width:0;font-size:14px;line-height:1.45}',
+    '#fcp-chauffeur .it .b strong{display:block;font-weight:500;font-size:15px}',
+    '#fcp-chauffeur .it .b em{font-style:normal;color:rgba(246,241,231,.6);font-size:12px}',
+    '#fcp-chauffeur .pill{display:inline-block;margin-top:6px;font-size:11px;padding:2px 8px;border-radius:10px;background:#C6A15B;color:#0B1F3A}',
+    '#fcp-chauffeur .pill.x{background:#8c2f2f;color:#fff}',
+    '#fcp-chauffeur .inst{background:rgba(198,161,91,.12);border:1px solid rgba(198,161,91,.4);border-radius:6px;padding:12px 14px;font-size:13px;line-height:1.5;margin-top:14px}',
+    '#fcp-chauffeur .inst button{margin-top:8px;background:#C6A15B;color:#0B1F3A;border:0;border-radius:4px;padding:10px 14px;font:inherit;font-weight:500;cursor:pointer}',
+    '#fcp-chauffeur .empty{color:rgba(246,241,231,.6);font-size:14px;padding:10px 0}'
   ].join('');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -48,13 +66,15 @@
   function telDigits(p) { var d = String(p || '').replace(/[^0-9+]/g, ''); if (/^0[1-9][0-9]{8}$/.test(d)) d = '+33' + d.slice(1); return d; }
 
   function render() {
+    if (APP && S.view === 'list') return renderList();
     var D = S.data;
     if (!D) { root.innerHTML = '<span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<p class="err">' + esc(S.err) + '</p>' : ''); return; }
     var ride = D.ride || { status: '', at: {} };
     var curIdx = -1; STEPS.forEach(function (x, i) { if (x[0] === ride.status) curIdx = i; });
     var tel = telDigits(D.phone);
     var maps = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(ride.status === 'on_board' ? D.destination : D.origin);
-    var html = '<span class="k">French Class Prestige · Course ' + esc(D.reference) + '</span>' +
+    var html = (APP ? '<button class="back" data-back="1">← Mes courses</button><br>' : '') +
+      '<span class="k">French Class Prestige · Course ' + esc(D.reference) + '</span>' +
       '<h1>' + esc(fmtDate(D.date, D.time)) + '</h1>' +
       '<div class="card">' +
       '<div class="row"><span>Passager</span><span>' + esc(D.name || '—') + '</span></div>' +
@@ -64,6 +84,9 @@
       (D.flight ? '<div class="row"><span>Vol</span><span>' + esc(D.flight) + '</span></div>' : '') +
       (D.train ? '<div class="row"><span>Train</span><span>' + esc(D.train) + '</span></div>' : '') +
       (D.passengers ? '<div class="row"><span>Passagers · bagages</span><span>' + D.passengers + ' · ' + (D.luggage || 0) + '</span></div>' : '') +
+      (D.sub ? '<div class="row"><span>Prestation</span><span>' + esc((SUB[D.sub] || D.sub) + (D.hours ? ' · ' + D.hours + ' h' : '')) + '</span></div>' : '') +
+      (D.range ? '<div class="row"><span>Véhicule</span><span>' + esc(RANGE[D.range] || D.range) + '</span></div>' : '') +
+      (D.note ? '<div class="row"><span>Note</span><span>' + esc(D.note) + '</span></div>' : '') +
       '<div class="acts">' + (tel ? '<a href="tel:' + esc(tel) + '">Appeler</a><a href="https://wa.me/' + esc(tel.replace('+', '')) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '<a href="' + esc(maps) + '" target="_blank" rel="noopener">Itinéraire</a></div>' +
       '</div>' +
       '<span class="k">Votre avancement</span>' +
@@ -77,7 +100,66 @@
     root.innerHTML = html;
   }
 
+  function dayLabel(d, today) {
+    if (d === today) return 'Aujourd’hui';
+    var t = new Date(today + 'T12:00:00'); t.setDate(t.getDate() + 1);
+    if (d === t.toISOString().slice(0, 10)) return 'Demain';
+    return fmtDate(d, '');
+  }
+  function renderList() {
+    var A = S.app;
+    if (!A) { root.innerHTML = '<span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<p class="err">' + esc(S.err) + '</p>' : ''); return; }
+    var first = (A.driver.name || '').split(' ')[0];
+    var html = '<span class="k">French Class Prestige · Chauffeur</span><h1>Bonjour ' + esc(first) + '</h1>' +
+      '<div style="font-size:13px;color:rgba(246,241,231,.65)">' + esc([A.driver.vehicle, A.driver.plate].filter(Boolean).join(' · ')) + '</div>';
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+    if (!standalone) {
+      var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      html += '<div class="inst"><b>Installez l’application</b><br>' + (S.prompt ? 'Ajoutez-la à votre écran d’accueil pour l’ouvrir en un geste.<br><button data-install="1">Installer</button>' :
+        (ios ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu ⋮, puis « Ajouter à l’écran d’accueil ».')) + '</div>';
+    }
+    var items = A.items || [], today = A.today, last = '';
+    var upcoming = items.filter(function (x) { return x.date >= today; });
+    if (!upcoming.length) html += '<p class="sec">Vos courses</p><p class="empty">Aucune course prévue pour le moment. La Maison vous préviendra sur WhatsApp.</p>';
+    upcoming.forEach(function (x) {
+      var lab = dayLabel(x.date, today);
+      if (lab !== last) { last = lab; html += '<p class="sec">' + esc(lab) + '</p>'; }
+      var rs = x.ride && x.ride.status, cls = rs === 'done' ? 'done' : (rs ? 'live' : '');
+      var lbl = { en_route: 'En route', on_site: 'Sur place', on_board: 'Passager à bord', done: 'Terminée' }[rs] || '';
+      html += '<button class="it ' + cls + '" data-open="' + esc(x.reference) + '"><span class="t">' + esc(x.time) + '</span><span class="b"><strong>' + esc(x.name || 'Passager') + '</strong>' +
+        esc(x.origin) + (x.destination ? ' → ' + esc(x.destination) : '') + '<br><em>' + esc([x.passengers ? x.passengers + ' pass.' : '', x.flight ? 'Vol ' + x.flight : '', x.train ? 'Train ' + x.train : '', RANGE[x.range] || ''].filter(Boolean).join(' · ')) + '</em>' +
+        (x.cancelled ? '<br><span class="pill x">Annulée</span>' : (lbl ? '<br><span class="pill">' + esc(lbl) + '</span>' : '')) + '</span></button>';
+    });
+    if (S.err) html += '<p class="err">' + esc(S.err) + '</p>';
+    html += '<p class="note">Touchez une course pour l’itinéraire, appeler le passager et indiquer votre avancement. La liste se met à jour toute seule.</p>';
+    root.innerHTML = html;
+  }
+  function openItem(ref) {
+    var x = (S.app.items || []).filter(function (i) { return i.reference === ref; })[0];
+    if (!x) return;
+    R = x.reference; SIG = x.sig; S.data = x; S.view = 'detail'; S.err = ''; render(); window.scrollTo(0, 0);
+  }
+  function loadApp(silent) {
+    fetch(API + 'driver/app?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY), { cache: 'no-store' })
+      .then(function (res) { return res.json(); })
+      .then(function (j) {
+        if (j && j.ok) {
+          S.app = j; S.err = '';
+          if (S.view === 'detail' && S.data) { var x = j.items.filter(function (i) { return i.reference === S.data.reference; })[0]; if (x && !S.busy) S.data = x; }
+        } else if (!silent) { S.err = (j && j.message) || 'Lien invalide.'; }
+        if (!S.busy) render();
+      })
+      .catch(function () { if (!silent) { S.err = 'Pas de connexion. Actualisez la page.'; render(); } });
+  }
+
   root.addEventListener('click', function (e) {
+    var o = e.target.closest ? e.target.closest('[data-open],[data-back],[data-install]') : null;
+    if (o) {
+      if (o.hasAttribute('data-open')) openItem(o.getAttribute('data-open'));
+      else if (o.hasAttribute('data-back')) { S.view = 'list'; S.err = ''; render(); }
+      else if (S.prompt) { S.prompt.prompt(); S.prompt = null; render(); }
+      return;
+    }
     var b = e.target.closest ? e.target.closest('button.st') : null;
     if (!b || S.busy) return;
     var s = b.getAttribute('data-s');
@@ -98,5 +180,17 @@
       .then(function (j) { if (j && j.ok) { S.data = j; S.err = ''; } else { S.err = (j && j.message) || 'Lien invalide.'; } render(); })
       .catch(function () { S.err = 'Pas de connexion. Actualisez la page.'; render(); });
   }
-  render(); load();
+  if (APP) {
+    var man = document.createElement('link'); man.rel = 'manifest'; man.href = API + 'driver/manifest?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY); document.head.appendChild(man);
+    [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'FCP Chauffeur'], ['theme-color', '#0B1F3A'], ['apple-mobile-web-app-status-bar-style', 'black-translucent']].forEach(function (m) {
+      var el = document.createElement('meta'); el.name = m[0]; el.content = m[1]; document.head.appendChild(el);
+    });
+    var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png'; document.head.appendChild(ai);
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.prompt = e; if (S.view === 'list') render(); });
+    render(); loadApp();
+    setInterval(function () { if (!document.hidden) loadApp(true); }, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) loadApp(true); });
+  } else {
+    render(); load();
+  }
 })();

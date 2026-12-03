@@ -6,6 +6,8 @@ namespace FCP\Horizon\Console;
 use FCP\Horizon\Admin\BackOffice;
 use FCP\Horizon\Api\DriverController;
 use FCP\Horizon\Data\AuditLogRepository;
+use FCP\Horizon\Data\ContactRepository;
+use FCP\Horizon\Data\EnquiryRepository;
 use FCP\Horizon\Data\RideRepository;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Domain\Chauffeurs;
@@ -31,18 +33,165 @@ final class ConsoleController
 
     public function registerRoutes(): void
     {
-        $can = static fn (): bool => current_user_can(BackOffice::CAP);
-        $r = fn (string $path, string $method, string $cb) => register_rest_route(self::NS, '/console/' . $path, [
-            'methods' => $method, 'callback' => [$this, $cb], 'permission_callback' => $can,
-        ]);
-        $r('board', 'GET', 'board');
-        $r('enquiries', 'GET', 'enquiries');
-        $r('assign', 'POST', 'assign');
-        $r('ride', 'POST', 'ride');
-        $r('status', 'POST', 'status');
-        $r('drivers', 'GET', 'drivers');
-        $r('drivers', 'POST', 'saveDrivers');
-        $r('payments', 'GET', 'payments');
+        $r = function (string $path, string $method, string $cb, string $cap): void {
+            register_rest_route(self::NS, '/console/' . $path, [
+                'methods'             => $method,
+                'callback'            => [$this, $cb],
+                'permission_callback' => static fn (): bool => current_user_can($cap),
+            ]);
+        };
+        $r('board', 'GET', 'board', BackOffice::CAP);
+        $r('enquiries', 'GET', 'enquiries', BackOffice::CAP);
+        $r('create', 'POST', 'create', Roles::CREATE);
+        $r('assign', 'POST', 'assign', Roles::DISPATCH);
+        $r('ride', 'POST', 'ride', Roles::DISPATCH);
+        $r('status', 'POST', 'status', BackOffice::CAP);
+        $r('validate', 'POST', 'validateCourse', Roles::MANAGE);
+        $r('drivers', 'GET', 'drivers', BackOffice::CAP);
+        $r('drivers', 'POST', 'saveDrivers', Roles::MANAGE);
+        $r('payments', 'GET', 'payments', Roles::MANAGE);
+    }
+
+    /**
+     * Nouvelle course saisie par l'équipe (appel, WhatsApp, e-mail, sur place).
+     * Créée par le gérant : confirmée directement si un tarif est convenu.
+     * Créée par un dispatcher ou une assistante : « à valider » par le gérant.
+     */
+    public function create(WP_REST_Request $req): WP_REST_Response
+    {
+        $p = (array) $req->get_json_params();
+        $s = static fn (string $k, int $max = 160): string => trim(mb_substr(sanitize_text_field((string) ($p[$k] ?? '')), 0, $max));
+        $errors = [];
+        $first = $s('first_name', 80);
+        $last = $s('last_name', 80);
+        $norm = static fn (string $v): string => (str_starts_with(trim($v), '+') ? '+' : '') . (preg_replace('/\D/', '', $v) ?? '');
+        $phone = $norm($s('phone', 30));
+        $email = strtolower($s('email', 160));
+        $date = $s('date', 10);
+        $time = $s('time', 5);
+        $origin = $s('origin');
+        $dest = $s('destination');
+        if (mb_strlen($first) < 2) { $errors[] = 'Prénom du client'; }
+        if (strlen(preg_replace('/\D/', '', $phone) ?? '') < 8) { $errors[] = 'Téléphone du client'; }
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) { $errors[] = 'E-mail du client (format)'; }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < wp_date('Y-m-d', time() - 7 * DAY_IN_SECONDS)) { $errors[] = 'Date'; }
+        if (!preg_match('/^\d{2}:\d{2}$/', $time)) { $errors[] = 'Heure'; }
+        if (mb_strlen($origin) < 2) { $errors[] = 'Prise en charge'; }
+        $sub = in_array($p['sub'] ?? '', ['transfer', 'hourly', 'city_tour', 'excursion', 'event'], true) ? (string) $p['sub'] : 'transfer';
+        if ($sub === 'transfer' && mb_strlen($dest) < 2) { $errors[] = 'Destination'; }
+        if ($errors !== []) {
+            return $this->out(['ok' => false, 'message' => 'À compléter : ' . implode(', ', $errors) . '.'], 422);
+        }
+        $pax = max(1, min(60, (int) ($p['pax'] ?? 1)));
+        $bags = max(0, min(99, (int) ($p['bags'] ?? 0)));
+        $hours = max(0, min(24, (float) str_replace(',', '.', (string) ($p['hours'] ?? 0))));
+        $price = (float) str_replace([',', ' ', '€'], ['.', '', ''], (string) ($p['price'] ?? ''));
+        $range = in_array($p['range'] ?? '', ['c', 'e', 's', 'v', 'w', 'p', 'g'], true) ? (string) $p['range'] : '';
+        $channel = in_array($p['channel'] ?? '', ['phone', 'whatsapp', 'email', 'onsite', 'partner'], true) ? (string) $p['channel'] : 'phone';
+        $note = trim(mb_substr(sanitize_textarea_field((string) ($p['note'] ?? '')), 0, 1000));
+        $manager = current_user_can(Roles::MANAGE);
+        $status = $manager ? ($price > 0 ? 'accepted' : 'qualified') : 'qualified';
+
+        $notes = '[Console · ' . $this->actor() . '] ' . $note;
+        if ($price > 0) {
+            $notes .= ' • Total indicatif : ' . number_format($price, 2, ',', ' ') . ' € TTC';
+        }
+        $paxName = $s('pax_name', 120);
+        $paxPhone = $norm($s('pax_phone', 30));
+
+        try {
+            $client = new SupabaseClient($this->config);
+            $contacts = new ContactRepository($client);
+            $locale = ($p['locale'] ?? '') === 'en' ? 'en' : 'fr';
+            $bookerId = $contacts->matchOrCreatePassenger(['first_name' => $first, 'last_name' => $last, 'phone' => $phone, 'email' => $email], $locale);
+            $tripId = $bookerId;
+            $enquiryRow = [
+                'category'          => 'mobility',
+                'subcategory'       => $sub,
+                'source'            => 'console_' . $channel,
+                'preferred_channel' => $channel === 'email' ? 'email' : ($channel === 'phone' ? 'phone' : 'whatsapp'),
+                'locale'            => $locale,
+                'status'            => $status,
+                'summary'           => trim($origin . ($dest !== '' ? ' → ' . $dest : '') . ' · ' . $date . ' ' . $time . ' · ' . $pax . ' pax'),
+            ];
+            $passenger = null;
+            if ($paxName !== '' && strlen(preg_replace('/\D/', '', $paxPhone) ?? '') >= 8) {
+                $parts = preg_split('/\s+/u', $paxName) ?: [$paxName];
+                $passenger = ['name' => $paxName, 'first_name' => (string) array_shift($parts), 'last_name' => implode(' ', $parts), 'phone' => $paxPhone, 'email' => ''];
+                $pid = $contacts->matchOrCreatePassenger($passenger, $locale);
+                if ($pid !== null && $pid !== $bookerId) {
+                    $tripId = $pid;
+                    $enquiryRow['booked_by_contact_id'] = $bookerId;
+                }
+            }
+            if ($tripId === null) {
+                throw new \RuntimeException('contact');
+            }
+            $flex = [
+                'range'     => $range,
+                'passenger' => $passenger,
+                'console'   => ['by' => $this->actor(), 'role' => Roles::label(), 'channel' => $channel, 'at' => gmdate('c'), 'pending' => !$manager],
+            ];
+            if ($hours > 0) {
+                $flex['hours'] = $hours;
+            }
+            $detailsRow = [
+                'service_date'   => $date,
+                'service_time'   => $time,
+                'origin'         => $origin,
+                'destination'    => $dest !== '' ? $dest : ($sub === 'hourly' ? 'Mise à disposition' : ''),
+                'passengers'     => $pax,
+                'luggage'        => $bags,
+                'flight_number'  => $s('flight', 20),
+                'train_number'   => $s('train', 20),
+                'duration_hours' => $hours > 0 ? $hours : null,
+                'notes'          => $notes,
+                'flexible_json'  => $flex,
+            ];
+            $created = (new EnquiryRepository($client))->create($tripId, $enquiryRow, $detailsRow);
+            $ref = $created['public_reference'];
+            $this->audit('enquiry.created', $created['id'], ['ref' => $ref, 'source' => 'console_' . $channel, 'pending' => !$manager]);
+
+            $driver = (string) ($p['driver'] ?? '');
+            if ($driver !== '' && current_user_can(Roles::DISPATCH) && ($c = Chauffeurs::find($driver)) !== null) {
+                $this->repo()->setDispatch($ref, [
+                    'driver_id' => $c['id'], 'name' => $c['name'], 'phone' => $c['phone'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate'],
+                    'assigned_at' => gmdate('c'), 'assigned_by' => $this->actor(),
+                ]);
+            }
+            $row = $this->repo()->byReference($ref);
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        return $this->out(['ok' => true, 'item' => $row ? $this->present($row) : null]);
+    }
+
+    /** Le gérant valide une course saisie par l'équipe : confirmée. */
+    public function validateCourse(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        try {
+            $repo = $this->repo();
+            $row = PublicReference::isValid($ref) ? $repo->byReference($ref) : null;
+            if ($row === null) {
+                return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+            }
+            $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+            if (isset($flex['console']) && is_array($flex['console'])) {
+                $flex['console']['pending'] = false;
+                $flex['console']['validated_by'] = $this->actor();
+                $flex['console']['validated_at'] = gmdate('c');
+                (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+            }
+            if (!in_array((string) $row['status'], ['accepted', 'mission', 'closed'], true)) {
+                $repo->setStatus((string) $row['id'], 'accepted');
+            }
+            $this->audit('enquiry.validated', (string) $row['id'], ['ref' => $ref]);
+            $row = $repo->byReference($ref);
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        return $this->out(['ok' => true, 'item' => $row ? $this->present($row) : null]);
     }
 
     private function repo(): ConsoleRepository
@@ -66,7 +215,7 @@ final class ConsoleController
         $items = array_map([$this, 'present'], $rows);
         $items = array_values(array_filter($items, static fn ($i) => !in_array($i['status'], ['rejected', 'expired'], true)));
         usort($items, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
-        return $this->out(['ok' => true, 'date' => $date, 'to' => $to, 'items' => $items, 'drivers' => Chauffeurs::all()]);
+        return $this->out(['ok' => true, 'date' => $date, 'to' => $to, 'items' => $items, 'drivers' => self::publicDrivers(Chauffeurs::all())]);
     }
 
     public function enquiries(WP_REST_Request $req): WP_REST_Response
@@ -76,7 +225,7 @@ final class ConsoleController
         } catch (\Throwable $e) {
             return $this->fail($e);
         }
-        return $this->out(['ok' => true, 'items' => array_map([$this, 'present'], $rows), 'drivers' => Chauffeurs::all()]);
+        return $this->out(['ok' => true, 'items' => array_map([$this, 'present'], $rows), 'drivers' => self::publicDrivers(Chauffeurs::all())]);
     }
 
     public function assign(WP_REST_Request $req): WP_REST_Response
@@ -140,6 +289,9 @@ final class ConsoleController
             if ($row === null) {
                 return $this->out(['ok' => false, 'message' => 'Demande introuvable.'], 404);
             }
+            if (!Roles::canSetStatus($to)) {
+                return $this->out(['ok' => false, 'message' => 'Ce changement est réservé au gérant.'], 403);
+            }
             if (!EnquiryStatus::canTransition((string) $row['status'], $to)) {
                 return $this->out(['ok' => false, 'message' => 'Changement de statut non autorisé.'], 422);
             }
@@ -154,7 +306,26 @@ final class ConsoleController
 
     public function drivers(): WP_REST_Response
     {
-        return $this->out(['ok' => true, 'drivers' => Chauffeurs::all()]);
+        return $this->out(['ok' => true, 'drivers' => self::publicDrivers(Chauffeurs::all())]);
+    }
+
+    /**
+     * La clé de l'application ne quitte jamais le serveur ; le gérant reçoit le lien prêt à envoyer.
+     *
+     * @param array<int,array<string,mixed>> $list
+     * @return array<int,array<string,mixed>>
+     */
+    private static function publicDrivers(array $list): array
+    {
+        $manage = current_user_can(Roles::MANAGE);
+        return array_map(static function (array $c) use ($manage): array {
+            $out = $c;
+            unset($out['key']);
+            if ($manage) {
+                $out['appLink'] = DriverController::appLink($c);
+            }
+            return $out;
+        }, $list);
     }
 
     public function saveDrivers(WP_REST_Request $req): WP_REST_Response
@@ -163,7 +334,7 @@ final class ConsoleController
         if (!is_array($list)) {
             return $this->out(['ok' => false, 'message' => 'Liste invalide.'], 400);
         }
-        return $this->out(['ok' => true, 'drivers' => Chauffeurs::saveAll($list)]);
+        return $this->out(['ok' => true, 'drivers' => self::publicDrivers(Chauffeurs::saveAll($list))]);
     }
 
     public function payments(): WP_REST_Response
@@ -222,6 +393,11 @@ final class ConsoleController
             'paid'        => $paid,
             'ride'        => $ride ? ['status' => (string) ($ride['status'] ?? ''), 'at' => (array) ($ride['at'] ?? [])] : null,
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
+            'pending'     => !empty($flex['console']['pending']),
+            'by'          => (string) ($flex['console']['by'] ?? ''),
+            'source'      => (string) ($r['source'] ?? ''),
+            'hours'       => (float) ($flex['hours'] ?? 0),
+            'note'        => trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? ''),
             'driverLink'  => DriverController::link($ref),
             'detailUrl'   => admin_url('admin.php?page=fcp-horizon-enquiry&ref=' . rawurlencode($ref)),
         ];

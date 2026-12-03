@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Api;
 
+use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Data\AuditLogRepository;
+use FCP\Horizon\Domain\Chauffeurs;
 use FCP\Horizon\Data\RideRepository;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Domain\PublicReference;
@@ -37,9 +39,33 @@ final class DriverController
         return home_url('/chauffeur/?r=' . rawurlencode($reference) . '&s=' . RideStatus::sign($reference, self::secret()));
     }
 
+    /** Lien personnel de l'application chauffeur (toutes ses courses). */
+    public static function appLink(array $driver): string
+    {
+        return home_url('/chauffeur/?d=' . rawurlencode($driver['id']) . '&k=' . self::signDriver($driver));
+    }
+
+    /** @param array{id:string,key:string} $driver */
+    public static function signDriver(array $driver): string
+    {
+        return substr(hash_hmac('sha256', 'driver-app|' . $driver['id'] . '|' . $driver['key'], self::secret()), 0, 32);
+    }
+
+    /** @return array<string,mixed>|null chauffeur actif dont le lien est valide */
+    private function driverFromRequest(WP_REST_Request $request): ?array
+    {
+        $c = Chauffeurs::find((string) $request->get_param('d'));
+        if ($c === null || !$c['active'] || !hash_equals(self::signDriver($c), (string) $request->get_param('k'))) {
+            return null;
+        }
+        return $c;
+    }
+
     public function registerRoutes(): void
     {
         $open = '__return_true';
+        register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver', ['methods' => 'GET', 'callback' => [$this, 'show'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/status', ['methods' => 'POST', 'callback' => [$this, 'update'], 'permission_callback' => $open]);
     }
@@ -85,6 +111,87 @@ final class DriverController
             'ride'        => $ride,
             'labels'      => RideStatus::SHORT,
         ], 200);
+    }
+
+    /** Application chauffeur : ses courses d'hier à J+30, avec la signature de chaque course. */
+    public function app(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide ou désactivé. Contactez la Maison.'], 403);
+        }
+        if (!(new RateLimiter(60))->allow('driverapp_' . $c['id'])) {
+            return $this->out(['ok' => false, 'message' => 'Trop de requêtes. Réessayez dans une minute.'], 429);
+        }
+        try {
+            $rows = (new ConsoleRepository(new SupabaseClient($this->config)))->between(
+                wp_date('Y-m-d', time() - DAY_IN_SECONDS),
+                wp_date('Y-m-d', time() + 30 * DAY_IN_SECONDS)
+            );
+        } catch (\Throwable $e) {
+            Logger::error('Driver app failed', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Service momentanément indisponible.'], 503);
+        }
+        $items = [];
+        foreach ($rows as $r) {
+            $d = $r['details'] ?? [];
+            $flex = is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [];
+            if (($flex['dispatch']['driver_id'] ?? '') !== $c['id'] || in_array((string) $r['status'], ['rejected', 'expired'], true)) {
+                continue;
+            }
+            $ct = is_array($r['contact'] ?? null) ? $r['contact'] : [];
+            $pax = is_array($flex['passenger'] ?? null) ? $flex['passenger'] : null;
+            $ref = (string) $r['public_reference'];
+            $notes = (string) ($d['notes'] ?? '');
+            $items[] = [
+                'reference'   => $ref,
+                'sig'         => RideStatus::sign($ref, self::secret()),
+                'date'        => (string) ($d['service_date'] ?? ''),
+                'time'        => substr((string) ($d['service_time'] ?? ''), 0, 5),
+                'origin'      => (string) ($d['origin'] ?? ''),
+                'destination' => (string) ($d['destination'] ?? ''),
+                'passengers'  => (int) ($d['passengers'] ?? 0),
+                'luggage'     => (int) ($d['luggage'] ?? 0),
+                'flight'      => (string) ($d['flight_number'] ?? ''),
+                'train'       => (string) ($d['train_number'] ?? ''),
+                'sub'         => (string) ($r['subcategory'] ?? ''),
+                'range'       => is_string($flex['range'] ?? null) ? $flex['range'] : '',
+                'hours'       => (float) ($flex['hours'] ?? 0),
+                'note'        => str_starts_with($notes, '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? '') : '',
+                'name'        => $pax !== null ? (string) $pax['name'] : trim((string) ($ct['first_name'] ?? '') . ' ' . (string) ($ct['last_name'] ?? '')),
+                'phone'       => $pax !== null ? (string) $pax['phone'] : (string) ($ct['phone'] ?? ''),
+                'cancelled'   => (string) $r['status'] === 'closed' && empty($flex['ride']['at']['done']),
+                'ride'        => is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []],
+            ];
+        }
+        usort($items, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
+        return $this->out([
+            'ok'     => true,
+            'driver' => ['name' => $c['name'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate']],
+            'today'  => wp_date('Y-m-d'),
+            'items'  => $items,
+        ], 200);
+    }
+
+    /** Manifeste de l'application installable (écran d'accueil du téléphone). */
+    public function manifest(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        $start = $c !== null ? self::appLink($c) : home_url('/chauffeur/');
+        $icon = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png';
+        $r = new WP_REST_Response([
+            'name'             => 'FCP Chauffeur',
+            'short_name'       => 'FCP Chauffeur',
+            'start_url'        => $start,
+            'scope'            => home_url('/chauffeur/'),
+            'display'          => 'standalone',
+            'background_color' => '#0B1F3A',
+            'theme_color'      => '#0B1F3A',
+            'icons'            => [['src' => $icon, 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any']],
+        ], 200);
+        $r->header('Content-Type', 'application/manifest+json');
+        $r->header('X-Robots-Tag', 'noindex');
+        return $r;
     }
 
     public function update(WP_REST_Request $request): WP_REST_Response

@@ -83,3 +83,16 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-note{color:var(--mute);font-size:12px;margin-top:10px}
 @media (max-width:1100px){.fcpc-card{grid-template-columns:70px 1fr}.fcpc-side{grid-column:1/-1}.fcpc-kpis{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:782px){.fcpc{margin-left:-10px}.fcpc-top{top:46px;padding:0 14px;gap:12px}.fcpc-brand small{display:none}.fcpc-main{padding:18px 14px 60px}.fcpc-kpis{grid-template-columns:repeat(2,1fr)}.fcpc-card{grid-template-columns:1fr}.fcpc-tool{display:none}}
+.fcpc-me{color:#fff;font-size:13px;text-align:right;line-height:1.2;white-space:nowrap}
+.fcpc-me small{display:block;color:var(--gold);font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+.fcpc-top .fcpc-btn.gold{white-space:nowrap}
+.fcpc-pick{display:flex;flex-wrap:wrap;gap:6px}
+.fcpc-pick button{border:1px solid var(--line);background:#fff;padding:7px 12px;font:13px Jost;cursor:pointer;border-radius:2px;color:var(--ink)}
+.fcpc-pick button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.fcpc-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.fcpc-f{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.fcpc-f span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.fcpc-f input,.fcpc-f select,.fcpc-f textarea{width:100%;border:1px solid var(--line);border-radius:2px;padding:8px 10px;font:14px Jost}
+.fcpc-chk{display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:13px}
+.fcpc select[disabled],.fcpc-steps button[disabled]{opacity:.5;cursor:not-allowed}
+@media (max-width:782px){.fcpc-me{display:none}.fcpc-top .fcpc-btn.gold{padding:6px 10px;font-size:12px}}

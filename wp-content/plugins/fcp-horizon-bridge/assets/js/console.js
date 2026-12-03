@@ -12,7 +12,10 @@
   };
   var NEXT_LABEL = { qualified: 'Qualifier', quote_draft: 'Préparer le tarif', quote_sent: 'Tarif proposé', accepted: 'Confirmer', mission: 'Passer en mission', closed: 'Clôturer', rejected: 'Refuser', expired: 'Expirée' };
   var RIDE = [['en_route', 'En route'], ['on_site', 'Sur place'], ['on_board', 'À bord'], ['done', 'Terminée']];
-  var SUB = { transfer: 'Transfert', disposal: 'Mise à disposition', hourly: 'Mise à disposition', tour: 'City tour', excursion: 'Excursion', event: 'Événement' };
+  var SUB = { transfer: 'Transfert', disposal: 'Mise à disposition', hourly: 'Mise à disposition', tour: 'City tour', city_tour: 'City tour', excursion: 'Excursion', event: 'Événement' };
+  var RANGE = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van', w: 'Van VIP', p: 'Sprinter VIP', g: 'Groupe' };
+  var CAN = C.can || { manage: true, dispatch: true, create: true };
+  function rg(r) { return RANGE[r] || r; }
   var DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
@@ -54,9 +57,12 @@
 
   // ---------- Shell ----------
   function shell() {
-    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['list', 'Réservations'], ['drivers', 'Chauffeurs'], ['pay', 'Paiements']];
+    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['list', 'Réservations'], ['drivers', 'Chauffeurs']];
+    if (CAN.manage) tabs.push(['pay', 'Paiements']);
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
       '<nav class="fcpc-tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[0] === 'today' ? '<span class="n" id="fcpc-todo" hidden></span>' : '') + '</button>'; }).join('') + '</nav>' +
+      (CAN.create ? '<button class="fcpc-btn gold" data-act="new">+ Nouvelle course</button>' : '') +
+      '<span class="fcpc-me">' + esc(C.user || '') + '<small>' + esc(C.role || '') + '</small></span>' +
       '<button class="fcpc-tool" data-act="full">Plein écran</button></div><div class="fcpc-main" id="fcpc-main"></div><aside class="fcpc-drawer" id="fcpc-drawer"></aside>';
     try { if (localStorage.getItem('fcpcFull') === '1') document.body.classList.add('fcpc-full'); } catch (e) {}
   }
@@ -91,6 +97,7 @@
     var live = it.filter(function (x) { var r = rideState(x); return r && r !== 'done'; }).length;
     var done = it.filter(function (x) { return cardClass(x) === 'done'; }).length;
     var paid = it.reduce(function (s, x) { return s + (x.paid ? x.paid.amount : 0); }, 0);
+    var pend = it.filter(function (x) { return x.pending; }).length;
     var badge = document.getElementById('fcpc-todo');
     if (badge && !week) { badge.hidden = !todo; badge.textContent = todo; }
 
@@ -104,7 +111,7 @@
       kpi(it.length, week ? 'Courses sur 7 jours' : 'Courses du jour') +
       kpi(todo, 'Chauffeur à affecter', todo > 0) +
       kpi(live, 'En cours') + kpi(done, 'Terminées') +
-      kpi(paid ? money(paid) : '—', 'Encaissé en ligne') + '</div>';
+      kpi(pend, 'À valider', pend > 0) + '</div>';
     if (!S.drivers.length) h += '<div class="fcpc-empty" style="margin-bottom:18px;padding:18px">Aucun chauffeur enregistré pour l’instant. <button class="fcpc-btn sm gold" data-tab-go="drivers">Ajouter mes chauffeurs</button></div>';
     if (!it.length) {
       h += '<div class="fcpc-empty">Aucune course ' + (week ? 'sur ces 7 jours' : 'ce jour-là') + '.</div>';
@@ -125,7 +132,7 @@
     var o = '<option value="">— Affecter un chauffeur —</option>';
     S.drivers.forEach(function (d) { if (d.active || d.id === cur) o += '<option value="' + esc(d.id) + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.name + (d.vehicle ? ' · ' + d.vehicle : '')) + '</option>'; });
     if (cur && !S.drivers.some(function (d) { return d.id === cur; })) o += '<option value="' + esc(cur) + '" selected>' + esc(x.dispatch.name) + '</option>';
-    return '<select data-assign="' + esc(x.ref) + '">' + o + '</select>';
+    return '<select data-assign="' + esc(x.ref) + '"' + (CAN.dispatch ? '' : ' disabled title="Réservé au dispatcher et au gérant"') + '>' + o + '</select>';
   }
 
   function card(x) {
@@ -133,7 +140,9 @@
     var meta = [];
     meta.push(tag(x.status));
     if (x.sub) meta.push('<span class="fcpc-tag">' + esc(SUB[x.sub] || x.sub) + '</span>');
-    if (x.range) meta.push('<span class="fcpc-tag g">' + esc(x.range) + '</span>');
+    if (x.pending) meta.unshift('<span class="fcpc-tag bad">À valider' + (x.by ? ' · saisie ' + esc(x.by) : '') + '</span>');
+    if (x.range) meta.push('<span class="fcpc-tag g">' + esc(rg(x.range)) + '</span>');
+    if (x.hours) meta.push('<span class="fcpc-tag">' + x.hours + ' h</span>');
     if (x.pax) meta.push('<span class="fcpc-tag">' + x.pax + ' pass.</span>');
     if (x.bags) meta.push('<span class="fcpc-tag">' + x.bags + ' bag.</span>');
     if (x.flight) meta.push('<span class="fcpc-tag g">Vol ' + esc(x.flight) + '</span>');
@@ -141,9 +150,10 @@
     if (x.paid) meta.push('<span class="fcpc-tag ok">Payé ' + money(x.paid.amount) + (x.paid.live ? '' : ' (test)') + '</span>');
     else if (x.total) meta.push('<span class="fcpc-tag">' + esc(x.total) + '</span>');
     var steps = RIDE.map(function (s) {
-      return '<button data-ride="' + esc(x.ref) + '" data-s="' + s[0] + '"' + (at[s[0]] ? ' class="on"' : '') + '>' + s[1] + (at[s[0]] ? '<small>' + hm(at[s[0]]) + '</small>' : '') + '</button>';
+      return '<button data-ride="' + esc(x.ref) + '" data-s="' + s[0] + '"' + (at[s[0]] ? ' class="on"' : '') + (CAN.dispatch ? '' : ' disabled') + '>' + s[1] + (at[s[0]] ? '<small>' + hm(at[s[0]]) + '</small>' : '') + '</button>';
     }).join('');
     var acts = '';
+    if (x.pending && CAN.manage) acts += '<button class="fcpc-btn sm pri" data-validate="' + esc(x.ref) + '">Valider la course</button>';
     if (x.dispatch && x.dispatch.phone) acts += '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>';
     acts += '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>';
     if (x.phone) acts += '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler le client</a>';
@@ -204,9 +214,10 @@
       S.list = r.items || []; S.drivers = r.drivers || S.drivers; renderList();
     });
   }
-  var FILTERS = [['open', 'À traiter'], ['upcoming', 'À venir'], ['confirmed', 'Confirmées'], ['past', 'Passées'], ['all', 'Toutes']];
+  var FILTERS = [['pending', 'À valider'], ['open', 'À traiter'], ['upcoming', 'À venir'], ['confirmed', 'Confirmées'], ['past', 'Passées'], ['all', 'Toutes']];
   function matches(x) {
     var f = S.filter, today = C.today, closed = ['closed', 'rejected', 'expired'].indexOf(x.status) >= 0;
+    if (f === 'pending' && !x.pending) return false;
     if (f === 'open' && (closed || ['accepted', 'mission'].indexOf(x.status) >= 0)) return false;
     if (f === 'upcoming' && (closed || !x.date || x.date < today)) return false;
     if (f === 'confirmed' && ['accepted', 'mission'].indexOf(x.status) < 0) return false;
@@ -232,9 +243,9 @@
       h += '<tr class="click" data-open="' + esc(x.ref) + '"><td><b>' + esc(shortDate(x.date)) + '</b> ' + esc(x.time) + '<br><code>' + esc(x.ref) + '</code></td>' +
         '<td>' + esc(x.client || '—') + (x.booker ? '<br><small style="color:#6b7280">par ' + esc(x.booker) + '</small>' : '') + '</td>' +
         '<td>' + esc(x.origin || '—') + '<br><span style="color:#7A5C2B">→</span> ' + esc(x.destination || '—') + '</td>' +
-        '<td>' + esc(SUB[x.sub] || x.sub || x.category) + (x.range ? '<br><small>' + esc(x.range) + '</small>' : '') + '</td>' +
+        '<td>' + esc(SUB[x.sub] || x.sub || x.category) + (x.range ? '<br><small>' + esc(rg(x.range)) + '</small>' : '') + '</td>' +
         '<td>' + (x.dispatch ? esc(x.dispatch.name) : '<span class="fcpc-tag bad">À affecter</span>') + '</td>' +
-        '<td>' + tag(x.status) + (x.paid ? ' <span class="fcpc-tag ok">Payé</span>' : '') + '</td>' +
+        '<td>' + (x.pending ? '<span class="fcpc-tag bad">À valider</span> ' : '') + tag(x.status) + (x.paid ? ' <span class="fcpc-tag ok">Payé</span>' : '') + '</td>' +
         '<td>' + esc(shortDate((x.created || '').slice(0, 10))) + '</td></tr>';
     });
     main().innerHTML = h + '</tbody></table>';
@@ -244,20 +255,23 @@
     var x = findItem(ref); if (!x) return;
     S.open = ref;
     var d = document.getElementById('fcpc-drawer');
-    var next = (x.next || []).map(function (s) { return '<button class="fcpc-btn sm' + (s === 'accepted' || s === 'mission' ? ' pri' : '') + '" data-status="' + esc(x.ref) + '" data-s="' + s + '">' + esc(NEXT_LABEL[s] || s) + '</button>'; }).join(' ');
+    var next = (x.next || []).filter(function (s) { return CAN.manage || ['qualified', 'quote_draft', 'quote_sent'].indexOf(s) >= 0 || (s === 'mission' && CAN.dispatch); }).map(function (s) { return '<button class="fcpc-btn sm' + (s === 'accepted' || s === 'mission' ? ' pri' : '') + '" data-status="' + esc(x.ref) + '" data-s="' + s + '">' + esc(NEXT_LABEL[s] || s) + '</button>'; }).join(' ');
     var at = (x.ride && x.ride.at) || {};
     d.innerHTML = '<button class="x" data-act="close">×</button><div class="fcpc-sub"><code>' + esc(x.ref) + '</code></div>' +
       '<h2 style="font-size:28px;margin:6px 0 4px">' + esc(x.client || 'Client') + '</h2><div>' + tag(x.status) + (x.paid ? ' <span class="fcpc-tag ok">Payé ' + money(x.paid.amount) + (x.paid.live ? '' : ' (test)') + '</span>' : '') + '</div>' +
       '<h3>La course</h3><dl class="fcpc-kv">' +
       kv('Date', longDate(x.date) + (x.time ? ' à ' + x.time : '')) + kv('Prise en charge', x.origin) + kv('Destination', x.destination) +
-      kv('Prestation', (SUB[x.sub] || x.sub || x.category) + (x.range ? ' · ' + x.range : '')) +
+      kv('Prestation', (SUB[x.sub] || x.sub || x.category) + (x.range ? ' · ' + rg(x.range) : '') + (x.hours ? ' · ' + x.hours + ' h' : '')) +
       kv('Passagers', (x.pax || '—') + (x.bags ? ' · ' + x.bags + ' bagage(s)' : '')) +
-      (x.flight ? kv('Vol', x.flight) : '') + (x.train ? kv('Train', x.train) : '') + (x.total ? kv('Tarif indicatif', x.total) : '') + '</dl>' +
+      (x.flight ? kv('Vol', x.flight) : '') + (x.train ? kv('Train', x.train) : '') + (x.total ? kv('Tarif', x.total) : '') + (x.note ? kv('Note', x.note) : '') + (x.by ? kv('Saisie par', x.by) : '') + '</dl>' +
+      (x.pending && CAN.manage ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-validate="' + esc(x.ref) + '">Valider la course</button></div>' : '') +
+      (x.pending && !CAN.manage ? '<p class="fcpc-note">Course en attente de validation par le gérant.</p>' : '') +
+      (x.phone ? '<div class="fcpc-acts" style="margin-top:10px"><button class="fcpc-btn sm gold" data-wa-client="' + esc(x.ref) + '">Confirmation au client sur WhatsApp</button></div>' : '') +
       '<h3>Client</h3><dl class="fcpc-kv">' + kv('Téléphone', x.phone) + kv('E-mail', x.email) + (x.booker ? kv('Réservé par', x.booker) : '') + '</dl>' +
       '<div class="fcpc-acts">' + (x.phone ? '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler</a><a class="fcpc-btn sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits(x.phone) + '">WhatsApp</a>' : '') +
       (x.email ? '<a class="fcpc-btn sm" href="mailto:' + esc(x.email) + '">E-mail</a>' : '') + '</div>' +
       '<h3>Chauffeur</h3><div class="fcpc-side">' + driverSelect(x) +
-      '<div class="fcpc-steps">' + RIDE.map(function (s) { return '<button data-ride="' + esc(x.ref) + '" data-s="' + s[0] + '"' + (at[s[0]] ? ' class="on"' : '') + '>' + s[1] + (at[s[0]] ? '<small>' + hm(at[s[0]]) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
+      '<div class="fcpc-steps">' + RIDE.map(function (s) { return '<button data-ride="' + esc(x.ref) + '" data-s="' + s[0] + '"' + (at[s[0]] ? ' class="on"' : '') + (CAN.dispatch ? '' : ' disabled') + '>' + s[1] + (at[s[0]] ? '<small>' + hm(at[s[0]]) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
       '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button></div></div>' +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
@@ -271,7 +285,12 @@
   function renderDrivers() {
     var list = S.drivers.length ? S.drivers : [];
     var h = '<div class="fcpc-head"><div><h2>Chauffeurs</h2><div class="fcpc-sub">Votre équipe et vos partenaires. Ils reçoivent leurs courses sur WhatsApp, sans compte ni application à installer.</div></div>' +
-      '<div class="fcpc-nav"><button class="fcpc-btn" data-act="add-driver">Ajouter un chauffeur</button><button class="fcpc-btn pri" data-act="save-drivers">Enregistrer</button></div></div>';
+      (CAN.manage ? '<div class="fcpc-nav"><button class="fcpc-btn" data-act="add-driver">Ajouter un chauffeur</button><button class="fcpc-btn pri" data-act="save-drivers">Enregistrer</button></div>' : '') + '</div>';
+    if (!CAN.manage) {
+      h += '<table class="fcpc-table"><thead><tr><th>Nom</th><th>Téléphone</th><th>Véhicule</th><th>Immatriculation</th></tr></thead><tbody>' +
+        (list.length ? list.filter(function (d) { return d.active; }).map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.phone) + '</td><td>' + esc(d.vehicle) + '</td><td>' + esc(d.plate) + '</td></tr>'; }).join('') : '<tr><td colspan="4">Aucun chauffeur enregistré.</td></tr>') + '</tbody></table>';
+      main().innerHTML = h; return;
+    }
     h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone (WhatsApp)</th><th>Véhicule</th><th>Immatriculation</th><th>Actif</th><th></th></tr></thead><tbody id="fcpc-drv">';
     list.forEach(function (d, i) { h += drvRow(d, i); });
     if (!list.length) h += drvRow({ id: '', name: '', phone: '', vehicle: '', plate: '', active: true }, 0);
@@ -283,13 +302,15 @@
       '<td><input type="text" data-f="vehicle" value="' + esc(d.vehicle) + '" placeholder="Mercedes Classe E"></td>' +
       '<td><input type="text" data-f="plate" value="' + esc(d.plate) + '" placeholder="AB-123-CD"></td>' +
       '<td><input type="checkbox" data-f="active"' + (d.active !== false ? ' checked' : '') + '></td>' +
-      '<td><button class="fcpc-btn sm" data-act="del-driver">Retirer</button></td></tr>';
+      '<td style="white-space:nowrap">' + (d.appLink ? '<button class="fcpc-btn sm gold" data-wa-app="' + esc(d.id) + '">Envoyer l’application</button> <button class="fcpc-btn sm" data-copy="' + esc(d.appLink) + '">Copier le lien</button> <button class="fcpc-btn sm" data-act="new-link" title="L’ancien lien cessera de fonctionner">Nouveau lien</button> ' : '') +
+      '<button class="fcpc-btn sm" data-act="del-driver">Retirer</button></td></tr>';
   }
   function collectDrivers() {
     var out = [];
     root.querySelectorAll('#fcpc-drv tr').forEach(function (tr) {
       var o = { id: tr.getAttribute('data-id') || '' };
       tr.querySelectorAll('[data-f]').forEach(function (i) { o[i.getAttribute('data-f')] = i.type === 'checkbox' ? i.checked : i.value; });
+      if (tr.getAttribute('data-new') === '1') o.new_link = true;
       if (o.name && o.name.trim()) out.push(o);
     });
     return out;
@@ -319,6 +340,88 @@
     main().innerHTML = h;
   }
 
+  // ---------- Nouvelle course ----------
+  function validateCourse(ref, btn) {
+    if (btn) btn.disabled = true;
+    api('validate', { ref: ref }).then(function (r) {
+      if (!r.ok) { if (btn) btn.disabled = false; toast(r.message || 'Validation impossible.'); return; }
+      if (r.item) replaceItem(r.item);
+      toast('Course validée et confirmée.');
+      rerender();
+    });
+  }
+  function waApp(d) {
+    var t = 'Bonjour ' + d.name.split(' ')[0] + ',\n\nVoici votre application chauffeur French Class Prestige : toutes vos courses, l’itinéraire, le contact du passager et les statuts (en route, sur place, à bord, terminée).\n\n' + d.appLink +
+      '\n\nPour l’installer : ouvrez le lien, puis « Ajouter à l’écran d’accueil » (Safari : bouton Partager ; Chrome : menu ⋮). Ce lien est personnel, ne le partagez pas.\n\nFrench Class Prestige — L’art d’accompagner';
+    window.open('https://wa.me/' + waDigits(d.phone) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
+  }
+  function waClient(ref) {
+    var x = findItem(ref); if (!x || !x.phone) return;
+    var first = (x.client || '').split(' ')[0];
+    var t = 'Bonjour ' + first + ',\n\nLa Maison confirme votre réservation ' + x.ref + ' :\n' + longDate(x.date) + ' à ' + x.time + '\n' +
+      'Prise en charge : ' + x.origin + (x.destination ? '\nDestination : ' + x.destination : '') +
+      (x.range ? '\nVéhicule : ' + rg(x.range) : '') + (x.total ? '\nTarif : ' + x.total : '') +
+      (x.dispatch ? '\nVotre chauffeur : ' + x.dispatch.name.split(' ')[0] + (x.dispatch.vehicle ? ' · ' + x.dispatch.vehicle : '') : '') +
+      '\n\nSuivez votre course dans Mon espace : https://www.frenchclassprestige.com/mon-espace/\n\nFrench Class Prestige — L’art d’accompagner';
+    window.open('https://wa.me/' + waDigits(x.phone) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
+  }
+  function pick(id, opts, val) {
+    return '<div class="fcpc-pick" id="' + id + '" data-val="' + esc(val) + '">' + opts.map(function (o) { return '<button type="button" data-pick="' + o[0] + '"' + (o[0] === val ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>';
+  }
+  function field(id, label, type, extra) { return '<label class="fcpc-f"><span>' + label + '</span><input type="' + (type || 'text') + '" id="' + id + '"' + (extra || '') + '></label>'; }
+  function openNew() {
+    S.open = null;
+    var d = document.getElementById('fcpc-drawer');
+    var drv = '<option value="">— Plus tard —</option>' + S.drivers.filter(function (x) { return x.active; }).map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name + (x.vehicle ? ' · ' + x.vehicle : '')) + '</option>'; }).join('');
+    d.innerHTML = '<button class="x" data-act="close">×</button><h2 style="font-size:30px;margin:0 0 4px">Nouvelle course</h2>' +
+      '<div class="fcpc-sub">' + (CAN.manage ? 'Avec un tarif convenu, la course est confirmée directement.' : 'La course sera transmise au gérant pour validation.') + '</div>' +
+      '<h3>Reçue par</h3>' + pick('nc-ch', [['phone', 'Téléphone'], ['whatsapp', 'WhatsApp'], ['email', 'E-mail'], ['onsite', 'Sur place'], ['partner', 'Partenaire']], 'phone') +
+      '<h3>Client</h3><div class="fcpc-grid">' + field('nc-first', 'Prénom *') + field('nc-last', 'Nom') + field('nc-phone', 'Téléphone *', 'tel') + field('nc-email', 'E-mail', 'email') + '</div>' +
+      '<label class="fcpc-chk"><input type="checkbox" id="nc-for"> Le passager est une autre personne</label>' +
+      '<div id="nc-other" hidden class="fcpc-grid">' + field('nc-pname', 'Nom du passager') + field('nc-pphone', 'Téléphone du passager', 'tel') + '</div>' +
+      '<h3>La course</h3>' + pick('nc-sub', [['transfer', 'Transfert'], ['hourly', 'Mise à disposition'], ['city_tour', 'City tour'], ['excursion', 'Excursion']], 'transfer') +
+      '<div class="fcpc-grid" style="margin-top:10px">' + field('nc-date', 'Date *', 'date', ' value="' + esc(S.date || C.today) + '"') + field('nc-time', 'Heure *', 'time') + '</div>' +
+      field('nc-origin', 'Prise en charge *') + '<div id="nc-dwrap">' + field('nc-dest', 'Destination *') + '</div>' +
+      '<div id="nc-hwrap" hidden>' + field('nc-hours', 'Durée (heures)', 'number', ' min="1" max="24" step="0.5"') + '</div>' +
+      '<div class="fcpc-grid">' + field('nc-pax', 'Passagers', 'number', ' min="1" max="60" value="1"') + field('nc-bags', 'Bagages', 'number', ' min="0" max="99" value="0"') +
+      field('nc-flight', 'Vol') + field('nc-train', 'Train') + '</div>' +
+      '<h3>Véhicule et tarif</h3>' + pick('nc-range', [['c', 'Confort'], ['e', 'Business'], ['s', 'Signature'], ['v', 'Van'], ['w', 'Van VIP'], ['p', 'Sprinter VIP']], 'e') +
+      '<div class="fcpc-grid" style="margin-top:10px">' + field('nc-price', 'Tarif convenu (€ TTC)', 'text', ' inputmode="decimal" placeholder="ex. 110"') +
+      (CAN.dispatch ? '<label class="fcpc-f"><span>Chauffeur</span><select id="nc-driver">' + drv + '</select></label>' : '') + '</div>' +
+      '<label class="fcpc-f"><span>Note interne</span><textarea id="nc-note" rows="3" maxlength="1000" placeholder="Préférences, panneau, siège enfant…"></textarea></label>' +
+      '<div class="fcpc-acts" style="margin-top:16px"><button class="fcpc-btn pri" data-act="create">Enregistrer la course</button><button class="fcpc-btn" data-act="close">Annuler</button></div>' +
+      '<p class="fcpc-note" id="nc-err"></p>';
+    d.classList.add('open');
+    if (!S.drivers.length) api('drivers').then(function (r) { S.drivers = (r && r.drivers) || []; var sel = document.getElementById('nc-driver'); if (sel && S.drivers.length) openNew(); });
+    setTimeout(function () { var f = document.getElementById('nc-first'); if (f) f.focus(); }, 50);
+  }
+  function syncForm() {
+    var sub = document.getElementById('nc-sub').getAttribute('data-val');
+    document.getElementById('nc-hwrap').hidden = sub === 'transfer';
+    var dl = document.querySelector('#nc-dwrap span'); if (dl) dl.textContent = sub === 'transfer' ? 'Destination *' : 'Destination ou programme';
+  }
+  function v(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+  function submitNew(btn) {
+    var other = document.getElementById('nc-for').checked;
+    var body = {
+      channel: document.getElementById('nc-ch').getAttribute('data-val'), first_name: v('nc-first'), last_name: v('nc-last'), phone: v('nc-phone'), email: v('nc-email'),
+      pax_name: other ? v('nc-pname') : '', pax_phone: other ? v('nc-pphone') : '',
+      sub: document.getElementById('nc-sub').getAttribute('data-val'), date: v('nc-date'), time: v('nc-time'), origin: v('nc-origin'), destination: v('nc-dest'),
+      hours: v('nc-hours'), pax: v('nc-pax'), bags: v('nc-bags'), flight: v('nc-flight'), train: v('nc-train'),
+      range: document.getElementById('nc-range').getAttribute('data-val'), price: v('nc-price'), driver: v('nc-driver'), note: v('nc-note')
+    };
+    btn.disabled = true;
+    api('create', body).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok) { document.getElementById('nc-err').textContent = r.message || 'Enregistrement impossible.'; document.getElementById('nc-err').style.color = '#8c2f2f'; return; }
+      var it = r.item; S.list.unshift(it);
+      if (it.date >= S.date && (S.tab === 'week' || it.date === S.date)) S.items.push(it);
+      S.items.sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+      toast('Course ' + it.ref + ' enregistrée.');
+      rerender(); openDrawer(it.ref);
+    });
+  }
+
   // ---------- Événements ----------
   root.addEventListener('click', function (e) {
     var t = e.target.closest('button, a, tr');
@@ -331,16 +434,26 @@
     if ((a = t.getAttribute('data-ride'))) return setRide(a, t.getAttribute('data-s'));
     if ((a = t.getAttribute('data-status'))) { if (confirm('Passer la demande ' + a + ' à « ' + (NEXT_LABEL[t.getAttribute('data-s')] || '') + ' » ?')) setStatus(a, t.getAttribute('data-s')); return; }
     if ((a = t.getAttribute('data-wa-driver'))) return waDriver(a);
+    if ((a = t.getAttribute('data-wa-app'))) { var dv = S.drivers.filter(function (x) { return x.id === a; })[0]; if (dv) waApp(dv); return; }
+    if ((a = t.getAttribute('data-validate'))) return validateCourse(a, t);
+    if ((a = t.getAttribute('data-wa-client'))) return waClient(a);
+    if ((a = t.getAttribute('data-pick'))) { var g = t.parentNode; g.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t); }); g.setAttribute('data-val', a); if (g.id === 'nc-sub') syncForm(); return; }
     if ((a = t.getAttribute('data-copy'))) { (navigator.clipboard ? navigator.clipboard.writeText(a) : Promise.reject()).then(function () { toast('Lien chauffeur copié.'); }, function () { prompt('Lien chauffeur :', a); }); return; }
     switch (t.getAttribute('data-act')) {
       case 'prev': S.date = addDays(S.date, S.tab === 'week' ? -7 : -1); return loadBoard();
       case 'next': S.date = addDays(S.date, S.tab === 'week' ? 7 : 1); return loadBoard();
       case 'today': S.date = C.today; return loadBoard();
       case 'reload': return loadBoard();
+      case 'new': return openNew();
+      case 'create': return submitNew(t);
+      case 'other': document.getElementById('nc-other').hidden = !t.checked; return;
       case 'close': S.open = null; document.getElementById('fcpc-drawer').classList.remove('open'); return;
       case 'full': document.body.classList.toggle('fcpc-full'); try { localStorage.setItem('fcpcFull', document.body.classList.contains('fcpc-full') ? '1' : '0'); } catch (x) {} return;
       case 'add-driver': document.getElementById('fcpc-drv').insertAdjacentHTML('beforeend', drvRow({ id: '', name: '', phone: '', vehicle: '', plate: '', active: true })); return;
       case 'del-driver': t.closest('tr').remove(); return;
+      case 'new-link':
+        if (!confirm('Créer un nouveau lien pour ce chauffeur ? L’ancien cessera de fonctionner après enregistrement.')) return;
+        t.closest('tr').setAttribute('data-new', '1'); t.textContent = 'Nouveau lien à l’enregistrement'; t.disabled = true; return;
       case 'save-drivers':
         t.disabled = true;
         api('drivers', { drivers: collectDrivers() }).then(function (r) { t.disabled = false; if (r.ok) { S.drivers = r.drivers; renderDrivers(); toast('Chauffeurs enregistrés.'); } else toast(r.message || 'Enregistrement impossible.'); });
@@ -352,6 +465,7 @@
     var t = e.target, a;
     if ((a = t.getAttribute('data-assign'))) return assign(a, t.value, t);
     if (t.id === 'fcpc-date' && t.value) { S.date = t.value; loadBoard(); }
+    if (t.id === 'nc-for') document.getElementById('nc-other').hidden = !t.checked;
   });
   root.addEventListener('input', function (e) { if (e.target.id === 'fcpc-q') { S.q = e.target.value; var pos = e.target.selectionStart; renderList(); var q = document.getElementById('fcpc-q'); q.focus(); q.setSelectionRange(pos, pos); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) { S.open = null; document.getElementById('fcpc-drawer').classList.remove('open'); } });

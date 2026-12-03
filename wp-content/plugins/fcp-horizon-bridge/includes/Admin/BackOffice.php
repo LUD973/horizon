@@ -309,6 +309,9 @@ final class BackOffice
     public function handleUpdateStatus(): void
     {
         $this->guard();
+        if (!current_user_can(\FCP\Horizon\Console\Roles::MANAGE)) {
+            wp_die('Changement de statut réservé au gérant. Utilisez la Console FCP.');
+        }
         $ref = isset($_POST['ref']) ? sanitize_text_field(wp_unslash((string) $_POST['ref'])) : '';
         check_admin_referer('fcp_update_status_' . $ref);
 

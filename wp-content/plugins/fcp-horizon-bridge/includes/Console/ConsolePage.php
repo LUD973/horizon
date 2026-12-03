@@ -38,6 +38,8 @@ final class ConsolePage
             'nonce' => wp_create_nonce('wp_rest'),
             'today' => wp_date('Y-m-d'),
             'user'  => $u ? (string) $u->display_name : '',
+            'role'  => Roles::label(),
+            'can'   => Roles::rights(),
         ]);
     }
 
