@@ -37,8 +37,10 @@ final class PriceCalculator
         'bva' => [49.4544, 2.1128], 'disney' => [48.8722, 2.7758],
     ];
     private const TOURS = [
-        'classique' => ['n' => 'Paris classique', 'h' => 4, 'P' => ['c' => 390, 'e' => 420, 'v' => 460, 's' => 600], 'G' => ['c' => 780, 'e' => 810, 'v' => 890, 's' => 990]],
-        'nuit'      => ['n' => 'Paris by night', 'h' => 3, 'P' => ['c' => 350, 'e' => 375, 'v' => 435, 's' => 520], 'G' => ['c' => 690, 'e' => 715, 'v' => 835, 's' => 860]],
+        'classique'  => ['n' => 'Paris Highlights', 'h' => 3, 'P' => ['c' => 350, 'e' => 375, 'v' => 435, 's' => 520], 'G' => ['c' => 690, 'e' => 715, 'v' => 835, 's' => 860]],
+        'nuit'       => ['n' => 'Paris by night', 'h' => 3, 'P' => ['c' => 350, 'e' => 375, 'v' => 435, 's' => 520], 'G' => ['c' => 690, 'e' => 715, 'v' => 835, 's' => 860]],
+        'profondeur' => ['n' => 'Paris en profondeur', 'h' => 5, 'P' => ['c' => 480, 'e' => 525, 'v' => 575, 's' => 750], 'G' => ['c' => 970, 'e' => 1015, 'v' => 1115, 's' => 1240]],
+        'journee'    => ['n' => 'Une journée à Paris', 'h' => 8, 'P' => null, 'G' => null],
         'shopping'  => ['n' => 'Paris shopping', 'h' => 4, 'P' => ['c' => 390, 'e' => 420, 'v' => 460, 's' => 600], 'G' => null],
     ];
     private const EXCS = [
@@ -127,8 +129,8 @@ final class PriceCalculator
 
             case 'tour':
                 $tour = self::TOURS[(string) ($p['tour'] ?? '')] ?? null;
-                if ($tour === null) {
-                    return null;
+                if ($tour === null || $tour['P'] === null) {
+                    return null; // journée à Paris : sur devis
                 }
                 $guided = !empty($p['guide']) && $tour['G'] !== null;
                 $amount = $guided ? $tour['G'][$tier] : $tour['P'][$tier];

@@ -1483,8 +1483,10 @@ API.kmInfo = function () { return KM.km ? KM.km + ' km' : ''; };
 /* ---------- City tours & excursions (règle : 20 km inclus par heure) ---------- */
 var KM_PER_H = 20;
 var TOURS = [
-  { k: 'classique', n: 'Paris classique', h: 4, P: { c: 390, e: 420, v: 460, s: 600 }, G: { c: 780, e: 810, v: 890, s: 990 }, d: 'Tour Eiffel, Trocadéro, Champs-Élysées, Concorde, Louvre, Notre-Dame, Saint-Germain-des-Prés.' },
-  { k: 'nuit', n: 'Paris by night', h: 3, P: { c: 350, e: 375, v: 435, s: 520 }, G: { c: 690, e: 715, v: 835, s: 860 }, d: 'Paris illuminé : Tour Eiffel scintillante, Champs-Élysées, Opéra, quais de Seine.' },
+  { k: 'classique', n: 'Paris Highlights', h: 3, P: { c: 350, e: 375, v: 435, s: 520 }, G: { c: 690, e: 715, v: 835, s: 860 }, d: 'L’essentiel de Paris en trois heures : Tour Eiffel, Trocadéro, Champs-Élysées, Concorde, Louvre, Notre-Dame.' },
+  { k: 'nuit', n: 'Paris by night', h: 3, P: { c: 350, e: 375, v: 435, s: 520 }, G: { c: 690, e: 715, v: 835, s: 860 }, d: 'Les Highlights de Paris illuminé : Tour Eiffel scintillante, Champs-Élysées, Opéra, quais de Seine.' },
+  { k: 'profondeur', n: 'Paris en profondeur', h: 5, P: { c: 480, e: 525, v: 575, s: 750 }, G: { c: 970, e: 1015, v: 1115, s: 1240 }, d: 'Cinq heures pour aller plus loin : le Marais, l’île Saint-Louis, Saint-Germain-des-Prés et Montmartre, avec des arrêts à pied.' },
+  { k: 'journee', n: 'Une journée à Paris', h: 8, P: null, G: null, d: 'Une journée composée pour vous : visites, déjeuner réservé dans une belle adresse, avec ou sans guide-conférencier.' },
   { k: 'shopping', n: 'Paris shopping', h: 4, P: { c: 390, e: 420, v: 460, s: 600 }, G: null, d: 'Avenue Montaigne, Faubourg Saint-Honoré, place Vendôme, grands magasins : votre chauffeur vous attend à chaque adresse.' }
 ];
 var EXCS = [
@@ -1503,7 +1505,7 @@ function eur(n) { return String(n.toFixed(2)).replace('.', ',') + ' €'; }
 function cardStyle(on) { return { sel: on ? 'true' : 'false', bg: on ? '#0B1F3A' : '#FFFFFF', fg: on ? '#F6F1E7' : '#0B1F3A', border: on ? '#0B1F3A' : 'rgba(11,31,58,.2)' }; }
 function tourOf(S) { return TOURS.filter(function (t) { return t.k === S.bTour; })[0] || TOURS[0]; }
 function excOf(S) { return EXCS.filter(function (x) { return x.k === S.bExc; })[0] || EXCS[0]; }
-API.tourGrid = function (S) { var t = tourOf(S), g = {}; ['c', 'e', 's', 'v'].forEach(function (k) { g[k] = (S.bGuide && t.G) ? t.G[k] : t.P[k]; }); return g; };
+API.tourGrid = function (S) { var t = tourOf(S), g = {}; if (!t.P) return null; ['c', 'e', 's', 'v'].forEach(function (k) { g[k] = (S.bGuide && t.G) ? t.G[k] : t.P[k]; }); return g; };
 API.excGrid = function (S) {
   var x = excOf(S), g = {}; if (!x.P) return null;
   ['c', 'e', 's', 'v'].forEach(function (k) { g[k] = x.P[k] + (S.bGuide ? guideFee(x) : 0); });
@@ -1511,7 +1513,7 @@ API.excGrid = function (S) {
 };
 API.tourCards = function (S, set, tier, fmt) {
   var cur = tourOf(S).k, t = TIER_NAMES[tier] ? tier : 'e';
-  return TOURS.map(function (x) { var o = cardStyle(x.k === cur); o.n = x.n; o.d = x.d; o.meta = x.h + ' h · ' + fmt(API.tourGrid({ bTour: x.k, bGuide: S.bGuide })[t]); o.pick = function () { set({ bTour: x.k }); }; return o; });
+  return TOURS.map(function (x) { var o = cardStyle(x.k === cur); o.n = x.n; o.d = x.d; var g = API.tourGrid({ bTour: x.k, bGuide: S.bGuide }); o.meta = g ? x.h + ' h · ' + fmt(g[t]) : 'Journée · sur devis'; o.pick = function () { set({ bTour: x.k }); }; return o; });
 };
 API.tourOpts = function (S, set, fmt, tier) {
   var x = tourOf(S), t = TIER_NAMES[tier] ? tier : 'e', on = function (a) { return { sel: a ? 'true' : 'false', bg: a ? '#0B1F3A' : '#FFFFFF', fg: a ? '#F6F1E7' : '#0B1F3A', border: a ? '#0B1F3A' : 'rgba(11,31,58,.2)' }; };
@@ -1533,11 +1535,11 @@ API.excOpts = function (S, set, fmt) {
 API.kmRule = function (S, tier) {
   var t = RATES[tier] ? tier : 'e';
   if (S.bMode === 'excursion') { var x = excOf(S); if (!x.P) return (x.h ? x.n + ' : journée d’environ ' + x.h + ' h. ' : '') + 'Itinéraire, formule (avec ou sans guide) et tarif établis sur devis par la Maison. Précisez vos envies dans votre message.'; return 'Prix par véhicule, selon la gamme : ' + x.h + ' h avec votre chauffeur, environ ' + x.km + ' km aller-retour compris. Heure supplémentaire au tarif horaire de la gamme.'; }
-  if (S.bMode === 'tour') { var tr = tourOf(S); return 'Prix par véhicule, selon la gamme : ' + tr.h + ' h avec votre chauffeur, au départ de votre hôtel à Paris' + (S.bGuide && tr.G ? ', avec un guide-conférencier à bord.' : '.') + ' Heure supplémentaire au tarif horaire de la gamme.'; }
+  if (S.bMode === 'tour') { var tr = tourOf(S); if (!tr.P) return 'Itinéraire, déjeuner, formule (avec ou sans guide-conférencier) et tarif établis sur devis par la Maison. Précisez vos envies dans votre message.'; return 'Prix par véhicule, selon la gamme : ' + tr.h + ' h avec votre chauffeur, au départ de votre hôtel à Paris' + (S.bGuide && tr.G ? ', avec un guide-conférencier à bord.' : '.') + ' Heure supplémentaire au tarif horaire de la gamme.'; }
   return KM_PER_H + ' km inclus par heure de mise à disposition. Au-delà, le kilomètre est facturé ' + eur(RATES[t]) + ' en gamme ' + TIER_NAMES[t] + '.';
 };
 API.offerLabel = function (S) {
-  if (S.bMode === 'tour') { var t = tourOf(S); return t.n + ' · ' + t.h + ' h' + (S.bGuide && t.G ? ' · avec guide-conférencier' : ''); }
+  if (S.bMode === 'tour') { var t = tourOf(S); if (!t.P) return t.n + ' · sur devis'; return t.n + ' · ' + t.h + ' h' + (S.bGuide && t.G ? ' · avec guide-conférencier' : ''); }
   var x = excOf(S); if (!x.P) return x.n + ' · sur devis';
   return x.n + ' · ' + x.h + ' h · ' + (S.bGuide ? 'avec guide-conférencier et billets coupe-file' : 'visite libre') + (S.bTickets && !S.bGuide ? (x.k === 'champagne' ? ' · visites et dégustations à réserver par la Maison' : ' · billets à réserver par la Maison') : '');
 };
