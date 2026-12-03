@@ -409,7 +409,7 @@
       '<h3>La course</h3>' + pick('nc-sub', [['transfer', 'Transfert'], ['hourly', 'Mise à disposition'], ['city_tour', 'City tour'], ['excursion', 'Excursion']], 'transfer') +
       '<div class="fcpc-grid" style="margin-top:10px">' + field('nc-date', 'Date *', 'date', ' value="' + esc(S.date || C.today) + '"') + field('nc-time', 'Heure *', 'time') + '</div>' +
       field('nc-origin', 'Prise en charge *') + '<div id="nc-dwrap">' + field('nc-dest', 'Destination *') + '</div>' +
-      '<div id="nc-hwrap" hidden>' + field('nc-hours', 'Durée (heures)', 'number', ' min="1" max="24" step="0.5"') + '</div>' +
+      '<div id="nc-hwrap" hidden>' + field('nc-hours', 'Durée (heures, 3 minimum)', 'number', ' min="3" max="24" step="0.5" value="3"') + '</div>' +
       '<div class="fcpc-grid">' + field('nc-pax', 'Passagers', 'number', ' min="1" max="60" value="1"') + field('nc-bags', 'Bagages', 'number', ' min="0" max="99" value="0"') +
       field('nc-flight', 'Vol') + field('nc-train', 'Train') + '</div>' +
       '<h3>Véhicule et tarif</h3>' + pick('nc-range', [['c', 'Confort'], ['e', 'Business'], ['s', 'Signature'], ['v', 'Van'], ['w', 'Van VIP'], ['p', 'Sprinter VIP']], 'e') +

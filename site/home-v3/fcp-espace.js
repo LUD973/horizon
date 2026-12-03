@@ -313,7 +313,7 @@
       '<label class="full">Prise en charge<input name="origin" value="' + esc(B.origin) + '" placeholder="Adresse, hôtel, aéroport, gare" autocomplete="street-address">' + addrChips('origin') + favBtn('origin') + err('origin') + '</label>' +
       (B.mode === 'transfer'
         ? '<label class="full">Destination<input name="destination" value="' + esc(B.destination) + '" placeholder="Adresse, hôtel, aéroport, gare">' + addrChips('destination') + favBtn('destination') + err('destination') + '</label>'
-        : '<label>Durée<select name="hours">' + [2, 3, 4, 5, 6, 8, 10, 12].map(function (h) { return '<option value="' + h + '"' + (String(h) === String(B.hours) ? ' selected' : '') + '>' + h + ' heures</option>'; }).join('') + '</select>' + err('hours') + '</label>' +
+        : '<label>Durée<select name="hours">' + [3, 4, 5, 6, 7, 8, 10, 12].map(function (h) { return '<option value="' + h + '"' + (String(h) === String(B.hours) ? ' selected' : '') + '>' + h + ' heures</option>'; }).join('') + '</select>' + err('hours') + '</label>' +
           '<label>Programme (facultatif)<input name="destination" value="' + esc(B.destination) + '" placeholder="Ex. rendez-vous, shopping, dîner"></label>') +
       '<label>Passagers<input type="number" name="passengers" min="1" max="60" inputmode="numeric" value="' + esc(B.passengers) + '">' + err('passengers') + '</label>' +
       '<label>Bagages<input type="number" name="luggage" min="0" max="40" inputmode="numeric" value="' + esc(B.luggage) + '"></label>' +

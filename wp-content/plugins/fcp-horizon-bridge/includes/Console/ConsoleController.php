@@ -83,6 +83,7 @@ final class ConsoleController
         if (mb_strlen($origin) < 2) { $errors[] = 'Prise en charge'; }
         $sub = in_array($p['sub'] ?? '', ['transfer', 'hourly', 'city_tour', 'excursion', 'event'], true) ? (string) $p['sub'] : 'transfer';
         if ($sub === 'transfer' && mb_strlen($dest) < 2) { $errors[] = 'Destination'; }
+        if ($sub === 'hourly' && (float) str_replace(',', '.', (string) ($p['hours'] ?? 0)) < 3) { $errors[] = 'Durée (3 heures minimum)'; }
         if ($errors !== []) {
             return $this->out(['ok' => false, 'message' => 'À compléter : ' . implode(', ', $errors) . '.'], 422);
         }

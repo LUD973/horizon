@@ -383,8 +383,8 @@ final class PortalController
         if (!preg_match('/^\d{2}:\d{2}$/', $p('time'))) {
             $errors['time'] = 'Indiquez l’heure de prise en charge.';
         }
-        if ($mode === 'hourly' && $hours < 2) {
-            $errors['hours'] = 'Une mise à disposition dure au moins 2 heures.';
+        if ($mode === 'hourly' && $hours < 3) {
+            $errors['hours'] = 'Une mise à disposition dure au moins 3 heures.';
         }
         $other = (bool) $request->get_param('for_other');
         if ($other && (mb_strlen($p('pax_name')) < 2 || strlen(preg_replace('/\D/', '', $p('pax_phone')) ?? '') < 8)) {
