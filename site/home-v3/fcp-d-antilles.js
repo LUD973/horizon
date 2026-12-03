@@ -19,8 +19,8 @@ class Component extends DCLogic {
         return { gChips: C.map(c => ({ label: c[1], sel: gc === c[0] ? 'true' : 'false', bg: gc === c[0] ? '#C6A15B' : 'transparent', fg: gc === c[0] ? '#0B1F3A' : '#F6F1E7', pick: () => { this.setState({ gc: c[0] }); const t = typeof document !== 'undefined' && document.getElementById('gtrack'); if (t) t.scrollLeft = 0; } })),
           gItems: list, gLeft: sc(-1), gRight: sc(1), gOpen: S.gi != null, gSel: S.gi != null ? D[S.gi] : D[0], gClose: () => this.setState({ gi: null }) }; })(),
       eng: [{"t": "Une seule demande", "d": "Mobilité, réservations, expériences : tout passe par la Maison."}, {"t": "Des partenaires choisis", "d": "Chauffeurs, guides et hôtes sélectionnés au standard de la Maison."}, {"t": "Un carnet de séjour", "d": "Horaires, adresses et contacts réunis en un seul endroit."}, {"t": "La continuité", "d": "Vos préférences vous suivent, de Paris à votre destination."}],
-      steps: [{"n": "01", "t": "Votre projet", "d": "Vos dates, vos lieux, vos envies : quelques lignes suffisent."}, {"n": "02", "t": "La proposition", "d": "La Maison vous adresse un programme et un devis clair."}, {"n": "03", "t": "La confirmation", "d": "Chauffeurs, réservations et horaires sont confirmés avant votre départ."}, {"n": "04", "t": "Le séjour", "d": "Votre interlocuteur reste joignable du début à la fin."}],
-      faq: [{"q": "Où intervenez-vous aux Antilles ?", "a": "En Martinique et en Guadeloupe. Pour les autres îles, demandez-nous."}, {"q": "Les prix sont-ils affichés ?", "a": "Non. Chaque séjour fait l’objet d’un devis, établi selon vos dates, vos trajets et vos réservations."}, {"q": "Qui s’occupe de vous sur place ?", "a": "Des partenaires locaux sélectionnés par la Maison. Vous ne traitez qu’avec la Maison, qui coordonne chaque prestation."}, {"q": "Combien de temps à l’avance réserver ?", "a": "Idéalement quelques semaines avant votre départ, surtout en haute saison. Pour un simple transfert, quelques jours suffisent souvent."}],
+      steps: [{"n": "01", "t": "Votre projet", "d": "Vos dates, vos lieux, vos envies : quelques lignes suffisent."}, {"n": "02", "t": "La proposition", "d": "La Maison vous adresse un programme et un tarif clair."}, {"n": "03", "t": "La confirmation", "d": "Chauffeurs, réservations et horaires sont confirmés avant votre départ."}, {"n": "04", "t": "Le séjour", "d": "Votre interlocuteur reste joignable du début à la fin."}],
+      faq: [{"q": "Où intervenez-vous aux Antilles ?", "a": "En Martinique et en Guadeloupe. Pour les autres îles, demandez-nous."}, {"q": "Les prix sont-ils affichés ?", "a": "Non. Chaque séjour fait l’objet d’un tarif sur mesure, établi selon vos dates, vos trajets et vos réservations."}, {"q": "Qui s’occupe de vous sur place ?", "a": "Des partenaires locaux sélectionnés par la Maison. Vous ne traitez qu’avec la Maison, qui coordonne chaque prestation."}, {"q": "Combien de temps à l’avance réserver ?", "a": "Idéalement quelques semaines avant votre départ, surtout en haute saison. Pour un simple transfert, quelques jours suffisent souvent."}],
       waUrl: "https://wa.me/33656898611?text=Bonjour%20French%20Class%20Prestige%2C%20je%20souhaite%20organiser%20un%20s%C3%A9jour%20aux%20Antilles.",
       homeUrl: home, bookTop: proj, openBk: proj, topCta: "Organiser mon séjour", mobCta: "Organiser mon séjour"
     };
@@ -618,7 +618,7 @@ var EXCS = [
   { k: 'versgiv', n: 'Versailles & Giverny', h: 9, km: 190, P: { c: 1050, e: 1290, v: 1380, s: 1850 }, d: 'Le château de Versailles le matin, les jardins de Monet l’après-midi. D’avril à octobre.' },
   { k: 'fontainebleau', n: 'Fontainebleau & Barbizon', h: 8, km: 140, P: null, d: 'Le château des rois de France et le village des peintres.' },
   { k: 'champagne', n: 'Champagne · Reims & Épernay', h: 10, km: 300, P: null, d: 'La cathédrale de Reims, une grande maison de champagne, un vigneron et l’avenue de Champagne.' },
-  { k: 'mesure', n: 'Votre journée sur mesure', h: 0, km: 0, P: null, d: 'Châteaux de la Loire, Normandie, Mont-Saint-Michel, Chantilly ou votre propre itinéraire : la Maison vous adresse un devis.' }
+  { k: 'mesure', n: 'Votre journée sur mesure', h: 0, km: 0, P: null, d: 'Châteaux de la Loire, Normandie, Mont-Saint-Michel, Chantilly ou votre propre itinéraire : la Maison vous adresse un tarif sur mesure.' }
 ];
 function guideFee(x) { return x.h <= 6 ? 300 : 450; }
 var TIER_NAMES = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
@@ -638,7 +638,7 @@ API.tourCards = function (S, set, tier, fmt) {
 };
 API.excCards = function (S, set, tier, fmt) {
   var cur = excOf(S).k, t = TIER_NAMES[tier] ? tier : 'e';
-  return EXCS.map(function (x) { var o = cardStyle(x.k === cur), g = API.excGrid({ bExc: x.k, bGuide: S.bGuide }); o.n = x.n; o.d = x.d; o.meta = g ? x.h + ' h · ' + fmt(g[t]) : (x.h ? x.h + ' h · sur devis' : 'Sur devis'); o.pick = function () { set({ bExc: x.k }); }; return o; });
+  return EXCS.map(function (x) { var o = cardStyle(x.k === cur), g = API.excGrid({ bExc: x.k, bGuide: S.bGuide }); o.n = x.n; o.d = x.d; o.meta = g ? x.h + ' h · ' + fmt(g[t]) : (x.h ? x.h + ' h · tarif sur mesure' : 'Tarif sur mesure'); o.pick = function () { set({ bExc: x.k }); }; return o; });
 };
 API.excOpts = function (S, set, fmt) {
   var x = excOf(S), on = function (a) { return { sel: a ? 'true' : 'false', bg: a ? '#0B1F3A' : '#FFFFFF', fg: a ? '#F6F1E7' : '#0B1F3A', border: a ? '#0B1F3A' : 'rgba(11,31,58,.2)' }; };
@@ -649,12 +649,12 @@ API.excOpts = function (S, set, fmt) {
 };
 API.kmRule = function (S, tier) {
   var t = RATES[tier] ? tier : 'e';
-  if (S.bMode === 'excursion') { var x = excOf(S); if (!x.P) return (x.h ? x.n + ' : journée d’environ ' + x.h + ' h. ' : '') + 'Itinéraire, formule (avec ou sans guide) et tarif établis sur devis par la Maison. Précisez vos envies dans votre message.'; return 'Prix par véhicule, selon la gamme : ' + x.h + ' h avec votre chauffeur, environ ' + x.km + ' km aller-retour compris. Heure supplémentaire au tarif horaire de la gamme.'; }
+  if (S.bMode === 'excursion') { var x = excOf(S); if (!x.P) return (x.h ? x.n + ' : journée d’environ ' + x.h + ' h. ' : '') + 'Itinéraire, formule (avec ou sans guide) et tarif établis sur mesure par la Maison. Précisez vos envies dans votre message.'; return 'Prix par véhicule, selon la gamme : ' + x.h + ' h avec votre chauffeur, environ ' + x.km + ' km aller-retour compris. Heure supplémentaire au tarif horaire de la gamme.'; }
   return KM_PER_H + ' km inclus par heure de mise à disposition. Au-delà, le kilomètre est facturé ' + eur(RATES[t]) + ' en gamme ' + TIER_NAMES[t] + '.';
 };
 API.offerLabel = function (S) {
   if (S.bMode === 'tour') { var t = tourOf(S); return t.n + ' · ' + t.h + ' h'; }
-  var x = excOf(S); if (!x.P) return x.n + ' · sur devis';
+  var x = excOf(S); if (!x.P) return x.n + ' · tarif sur mesure';
   return x.n + ' · ' + x.h + ' h · ' + (S.bGuide ? 'avec guide-conférencier' : 'visite libre') + (S.bTickets ? (x.k === 'champagne' ? ' · visites et dégustations à réserver par la Maison' : ' · billets à réserver par la Maison') : '');
 };
 var MODES_OK = null;

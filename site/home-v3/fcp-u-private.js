@@ -13,8 +13,8 @@ class Component extends DCLogic {
       proofs: ["Un interlocuteur unique", "Chauffeurs bilingues", "Familles bienvenues", "Prix connus à l’avance"],
       svc: [{"t": "Votre arrivée", "d": "Votre chauffeur vous attend à l’aéroport ou à la gare, suit votre vol et vous conduit à votre hôtel. Service Greeter à la sortie de l’avion sur demande.", "href": "/chauffeur-aeroport-cdg/", "link": "Transfert aéroport CDG"}, {"t": "Excursions", "d": "Versailles, Giverny, la Champagne ou la Loire : une journée hors de Paris, avec ou sans guide-conférencier, billets réservés par la Maison.", "href": "/excursions-depuis-paris/", "link": "Voir les excursions"}, {"t": "City tours", "d": "Paris de jour, Paris la nuit, Paris shopping : un circuit privé à votre rythme, au départ de votre hôtel.", "href": "/city-tour-paris/", "link": "Voir les city tours"}, {"t": "Conciergerie", "d": "Une table, un spectacle, un rendez-vous, une attention pour une occasion : la Maison s’en charge pour vous.", "href": "/conciergerie/", "link": "Découvrir la conciergerie"}, {"t": "Familles", "d": "Sièges enfants fournis, vans spacieux, rythme adapté : voyager avec des enfants devient simple.", "href": false, "link": ""}],
       eng: [{"t": "Un interlocuteur unique", "d": "Une personne connaît votre séjour, vos préférences et vos habitudes."}, {"t": "Discrétion", "d": "Nos chauffeurs s’engagent à la confidentialité. Votre séjour reste le vôtre."}, {"t": "Des prix connus à l’avance", "d": "Transferts, city tours et excursions à prix fixe, par véhicule et non par personne."}, {"t": "Des imprévus pris en charge", "d": "Vol retardé, programme modifié : la Maison s’adapte, sans frais pour un retard."}],
-      steps: [{"n": "01", "t": "Vous nous dites tout", "d": "Vos dates, vos envies, les occasions à célébrer, en quelques lignes."}, {"n": "02", "t": "La Maison compose", "d": "Un programme et un devis, adaptés à votre rythme."}, {"n": "03", "t": "Vous profitez", "d": "Chaque étape est confirmée. Votre interlocuteur reste joignable pendant tout le séjour."}, {"n": "04", "t": "Jusqu’au départ", "d": "Votre chauffeur vous raccompagne à l’aéroport ou à la gare."}],
-      faq: [{"q": "Puis-je réserver seulement un transfert ?", "a": "Bien sûr. Transferts, city tours et excursions se réservent directement sur le site, à prix fixe. Pour un séjour complet, confiez-nous votre projet."}, {"q": "Voyagez-vous avec des enfants ?", "a": "Oui. Les sièges enfants sont fournis sur demande, à préciser lors de la réservation."}, {"q": "Parlez-vous anglais ?", "a": "Nos chauffeurs sont bilingues français-anglais. Votre interlocuteur vous répond en français ou en anglais."}, {"q": "Comment payer ?", "a": "Les prestations à prix affiché se règlent en ligne, par carte, au moment de la réservation. Un séjour composé sur mesure fait l’objet d’un devis et d’un lien de paiement sécurisé."}],
+      steps: [{"n": "01", "t": "Vous nous dites tout", "d": "Vos dates, vos envies, les occasions à célébrer, en quelques lignes."}, {"n": "02", "t": "La Maison compose", "d": "Un programme et un tarif, adaptés à votre rythme."}, {"n": "03", "t": "Vous profitez", "d": "Chaque étape est confirmée. Votre interlocuteur reste joignable pendant tout le séjour."}, {"n": "04", "t": "Jusqu’au départ", "d": "Votre chauffeur vous raccompagne à l’aéroport ou à la gare."}],
+      faq: [{"q": "Puis-je réserver seulement un transfert ?", "a": "Bien sûr. Transferts, city tours et excursions se réservent directement sur le site, à prix fixe. Pour un séjour complet, confiez-nous votre projet."}, {"q": "Voyagez-vous avec des enfants ?", "a": "Oui. Les sièges enfants sont fournis sur demande, à préciser lors de la réservation."}, {"q": "Parlez-vous anglais ?", "a": "Nos chauffeurs sont bilingues français-anglais. Votre interlocuteur vous répond en français ou en anglais."}, {"q": "Comment payer ?", "a": "Les prestations à prix affiché se règlent en ligne, par carte, au moment de la réservation. Un séjour composé sur mesure fait l’objet d’un tarif sur mesure et d’un lien de paiement sécurisé."}],
       waUrl: "https://wa.me/33656898611?text=Bonjour%20French%20Class%20Prestige%2C%20je%20souhaite%20organiser%20un%20s%C3%A9jour%20%C3%A0%20Paris.",
       homeUrl: home, bookTop: proj, openBk: proj, topCta: "Confier mon séjour", mobCta: "Confier mon séjour"
     };
@@ -612,7 +612,7 @@ var EXCS = [
   { k: 'versgiv', n: 'Versailles & Giverny', h: 9, km: 190, P: { c: 1050, e: 1290, v: 1380, s: 1850 }, d: 'Le château de Versailles le matin, les jardins de Monet l’après-midi. D’avril à octobre.' },
   { k: 'fontainebleau', n: 'Fontainebleau & Barbizon', h: 8, km: 140, P: null, d: 'Le château des rois de France et le village des peintres.' },
   { k: 'champagne', n: 'Champagne · Reims & Épernay', h: 10, km: 300, P: null, d: 'La cathédrale de Reims, une grande maison de champagne, un vigneron et l’avenue de Champagne.' },
-  { k: 'mesure', n: 'Votre journée sur mesure', h: 0, km: 0, P: null, d: 'Châteaux de la Loire, Normandie, Mont-Saint-Michel, Chantilly ou votre propre itinéraire : la Maison vous adresse un devis.' }
+  { k: 'mesure', n: 'Votre journée sur mesure', h: 0, km: 0, P: null, d: 'Châteaux de la Loire, Normandie, Mont-Saint-Michel, Chantilly ou votre propre itinéraire : la Maison vous adresse un tarif sur mesure.' }
 ];
 function guideFee(x) { return x.h <= 6 ? 300 : 450; }
 var TIER_NAMES = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
@@ -632,7 +632,7 @@ API.tourCards = function (S, set, tier, fmt) {
 };
 API.excCards = function (S, set, tier, fmt) {
   var cur = excOf(S).k, t = TIER_NAMES[tier] ? tier : 'e';
-  return EXCS.map(function (x) { var o = cardStyle(x.k === cur), g = API.excGrid({ bExc: x.k, bGuide: S.bGuide }); o.n = x.n; o.d = x.d; o.meta = g ? x.h + ' h · ' + fmt(g[t]) : (x.h ? x.h + ' h · sur devis' : 'Sur devis'); o.pick = function () { set({ bExc: x.k }); }; return o; });
+  return EXCS.map(function (x) { var o = cardStyle(x.k === cur), g = API.excGrid({ bExc: x.k, bGuide: S.bGuide }); o.n = x.n; o.d = x.d; o.meta = g ? x.h + ' h · ' + fmt(g[t]) : (x.h ? x.h + ' h · tarif sur mesure' : 'Tarif sur mesure'); o.pick = function () { set({ bExc: x.k }); }; return o; });
 };
 API.excOpts = function (S, set, fmt) {
   var x = excOf(S), on = function (a) { return { sel: a ? 'true' : 'false', bg: a ? '#0B1F3A' : '#FFFFFF', fg: a ? '#F6F1E7' : '#0B1F3A', border: a ? '#0B1F3A' : 'rgba(11,31,58,.2)' }; };
@@ -643,12 +643,12 @@ API.excOpts = function (S, set, fmt) {
 };
 API.kmRule = function (S, tier) {
   var t = RATES[tier] ? tier : 'e';
-  if (S.bMode === 'excursion') { var x = excOf(S); if (!x.P) return (x.h ? x.n + ' : journée d’environ ' + x.h + ' h. ' : '') + 'Itinéraire, formule (avec ou sans guide) et tarif établis sur devis par la Maison. Précisez vos envies dans votre message.'; return 'Prix par véhicule, selon la gamme : ' + x.h + ' h avec votre chauffeur, environ ' + x.km + ' km aller-retour compris. Heure supplémentaire au tarif horaire de la gamme.'; }
+  if (S.bMode === 'excursion') { var x = excOf(S); if (!x.P) return (x.h ? x.n + ' : journée d’environ ' + x.h + ' h. ' : '') + 'Itinéraire, formule (avec ou sans guide) et tarif établis sur mesure par la Maison. Précisez vos envies dans votre message.'; return 'Prix par véhicule, selon la gamme : ' + x.h + ' h avec votre chauffeur, environ ' + x.km + ' km aller-retour compris. Heure supplémentaire au tarif horaire de la gamme.'; }
   return KM_PER_H + ' km inclus par heure de mise à disposition. Au-delà, le kilomètre est facturé ' + eur(RATES[t]) + ' en gamme ' + TIER_NAMES[t] + '.';
 };
 API.offerLabel = function (S) {
   if (S.bMode === 'tour') { var t = tourOf(S); return t.n + ' · ' + t.h + ' h'; }
-  var x = excOf(S); if (!x.P) return x.n + ' · sur devis';
+  var x = excOf(S); if (!x.P) return x.n + ' · tarif sur mesure';
   return x.n + ' · ' + x.h + ' h · ' + (S.bGuide ? 'avec guide-conférencier' : 'visite libre') + (S.bTickets ? (x.k === 'champagne' ? ' · visites et dégustations à réserver par la Maison' : ' · billets à réserver par la Maison') : '');
 };
 var MODES_OK = null;
