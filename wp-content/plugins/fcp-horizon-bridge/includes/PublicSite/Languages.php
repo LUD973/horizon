@@ -51,6 +51,28 @@ final class Languages
         add_filter('language_attributes', [$this, 'htmlLang'], 20);
         add_filter('wpseo_locale', [$this, 'ogLocale'], 20);
         add_action('wp_head', [$this, 'printAlternates'], 2);
+        // Divi impose « maximum-scale=1, user-scalable=0 », qui empêche de zoomer
+        // sur mobile (accessibilité, pénalité Lighthouse). On remplace sa balise
+        // par une balise viewport standard, seulement si celle de Divi a bien été retirée.
+        add_action('wp_head', [$this, 'fixViewport'], 0);
+    }
+
+    public function fixViewport(): void
+    {
+        if (is_admin()) {
+            return;
+        }
+        $removed = false;
+        foreach (['et_add_viewport_meta', 'et_divi_add_viewport_meta'] as $fn) {
+            $prio = has_action('wp_head', $fn);
+            if ($prio !== false) {
+                remove_action('wp_head', $fn, (int) $prio);
+                $removed = true;
+            }
+        }
+        if ($removed) {
+            echo '<meta name="viewport" content="width=device-width, initial-scale=1" />' . "\n";
+        }
     }
 
     private function currentPath(): string
