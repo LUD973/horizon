@@ -8,6 +8,12 @@ namespace FCP\Horizon\Data;
  */
 final class ContactRepository
 {
+    /**
+     * Passe à true une fois la migration « contacts_email_optional_for_passengers »
+     * appliquée : un passager sans e-mail pourra alors avoir son propre compte.
+     */
+    private static bool $emailOptional = false;
+
     public function __construct(private SupabaseGateway $client)
     {
     }
@@ -52,6 +58,48 @@ final class ContactRepository
             }
             throw $e;
         }
+    }
+
+    /**
+     * Passager d'une réservation faite par un tiers : rapproché par e-mail s'il
+     * est donné, sinon par téléphone ; créé sinon. Retourne null si le passager
+     * n'a pas d'e-mail et n'est pas déjà connu (création impossible tant que
+     * l'e-mail reste obligatoire en base). N'écrase jamais un contact existant.
+     *
+     * @param array{first_name:string,last_name:string,phone:string,email:string} $p
+     */
+    public function matchOrCreatePassenger(array $p, string $locale): ?string
+    {
+        if ($p['email'] !== '') {
+            $found = $this->findIdByEmail($p['email']);
+            if ($found !== null) {
+                return $found;
+            }
+        } else {
+            $rows = $this->client->select('contacts', [
+                'phone'  => 'eq.' . $p['phone'],
+                'select' => 'id',
+                'order'  => 'created_at.asc',
+                'limit'  => '1',
+            ]);
+            if (isset($rows[0]['id'])) {
+                return (string) $rows[0]['id'];
+            }
+            if (!self::$emailOptional) {
+                return null;
+            }
+        }
+        $created = $this->client->insert('contacts', [
+            'type'               => 'individual',
+            'first_name'         => $p['first_name'],
+            'last_name'          => $p['last_name'],
+            'email'              => $p['email'] !== '' ? $p['email'] : null,
+            'phone'              => $p['phone'],
+            'preferred_language' => $locale === 'en' ? 'en' : 'fr',
+            'preferred_channel'  => 'whatsapp',
+            'consent_marketing'  => false,
+        ]);
+        return (string) $created['id'];
     }
 
     private function findIdByEmail(string $email): ?string

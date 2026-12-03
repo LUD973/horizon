@@ -101,6 +101,23 @@ final class EnquiryValidator
             return ValidationResult::failed($errors);
         }
 
+        // Réservation pour un tiers : le passager devient le contact de la course,
+        // la personne qui réserve est enregistrée comme « réservé par ».
+        $passenger = null;
+        $paxName = mb_substr($this->str($raw['pax_name'] ?? ''), 0, 120);
+        $paxPhone = $this->normalizePhone($this->str($raw['pax_phone'] ?? ''));
+        if ($paxName !== '' && strlen(preg_replace('/\D/', '', $paxPhone) ?? '') >= 8) {
+            $paxEmail = strtolower($this->str($raw['pax_email'] ?? ''));
+            $parts = preg_split('/\s+/u', $paxName) ?: [$paxName];
+            $passenger = [
+                'name'       => $paxName,
+                'first_name' => (string) array_shift($parts),
+                'last_name'  => implode(' ', $parts),
+                'phone'      => $paxPhone,
+                'email'      => filter_var($paxEmail, FILTER_VALIDATE_EMAIL) !== false ? $paxEmail : '',
+            ];
+        }
+
         return ValidationResult::ok(new EnquiryInput([
             'profile'           => $profile,
             'organization_name' => $organization,
@@ -123,6 +140,7 @@ final class EnquiryValidator
             'range'             => $this->str($raw['range'] ?? ''),
             'notes'             => mb_substr($this->str($raw['message'] ?? ''), 0, 1500),
             'consent_marketing' => $this->bool($raw['consent_marketing'] ?? false),
+            'passenger'         => $passenger,
         ]));
     }
 

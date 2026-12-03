@@ -133,7 +133,8 @@ final class PortalRepository
 
         if ($account === 'perso') {
             $rows = $this->client->select('enquiries', [
-                'contact_id'      => 'eq.' . $contactId,
+                // Ses courses, et celles qu'il a réservées pour quelqu'un d'autre.
+                'or'              => '(contact_id.eq.' . $contactId . ',booked_by_contact_id.eq.' . $contactId . ')',
                 'organization_id' => 'is.null',
                 'select'          => $select,
                 'order'           => 'created_at.desc',

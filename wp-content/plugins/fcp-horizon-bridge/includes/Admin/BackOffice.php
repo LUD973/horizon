@@ -8,6 +8,7 @@ use FCP\Horizon\Data\CommunicationRepository;
 use FCP\Horizon\Data\EnquiryNoteRepository;
 use FCP\Horizon\Data\EnquiryRepository;
 use FCP\Horizon\Data\MessageRepository;
+use FCP\Horizon\Data\PortalRepository;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Data\SupabaseException;
 use FCP\Horizon\Domain\EnquiryStatus;
@@ -38,6 +39,7 @@ final class BackOffice
         add_action('admin_post_fcp_update_status', [$this, 'handleUpdateStatus']);
         add_action('admin_post_fcp_add_note', [$this, 'handleAddNote']);
         add_action('admin_post_fcp_requeue_message', [$this, 'handleRequeueMessage']);
+        add_action('admin_post_fcp_passenger_link', [$this, 'handlePassengerLink']);
     }
 
     public function registerMenu(): void
@@ -155,14 +157,58 @@ final class BackOffice
         $details = $this->toOne($enquiry['enquiry_details'] ?? null);
         $status = (string) ($enquiry['status'] ?? 'new');
 
+        $booker = $this->toOne($enquiry['booker'] ?? null);
+        $forOther = !empty($enquiry['booked_by_contact_id']) && $booker !== [];
+
         // Contact
-        echo '<h2>Client</h2><table class="widefat" style="max-width:640px"><tbody>';
+        echo '<h2>' . ($forOther ? 'Passager' : 'Client') . '</h2><table class="widefat" style="max-width:640px"><tbody>';
         $this->kv('Nom', trim(((string) ($contact['first_name'] ?? '')) . ' ' . ((string) ($contact['last_name'] ?? ''))));
         $this->kv('E-mail', (string) ($contact['email'] ?? ''));
         $this->kv('Téléphone', (string) ($contact['phone'] ?? ''));
         $this->kv('Canal préféré', (string) ($contact['preferred_channel'] ?? ''));
         $this->kv('Consentement marketing', !empty($contact['consent_marketing']) ? 'Oui' : 'Non');
         echo '</tbody></table>';
+
+        $paxInfo = is_array($details['flexible_json']['passenger'] ?? null) ? $details['flexible_json']['passenger'] : null;
+        if (!$forOther && $paxInfo !== null) {
+            // Passager sans compte (pas d'e-mail) : coordonnées et message WhatsApp simple.
+            echo '<h2>Passager</h2><table class="widefat" style="max-width:640px"><tbody>';
+            $this->kv('Nom', (string) ($paxInfo['name'] ?? ''));
+            $this->kv('Téléphone', (string) ($paxInfo['phone'] ?? ''));
+            $this->kv('E-mail', (string) ($paxInfo['email'] ?? ''));
+            echo '</tbody></table>';
+            $d = preg_replace('/\D/', '', (string) ($paxInfo['phone'] ?? '')) ?? '';
+            if (str_starts_with($d, '00')) {
+                $d = substr($d, 2);
+            } elseif (strlen($d) === 10 && str_starts_with($d, '0')) {
+                $d = '33' . substr($d, 1);
+            }
+            if (strlen($d) >= 8) {
+                $by = trim(((string) ($contact['first_name'] ?? '')) . ' ' . ((string) ($contact['last_name'] ?? '')));
+                $msg = 'Bonjour ' . trim((string) ($paxInfo['first_name'] ?? '')) . ', ' . ($by !== '' ? $by . ' a' : 'nous avons') . ' réservé votre chauffeur avec French Class Prestige (' . $ref . ').'
+                    . "\n" . trim(((string) ($details['service_date'] ?? '')) . ' ' . ((string) ($details['service_time'] ?? '')))
+                    . ' · ' . trim((string) ($details['origin'] ?? '')) . ' → ' . trim((string) ($details['destination'] ?? ''));
+                echo '<p><a class="button" target="_blank" rel="noopener" href="' . esc_url('https://wa.me/' . $d . '?text=' . rawurlencode($msg)) . '">Envoyer les détails au passager sur WhatsApp</a></p>';
+                echo '<p class="description">Sans e-mail, le passager n’a pas encore de compte Mon espace : il reçoit seulement les détails de sa course.</p>';
+            }
+        }
+
+        if ($forOther) {
+            echo '<h2>Réservé par</h2><table class="widefat" style="max-width:640px"><tbody>';
+            $this->kv('Nom', trim(((string) ($booker['first_name'] ?? '')) . ' ' . ((string) ($booker['last_name'] ?? ''))));
+            $this->kv('E-mail', (string) ($booker['email'] ?? ''));
+            $this->kv('Téléphone', (string) ($booker['phone'] ?? ''));
+            echo '</tbody></table>';
+            if ((string) ($contact['phone'] ?? '') !== '') {
+                echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" target="_blank" style="margin:1rem 0 1.5rem">';
+                wp_nonce_field('fcp_passenger_link_' . $ref);
+                echo '<input type="hidden" name="action" value="fcp_passenger_link">';
+                echo '<input type="hidden" name="ref" value="' . esc_attr($ref) . '">';
+                echo '<button class="button button-primary">Envoyer au passager son accès Mon espace sur WhatsApp</button>';
+                echo '<p class="description">Ouvre WhatsApp avec un message prêt : détails de la course et lien personnel vers Mon espace (valable 7 jours, à usage unique).</p>';
+                echo '</form>';
+            }
+        }
 
         // Mission
         echo '<h2>Mission</h2><table class="widefat" style="max-width:640px"><tbody>';
@@ -308,6 +354,68 @@ final class BackOffice
     }
 
     /** Relance manuelle contrôlée d'un message échoué. */
+    /**
+     * Ouvre WhatsApp avec un message prêt pour le passager d'une course réservée
+     * par un tiers : détails de la course et lien personnel vers Mon espace.
+     * La Maison relit et envoie elle-même le message.
+     */
+    public function handlePassengerLink(): void
+    {
+        $this->guard();
+        $ref = isset($_POST['ref']) ? sanitize_text_field(wp_unslash((string) $_POST['ref'])) : '';
+        check_admin_referer('fcp_passenger_link_' . $ref);
+        if (!PublicReference::isValid($ref)) {
+            $this->redirectDetail($ref, 'error');
+        }
+        try {
+            $client = $this->client();
+            $enquiry = (new EnquiryRepository($client))->findFullByReference($ref);
+            $contact = $this->toOne($enquiry['contacts'] ?? null);
+            $booker = $this->toOne($enquiry['booker'] ?? null);
+            $details = $this->toOne($enquiry['enquiry_details'] ?? null);
+            $contactId = (string) ($enquiry['contact_id'] ?? '');
+            $digits = preg_replace('/\D/', '', (string) ($contact['phone'] ?? '')) ?? '';
+            if ($enquiry === null || $contactId === '' || strlen($digits) < 8) {
+                $this->redirectDetail($ref, 'error');
+            }
+            if (str_starts_with($digits, '00')) {
+                $digits = substr($digits, 2);
+            } elseif (strlen($digits) === 10 && str_starts_with($digits, '0')) {
+                $digits = '33' . substr($digits, 1); // numéro français saisi sans indicatif
+            }
+            $token = bin2hex(random_bytes(32));
+            (new PortalRepository($client))->createLoginToken($contactId, hash('sha256', $token), 7 * DAY_IN_SECONDS);
+        } catch (\Throwable $e) {
+            Logger::error('Lien passager impossible', ['error' => $e->getMessage()]);
+            $this->redirectDetail($ref, 'error');
+        }
+
+        $url = home_url('/mon-espace/?t=' . $token);
+        $first = trim((string) ($contact['first_name'] ?? ''));
+        $by = trim(((string) ($booker['first_name'] ?? '')) . ' ' . ((string) ($booker['last_name'] ?? '')));
+        $when = trim(((string) ($details['service_date'] ?? '')) . ' ' . ((string) ($details['service_time'] ?? '')));
+        $route = trim((string) ($details['origin'] ?? '')) . ' → ' . trim((string) ($details['destination'] ?? ''));
+        $en = (string) ($contact['preferred_language'] ?? 'fr') === 'en';
+        $text = $en
+            ? 'Hello' . ($first !== '' ? ' ' . $first : '') . ', ' . ($by !== '' ? $by . ' has' : 'we have') . ' booked your chauffeur with French Class Prestige (' . $ref . ').'
+                . "\n" . $when . ' · ' . $route
+                . "\n\n" . 'Follow your trip and its status in your personal space, which you can add to your phone’s home screen: ' . $url
+                . "\n" . '(personal link, valid for 7 days)'
+            : 'Bonjour' . ($first !== '' ? ' ' . $first : '') . ', ' . ($by !== '' ? $by . ' a' : 'nous avons') . ' réservé votre chauffeur avec French Class Prestige (' . $ref . ').'
+                . "\n" . $when . ' · ' . $route
+                . "\n\n" . 'Suivez votre course et son statut dans votre espace personnel, à ajouter sur l’écran d’accueil de votre téléphone : ' . $url
+                . "\n" . '(lien personnel, valable 7 jours)';
+
+        try {
+            (new AuditLogRepository($this->client()))->record('enquiry.passenger_link', 'enquiries', (string) $enquiry['id'], ['public_reference' => $ref], null, null);
+        } catch (\Throwable $e) {
+            // Journalisation non bloquante.
+        }
+        // Redirection externe volontaire vers WhatsApp (wa.me).
+        wp_redirect('https://wa.me/' . $digits . '?text=' . rawurlencode($text));
+        exit;
+    }
+
     public function handleRequeueMessage(): void
     {
         $this->guard();

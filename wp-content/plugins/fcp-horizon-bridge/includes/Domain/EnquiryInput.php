@@ -34,6 +34,13 @@ final class EnquiryInput
         return (string) $this->data['preferred_channel'];
     }
 
+    /** @return array{name:string,first_name:string,last_name:string,phone:string,email:string}|null */
+    public function passenger(): ?array
+    {
+        $p = $this->data['passenger'] ?? null;
+        return is_array($p) ? $p : null;
+    }
+
     /** @return array<string,mixed> Ligne pour la table contacts. */
     public function contactRow(): array
     {
@@ -80,6 +87,7 @@ final class EnquiryInput
             'flexible_json' => [
                 'range'          => $this->data['range'],
                 'organization'   => $this->data['organization_name'],
+                'passenger'      => $this->passenger(),
             ],
         ];
     }

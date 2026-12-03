@@ -46,7 +46,26 @@ final class EnquiryService
     {
         $contactId = $this->contacts->matchOrCreate($input->contactRow(), $input->consentMarketing());
 
-        $enquiry = $this->enquiries->create($contactId, $input->enquiryRow(), $input->detailsRow());
+        // Réservation pour un tiers : la course est au nom du passager, avec
+        // « réservé par » la personne qui a commandé. Les deux la voient dans
+        // Mon espace. Isolé : en cas d'échec, la course reste au nom de celui
+        // qui réserve (le passager figure de toute façon dans les détails).
+        $tripContactId = $contactId;
+        $enquiryRow = $input->enquiryRow();
+        $passenger = $input->passenger();
+        if ($passenger !== null) {
+            try {
+                $passengerId = $this->contacts->matchOrCreatePassenger($passenger, (string) ($input->toArray()['locale'] ?? 'fr'));
+                if ($passengerId !== null && $passengerId !== $contactId) {
+                    $tripContactId = $passengerId;
+                    $enquiryRow['booked_by_contact_id'] = $contactId;
+                }
+            } catch (\Throwable $e) {
+                Logger::error('Passager non enregistré', ['code' => $e->getCode()]);
+            }
+        }
+
+        $enquiry = $this->enquiries->create($tripContactId, $enquiryRow, $input->detailsRow());
 
         $this->audit->record(
             'enquiry.created',

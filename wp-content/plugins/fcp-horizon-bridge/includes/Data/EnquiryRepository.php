@@ -94,8 +94,9 @@ final class EnquiryRepository
     {
         $rows = $this->client->select('enquiries', [
             'public_reference' => 'eq.' . $reference,
-            'select' => 'id,public_reference,status,category,subcategory,source,'
+            'select' => 'id,public_reference,status,category,subcategory,source,contact_id,booked_by_contact_id,'
                 . 'preferred_channel,locale,summary,created_at,updated_at,'
+                . 'booker:contacts!enquiries_booked_by_contact_id_fkey(first_name,last_name,email,phone),'
                 . 'contacts!enquiries_contact_id_fkey(type,first_name,last_name,email,phone,preferred_language,preferred_channel,consent_marketing),'
                 . 'enquiry_details(service_date,service_time,origin,destination,passengers,luggage,flight_number,train_number,notes,flexible_json)',
             'limit'  => '1',
