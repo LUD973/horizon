@@ -38,6 +38,9 @@ final class Languages
         '/excursions-depuis-paris/chateaux-de-la-loire/'             => '/en/loire-valley-tour-from-paris/',
         '/excursions-depuis-paris/normandie-plages-du-debarquement/' => '/en/normandy-d-day-tour-from-paris/',
         '/excursions-depuis-paris/mont-saint-michel/'                => '/en/mont-saint-michel-tour-from-paris/',
+        // Pages d’accueil des rubriques
+        '/city-tour-paris/'         => '/en/paris-city-tours/',
+        '/excursions-depuis-paris/' => '/en/day-trips-from-paris/',
         // City tours
         '/city-tour-paris/paris-highlights/'    => '/en/paris-highlights-tour/',
         '/city-tour-paris/paris-by-night/'      => '/en/paris-by-night-tour/',
