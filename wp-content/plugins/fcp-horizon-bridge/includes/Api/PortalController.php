@@ -218,6 +218,7 @@ final class PortalController
                 'train'       => (string) ($d['train_number'] ?? ''),
                 'traveller'   => (string) $r['contact_id'] === $contactId ? '' : $traveller,
                 'ride'        => $ride,
+                'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
                 'total'       => $total,
                 'upcoming'    => $date === '' || $date >= $today,
                 'kind'        => (string) $r['category'] === 'private' ? 'project' : 'trip',
@@ -446,5 +447,24 @@ final class PortalController
     {
         $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
         return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
+    }
+
+    /**
+     * Chauffeur affecté, tel que le client peut le voir : prénom, véhicule, immatriculation
+     * (jamais son téléphone personnel).
+     *
+     * @param mixed $dispatch
+     * @return array{name:string,vehicle:string,plate:string}|null
+     */
+    private static function chauffeur($dispatch): ?array
+    {
+        if (!is_array($dispatch) || empty($dispatch['name'])) {
+            return null;
+        }
+        return [
+            'name'    => (string) strtok((string) $dispatch['name'], ' '),
+            'vehicle' => (string) ($dispatch['vehicle'] ?? ''),
+            'plate'   => (string) ($dispatch['plate'] ?? ''),
+        ];
     }
 }

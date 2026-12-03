@@ -184,7 +184,8 @@
       '<span class="es-route">' + esc(t.origin || 'Départ à préciser') + ' → ' + esc(t.destination || 'À préciser') + '</span>' +
       (t.traveller ? '<span class="es-meta">Pour ' + esc(t.traveller) + '</span>' : '') +
       '<span class="es-meta">' + esc(meta) + (t.total ? ' · ' + esc(t.total) : '') + '</span>' +
-      '<span class="es-pill' + (isDone(t.status) ? ' done' : '') + '">' + esc(t.statusLabel) + '</span>' + rideHtml(t.ride) +
+      '<span class="es-pill' + (isDone(t.status) ? ' done' : '') + '">' + esc(t.statusLabel) + '</span>' +
+      (t.chauffeur && t.upcoming ? '<span class="es-meta">' + (/^en/i.test(document.documentElement.lang || '') ? 'Your chauffeur: ' : 'Votre chauffeur : ') + esc([t.chauffeur.name, t.chauffeur.vehicle, t.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') + rideHtml(t.ride) +
       (dark ? '<div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + t.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a></div>' : '') +
       '</article>';
   }

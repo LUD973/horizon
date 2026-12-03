@@ -75,6 +75,11 @@ final class Plugin
         add_action('admin_init', [$this, 'ensureCapability']);
         (new BackOffice($this->config))->register();
 
+        // Back-office général « Console » : dispatch, planning, réservations, chauffeurs, paiements.
+        (new \FCP\Horizon\Console\ConsolePage())->register();
+        $console = new \FCP\Horizon\Console\ConsoleController($this->config);
+        add_action('rest_api_init', [$console, 'registerRoutes']);
+
         // Paiement en ligne : le site affiche « Payer » seulement si Stripe est configuré.
         add_action('wp_head', [$this, 'printPaymentFlag'], 1);
 
