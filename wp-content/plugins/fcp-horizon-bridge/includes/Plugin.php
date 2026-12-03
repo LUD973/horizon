@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace FCP\Horizon;
 
 use FCP\Horizon\Admin\BackOffice;
+use FCP\Horizon\Api\DriverController;
 use FCP\Horizon\Api\PortalController;
 use FCP\Horizon\Api\RestController;
 use FCP\Horizon\Application\Communication\OutboxProcessor;
@@ -48,6 +49,10 @@ final class Plugin
         // Espace client « Mon espace » (connexion sans mot de passe).
         $portal = new PortalController($this->config);
         add_action('rest_api_init', [$portal, 'registerRoutes']);
+
+        // Lien chauffeur : statuts de la course le jour J (en route, sur place…).
+        $driver = new DriverController($this->config);
+        add_action('rest_api_init', [$driver, 'registerRoutes']);
 
         // Présentation publique : shortcode du formulaire.
         add_action('init', [$this, 'registerAssets']);

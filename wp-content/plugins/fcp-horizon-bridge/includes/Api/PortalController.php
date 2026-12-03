@@ -9,6 +9,7 @@ use FCP\Horizon\Domain\ClientPreferences;
 use FCP\Horizon\Domain\EnquiryValidator;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
+use FCP\Horizon\Domain\RideStatus;
 use FCP\Horizon\Support\Config;
 use FCP\Horizon\Support\Logger;
 use FCP\Horizon\Support\RateLimiter;
@@ -193,6 +194,17 @@ final class PortalController
                 $total = trim($mm[1]);
             }
             $traveller = trim((string) ($r['contact']['first_name'] ?? '') . ' ' . (string) ($r['contact']['last_name'] ?? ''));
+            $rideRaw = is_array($d['flexible_json']['ride'] ?? null) ? $d['flexible_json']['ride'] : null;
+            $ride = null;
+            if ($rideRaw !== null && RideStatus::isValid((string) ($rideRaw['status'] ?? ''))) {
+                $rs = (string) $rideRaw['status'];
+                $ride = [
+                    'status' => $rs,
+                    'label'  => RideStatus::label($rs, (string) $request->get_param('lang') === 'en' ? 'en' : 'fr'),
+                    'time'   => !empty($rideRaw['at'][$rs]) ? wp_date('H:i', (int) strtotime((string) $rideRaw['at'][$rs])) : '',
+                    'steps'  => array_values(array_filter(RideStatus::ORDER, static fn ($s) => !empty($rideRaw['at'][$s]))),
+                ];
+            }
             $out[] = [
                 'reference'   => (string) $r['public_reference'],
                 'status'      => (string) $r['status'],
@@ -205,6 +217,7 @@ final class PortalController
                 'flight'      => (string) ($d['flight_number'] ?? ''),
                 'train'       => (string) ($d['train_number'] ?? ''),
                 'traveller'   => (string) $r['contact_id'] === $contactId ? '' : $traveller,
+                'ride'        => $ride,
                 'total'       => $total,
                 'upcoming'    => $date === '' || $date >= $today,
                 'kind'        => (string) $r['category'] === 'private' ? 'project' : 'trip',

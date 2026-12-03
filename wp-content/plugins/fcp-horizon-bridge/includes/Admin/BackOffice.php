@@ -9,6 +9,9 @@ use FCP\Horizon\Data\EnquiryNoteRepository;
 use FCP\Horizon\Data\EnquiryRepository;
 use FCP\Horizon\Data\MessageRepository;
 use FCP\Horizon\Data\PortalRepository;
+use FCP\Horizon\Data\RideRepository;
+use FCP\Horizon\Api\DriverController;
+use FCP\Horizon\Domain\RideStatus;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Data\SupabaseException;
 use FCP\Horizon\Domain\EnquiryStatus;
@@ -40,6 +43,7 @@ final class BackOffice
         add_action('admin_post_fcp_add_note', [$this, 'handleAddNote']);
         add_action('admin_post_fcp_requeue_message', [$this, 'handleRequeueMessage']);
         add_action('admin_post_fcp_passenger_link', [$this, 'handlePassengerLink']);
+        add_action('admin_post_fcp_ride_status', [$this, 'handleRideStatus']);
     }
 
     public function registerMenu(): void
@@ -220,6 +224,30 @@ final class BackOffice
         $this->kv('Train', (string) ($details['train_number'] ?? ''));
         $this->kv('Message', (string) ($details['notes'] ?? ''));
         echo '</tbody></table>';
+
+        // Jour J : statut de la course et lien chauffeur
+        $ride = is_array($details['flexible_json']['ride'] ?? null) ? $details['flexible_json']['ride'] : ['status' => '', 'at' => []];
+        $driverUrl = DriverController::link($ref);
+        echo '<h2>Jour J · suivi du chauffeur</h2>';
+        $cur = (string) ($ride['status'] ?? '');
+        echo '<p>Statut de la course : <strong>' . esc_html($cur !== '' ? RideStatus::SHORT[$cur] : 'Pas encore commencée') . '</strong>';
+        foreach (RideStatus::ORDER as $s) {
+            if (!empty($ride['at'][$s])) {
+                echo ' · ' . esc_html(RideStatus::SHORT[$s]) . ' ' . esc_html(wp_date('H:i', (int) strtotime((string) $ride['at'][$s])));
+            }
+        }
+        echo '</p>';
+        echo '<p>Lien chauffeur (à envoyer au chauffeur de la course) :<br><input type="text" readonly value="' . esc_attr($driverUrl) . '" style="width:100%;max-width:640px" onclick="this.select()"></p>';
+        $driverMsg = 'Course ' . $ref . ' · ' . trim(((string) ($details['service_date'] ?? '')) . ' ' . ((string) ($details['service_time'] ?? ''))) . "\n" . 'Indiquez votre avancement ici : ' . $driverUrl;
+        echo '<p><a class="button" target="_blank" rel="noopener" href="' . esc_url('https://wa.me/?text=' . rawurlencode($driverMsg)) . '">Envoyer le lien au chauffeur sur WhatsApp</a></p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-bottom:1.5rem">';
+        wp_nonce_field('fcp_ride_status_' . $ref);
+        echo '<input type="hidden" name="action" value="fcp_ride_status"><input type="hidden" name="ref" value="' . esc_attr($ref) . '">';
+        echo '<select name="ride">';
+        foreach (RideStatus::ORDER as $s) {
+            echo '<option value="' . esc_attr($s) . '"' . selected($cur, $s, false) . '>' . esc_html(RideStatus::SHORT[$s]) . '</option>';
+        }
+        echo '</select> <button class="button">Mettre à jour le statut de la course</button></form>';
 
         // Statut (écriture contrôlée)
         echo '<h2>Statut</h2>';
@@ -414,6 +442,24 @@ final class BackOffice
         // Redirection externe volontaire vers WhatsApp (wa.me).
         wp_redirect('https://wa.me/' . $digits . '?text=' . rawurlencode($text));
         exit;
+    }
+
+    public function handleRideStatus(): void
+    {
+        $this->guard();
+        $ref = isset($_POST['ref']) ? sanitize_text_field(wp_unslash((string) $_POST['ref'])) : '';
+        check_admin_referer('fcp_ride_status_' . $ref);
+        $status = isset($_POST['ride']) ? sanitize_key(wp_unslash((string) $_POST['ride'])) : '';
+        if (!PublicReference::isValid($ref) || !RideStatus::isValid($status)) {
+            $this->redirectDetail($ref, 'error');
+        }
+        try {
+            (new RideRepository($this->client()))->setStatus($ref, $status);
+        } catch (\Throwable $e) {
+            Logger::error('Statut course impossible', ['error' => $e->getMessage()]);
+            $this->redirectDetail($ref, 'error');
+        }
+        $this->redirectDetail($ref, 'status');
     }
 
     public function handleRequeueMessage(): void

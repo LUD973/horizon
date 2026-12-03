@@ -1,0 +1,73 @@
+<?php
+declare(strict_types=1);
+
+namespace FCP\Horizon\Domain;
+
+/**
+ * Statut de la course le jour J (suivi du chauffeur), distinct du statut
+ * commercial de la demande. Ordre : en route → sur place → à bord → terminée.
+ */
+final class RideStatus
+{
+    public const ORDER = ['en_route', 'on_site', 'on_board', 'done'];
+
+    private const LABELS = [
+        'fr' => [
+            'en_route' => 'Votre chauffeur est en route',
+            'on_site'  => 'Votre chauffeur vous attend',
+            'on_board' => 'Passager à bord',
+            'done'     => 'Course terminée',
+        ],
+        'en' => [
+            'en_route' => 'Your chauffeur is on the way',
+            'on_site'  => 'Your chauffeur is waiting for you',
+            'on_board' => 'Passenger on board',
+            'done'     => 'Trip completed',
+        ],
+    ];
+
+    /** Libellés courts pour le chauffeur et le back-office. */
+    public const SHORT = [
+        'en_route' => 'En route',
+        'on_site'  => 'Sur place',
+        'on_board' => 'Passager à bord',
+        'done'     => 'Course terminée',
+    ];
+
+    public static function isValid(string $s): bool
+    {
+        return in_array($s, self::ORDER, true);
+    }
+
+    public static function label(string $s, string $lang = 'fr'): string
+    {
+        $l = self::LABELS[$lang === 'en' ? 'en' : 'fr'];
+        return $l[$s] ?? '';
+    }
+
+    /**
+     * Applique un statut à l'objet « ride » stocké dans flexible_json.
+     *
+     * @param array<string,mixed>|null $ride
+     * @return array{status:string,at:array<string,string>}
+     */
+    public static function apply(?array $ride, string $status, string $isoNow): array
+    {
+        $at = is_array($ride['at'] ?? null) ? $ride['at'] : [];
+        // Un retour en arrière (erreur de bouton) efface les étapes suivantes.
+        $idx = array_search($status, self::ORDER, true);
+        foreach (self::ORDER as $i => $s) {
+            if ($i > $idx) {
+                unset($at[$s]);
+            }
+        }
+        $at[$status] = $isoNow;
+        return ['status' => $status, 'at' => $at];
+    }
+
+    /** Signature du lien chauffeur (sans stockage) : HMAC de la référence. */
+    public static function sign(string $reference, string $secret): string
+    {
+        return substr(hash_hmac('sha256', 'driver|' . $reference, $secret), 0, 32);
+    }
+}

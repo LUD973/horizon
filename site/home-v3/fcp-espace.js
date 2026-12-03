@@ -70,6 +70,16 @@
     '#fcp-espace .es-pill{align-self:flex-start;font-size:11px;padding:4px 10px;border-radius:12px;background:rgba(176,141,79,.18);color:var(--gold-t)}',
     '#fcp-espace .dark .es-pill{background:rgba(198,161,91,.22);color:var(--gold-l)}',
     '#fcp-espace .es-pill.done{background:rgba(11,31,58,.07);color:rgba(11,31,58,.75)}',
+    '#fcp-espace .es-ride{display:flex;align-items:center;gap:10px;margin-top:4px;padding:10px 12px;border-radius:4px;background:rgba(198,161,91,.14);font-size:14px;color:inherit}',
+    '#fcp-espace .es-ride strong{font-weight:500}',
+    '#fcp-espace .es-dot{width:9px;height:9px;border-radius:50%;background:#C6A15B;box-shadow:0 0 0 0 rgba(198,161,91,.6);animation:esPulse 1.8s infinite;flex:0 0 auto}',
+    '#fcp-espace .es-ride.done .es-dot{animation:none;background:rgba(11,31,58,.35)}',
+    '@keyframes esPulse{0%{box-shadow:0 0 0 0 rgba(198,161,91,.6)}70%{box-shadow:0 0 0 10px rgba(198,161,91,0)}100%{box-shadow:0 0 0 0 rgba(198,161,91,0)}}',
+    '#fcp-espace .es-rsteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}',
+    '#fcp-espace .es-rsteps span{display:flex;flex-direction:column;gap:5px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.55}',
+    '#fcp-espace .es-rsteps i{height:3px;border-radius:2px;background:currentColor;opacity:.35}',
+    '#fcp-espace .es-rsteps .on{opacity:1}',
+    '#fcp-espace .es-rsteps .on i{background:#C6A15B;opacity:1}',
     '#fcp-espace .es-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}',
     '#fcp-espace .es-steps span{display:flex;flex-direction:column;gap:6px;font-size:11px;color:rgba(11,31,58,.55)}',
     '#fcp-espace .es-steps i{height:3px;border-radius:2px;background:rgba(11,31,58,.15)}',
@@ -160,6 +170,12 @@
   }
 
   /* ---------- Éléments ---------- */
+  function rideHtml(r) {
+    if (!r || !r.status) return '';
+    var steps = [['en_route', 'En route'], ['on_site', 'Sur place'], ['on_board', 'À bord'], ['done', 'Terminée']];
+    return '<div class="es-ride' + (r.status === 'done' ? ' done' : '') + '"><span class="es-dot"></span><span><strong>' + esc(r.label) + '</strong>' + (r.time ? ' · ' + esc(r.time) : '') + '</span></div>' +
+      '<div class="es-rsteps">' + steps.map(function (x) { return '<span class="' + ((r.steps || []).indexOf(x[0]) >= 0 ? 'on' : '') + '"><i></i>' + x[1] + '</span>'; }).join('') + '</div>';
+  }
   function tripCard(t, dark) {
     var meta = [t.reference, t.passengers ? t.passengers + (t.passengers > 1 ? ' passagers' : ' passager') : '', t.flight ? 'Vol ' + t.flight : '', t.train ? 'Train ' + t.train : ''].filter(Boolean).join(' · ');
     return '<article class="es-card' + (dark ? ' dark' : '') + '">' +
@@ -168,7 +184,7 @@
       '<span class="es-route">' + esc(t.origin || 'Départ à préciser') + ' → ' + esc(t.destination || 'À préciser') + '</span>' +
       (t.traveller ? '<span class="es-meta">Pour ' + esc(t.traveller) + '</span>' : '') +
       '<span class="es-meta">' + esc(meta) + (t.total ? ' · ' + esc(t.total) : '') + '</span>' +
-      '<span class="es-pill' + (isDone(t.status) ? ' done' : '') + '">' + esc(t.statusLabel) + '</span>' +
+      '<span class="es-pill' + (isDone(t.status) ? ' done' : '') + '">' + esc(t.statusLabel) + '</span>' + rideHtml(t.ride) +
       (dark ? '<div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + t.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a></div>' : '') +
       '</article>';
   }
@@ -324,7 +340,23 @@
     api('trips?account=' + encodeURIComponent(S.account)).then(function (j) {
       if (j.__status === 401) { set({ view: 'login', me: null }); return; }
       set({ trips: j.trips || [], role: j.role || '' });
+      watchRide();
     }).catch(function () { set({ trips: [] }); });
+  }
+  /* Suivi du jour J : tant qu’une course du jour n’est pas terminée, le statut se met à jour seul. */
+  var rideTimer = null;
+  function watchRide() {
+    if (rideTimer) { clearTimeout(rideTimer); rideTimer = null; }
+    var d = new Date(), today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var live = (S.trips || []).some(function (t) { return t.date === today && !(t.ride && t.ride.status === 'done'); });
+    if (!live) return;
+    rideTimer = setTimeout(function () {
+      if (S.view === 'login') return;
+      api('trips?account=' + encodeURIComponent(S.account)).then(function (j) {
+        if (j && j.ok) { set({ trips: j.trips || [] }); }
+        watchRide();
+      }).catch(watchRide);
+    }, 45000);
   }
   function loadPrefs() {
     api('preferences').then(function (j) {
