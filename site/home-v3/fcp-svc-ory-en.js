@@ -185,7 +185,7 @@ window.FCP_GTLANG = fcpGtLang;
 
 var API_ROOT = '/wp-json/fcp/v1/';
 /* Lancement en mode demande : paiement en ligne désactivé. Pour l’activer avec des clés Stripe live : FCP_PAY_ENABLED = true. */
-var FCP_PAY_ENABLED = false;
+var FCP_PAY_ENABLED = (function () { try { var q = location.search; if (/[?&]paytest=1\b/.test(q)) localStorage.setItem('fcpPayTest', '1'); if (/[?&]paytest=0\b/.test(q)) localStorage.removeItem('fcpPayTest'); return localStorage.getItem('fcpPayTest') === '1'; } catch (e) { return false; } })(); /* Test réservé : ?paytest=1 active le paiement sur cet appareil, ?paytest=0 le désactive. */
 if (!FCP_PAY_ENABLED) window.FCP_PAY = 0;
 function uuid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'fcp-' + Date.now() + '-' + Math.random().toString(16).slice(2); }
 function getToken() {
