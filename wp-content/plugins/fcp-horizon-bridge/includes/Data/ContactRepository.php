@@ -12,7 +12,7 @@ final class ContactRepository
      * Passe à true une fois la migration « contacts_email_optional_for_passengers »
      * appliquée : un passager sans e-mail pourra alors avoir son propre compte.
      */
-    private static bool $emailOptional = false;
+    private static bool $emailOptional = true;
 
     public function __construct(private SupabaseGateway $client)
     {
