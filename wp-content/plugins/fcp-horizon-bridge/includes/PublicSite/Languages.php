@@ -23,6 +23,27 @@ final class Languages
         '/chauffeur-aeroport-le-bourget/' => '/en/paris-le-bourget-airport-chauffeur/',
         '/chauffeur-aeroport-beauvais/'   => '/en/paris-beauvais-airport-chauffeur/',
         '/experiences/'                   => '/en/private-experiences/',
+        // Salons professionnels
+        '/corporate/salons/'                    => '/en/paris-trade-shows/',
+        '/corporate/salons/vivatech/'           => '/en/paris-trade-shows/vivatech/',
+        '/corporate/salons/paris-air-show/'     => '/en/paris-trade-shows/paris-air-show/',
+        '/corporate/salons/maison-objet/'       => '/en/paris-trade-shows/maison-objet/',
+        '/corporate/salons/paris-fashion-week/' => '/en/paris-trade-shows/paris-fashion-week/',
+        '/corporate/salons/art-basel-paris/'    => '/en/paris-trade-shows/art-basel-paris/',
+        '/corporate/salons/milipol/'            => '/en/paris-trade-shows/milipol/',
+        // Excursions depuis Paris
+        '/excursions-depuis-paris/versailles/'                       => '/en/versailles-tour-from-paris/',
+        '/excursions-depuis-paris/giverny/'                          => '/en/giverny-tour-from-paris/',
+        '/excursions-depuis-paris/champagne/'                        => '/en/champagne-tour-from-paris/',
+        '/excursions-depuis-paris/chateaux-de-la-loire/'             => '/en/loire-valley-tour-from-paris/',
+        '/excursions-depuis-paris/normandie-plages-du-debarquement/' => '/en/normandy-d-day-tour-from-paris/',
+        '/excursions-depuis-paris/mont-saint-michel/'                => '/en/mont-saint-michel-tour-from-paris/',
+        // City tours
+        '/city-tour-paris/paris-highlights/'    => '/en/paris-highlights-tour/',
+        '/city-tour-paris/paris-by-night/'      => '/en/paris-by-night-tour/',
+        '/city-tour-paris/paris-en-profondeur/' => '/en/paris-in-depth-tour/',
+        '/city-tour-paris/journee-a-paris/'     => '/en/paris-full-day-tour/',
+        '/city-tour-paris/paris-shopping/'      => '/en/paris-shopping-tour/',
     ];
 
     public function register(): void
@@ -48,7 +69,11 @@ final class Languages
     /** @return array<string,string> */
     private function pairs(): array
     {
-        $pairs = apply_filters('fcp_horizon_hreflang_pairs', self::PAIRS);
+        // Paires ajoutées sans redéployer l'extension : option « fcp_hreflang_pairs »
+        // (tableau chemin FR => chemin EN), fusionnée avec la liste ci-dessus.
+        $extra = get_option('fcp_hreflang_pairs', []);
+        $base = is_array($extra) ? array_merge(self::PAIRS, array_filter($extra, 'is_string')) : self::PAIRS;
+        $pairs = apply_filters('fcp_horizon_hreflang_pairs', $base);
         return is_array($pairs) ? $pairs : self::PAIRS;
     }
 
