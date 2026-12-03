@@ -41,7 +41,7 @@ final class PriceCalculator
         'nuit'       => ['n' => 'Paris by night', 'h' => 3, 'P' => ['c' => 350, 'e' => 375, 'v' => 435, 's' => 520], 'G' => ['c' => 690, 'e' => 715, 'v' => 835, 's' => 860]],
         'profondeur' => ['n' => 'Paris en profondeur', 'h' => 5, 'P' => ['c' => 480, 'e' => 525, 'v' => 575, 's' => 750], 'G' => ['c' => 970, 'e' => 1015, 'v' => 1115, 's' => 1240]],
         'journee'    => ['n' => 'Une journée à Paris', 'h' => 8, 'P' => null, 'G' => null],
-        'shopping'  => ['n' => 'Paris shopping', 'h' => 4, 'P' => ['c' => 390, 'e' => 420, 'v' => 460, 's' => 600], 'G' => null],
+        'shopping'   => ['n' => 'Paris shopping', 'h' => 5, 'P' => ['c' => 480, 'e' => 525, 'v' => 575, 's' => 750], 'G' => null],
     ];
     private const EXCS = [
         'versailles' => ['n' => 'Château de Versailles', 'h' => 6, 'P' => ['c' => 690, 'e' => 850, 'v' => 950, 's' => 1290]],

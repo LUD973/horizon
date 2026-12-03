@@ -1487,7 +1487,7 @@ var TOURS = [
   { k: 'nuit', n: 'Paris by night', h: 3, P: { c: 350, e: 375, v: 435, s: 520 }, G: { c: 690, e: 715, v: 835, s: 860 }, d: 'Les Highlights de Paris illuminé : Tour Eiffel scintillante, Champs-Élysées, Opéra, quais de Seine.' },
   { k: 'profondeur', n: 'Paris en profondeur', h: 5, P: { c: 480, e: 525, v: 575, s: 750 }, G: { c: 970, e: 1015, v: 1115, s: 1240 }, d: 'Cinq heures pour aller plus loin : le Marais, l’île Saint-Louis, Saint-Germain-des-Prés et Montmartre, avec des arrêts à pied.' },
   { k: 'journee', n: 'Une journée à Paris', h: 8, P: null, G: null, d: 'Une journée composée pour vous : visites, déjeuner réservé dans une belle adresse, avec ou sans guide-conférencier.' },
-  { k: 'shopping', n: 'Paris shopping', h: 4, P: { c: 390, e: 420, v: 460, s: 600 }, G: null, d: 'Avenue Montaigne, Faubourg Saint-Honoré, place Vendôme, grands magasins : votre chauffeur vous attend à chaque adresse.' }
+  { k: 'shopping', n: 'Paris shopping', h: 5, P: { c: 480, e: 525, v: 575, s: 750 }, G: null, d: 'Avenue Montaigne, Faubourg Saint-Honoré, place Vendôme, grands magasins : votre chauffeur vous attend à chaque adresse.' }
 ];
 var EXCS = [
   { k: 'versailles', n: 'Château de Versailles', h: 6, km: 40, P: { c: 690, e: 850, v: 950, s: 1290 }, d: 'Le château, la galerie des Glaces et les jardins à la française.' },
