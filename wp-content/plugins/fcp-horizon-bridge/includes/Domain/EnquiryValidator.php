@@ -138,6 +138,7 @@ final class EnquiryValidator
             'flight_number'     => $this->str($raw['flight_number'] ?? ''),
             'train_number'      => $this->str($raw['train_number'] ?? ''),
             'range'             => $this->str($raw['range'] ?? ''),
+            'source'            => in_array($this->str($raw['source'] ?? ''), ['website', 'espace'], true) ? $this->str($raw['source'] ?? '') : 'website',
             'notes'             => mb_substr($this->str($raw['message'] ?? ''), 0, 1500),
             'consent_marketing' => $this->bool($raw['consent_marketing'] ?? false),
             'passenger'         => $passenger,

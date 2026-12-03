@@ -42,6 +42,36 @@ final class ClientPreferences
         if ($note !== '') {
             $out['note'] = $note;
         }
+        $places = self::normalizePlaces($raw['places'] ?? []);
+        if ($places !== []) {
+            $out['places'] = $places;
+        }
+        return $out;
+    }
+
+    /**
+     * Adresses favorites (Maison, Bureau, hôtel habituel…), proposées en un geste à la réservation.
+     *
+     * @param mixed $raw
+     * @return array<int,array{label:string,address:string}>
+     */
+    public static function normalizePlaces(mixed $raw): array
+    {
+        $out = [];
+        foreach (is_array($raw) ? $raw : [] as $p) {
+            if (!is_array($p)) {
+                continue;
+            }
+            $label = self::clean($p['label'] ?? '', 30);
+            $address = self::clean($p['address'] ?? '', 160);
+            if ($label === '' || mb_strlen($address) < 3) {
+                continue;
+            }
+            $out[] = ['label' => $label, 'address' => $address];
+            if (count($out) >= 8) {
+                break;
+            }
+        }
         return $out;
     }
 

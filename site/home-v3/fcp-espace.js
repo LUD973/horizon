@@ -148,7 +148,7 @@
   function isDone(st) { return /closed|rejected|expired/.test(st); }
   function trips() { return (S.trips || []).filter(function (t) { return t.kind !== 'project'; }); }
   function projects() { return (S.trips || []).filter(function (t) { return t.kind === 'project'; }); }
-  function prefsCount() { var n = 0; if (S.prefs) for (var k in S.prefs) if (S.prefs[k]) n++; return n; }
+  function prefsCount() { var n = 0; if (S.prefs) for (var k in S.prefs) if (S.prefs[k] && k !== 'places') n++; return n; }
   function step(st) { return /accepted|mission|closed/.test(st) ? 3 : st === 'quote_sent' ? 2 : 1; }
 
   /* ---------- Connexion ---------- */
@@ -210,11 +210,11 @@
     var h = '';
     if (S.trips === null) return '<p class="es-note">Chargement…</p>';
     if (up.length) h += tripCard(up[0], true);
-    else h += '<div class="es-card dark"><span class="es-k">Votre prochain trajet</span><span class="es-route">Aucun trajet prévu pour le moment.</span><span class="es-meta">Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.</span><div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn" href="/#reserver">Réserver un trajet</a></div></div>';
+    else h += '<div class="es-card dark"><span class="es-k">Votre prochain trajet</span><span class="es-route">Aucun trajet prévu pour le moment.</span><span class="es-meta">Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.</span><div class="es-row" style="justify-content:flex-start;margin-top:6px"><button type="button" class="es-btn" data-sec="book" data-newbk="1">Réserver un trajet</button></div></div>';
     if (pj) h += '<span class="es-k" style="margin-top:6px">Mon projet en cours</span>' + projectCard(pj);
     var pc = prefsCount();
     h += '<div class="es-quick">' +
-      '<a class="es-q" href="/#reserver"><b>Réserver un trajet</b><span>Aéroport, gare, mise à disposition</span></a>' +
+      '<button type="button" class="es-q" data-sec="book" data-newbk="1"><b>Réserver un trajet</b><span>Vos adresses et préférences, déjà prêtes</span></button>' +
       (S.account === 'perso' ? '<button type="button" class="es-q" data-sec="projects" data-new="1"><b>Composer un projet</b><span>Voyage, expérience, conciergerie</span></button>' : '<button type="button" class="es-q" data-sec="trips"><b>Mes trajets</b><span>À venir et passés</span></button>') +
       '<button type="button" class="es-q" data-sec="prefs"><b>Mes préférences</b><span>' + (pc ? pc + ' préférence' + (pc > 1 ? 's' : '') + ' enregistrée' + (pc > 1 ? 's' : '') : 'Dites-le une fois') + '</span></button>' +
       '</div>';
@@ -230,7 +230,7 @@
     var h = '<div class="es-row"><div class="es-chips">' +
       '<button type="button" class="es-chip" data-tab="up" aria-pressed="' + (S.tab === 'up') + '">À venir (' + up.length + ')</button>' +
       '<button type="button" class="es-chip" data-tab="past" aria-pressed="' + (S.tab === 'past') + '">Passés (' + past.length + ')</button></div>' +
-      '<a class="es-btn" href="/#reserver">' + bookLabel + '</a></div>';
+      (S.account === 'perso' ? '<button type="button" class="es-btn" data-sec="book" data-newbk="1">' + bookLabel + '</button>' : '<a class="es-btn" href="/#reserver">' + bookLabel + '</a>') + '</div>';
     if (S.trips === null) return h + '<p class="es-note">Chargement de vos trajets…</p>';
     if (!list.length) return h + '<div class="es-card es-empty"><span class="es-serif">' + (S.tab === 'up' ? 'Aucun trajet à venir' : 'Aucun trajet passé') + '</span><p>' + (S.tab === 'up' ? 'Votre prochaine demande apparaîtra ici, avec son statut.' : 'Vos trajets réalisés s’afficheront ici.') + '</p></div>';
     return h + '<div class="es-grid">' + list.map(function (t) { return tripCard(t, false); }).join('') + '</div>';
@@ -269,6 +269,96 @@
     return h;
   }
 
+  /* ---------- Réserver depuis Mon espace ---------- */
+  var RANGES = [['c', 'Confort', '1 à 3 pers.'], ['e', 'Business', '1 à 3 pers.'], ['s', 'Signature', '1 à 3 pers.'], ['v', 'Van', 'jusqu’à 7'], ['w', 'Van VIP', 'jusqu’à 7'], ['p', 'Sprinter VIP', 'groupes']];
+  function newBk() { return { mode: 'transfer', date: '', time: '', origin: '', destination: '', hours: '3', passengers: '1', luggage: '1', flight: '', train: '', range: 'e', other: false, pax_name: '', pax_phone: '', note: '', phone: '' }; }
+  function readBk() {
+    var f = root.querySelector('form[data-form="book"]'); if (!f || !S.bk) return;
+    ['date', 'time', 'origin', 'destination', 'hours', 'passengers', 'luggage', 'flight', 'train', 'pax_name', 'pax_phone', 'note', 'phone'].forEach(function (n) { var el = f.querySelector('[name="' + n + '"]'); if (el) S.bk[n] = el.value; });
+    var o = f.querySelector('[name="other"]'); if (o) S.bk.other = o.checked;
+  }
+  function places() { return (S.prefs && Array.isArray(S.prefs.places)) ? S.prefs.places : []; }
+  function recentPlaces() {
+    var seen = {}, out = [];
+    places().forEach(function (p) { seen[p.address.toLowerCase()] = 1; });
+    trips().slice().sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; }).forEach(function (t) {
+      [t.origin, t.destination].forEach(function (a) { if (a && a !== 'Mise à disposition' && !seen[a.toLowerCase()] && out.length < 4) { seen[a.toLowerCase()] = 1; out.push(a); } });
+    });
+    return out;
+  }
+  function addrChips(field) {
+    var fav = places(), rec = recentPlaces();
+    if (!fav.length && !rec.length) return '';
+    return '<div class="es-chips" style="margin-top:6px">' +
+      fav.map(function (p) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(p.address) + '">★ ' + esc(p.label) + '</button>'; }).join('') +
+      rec.map(function (a) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(a) + '">' + esc(a.length > 28 ? a.slice(0, 27) + '…' : a) + '</button>'; }).join('') + '</div>';
+  }
+  function secBook() {
+    if (S.bkDone) return '<div class="es-card gold"><span class="es-k">Demande ' + esc(S.bkDone) + '</span><span class="es-serif">Votre trajet est entre nos mains.</span><p class="es-note">La Maison vous confirme le tarif et votre chauffeur, en général sous 30 minutes. Vous suivrez tout ici, dans vos trajets.</p><div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn" data-sec="trips">Voir mes trajets</button><button type="button" class="es-btn ghost" data-sec="book" data-newbk="1">Réserver un autre trajet</button></div></div>';
+    var B = S.bk || (S.bk = newBk()), E = S.bkErr || {};
+    function err(k) { return E[k] ? '<span class="es-err" style="font-size:12px;letter-spacing:0;text-transform:none">' + esc(E[k]) + '</span>' : ''; }
+    function favBtn(k) { return B[k] && B[k].length > 3 && !places().some(function (p) { return p.address === B[k]; }) ? '<button type="button" class="es-link" data-fav="' + k + '" style="font-size:12px;margin-top:4px;align-self:flex-start">★ Ajouter à mes adresses</button>' : ''; }
+    var today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset()); var min = today.toISOString().slice(0, 10);
+    var pc = prefsCount();
+    return '<form class="es-card" data-form="book" novalidate>' +
+      '<span class="es-k">Réserver</span><h2>Où vous attend-on ?</h2>' +
+      '<div class="es-chips" role="group" aria-label="Prestation">' +
+      '<button type="button" class="es-chip" data-bkmode="transfer" aria-pressed="' + (B.mode === 'transfer') + '">Transfert</button>' +
+      '<button type="button" class="es-chip" data-bkmode="hourly" aria-pressed="' + (B.mode === 'hourly') + '">Mise à disposition</button></div>' +
+      '<div class="es-form">' +
+      '<label>Date<input type="date" name="date" min="' + min + '" value="' + esc(B.date) + '">' + err('date') + '</label>' +
+      '<label>Heure de prise en charge<input type="time" name="time" value="' + esc(B.time) + '">' + err('time') + '</label>' +
+      '<label class="full">Prise en charge<input name="origin" value="' + esc(B.origin) + '" placeholder="Adresse, hôtel, aéroport, gare" autocomplete="street-address">' + addrChips('origin') + favBtn('origin') + err('origin') + '</label>' +
+      (B.mode === 'transfer'
+        ? '<label class="full">Destination<input name="destination" value="' + esc(B.destination) + '" placeholder="Adresse, hôtel, aéroport, gare">' + addrChips('destination') + favBtn('destination') + err('destination') + '</label>'
+        : '<label>Durée<select name="hours">' + [2, 3, 4, 5, 6, 8, 10, 12].map(function (h) { return '<option value="' + h + '"' + (String(h) === String(B.hours) ? ' selected' : '') + '>' + h + ' heures</option>'; }).join('') + '</select>' + err('hours') + '</label>' +
+          '<label>Programme (facultatif)<input name="destination" value="' + esc(B.destination) + '" placeholder="Ex. rendez-vous, shopping, dîner"></label>') +
+      '<label>Passagers<input type="number" name="passengers" min="1" max="60" inputmode="numeric" value="' + esc(B.passengers) + '">' + err('passengers') + '</label>' +
+      '<label>Bagages<input type="number" name="luggage" min="0" max="40" inputmode="numeric" value="' + esc(B.luggage) + '"></label>' +
+      '<label>Vol (facultatif)<input name="flight" value="' + esc(B.flight) + '" placeholder="Ex. AF 1234"></label>' +
+      '<label>Train (facultatif)<input name="train" value="' + esc(B.train) + '" placeholder="Ex. TGV 6201"></label>' +
+      '</div>' +
+      '<span style="font-size:14px;margin-top:6px">Votre véhicule</span><div class="es-chips">' + RANGES.map(function (r) { return '<button type="button" class="es-chip" data-bkrange="' + r[0] + '" aria-pressed="' + (B.range === r[0]) + '">' + r[1] + ' · ' + r[2] + '</button>'; }).join('') + '</div>' +
+      '<div class="es-form" style="margin-top:6px">' +
+      '<label class="es-check full"><input type="checkbox" name="other"' + (B.other ? ' checked' : '') + ' data-bkother="1"><span>Je réserve pour une autre personne</span></label>' +
+      (B.other ? '<label>Nom du passager<input name="pax_name" value="' + esc(B.pax_name) + '"></label><label>Téléphone du passager<input type="tel" name="pax_phone" value="' + esc(B.pax_phone) + '" placeholder="+33 6 …"></label>' + (E.pax ? '<span class="es-err full">' + esc(E.pax) + '</span>' : '') : '') +
+      (S.me.contact.has_phone ? '' : '<label>Votre téléphone (WhatsApp)<input type="tel" name="phone" value="' + esc(B.phone) + '" placeholder="+33 6 …">' + err('phone') + '</label>') +
+      '<label class="full">Un mot pour la Maison (facultatif)<textarea name="note" maxlength="600" placeholder="Siège enfant, arrêt en route, panneau au nom de…">' + esc(B.note) + '</textarea></label>' +
+      '</div>' +
+      '<p class="es-note">' + (pc ? 'Vos ' + pc + ' préférence' + (pc > 1 ? 's' : '') + ' à bord seront transmises à votre chauffeur. ' : '') + 'La Maison vous confirme le tarif sur mesure et votre chauffeur, en général sous 30 minutes. Rien n’est débité à ce stade.</p>' +
+      (S.bkMsg ? '<p class="es-err" role="alert">' + esc(S.bkMsg) + '</p>' : '') +
+      '<div class="es-row" style="justify-content:flex-start"><button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Confier mon trajet à la Maison') + '</button></div>' +
+      '</form>';
+  }
+  function saveFav(field) {
+    readBk();
+    var addr = (S.bk[field] || '').trim(); if (addr.length < 3) return;
+    var label = window.prompt('Nom de cette adresse (ex. Maison, Bureau, Hôtel) :', '');
+    if (!label || !label.trim()) return;
+    var p = S.prefs || {}; if (Array.isArray(p)) p = {};
+    p.places = places().concat([{ label: label.trim().slice(0, 30), address: addr }]).slice(0, 8);
+    S.prefs = p; render();
+    api('preferences', { method: 'POST', body: { prefs: p, dates: S.dates } }).then(function (j) { if (j.ok) { var np = j.prefs || {}; if (Array.isArray(np)) np = {}; S.prefs = np; render(); } });
+  }
+  function submitBk() {
+    readBk();
+    var B = S.bk, E = {};
+    if (!B.date) E.date = 'Choisissez une date.';
+    if (!/^\d{2}:\d{2}$/.test(B.time || '')) E.time = 'Indiquez l’heure de prise en charge.';
+    if ((B.origin || '').trim().length < 2) E.origin = 'Indiquez le lieu de prise en charge.';
+    if (B.mode === 'transfer' && (B.destination || '').trim().length < 2) E.destination = 'Indiquez la destination.';
+    if (!(+B.passengers >= 1 && +B.passengers <= 60)) E.passengers = 'Indiquez le nombre de passagers.';
+    if (B.other && ((B.pax_name || '').trim().length < 2 || (B.pax_phone || '').replace(/\D/g, '').length < 8)) E.pax = 'Indiquez le nom et le téléphone du passager.';
+    if (!S.me.contact.has_phone && (B.phone || '').replace(/\D/g, '').length < 8) E.phone = 'Indiquez un numéro joignable.';
+    if (Object.keys(E).length) { set({ bkErr: E, bkMsg: '' }); return; }
+    set({ busy: true, bkErr: {}, bkMsg: '' });
+    api('book', { method: 'POST', body: { mode: B.mode, date: B.date, time: B.time, origin: B.origin, destination: B.destination, hours: +B.hours, passengers: +B.passengers, luggage: +B.luggage || 0, flight: B.flight, train: B.train, range: B.range, for_other: !!B.other, pax_name: B.pax_name, pax_phone: B.pax_phone, note: B.note, phone: B.phone, locale: 'fr' } }).then(function (j) {
+      if (j.ok) { S.busy = false; S.bk = null; S.bkDone = j.reference || ''; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} }
+      else if (j.__status === 401) set({ busy: false, view: 'login', me: null });
+      else set({ busy: false, bkErr: j.errors || {}, bkMsg: j.message || (j.errors ? 'Vérifiez les champs indiqués.' : 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.') });
+    }).catch(function () { set({ busy: false, bkMsg: 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.' }); });
+  }
+
   function secPrefs() {
     if (S.choices === 'off') return '<div class="es-card es-empty"><span class="es-serif">Vos préférences arrivent très bientôt</span><p>En attendant, dites-nous comment vous aimez voyager : la Maison le note pour chaque trajet.</p><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, voici mes préférences à bord : ') + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
     if (!S.choices) return '<p class="es-note">Chargement de vos préférences…</p>';
@@ -279,6 +369,9 @@
         Object.keys(g[1]).map(function (v) { return '<button type="button" class="es-chip" data-pref="' + k + '" data-val="' + esc(v) + '" aria-pressed="' + (P[k] === v) + '">' + esc(g[1][v]) + '</button>'; }).join('') + '</div></div>';
     });
     h += '<label style="margin-top:8px">Un mot pour votre chauffeur (facultatif)<textarea name="note" maxlength="300" data-prefnote placeholder="Ex. siège avant reculé, arrêt fleuriste possible">' + esc(P.note || '') + '</textarea></label></div>';
+    var pl = places();
+    h += '<div class="es-card"><span class="es-k">Mes adresses</span><p class="es-note">Proposées en un geste quand vous réservez. Ajoutez-en depuis l’écran Réserver.</p>' +
+      (pl.length ? pl.map(function (p, i) { return '<div class="es-date"><span><b style="font-weight:500">' + esc(p.label) + '</b> · ' + esc(p.address) + '</span><button type="button" class="es-x" data-delplace="' + i + '" aria-label="Retirer ' + esc(p.label) + '">×</button></div>'; }).join('') : '<p class="es-note">Aucune adresse enregistrée pour le moment.</p>') + '</div>';
     h += '<div class="es-card"><span class="es-k">Les dates qui comptent</span><p class="es-note">Si vous voyagez avec nous ce jour-là, la Maison prévoit une attention discrète.</p>';
     h += (S.dates.length ? S.dates.map(function (d, i) { var p = d.date.split('-'); return '<div class="es-date"><span>' + esc(d.label) + '</span><span style="display:flex;align-items:center;gap:6px;color:var(--gold-t)">' + (+p[1]) + ' ' + MONTHS_L[+p[0] - 1] + '<button type="button" class="es-x" data-deldate="' + i + '" aria-label="Retirer ' + esc(d.label) + '">×</button></span></div>'; }).join('') : '') +
       (S.dates.length < 6 ? '<div class="es-adddate"><label>Occasion<input name="dlabel" maxlength="40" placeholder="Ex. Anniversaire de mariage"></label><label>Jour<select name="dday">' + Array.apply(null, Array(31)).map(function (_, i) { return '<option>' + (i + 1) + '</option>'; }).join('') + '</select></label><label>Mois<select name="dmonth">' + MONTHS_L.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + '</option>'; }).join('') + '</select></label><button type="button" class="es-btn ghost" data-act="adddate" style="height:46px">Ajouter</button></div>' : '');
@@ -293,6 +386,7 @@
     var a = acc();
     if (a.role === 'accounting' || a.role === 'partner_accounting') return [];
     var s = [['home', 'Accueil'], ['trips', 'Trajets']];
+    if (S.account === 'perso') s.push(['book', 'Réserver']);
     if (S.account === 'perso') s.push(['projects', 'Projets']);
     s.push(['prefs', 'Préférences']);
     return s;
@@ -321,7 +415,7 @@
       }
       hero += '</div>';
       if (!secs.length) body = '<div class="es-card es-empty"><span class="es-serif">Vos factures et relevés</span><p>Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
-      else body = S.sec === 'trips' ? secTrips() : S.sec === 'projects' ? secProjects() : S.sec === 'prefs' ? secPrefs() : secHome();
+      else body = S.sec === 'book' ? secBook() : S.sec === 'trips' ? secTrips() : S.sec === 'projects' ? secProjects() : S.sec === 'prefs' ? secPrefs() : secHome();
     } else if (S.view === 'loading' || S.view === 'verify') {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>' + (S.view === 'verify' ? 'Connexion…' : 'Un instant.') + '</h1></div>';
       body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>' : '';
@@ -463,9 +557,16 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate]');
+    var t = e.target.closest('[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bkmode],[data-bkrange],[data-fill],[data-fav],[data-bkother],[data-delplace]');
     if (!t) return;
-    readPj(); readNote();
+    readPj(); readNote(); readBk();
+    if (t.dataset.bkmode) { S.bk.mode = t.dataset.bkmode; render(); return; }
+    if (t.dataset.bkrange) { S.bk.range = t.dataset.bkrange; render(); return; }
+    if (t.dataset.fill) { S.bk[t.dataset.fill] = t.dataset.addr; render(); return; }
+    if (t.dataset.fav) { saveFav(t.dataset.fav); return; }
+    if (t.dataset.bkother) { S.bk.other = t.checked; render(); return; }
+    if (t.dataset.delplace != null) { S.prefs.places.splice(+t.dataset.delplace, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
+    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); return; }
     if (t.dataset.sec) { S.sec = t.dataset.sec; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
@@ -499,6 +600,7 @@
     var f = e.target.closest('form[data-form]');
     if (!f) return;
     e.preventDefault();
+    if (f.dataset.form === 'book') { submitBk(); return; }
     if (f.dataset.form === 'project') {
       readPj();
       var P = S.pj, E = {};

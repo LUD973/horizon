@@ -83,6 +83,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'GET', 'callback' => [$this, 'preferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'POST', 'callback' => [$this, 'savePreferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/project', ['methods' => 'POST', 'callback' => [$this, 'project'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/book', ['methods' => 'POST', 'callback' => [$this, 'book'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
@@ -345,6 +346,110 @@ final class PortalController
         } catch (\Throwable $e) {
             Logger::error('Portal project failed', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false, 'message' => 'Votre projet n’a pas pu être enregistré. Réessayez, ou écrivez-nous sur WhatsApp.'], 503);
+        }
+        try {
+            wp_schedule_single_event(time(), 'fcp_horizon_process_outbox_now');
+            if (function_exists('spawn_cron')) {
+                spawn_cron();
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Déclenchement outbox impossible', []);
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'reference' => $outcome['reference']], 200));
+    }
+
+    /**
+     * Réservation d'un trajet depuis Mon espace : le client est déjà connu,
+     * ses préférences sont jointes, la Maison confirme avec un tarif sur mesure.
+     */
+    public function book(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(5))->allow('portal_book_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        $c = $this->repo()->findContact($contactId);
+        if ($c === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $p = static fn (string $k): string => trim((string) $request->get_param($k));
+        $mode = $p('mode') === 'hourly' ? 'hourly' : 'transfer';
+        $hours = max(0, min(12, (int) $p('hours')));
+        $errors = [];
+        if (!preg_match('/^\d{2}:\d{2}$/', $p('time'))) {
+            $errors['time'] = 'Indiquez l’heure de prise en charge.';
+        }
+        if ($mode === 'hourly' && $hours < 2) {
+            $errors['hours'] = 'Une mise à disposition dure au moins 2 heures.';
+        }
+        $other = (bool) $request->get_param('for_other');
+        if ($other && (mb_strlen($p('pax_name')) < 2 || strlen(preg_replace('/\D/', '', $p('pax_phone')) ?? '') < 8)) {
+            $errors['pax'] = 'Indiquez le nom et le téléphone du passager.';
+        }
+        $phone = (string) ($c['phone'] ?? '') !== '' ? (string) $c['phone'] : $p('phone');
+        $lines = [];
+        if ($mode === 'hourly') {
+            $lines[] = 'Mise à disposition : ' . $hours . ' h.';
+        }
+        if ($p('note') !== '') {
+            $lines[] = 'Note du client : ' . mb_substr($p('note'), 0, 600);
+        }
+        $lines[] = '(Réservation depuis Mon espace.)';
+        $pl = ClientPreferences::describe(
+            ClientPreferences::normalize($c['portal_preferences'] ?? []),
+            ClientPreferences::normalizeDates($c['important_dates'] ?? [])
+        );
+        $params = [
+            'profile'            => 'individual',
+            'first_name'         => (string) ($c['first_name'] ?? ''),
+            'last_name'          => mb_strlen((string) ($c['last_name'] ?? '')) >= 2 ? (string) $c['last_name'] : (string) ($c['first_name'] ?? ''),
+            'email'              => (string) ($c['email'] ?? ''),
+            'phone'              => $phone,
+            'preferred_channel'  => 'whatsapp',
+            'locale'             => $p('locale') === 'en' ? 'en' : 'fr',
+            'category'           => 'mobility',
+            'subcategory'        => $mode,
+            'source'             => 'espace',
+            'service_date'       => $p('date'),
+            'service_time'       => $p('time'),
+            'origin'             => mb_substr($p('origin'), 0, 160),
+            'destination'        => $mode === 'hourly' && $p('destination') === '' ? 'Mise à disposition' : mb_substr($p('destination'), 0, 160),
+            'passengers'         => (int) $p('passengers'),
+            'luggage'            => $p('luggage') === '' ? 0 : (int) $p('luggage'),
+            'flight_number'      => mb_substr(strtoupper(preg_replace('/\s+/', '', $p('flight')) ?? ''), 0, 12),
+            'train_number'       => mb_substr($p('train'), 0, 20),
+            'range'              => in_array($p('range'), ['c', 'e', 's', 'v', 'w', 'p'], true) ? $p('range') : 'e',
+            'message'            => ($pl !== '' ? '[' . $pl . '] ' : '') . implode(' ', $lines),
+            'consent_processing' => true,
+            'pax_name'           => $other ? $p('pax_name') : '',
+            'pax_phone'          => $other ? $p('pax_phone') : '',
+        ];
+        $result = (new EnquiryValidator())->validate($params);
+        if (!$result->isValid() || $errors !== []) {
+            $map = ['service_date' => 'date', 'origin' => 'origin', 'destination' => 'destination', 'passengers' => 'passengers', 'phone' => 'phone', 'email' => 'email'];
+            foreach ($result->isValid() ? [] : $result->errors() as $k => $v) {
+                $errors[$map[$k] ?? $k] = $v;
+            }
+            if (isset($errors['first_name']) || isset($errors['last_name'])) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Votre nom est incomplet dans votre compte : écrivez-nous sur WhatsApp, la Maison le complète et enregistre votre trajet.'], 422);
+            }
+            if (isset($errors['email'])) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Votre compte n’a pas d’adresse e-mail : écrivez-nous sur WhatsApp pour réserver, ou demandez à la Maison de l’ajouter.'], 422);
+            }
+            return new WP_REST_Response(['ok' => false, 'errors' => $errors], 422);
+        }
+        try {
+            $outcome = EnquiryServiceFactory::make($this->config)->submit($result->input(), [
+                'ip'         => $this->clientIp(),
+                'request_id' => wp_generate_uuid4(),
+                'fiche_base' => admin_url('admin.php?page=fcp-horizon-enquiry&ref='),
+            ]);
+        } catch (\Throwable $e) {
+            Logger::error('Portal booking failed', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'Votre réservation n’a pas pu être enregistrée. Réessayez, ou écrivez-nous sur WhatsApp.'], 503);
         }
         try {
             wp_schedule_single_event(time(), 'fcp_horizon_process_outbox_now');

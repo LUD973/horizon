@@ -64,7 +64,7 @@ final class EnquiryInput
         return [
             'category'          => $this->data['category'],
             'subcategory'       => $this->data['subcategory'],
-            'source'            => 'website',
+            'source'            => (string) ($this->data['source'] ?? 'website'),
             'preferred_channel' => $this->data['preferred_channel'],
             'locale'            => $this->data['locale'],
             'summary'           => $this->summary(),
