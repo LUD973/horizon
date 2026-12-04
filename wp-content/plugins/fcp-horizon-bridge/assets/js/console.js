@@ -59,12 +59,12 @@
   // ---------- Shell ----------
   function shell() {
     var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['drivers', 'Chauffeurs']];
-    if (CAN.manage) { tabs.push(['finance', 'Finances']); tabs.push(['selfbill', 'Auto-factures']); tabs.push(['pay', 'Paiements']); }
+    if (CAN.manage) { tabs.push(['finance', 'Finances']); tabs.push(['selfbill', 'Auto-factures']); tabs.push(['pay', 'Paiements']); tabs.push(['team', 'Équipe']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
       '<nav class="fcpc-tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[0] === 'today' ? '<span class="n" id="fcpc-todo" hidden></span>' : '') + '</button>'; }).join('') + '</nav>' +
       (CAN.create ? '<button class="fcpc-btn gold" data-act="new">+ Nouvelle course</button>' : '') +
       '<span class="fcpc-me">' + esc(C.user || '') + '<small>' + esc(C.role || '') + '</small></span>' +
-      '<button class="fcpc-tool" data-act="full">Plein écran</button></div><div class="fcpc-main" id="fcpc-main"></div><aside class="fcpc-drawer" id="fcpc-drawer"></aside>';
+      (C.front ? '' : '<button class="fcpc-tool" data-act="full">Plein écran</button>') + (C.logout ? '<a class="fcpc-tool" href="' + esc(C.logout) + '">Se déconnecter</a>' : '') + '</div><div class="fcpc-main" id="fcpc-main"></div><aside class="fcpc-drawer" id="fcpc-drawer"></aside>';
     try { if (localStorage.getItem('fcpcFull') === '1') document.body.classList.add('fcpc-full'); } catch (e) {}
   }
 
@@ -81,8 +81,33 @@
     else if (tab === 'finance') loadFinance();
     else if (tab === 'selfbill') loadSelfbills();
     else if (tab === 'map') loadMap();
+    else if (tab === 'team') loadTeam();
   }
   function main() { return document.getElementById('fcpc-main'); }
+
+  // ---------- Équipe (gérant) : accès à la Console hors WordPress ----------
+  function loadTeam() {
+    api('team').then(function (r) { if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">Équipe indisponible.</div>'; return; } S.team = r; renderTeam(); });
+  }
+  function renderTeam() {
+    var r = S.team || { team: [] }, h = '<div class="fcpc-head"><div><h2>Équipe</h2><div class="fcpc-sub">Dispatchers et assistantes se connectent sur <b>' + esc(r.url || '/console/') + '</b> avec leur e-mail : elles reçoivent un lien, sans mot de passe, et n’ont jamais accès à WordPress.</div></div></div>';
+    h += '<div style="background:#fff;border:1px solid var(--line);padding:18px 20px;margin-bottom:18px"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">' +
+      '<div style="flex:1 1 180px">' + field('tm-name', 'Nom') + '</div><div style="flex:1 1 220px">' + field('tm-email', 'E-mail', 'email') + '</div><div style="flex:1 1 260px">' +
+      '<label class="fcpc-f"><span>Rôle</span><select id="tm-role"><option value="fcp_assistant">Assistante · crée et prépare les courses</option><option value="fcp_dispatcher">Dispatcher · affecte les chauffeurs, suit le jour J</option></select></label></div>' +
+      '<button class="fcpc-btn gold" style="margin-bottom:10px" data-act="team-add">Ajouter et envoyer l’accès</button></div></div>';
+    h += r.team.length ? '<table class="fcpc-table"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Dernière connexion</th><th></th></tr></thead><tbody>' + r.team.map(function (m) {
+      return '<tr><td>' + esc(m.name) + '</td><td>' + esc(m.email) + '</td><td>' + esc(m.label) + '</td><td>' + esc(m.last || 'Jamais') + '</td><td style="white-space:nowrap"><button class="fcpc-btn sm" data-team-link="' + m.id + '">Renvoyer l’accès</button> <button class="fcpc-btn sm" data-team-del="' + m.id + '" data-name="' + esc(m.name) + '">Retirer</button></td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="fcpc-loading">Aucun membre pour l’instant. Ajoutez votre première assistante ou votre dispatcher ci-dessus.</div>';
+    main().innerHTML = h;
+  }
+  function teamAdd(t) {
+    var v = function (id) { return (document.getElementById(id).value || '').trim(); };
+    var b = { name: v('tm-name'), email: v('tm-email'), role: v('tm-role') };
+    if (b.name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) { toast('Indiquez le nom et une adresse e-mail valide.'); return; }
+    t.disabled = true;
+    api('team', b).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Ajout impossible.'); return; } S.team = r; renderTeam(); toast(r.sent ? 'Accès envoyé à ' + b.email + '.' : 'Membre ajouté, mais l’e-mail n’est pas parti : utilisez « Renvoyer l’accès ».'); });
+  }
+
 
   // ---------- Dispatch (Aujourd'hui / Planning) ----------
   function loadBoard(silent) {
@@ -775,6 +800,8 @@
     if ((a = t.getAttribute('data-sbopen'))) { var pr = a.split('|'); S.sbDriver = pr[0]; S.sbWeek = pr[1]; renderSelfbill(); return loadStatement(); }
     if ((a = t.getAttribute('data-wa-app'))) { var dv = S.drivers.filter(function (x) { return x.id === a; })[0]; if (dv) waApp(dv); return; }
     if ((a = t.getAttribute('data-validate'))) return validateCourse(a, t);
+    if ((a = t.getAttribute('data-team-link'))) { t.disabled = true; return api('team/link', { id: +a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Nouveau lien d’accès envoyé.' : (r.message || 'Envoi impossible.')); }); }
+    if ((a = t.getAttribute('data-team-del'))) { if (!confirm('Retirer ' + t.getAttribute('data-name') + ' de l’équipe ? Son accès à la Console est coupé immédiatement.')) return; return api('team/remove', { id: +a }).then(function (r) { if (r.ok) { S.team = r; renderTeam(); toast('Accès retiré.'); } else toast(r.message || 'Impossible.'); }); }
     if ((a = t.getAttribute('data-wa-client'))) return waClient(a);
     if ((a = t.getAttribute('data-pick'))) { var g = t.parentNode; g.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t); }); g.setAttribute('data-val', a); if (g.id === 'nc-sub') syncForm(); return; }
     if ((a = t.getAttribute('data-copy'))) { (navigator.clipboard ? navigator.clipboard.writeText(a) : Promise.reject()).then(function () { toast('Lien chauffeur copié.'); }, function () { prompt('Lien chauffeur :', a); }); return; }
@@ -784,6 +811,7 @@
       case 'today': S.date = C.today; return loadBoard();
       case 'reload': return loadBoard();
       case 'new': return openNew();
+      case 'team-add': return teamAdd(t);
       case 'chat-send': return sendChatMsg(t);
       case 'fin-save': return saveFin(t);
       case 'dossier-save': return saveDossier(t);
