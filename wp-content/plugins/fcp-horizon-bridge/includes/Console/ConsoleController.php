@@ -52,6 +52,8 @@ final class ConsoleController
         $r('validate', 'POST', 'validateCourse', Roles::MANAGE);
         $r('drivers', 'GET', 'drivers', BackOffice::CAP);
         $r('arrival', 'GET', 'arrivalPhoto', BackOffice::CAP);
+        $r('driver-photo', 'GET', 'driverPhoto', BackOffice::CAP);
+        $r('driver-photo', 'POST', 'driverPhotoSave', Roles::MANAGE);
         $r('drivers', 'POST', 'saveDrivers', Roles::MANAGE);
         $r('payments', 'GET', 'payments', Roles::MANAGE);
         $r('finance', 'GET', 'finance', Roles::MANAGE);
@@ -337,7 +339,9 @@ final class ConsoleController
         $manage = current_user_can(Roles::MANAGE);
         return array_map(static function (array $c) use ($manage): array {
             $out = $c;
-            unset($out['key']);
+            unset($out['key'], $out['photo'], $out['photo_pending']);
+            $out['hasPhoto'] = $c['photo'] !== '';
+            $out['photoPending'] = $c['photo_pending'] !== '';
             $check = DriverDossier::check($c['dossier']);
             $out['check'] = $manage ? $check : ['state' => $check['state'], 'expired' => $check['expired'], 'soon' => [], 'missing' => []];
             if ($manage) {
@@ -494,6 +498,45 @@ final class ConsoleController
     }
 
     /** La Maison lit la conversation chauffeur ↔ client (en français) et peut intervenir. */
+    public function driverPhoto(WP_REST_Request $req): WP_REST_Response
+    {
+        $c = Chauffeurs::find((string) $req->get_param('id'));
+        $f = $c === null ? '' : ((string) $req->get_param('which') === 'pending' ? $c['photo_pending'] : $c['photo']);
+        \FCP\Horizon\Application\ArrivalPhoto::serve($f, 'drivers');
+    }
+
+    /** Valider ou refuser la photo proposée, ou déposer directement une photo (validée d'office). */
+    public function driverPhotoSave(WP_REST_Request $req): WP_REST_Response
+    {
+        $id = (string) $req->get_param('id');
+        $c = Chauffeurs::find($id);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Chauffeur introuvable.'], 404);
+        }
+        $action = (string) $req->get_param('action');
+        try {
+            if ($action === 'approve') {
+                $c = Chauffeurs::approvePhoto($id);
+            } elseif ($action === 'reject') {
+                $c = Chauffeurs::setPhoto($id, 'photo_pending', '');
+            } elseif ($action === 'remove') {
+                $c = Chauffeurs::setPhoto($id, 'photo', '');
+            } elseif ($action === 'upload') {
+                $file = \FCP\Horizon\Application\ArrivalPhoto::store('DRV-' . $id, (string) $req->get_param('photo'), 'drivers');
+                $c = Chauffeurs::setPhoto($id, 'photo', $file);
+            } else {
+                return $this->out(['ok' => false, 'message' => 'Action inconnue.'], 400);
+            }
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => 'Photo illisible (JPEG attendu).'], 422);
+        }
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Aucune photo en attente.'], 409);
+        }
+        $this->audit('driver.photo.' . $action, '', ['driver' => $id]);
+        return $this->out(['ok' => true, 'drivers' => self::publicDrivers(Chauffeurs::all())]);
+    }
+
     public function arrivalPhoto(WP_REST_Request $req): WP_REST_Response
     {
         $row = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference((string) $req->get_param('ref'));

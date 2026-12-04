@@ -71,6 +71,8 @@ final class DriverController
         $open = '__return_true';
         register_rest_route(self::NS, '/driver/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/photo', ['methods' => 'POST', 'callback' => [$this, 'photoUpload'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/photo', ['methods' => 'GET', 'callback' => [$this, 'photoShow'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/arrival', ['methods' => 'POST', 'callback' => [$this, 'arrival'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/arrival/photo', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/close', ['methods' => 'POST', 'callback' => [$this, 'close'], 'permission_callback' => $open]);
@@ -223,7 +225,40 @@ final class DriverController
             'name' => $c['name'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate'], 'lang' => $c['lang'] ?? 'fr',
             'status' => DriverDossier::STATUS[$dz['status']] ?? '', 'company' => $dz['company'], 'mandate' => $dz['mandate'] !== '',
             'docs' => $docs, 'dossier' => $check['state'],
+            'photo' => ($c['photo'] ?? '') !== '' ? 'ok' : '', 'photoPending' => ($c['photo_pending'] ?? '') !== '',
         ];
+    }
+
+    /** Photo de profil proposée par le chauffeur : visible des clients une fois validée par la Maison. */
+    public function photoUpload(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide.'], 403);
+        }
+        if (!(new RateLimiter(6))->allow('drvphoto_' . $c['id'])) {
+            return $this->out(['ok' => false, 'message' => 'Trop d’envois. Réessayez dans une minute.'], 429);
+        }
+        try {
+            $file = ArrivalPhoto::store('DRV-' . $c['id'], (string) $request->get_param('photo'), 'drivers');
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => 'Photo illisible. Reprenez la photo.'], 422);
+        } catch (\Throwable $e) {
+            Logger::error('Driver photo failed', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Envoi impossible pour le moment.'], 503);
+        }
+        $c = Chauffeurs::setPhoto($c['id'], 'photo_pending', $file) ?? $c;
+        return $this->out(['ok' => true, 'driver' => self::profile($c)], 200);
+    }
+
+    public function photoShow(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false], 403);
+        }
+        $pending = (string) $request->get_param('which') === 'pending';
+        ArrivalPhoto::serve((string) ($pending ? $c['photo_pending'] : $c['photo']), 'drivers');
     }
 
     /** Arrivée sur place : photo du véhicule, position et heure, puis passage à l'étape « Sur place ». */

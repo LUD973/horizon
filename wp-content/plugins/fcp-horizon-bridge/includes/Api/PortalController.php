@@ -86,6 +86,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/book', ['methods' => 'POST', 'callback' => [$this, 'book'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/driver-photo', ['methods' => 'GET', 'callback' => [$this, 'driverPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/arrival', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
@@ -488,6 +489,17 @@ final class PortalController
         return [$course, null];
     }
 
+    /** Photo de profil (validée) du chauffeur de la course. */
+    public function driverPhoto(WP_REST_Request $request): WP_REST_Response
+    {
+        [$course, $err] = $this->chatCourse($request);
+        if ($err !== null) {
+            return $err;
+        }
+        $c = \FCP\Horizon\Domain\Chauffeurs::find((string) ($course['details']['flexible_json']['dispatch']['driver_id'] ?? ''));
+        \FCP\Horizon\Application\ArrivalPhoto::serve((string) ($c['photo'] ?? ''), 'drivers');
+    }
+
     /** Photo du véhicule à l'arrivée du chauffeur, pour le client de la course (aide à le retrouver). */
     public function arrivalPhoto(WP_REST_Request $request): WP_REST_Response
     {
@@ -643,7 +655,9 @@ final class PortalController
         if (!is_array($dispatch) || empty($dispatch['name'])) {
             return null;
         }
+        $c = \FCP\Horizon\Domain\Chauffeurs::find((string) ($dispatch['driver_id'] ?? ''));
         return [
+            'photo'   => $c !== null && $c['photo'] !== '',
             'name'    => (string) strtok((string) $dispatch['name'], ' '),
             'vehicle' => (string) ($dispatch['vehicle'] ?? ''),
             'plate'   => (string) ($dispatch['plate'] ?? ''),

@@ -247,7 +247,11 @@
     var month = items().filter(function (m) { return step(m) === 4 && m.date.slice(0, 7) === t.slice(0, 7); }).length;
     var LG = { fr: 'Français', en: 'Anglais', pt: 'Portugais', es: 'Espagnol', ar: 'Arabe', it: 'Italien', de: 'Allemand' };
     var rows = [['Véhicule', D.vehicle || '—'], ['Immatriculation', D.plate || '—'], ['Langue de la messagerie', LG[D.lang] || 'Français'], ['Statut', (D.status || '—') + (D.company ? ' · ' + D.company : '')], ['Zone', 'Paris et Île-de-France'], ['Missions ce mois', String(month)]];
-    var h = '<div class="pg"><div style="display:flex;align-items:center;gap:14px"><span class="avatar">' + esc(first(D.name).charAt(0) || 'C') + '</span><span style="display:flex;flex-direction:column;gap:2px"><span class="serif" style="font-size:28px;line-height:1">' + esc(D.name) + '</span><span class="sub" style="font-size:12px">Chauffeur de la Maison</span></span></div>';
+    var av = D.photo === 'ok' ? '<img alt="" src="' + API + 'driver/photo?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY) + '&v=' + (S.pv || 0) + '" style="width:100%;height:100%;border-radius:30px;object-fit:cover">' : esc(first(D.name).charAt(0) || 'C');
+    var h = '<div class="pg"><div style="display:flex;align-items:center;gap:14px"><span class="avatar" style="overflow:hidden">' + av + '</span><span style="display:flex;flex-direction:column;gap:2px"><span class="serif" style="font-size:28px;line-height:1">' + esc(D.name) + '</span><span class="sub" style="font-size:12px">Chauffeur de la Maison</span></span></div>';
+    h += '<div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div class="l"><span>Photo de profil</span><small>' +
+      (S.pmsg ? esc(S.pmsg) : D.photoPending ? 'Nouvelle photo envoyée : en attente de validation par la Maison.' : D.photo === 'ok' ? 'Validée. Le passager la voit avec votre prénom et votre véhicule.' : 'Le passager vous reconnaît avant même votre arrivée. Photo de face, en tenue, fond neutre ; validée par la Maison avant d’être montrée.') + '</small></div>' +
+      '<label class="ghost" style="position:relative;overflow:hidden;align-self:flex-start;height:38px">' + (S.pbusy ? 'Envoi…' : D.photo === 'ok' || D.photoPending ? 'Changer ma photo' : 'Ajouter ma photo') + '<input type="file" accept="image/*" capture="user" data-avatar="1" style="position:absolute;inset:0;opacity:0"' + (S.pbusy ? ' disabled' : '') + '></label></div>';
     rows.forEach(function (r) { h += '<div class="line"><span style="font-size:14px">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; });
     h += '<a class="wide" style="margin-top:8px" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, ici ' + D.name + '. ')) + '">Écrire au dispatch</a>';
     h += '<a class="wide" href="tel:' + MAISON + '">Appeler la Maison</a>';
@@ -362,6 +366,24 @@
     im.onerror = function () { P.err = 'Photo illisible. Reprenez la photo.'; render(); };
     im.src = url;
     if (!P.pos && !P.geoErr) startGeo();
+  }
+  function onAvatar(file) {
+    if (!file) return;
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var w = im.naturalWidth || im.width, hh = im.naturalHeight || im.height, side = Math.min(w, hh), out = Math.min(640, side);
+      var cv = document.createElement('canvas'); cv.width = out; cv.height = out;
+      var cx = cv.getContext('2d'); URL.revokeObjectURL(url);
+      if (!cx) { S.pmsg = 'Photo non prise en charge sur ce téléphone.'; render(); return; }
+      cx.drawImage(im, (w - side) / 2, (hh - side) / 2, side, side, 0, 0, out, out);
+      S.pbusy = true; S.pmsg = ''; render();
+      fetch(API + 'driver/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ d: DRV, k: KEY, photo: cv.toDataURL('image/jpeg', 0.86) }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { S.pbusy = false; if (j && j.ok) { S.app.driver = Object.assign(S.app.driver, j.driver); S.pmsg = 'Photo envoyée : la Maison la valide avant de la montrer aux passagers.'; } else S.pmsg = (j && j.message) || 'Envoi impossible.'; render(); })
+        .catch(function () { S.pbusy = false; S.pmsg = 'Pas de connexion. Réessayez.'; render(); });
+    };
+    im.onerror = function () { S.pmsg = 'Photo illisible.'; render(); };
+    im.src = url;
   }
   function sendArrival(m) {
     var P = S.photo, c = creds(m); if (!P || !P.data) return;
@@ -504,7 +526,7 @@
     if (t.hasAttribute('data-chatclose')) { S.chatOpen = false; render(); return; }
     if (t.hasAttribute('data-send')) { sendChat(); return; }
   });
-  app.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-photo')) onPhoto(e.target.files && e.target.files[0]); });
+  app.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-photo')) onPhoto(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-avatar')) onAvatar(e.target.files && e.target.files[0]); });
   app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'fcpd-msg') { e.preventDefault(); sendChat(); } });
 
   setInterval(function () { if (!document.hidden && S.chatOpen) loadChat(); }, 20000);
@@ -513,7 +535,7 @@
     var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png'; document.head.appendChild(ai);
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.prompt = e; if (!S.open) render(); });
     render(); loadApp();
-    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo) loadApp(true); }, 60000);
+    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo && !S.pbusy) loadApp(true); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) loadApp(true); });
   } else {
     render(); loadSingle();

@@ -128,7 +128,7 @@
     '#fcp-espace .es-chipst{font-size:11px;padding:4px 10px;border-radius:12px;background:rgba(176,141,79,.15);color:var(--gold-t);white-space:nowrap}',
     '#fcp-espace .es-chipst.n{background:rgba(11,31,58,.08);color:var(--navy)}',
     '#fcp-espace .es-drv{display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--line)}',
-    '#fcp-espace .es-av{width:44px;height:44px;flex:0 0 auto;border-radius:22px;background:var(--navy);color:#C9A867;display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:19px}',
+    '#fcp-espace .es-av{overflow:hidden;width:44px;height:44px;flex:0 0 auto;border-radius:22px;background:var(--navy);color:#C9A867;display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:19px}',
     '#fcp-espace .es-main-btn{height:50px;width:100%;background:var(--navy);color:var(--ivory);border:0;border-radius:2px;font-family:inherit;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;position:relative}',
     '#fcp-espace .es-ask{min-height:56px;padding:0 8px 0 18px;border:1px solid #B08D4F;border-radius:28px;background:#fff;color:var(--navy);font-family:inherit;text-align:left;display:flex;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(5,14,31,.08);text-decoration:none}',
     '#fcp-espace .es-ask b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:20px;color:#B08D4F}',
@@ -271,6 +271,9 @@
     return out;
   }
   function shortRoute(t) { var c = function (a) { a = String(a || ''); return a.length > 30 ? a.split(',')[0] : a; }; return c(t.origin || 'Départ à préciser') + ' → ' + c(t.destination || 'à préciser'); }
+  function drvAv(t) {
+    return t.chauffeur && t.chauffeur.photo ? '<img alt="" src="' + API + 'driver-photo?ref=' + encodeURIComponent(t.reference) + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover">' : esc(firstName(t.chauffeur && t.chauffeur.name).charAt(0) || 'C');
+  }
   function headHome() {
     var me = S.me, first = me.contact.first_name || '', a = acc();
     var h = '<div class="es-head"><div class="es-row"><span class="k">' + (a.kind === 'company' ? 'Mobilité · ' + esc(a.name) : a.kind === 'partner' ? 'Partenaire · ' + esc(a.name) : 'Mon voyage') + '</span>';
@@ -285,7 +288,7 @@
         '<div style="display:flex;flex-direction:column;gap:4px"><span class="t">' + esc(shortRoute(n)) + '</span><span class="es-meta">' + esc([fmtDate(n.date, n.time), n.flight ? 'Vol ' + n.flight : '', n.train ? 'Train ' + n.train : '', n.traveller ? 'Pour ' + n.traveller : ''].filter(Boolean).join(' · ')) + '</span></div>' +
         (n.ride && n.ride.status ? rideHtml(n.ride) : '') +
         (n.arrival ? '<span class="es-k">' + (CL.en ? 'Your chauffeur is waiting for you' : 'Votre chauffeur vous attend') + '</span><img alt="' + (CL.en ? 'Your vehicle on site' : 'Votre véhicule sur place') + '" src="' + API + 'arrival?ref=' + encodeURIComponent(n.reference) + '" style="width:100%;border-radius:6px;display:block">' : '') +
-        (n.chauffeur ? '<div class="es-drv"><span class="es-av">' + esc(firstName(n.chauffeur.name).charAt(0) || 'C') + '</span><span style="display:flex;flex-direction:column;gap:2px;flex:1"><span style="font-size:14px">' + esc(firstName(n.chauffeur.name)) + ', votre chauffeur</span><span class="es-meta" style="font-size:12px">' + esc([n.chauffeur.vehicle, n.chauffeur.plate].filter(Boolean).join(' · ')) + '</span></span></div>' : '<span class="es-meta">Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.</span>') +
+        (n.chauffeur ? '<div class="es-drv"><span class="es-av">' + drvAv(n) + '</span><span style="display:flex;flex-direction:column;gap:2px;flex:1"><span style="font-size:14px">' + esc(firstName(n.chauffeur.name)) + ', votre chauffeur</span><span class="es-meta" style="font-size:12px">' + esc([n.chauffeur.vehicle, n.chauffeur.plate].filter(Boolean).join(' · ')) + '</span></span></div>' : '<span class="es-meta">Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.</span>') +
         (chatOk(n) ? '<button type="button" class="es-main-btn" data-act="chat" data-ref="' + esc(n.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (n.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '<a class="es-main-btn" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + n.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a>') + '</div>';
     } else {
       h += '<div class="es-next"><span class="es-k">Votre prochain trajet</span><span class="t">Aucun trajet prévu pour le moment.</span><span class="es-meta">Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.</span>' + bookBtn('es-main-btn', 'Réserver un trajet') + '</div>';
@@ -335,7 +338,7 @@
     var th = upcoming().filter(chatOk);
     var h = '<div class="es-pg"><h1>Messages</h1>';
     th.forEach(function (t) {
-      h += '<button type="button" class="es-th" data-act="chat" data-ref="' + esc(t.reference) + '"><span class="es-av">' + esc(firstName(t.chauffeur.name).charAt(0) || 'C') + '</span><span class="l"><b>' + esc(firstName(t.chauffeur.name)) + '</b><small>Votre chauffeur · ' + esc(fmtDate(t.date, t.time)) + '</small><small>' + esc(shortRoute(t)) + '</small></span>' + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>';
+      h += '<button type="button" class="es-th" data-act="chat" data-ref="' + esc(t.reference) + '"><span class="es-av">' + drvAv(t) + '</span><span class="l"><b>' + esc(firstName(t.chauffeur.name)) + '</b><small>Votre chauffeur · ' + esc(fmtDate(t.date, t.time)) + '</small><small>' + esc(shortRoute(t)) + '</small></span>' + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>';
     });
     h += '<a class="es-th" href="' + wa() + '" target="_blank" rel="noopener"><span class="es-av" style="font-size:15px">FCP</span><span class="l"><b>La Maison</b><small>Conciergerie French Class Prestige · WhatsApp</small><small>Une question, un changement ? Réponse en général sous 30 minutes.</small></span></a>';
     h += '<p class="es-note" style="margin:0 8px">' + (th.length ? 'Écrivez à votre chauffeur dans votre langue : il lit votre message traduit, et ses réponses vous arrivent traduites. Aucun numéro n’est échangé.' : 'La conversation avec votre chauffeur s’ouvre ici dès qu’il est attribué à votre trajet.') + '</p>';

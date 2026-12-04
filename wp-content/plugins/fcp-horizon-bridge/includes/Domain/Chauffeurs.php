@@ -54,6 +54,9 @@ final class Chauffeurs
             if ($id !== '' && isset($olds[$id]) && !isset($c['dossier'])) {
                 $c['dossier'] = $olds[$id]['dossier'];
             }
+            // Les photos de profil ne passent jamais par le tableau : on garde celles enregistrées.
+            $c['photo'] = $id !== '' && isset($olds[$id]) ? $olds[$id]['photo'] : '';
+            $c['photo_pending'] = $id !== '' && isset($olds[$id]) ? $olds[$id]['photo_pending'] : '';
             // La clé de l'application n'est jamais envoyée par l'interface : on garde l'existante,
             // sauf demande explicite de nouveau lien (l'ancien lien cesse alors de fonctionner).
             $c['key'] = ($id !== '' && isset($keys[$id]) && empty($c['new_link'])) ? $keys[$id] : '';
@@ -84,6 +87,8 @@ final class Chauffeurs
             'active'  => !isset($c['active']) || (bool) $c['active'],
             'key'     => preg_match('/^[a-f0-9]{16}$/', (string) ($c['key'] ?? '')) ? (string) $c['key'] : bin2hex(random_bytes(8)),
             'dossier' => DriverDossier::clean($c['dossier'] ?? []),
+            'photo'   => preg_match('/^[A-Za-z0-9-]+\.jpg$/', (string) ($c['photo'] ?? '')) ? (string) $c['photo'] : '',
+            'photo_pending' => preg_match('/^[A-Za-z0-9-]+\.jpg$/', (string) ($c['photo_pending'] ?? '')) ? (string) $c['photo_pending'] : '',
         ];
     }
 
@@ -104,6 +109,52 @@ final class Chauffeurs
         }
         update_option(self::OPTION, $list, false);
         return $found;
+    }
+
+    /**
+     * Photo de profil : « pending » (proposée par le chauffeur, en attente de validation par la Maison)
+     * ou « photo » (validée, montrée aux clients). Les anciens fichiers sont supprimés.
+     */
+    public static function setPhoto(string $id, string $field, string $file): ?array
+    {
+        $list = self::all();
+        $found = null;
+        foreach ($list as &$c) {
+            if ($c['id'] === $id) {
+                $old = $c[$field] ?? '';
+                if ($old !== '' && $old !== $file) {
+                    \FCP\Horizon\Application\ArrivalPhoto::delete($old, 'drivers');
+                }
+                $c[$field] = $file;
+                $found = $c;
+            }
+        }
+        unset($c);
+        if ($found === null) {
+            return null;
+        }
+        update_option(self::OPTION, $list, false);
+        return $found;
+    }
+
+    /** Valide la photo proposée : elle remplace la photo actuelle. */
+    public static function approvePhoto(string $id): ?array
+    {
+        $c = self::find($id);
+        if ($c === null || $c['photo_pending'] === '') {
+            return null;
+        }
+        $p = $c['photo_pending'];
+        self::setPhoto($id, 'photo', $p);
+        $list = self::all();
+        foreach ($list as &$x) {
+            if ($x['id'] === $id) {
+                $x['photo_pending'] = '';
+            }
+        }
+        unset($x);
+        update_option(self::OPTION, $list, false);
+        return self::find($id);
     }
 
     /** Numéro au format wa.me (chiffres, 0X français → 33X). */

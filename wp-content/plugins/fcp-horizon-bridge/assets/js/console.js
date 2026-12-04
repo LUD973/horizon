@@ -551,7 +551,7 @@
   function dossierPill(d) {
     var st = (d.check && d.check.state) || 'incomplete';
     var m = { ok: ['Complet', 'ok'], soon: ['Échéance proche', 'warn'], incomplete: ['À compléter', 'warn'], blocked: ['Bloqué', 'bad'] }[st];
-    return '<span class="fcpc-tag ' + m[1] + '">' + m[0] + '</span>';
+    return '<span class="fcpc-tag ' + m[1] + '">' + m[0] + '</span>' + (d.photoPending ? ' <span class="fcpc-tag warn">Photo à valider</span>' : '');
   }
   function dossierAlerts() {
     if (!CAN.manage || !S.drivers.length) return '';
@@ -559,6 +559,7 @@
     S.drivers.forEach(function (d) {
       if (!d.active || !d.check) return;
       if (d.check.expired.length) rows.push('<li><b>' + esc(d.name) + '</b> : ' + esc(d.check.expired.join(', ')) + ' expiré(s). Affectation bloquée. <a href="#" data-dossier="' + esc(d.id) + '">Ouvrir le dossier</a></li>');
+      if (d.photoPending) rows.push('<li><b>' + esc(d.name) + '</b> : nouvelle photo de profil à valider. <a href="#" data-dossier="' + esc(d.id) + '">Voir la photo</a></li>');
       (d.check.soon || []).forEach(function (s) { rows.push('<li><b>' + esc(d.name) + '</b> : ' + esc(s.doc) + ' expire le ' + esc(shortDate(s.date)) + '. <a href="#" data-dossier="' + esc(d.id) + '">Ouvrir le dossier</a></li>'); });
     });
     return rows.length ? '<div class="fcpc-alert"><b>Documents chauffeurs</b><ul>' + rows.join('') + '</ul></div>' : '';
@@ -571,6 +572,7 @@
     function sel(id2, opts, v) { return '<select id="' + id2 + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
     dr.innerHTML = '<button class="x" data-act="close">×</button><div class="fcpc-sub">Dossier chauffeur</div><h2 style="font-size:30px;margin:4px 0 6px">' + esc(d.name) + '</h2>' + dossierPill(d) +
       (ck.missing.length ? '<p class="fcpc-note">À compléter : ' + esc(ck.missing.join(', ')) + '.</p>' : '') +
+      photoBlock(d) +
       '<h3>Statut</h3><div class="fcpc-grid">' +
       '<label class="fcpc-f"><span>Statut</span>' + sel('dz-status', [['independant', 'Indépendant'], ['salarie', 'Salarié'], ['flotte', 'Via un gestionnaire de flotte']], D.status || 'independant') + '</label>' +
       '<label class="fcpc-f"><span>Société ou flotte</span><input id="dz-company" value="' + esc(D.company || '') + '"></label>' +
@@ -585,6 +587,30 @@
       '<label class="fcpc-f"><span>Notes internes</span><textarea id="dz-notes" rows="3" maxlength="500">' + esc(D.notes || '') + '</textarea></label>' +
       '<div class="fcpc-acts"><button class="fcpc-btn pri" data-act="dossier-save" data-id="' + esc(d.id) + '">Enregistrer le dossier</button></div>';
     dr.classList.add('open');
+  }
+  function photoUrl(d, pending) { return C.api + 'driver-photo?id=' + encodeURIComponent(d.id) + (pending ? '&which=pending' : '') + '&_wpnonce=' + C.nonce + '&v=' + Date.now(); }
+  function photoBlock(d) {
+    var img = function (src) { return '<img alt="" src="' + esc(src) + '" style="width:96px;height:96px;border-radius:48px;object-fit:cover;border:1px solid #C6A15B">'; };
+    var h = '<h3>Photo de profil</h3><p class="fcpc-note">Montrée au client avec le prénom et le véhicule. De face, en tenue, fond neutre.</p><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">';
+    h += d.hasPhoto ? '<div style="text-align:center">' + img(photoUrl(d, false)) + '<br><small>Validée</small></div>' : '<div style="width:96px;height:96px;border-radius:48px;border:1px dashed #C6A15B;display:flex;align-items:center;justify-content:center"><small>Aucune</small></div>';
+    if (d.photoPending) h += '<div style="text-align:center">' + img(photoUrl(d, true)) + '<br><small>Proposée par le chauffeur</small><br><button class="fcpc-btn sm gold" data-photo-act="approve" data-id="' + esc(d.id) + '">Valider</button> <button class="fcpc-btn sm" data-photo-act="reject" data-id="' + esc(d.id) + '">Refuser</button></div>';
+    h += '<label class="fcpc-btn sm" style="position:relative;overflow:hidden">Déposer une photo<input type="file" accept="image/jpeg,image/*" data-photo-up="' + esc(d.id) + '" style="position:absolute;inset:0;opacity:0"></label>' +
+      (d.hasPhoto ? ' <button class="fcpc-btn sm" data-photo-act="remove" data-id="' + esc(d.id) + '">Retirer</button>' : '');
+    return h + '</div>';
+  }
+  function photoSaved(r, id) {
+    if (!r.ok) { toast(r.message || 'Opération impossible.'); return; }
+    S.drivers = r.drivers; toast('Photo mise à jour.'); openDossier(id);
+  }
+  function photoUpload(input) {
+    var f = input.files && input.files[0], id = input.getAttribute('data-photo-up'); if (!f) return;
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      var w = im.naturalWidth, hh = im.naturalHeight, side = Math.min(w, hh), out = Math.min(640, side), cv = document.createElement('canvas');
+      cv.width = out; cv.height = out; cv.getContext('2d').drawImage(im, (w - side) / 2, (hh - side) / 2, side, side, 0, 0, out, out); URL.revokeObjectURL(url);
+      api('driver-photo', { id: id, action: 'upload', photo: cv.toDataURL('image/jpeg', 0.86) }).then(function (r) { photoSaved(r, id); });
+    };
+    im.src = url;
   }
   function saveDossier(btn) {
     var id = btn.getAttribute('data-id'), docs = {};
@@ -744,6 +770,7 @@
     if ((a = t.getAttribute('data-status'))) { if (confirm('Passer la demande ' + a + ' à « ' + (NEXT_LABEL[t.getAttribute('data-s')] || '') + ' » ?')) setStatus(a, t.getAttribute('data-s')); return; }
     if ((a = t.getAttribute('data-wa-driver'))) return waDriver(a);
     if ((a = t.getAttribute('data-dossier'))) { e.preventDefault(); return openDossier(a); }
+    if ((a = t.getAttribute('data-photo-act'))) { var pid = t.getAttribute('data-id'); t.disabled = true; return api('driver-photo', { id: pid, action: a }).then(function (r) { photoSaved(r, pid); }); }
     if ((a = t.getAttribute('data-period'))) { S.period = a; return loadFinance(); }
     if ((a = t.getAttribute('data-sbopen'))) { var pr = a.split('|'); S.sbDriver = pr[0]; S.sbWeek = pr[1]; renderSelfbill(); return loadStatement(); }
     if ((a = t.getAttribute('data-wa-app'))) { var dv = S.drivers.filter(function (x) { return x.id === a; })[0]; if (dv) waApp(dv); return; }
@@ -784,6 +811,7 @@
   root.addEventListener('change', function (e) {
     var t = e.target, a;
     if ((a = t.getAttribute('data-assign'))) return assign(a, t.value, t);
+    if (t.hasAttribute('data-photo-up')) return photoUpload(t);
     if (t.id === 'fcpc-date' && t.value) { S.date = t.value; if (S.tab === 'map') loadMap(); else loadBoard(); }
     if (t.id === 'sb-driver') { S.sbDriver = t.value; if (S.sbDriver) loadStatement(); }
     if (t.id === 'sb-week') { S.sbWeek = t.value; if (S.sbDriver) loadStatement(); }

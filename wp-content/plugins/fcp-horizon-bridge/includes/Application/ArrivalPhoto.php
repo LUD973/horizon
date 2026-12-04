@@ -13,10 +13,11 @@ final class ArrivalPhoto
 {
     private const MAX_BYTES = 4 * 1024 * 1024;
 
-    public static function dir(): string
+    /** @param string $sub « arrivals » (photos d'arrivée) ou « drivers » (photos de profil des chauffeurs) */
+    public static function dir(string $sub = 'arrivals'): string
     {
         $up = wp_upload_dir(null, false);
-        $dir = rtrim((string) $up['basedir'], '/') . '/fcp-private/arrivals';
+        $dir = rtrim((string) $up['basedir'], '/') . '/fcp-private/' . ($sub === 'drivers' ? 'drivers' : 'arrivals');
         if (!is_dir($dir)) {
             wp_mkdir_p($dir);
         }
@@ -36,7 +37,7 @@ final class ArrivalPhoto
      * @param string $dataUrl image JPEG en data URL (data:image/jpeg;base64,…)
      * @return string nom du fichier enregistré
      */
-    public static function store(string $ref, string $dataUrl): string
+    public static function store(string $ref, string $dataUrl, string $sub = 'arrivals'): string
     {
         if (!preg_match('#^data:image/jpe?g;base64,([A-Za-z0-9+/=\s]+)$#', $dataUrl, $m)) {
             throw new \InvalidArgumentException('format');
@@ -50,16 +51,16 @@ final class ArrivalPhoto
             throw new \InvalidArgumentException('format');
         }
         $name = preg_replace('/[^A-Z0-9-]/', '', strtoupper($ref)) . '-' . bin2hex(random_bytes(8)) . '.jpg';
-        if (@file_put_contents(self::dir() . '/' . $name, $bin) === false) {
+        if (@file_put_contents(self::dir($sub) . '/' . $name, $bin) === false) {
             throw new \RuntimeException('write');
         }
         return $name;
     }
 
     /** Envoie l'image au navigateur et termine la requête. */
-    public static function serve(string $file): never
+    public static function serve(string $file, string $sub = 'arrivals'): never
     {
-        $path = self::dir() . '/' . basename($file);
+        $path = self::dir($sub) . '/' . basename($file);
         if ($file === '' || !preg_match('/^[A-Za-z0-9-]+\.jpg$/', basename($file)) || !is_file($path)) {
             status_header(404);
             exit;
@@ -71,6 +72,13 @@ final class ArrivalPhoto
         header('X-Content-Type-Options: nosniff');
         readfile($path);
         exit;
+    }
+
+    public static function delete(string $file, string $sub = 'arrivals'): void
+    {
+        if ($file !== '' && preg_match('/^[A-Za-z0-9-]+\.jpg$/', basename($file))) {
+            @unlink(self::dir($sub) . '/' . basename($file));
+        }
     }
 
     /**
