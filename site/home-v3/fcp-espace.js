@@ -164,6 +164,39 @@
     '#fcp-espace .es-app .es-form{grid-template-columns:1fr}',
     '#fcp-espace .es-app .es-sticky{bottom:calc(82px + env(safe-area-inset-bottom))}',
     '#fcp-espace .es-app .es-quick{grid-template-columns:1fr 1fr}',
+    '#fcp-espace .es-when2{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold-t)}',
+    '#fcp-espace .es-itin{display:flex;flex-direction:column;gap:0;position:relative}',
+    '#fcp-espace .es-it{display:flex;gap:14px;align-items:flex-start;position:relative;padding-bottom:14px}',
+    '#fcp-espace .es-it:last-child{padding-bottom:0}',
+    '#fcp-espace .es-it i{width:9px;height:9px;border-radius:50%;border:1.5px solid #B08D4F;margin-top:20px;flex:0 0 auto;background:#fff;position:relative;z-index:1}',
+    '#fcp-espace .es-it:last-child i{background:#B08D4F}',
+    '#fcp-espace .es-it:first-child:not(:last-child)::before{content:"";position:absolute;left:4.5px;top:29px;bottom:-14px;width:1px;background:rgba(176,141,79,.5)}',
+    '#fcp-espace .es-it span{display:flex;flex-direction:column;gap:2px;min-width:0}',
+    '#fcp-espace .es-it small{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(11,31,58,.55)}',
+    '#fcp-espace .es-it b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:23px;line-height:1.1}',
+    '#fcp-espace .es-it em{font-style:normal;font-size:13px;color:rgba(11,31,58,.68)}',
+    '#fcp-espace .es-rsteps .cur{color:var(--gold-t)}',
+    /* Ordinateur : pleine largeur, navigation en haut, deux colonnes */
+    '@media (min-width:900px){',
+    'body.es-dash #fcp-espace{background:#F6F1E7}',
+    '#fcp-espace .es-app{max-width:none;padding-bottom:64px;display:flex;flex-direction:column}',
+    '#fcp-espace .es-tabs{order:-1;position:relative;bottom:auto;height:64px;padding:0 max(24px,calc((100% - 1120px)/2));background:var(--navy);border-top:0;border-bottom:1px solid rgba(198,161,91,.25);justify-content:flex-start}',
+    '#fcp-espace .es-tabs div{max-width:none;display:flex;gap:6px;align-items:center}',
+    '#fcp-espace .es-tabs button{flex-direction:row;gap:8px;height:40px;padding:0 16px;border-radius:20px;color:rgba(246,241,231,.7);font-size:11px;letter-spacing:1.5px}',
+    '#fcp-espace .es-tabs button svg{width:18px;height:18px}',
+    '#fcp-espace .es-tabs button:hover{color:#F6F1E7}',
+    '#fcp-espace .es-tabs button[aria-current="page"]{color:var(--navy);background:#C6A15B}',
+    '#fcp-espace .es-tabs .es-cdot{top:8px;right:8px}',
+    '#fcp-espace .es-head{padding:40px max(24px,calc((100% - 1120px)/2)) 96px}',
+    '#fcp-espace .es-head h1{font-size:46px}',
+    '#fcp-espace .es-body{width:100%;max-width:1168px;margin:0 auto;padding:0 24px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}',
+    '#fcp-espace .es-body>*{grid-column:2}',
+    '#fcp-espace .es-body>.es-next{grid-column:1;grid-row:1/span 12;margin-top:-64px;padding:28px 30px;gap:18px}',
+    '#fcp-espace .es-body>.es-next+*{margin-top:-64px}',
+    '#fcp-espace .es-it b{font-size:28px}',
+    '#fcp-espace .es-pg{width:100%;max-width:820px;margin:0 auto;padding:40px 24px 24px;box-sizing:border-box}',
+    '#fcp-espace .es-app .es-sticky{bottom:0}',
+    '}',
     '#fcp-espace .es-bk{gap:16px}',
     '#fcp-espace .es-grp{display:flex;flex-direction:column;gap:8px}',
     '#fcp-espace .es-lb{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-t)}',
@@ -285,7 +318,7 @@
     if (!r || !r.status) return '';
     var steps = [['en_route', 'En route'], ['on_site', 'Sur place'], ['on_board', 'À bord'], ['done', 'Terminée']];
     return '<div class="es-ride' + (r.status === 'done' ? ' done' : '') + '"><span class="es-dot"></span><span><strong>' + esc(r.label) + '</strong>' + (r.time ? ' · ' + esc(r.time) : '') + '</span></div>' +
-      '<div class="es-rsteps">' + steps.map(function (x) { return '<span class="' + ((r.steps || []).indexOf(x[0]) >= 0 ? 'on' : '') + '"><i></i>' + x[1] + '</span>'; }).join('') + '</div>';
+      '<div class="es-rsteps">' + steps.map(function (x, i) { var cur = -1; steps.forEach(function (y, j) { if (y[0] === r.status || (r.steps || []).indexOf(y[0]) >= 0) cur = Math.max(cur, j); }); return '<span class="' + (i <= cur ? 'on' : '') + (i === cur ? ' cur' : '') + '"><i></i>' + x[1] + '</span>'; }).join('') + '</div>';
   }
   function tripCard(t, dark) {
     var meta = [t.reference, t.passengers ? t.passengers + (t.passengers > 1 ? ' passagers' : ' passager') : '', t.flight ? 'Vol ' + t.flight : '', t.train ? 'Train ' + t.train : ''].filter(Boolean).join(' · ');
@@ -314,9 +347,11 @@
   }
 
   /* ---------- Sections (maquette validée) ---------- */
-  function firstName(n) { return String(n || '').split(' ')[0]; }
-  function chatOk(t) { return !!(t.chauffeur && t.upcoming && !isDone(t.status)); }
-  function upcoming() { var up = trips().filter(function (t) { return t.upcoming && !isDone(t.status); }); up.sort(function (x, y) { return ((x.date || '9') + (x.time || '')) < ((y.date || '9') + (y.time || '')) ? -1 : 1; }); return up; }
+  function cap(w) { return String(w || '').toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }); }
+  function firstName(n) { return cap(String(n || '').trim().split(/\s+/)[0]); }
+  function chatOk(t) { return !!(t.chauffeur && t.upcoming && !isDone(t.status) && !(t.ride && t.ride.status === 'done')); }
+  function rideDone(t) { return !!(t.ride && t.ride.status === 'done'); }
+  function upcoming() { var up = trips().filter(function (t) { return t.upcoming && !isDone(t.status) && !rideDone(t); }); up.sort(function (x, y) { return ((x.date || '9') + (x.time || '')) < ((y.date || '9') + (y.time || '')) ? -1 : 1; }); return up; }
   function habits() {
     var seen = {}, out = [];
     trips().slice().sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; }).forEach(function (t) {
@@ -325,12 +360,22 @@
     });
     return out;
   }
-  function shortRoute(t) { var c = function (a) { a = String(a || ''); return a.length > 30 ? a.split(',')[0] : a; }; return c(t.origin || 'Départ à préciser') + ' → ' + c(t.destination || 'à préciser'); }
+  function place(a) {
+    a = String(a || '').trim(); if (!a) return ['À préciser', ''];
+    var parts = a.split(/\s+[—–-]\s+|,\s*/); var head = parts.shift();
+    return [head, parts.join(' · ')];
+  }
+  function itin(t) {
+    var o = place(t.origin), d = t.destination && t.destination !== 'Mise à disposition' ? place(t.destination) : null;
+    var row = function (k, x) { return '<div class="es-it"><i></i><span><small>' + k + '</small><b>' + esc(x[0]) + '</b>' + (x[1] ? '<em>' + esc(x[1]) + '</em>' : '') + '</span></div>'; };
+    return '<div class="es-itin">' + row(CL.en ? 'Pick-up' : 'Prise en charge', o) + (d ? row(CL.en ? 'Drop-off' : 'Destination', d) : row(CL.en ? 'Service' : 'Prestation', [CL.en ? 'Chauffeur at your disposal' : 'Mise à disposition', ''])) + '</div>';
+  }
+  function shortRoute(t) { var c = function (a) { return a ? place(a)[0] : ''; }; return c(t.origin || 'Départ à préciser') + ' → ' + c(t.destination || 'à préciser'); }
   function drvAv(t) {
     return t.chauffeur && t.chauffeur.photo ? '<img alt="" src="' + API + 'driver-photo?ref=' + encodeURIComponent(t.reference) + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover">' : esc(firstName(t.chauffeur && t.chauffeur.name).charAt(0) || 'C');
   }
   function headHome() {
-    var me = S.me, first = me.contact.first_name || '', a = acc();
+    var me = S.me, first = cap(me.contact.first_name || ''), a = acc();
     var h = '<div class="es-head"><div class="es-row"><span class="k">' + (a.kind === 'company' ? 'Mobilité · ' + esc(a.name) : a.kind === 'partner' ? 'Partenaire · ' + esc(a.name) : 'Mon voyage') + '</span>';
     if (me.accounts.length > 1) h += '<span class="es-chips">' + me.accounts.map(function (x) { return '<button type="button" class="es-badge" data-acct="' + esc(x.id) + '" aria-pressed="' + (x.id === S.account) + '">' + esc(x.kind === 'personal' ? 'Personnel' : x.name) + '</button>'; }).join('') + '</span>';
     return h + '</div><h1>' + greet() + (first ? ',<br><em>' + esc(first) + '.</em>' : '.') + '</h1></div>';
@@ -367,7 +412,8 @@
     var up = upcoming(), n = up[0], h = '';
     if (n) {
       h += '<div class="es-next"><div class="es-row"><span class="es-k">Prochaine prise en charge</span><span class="es-chipst' + (n.chauffeur ? '' : ' n') + '">' + esc(n.chauffeur ? 'Chauffeur attribué' : n.statusLabel) + '</span></div>' +
-        '<div style="display:flex;flex-direction:column;gap:4px"><span class="t">' + esc(shortRoute(n)) + '</span><span class="es-meta">' + esc([fmtDate(n.date, n.time), n.flight ? 'Vol ' + n.flight : '', n.train ? 'Train ' + n.train : '', n.traveller ? 'Pour ' + n.traveller : ''].filter(Boolean).join(' · ')) + '</span></div>' +
+        '<span class="es-when2">' + esc(fmtDate(n.date, n.time)) + '</span>' + itin(n) +
+        ([n.flight ? 'Vol ' + n.flight : '', n.train ? 'Train ' + n.train : '', n.traveller ? 'Pour ' + n.traveller : ''].filter(Boolean).length ? '<span class="es-meta">' + esc([n.flight ? 'Vol ' + n.flight : '', n.train ? 'Train ' + n.train : '', n.traveller ? 'Pour ' + n.traveller : ''].filter(Boolean).join(' · ')) + '</span>' : '') +
         (n.ride && n.ride.status ? rideHtml(n.ride) : '') +
         (n.arrival ? '<span class="es-k">' + (CL.en ? 'Your chauffeur is waiting for you' : 'Votre chauffeur vous attend') + '</span><img alt="' + (CL.en ? 'Your vehicle on site' : 'Votre véhicule sur place') + '" src="' + API + 'arrival?ref=' + encodeURIComponent(n.reference) + '" style="width:100%;border-radius:6px;display:block">' : '') +
         (n.chauffeur ? '<div class="es-drv"><span class="es-av">' + drvAv(n) + '</span><span style="display:flex;flex-direction:column;gap:2px;flex:1"><span style="font-size:14px">' + esc(firstName(n.chauffeur.name)) + ', votre chauffeur</span><span class="es-meta" style="font-size:12px">' + esc([n.chauffeur.vehicle, n.chauffeur.plate].filter(Boolean).join(' · ')) + '</span></span></div>' : '<span class="es-meta">Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.</span>') +
@@ -386,7 +432,7 @@
     var pj = projects().filter(function (p) { return !isDone(p.status); })[0];
     if (pj) h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Mon projet en cours</span>' + projectCard(pj) + '</div>';
     else if (S.account === 'perso') h += '<button type="button" class="es-hab" data-sec="projects" data-new="1" style="border-color:#B08D4F;background:#F6F1E7"><span><b style="font-family:\'Cormorant Garamond\',Georgia,serif;font-weight:400;font-size:21px">Composer un projet</b><small>Voyage, expérience, conciergerie, hébergement</small></span><em>›</em></button>';
-    var last = trips().filter(function (t) { return !t.upcoming && /closed|mission|accepted/.test(t.status); }).sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; })[0];
+    var last = trips().filter(function (t) { return (!t.upcoming || rideDone(t)) && /closed|mission|accepted/.test(t.status); }).sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; })[0];
     if (last) h += '<div class="es-wc"><span class="es-k">Votre dernier trajet · ' + esc(fmtDate(last.date, last.time)) + '</span><span style="font-size:14px">' + esc(shortRoute(last)) + (last.chauffeur ? ' · avec ' + esc(firstName(last.chauffeur.name)) : '') + '</span>' +
       '<div class="es-chips">' + (canBook() && last.origin && last.destination && last.origin !== 'Mise à disposition' ? '<button type="button" class="es-chip" data-again="' + esc(last.reference) + '" data-rev="1">Trajet retour</button>' : '') + '<a class="es-chip" style="display:inline-flex;align-items:center;text-decoration:none" href="' + wa('Bonjour, au sujet de mon trajet ' + last.reference + '.') + '" target="_blank" rel="noopener">Un mot à la Maison</a></div></div>';
     h += installCard();
