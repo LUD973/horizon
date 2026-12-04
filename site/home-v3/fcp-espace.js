@@ -163,7 +163,62 @@
     '#fcp-espace .es-app .es-main{padding:0;max-width:none}',
     '#fcp-espace .es-app .es-form{grid-template-columns:1fr}',
     '#fcp-espace .es-app .es-sticky{bottom:calc(82px + env(safe-area-inset-bottom))}',
-    '#fcp-espace .es-app .es-quick{grid-template-columns:1fr 1fr}'
+    '#fcp-espace .es-app .es-quick{grid-template-columns:1fr 1fr}',
+    '#fcp-espace .es-bk{gap:16px}',
+    '#fcp-espace .es-grp{display:flex;flex-direction:column;gap:8px}',
+    '#fcp-espace .es-lb{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-t)}',
+    '#fcp-espace .es-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid rgba(11,31,58,.25);border-radius:22px}',
+    '#fcp-espace .es-seg.three{grid-template-columns:1fr 1fr 1fr}',
+    '#fcp-espace .es-seg button{height:40px;border:0;border-radius:20px;background:transparent;color:var(--navy);font-family:inherit;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer}',
+    '#fcp-espace .es-seg button[aria-pressed="true"]{background:var(--navy);color:var(--ivory)}',
+    '#fcp-espace .es-tg{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;width:100%;background:transparent;border:0;border-bottom:1px solid rgba(11,31,58,.15);padding:6px 0;font-family:inherit;font-size:14px;color:var(--navy);text-align:left;cursor:pointer}',
+    '#fcp-espace .es-tg.gold{border:1px solid #B08D4F;border-radius:6px;background:#fff;padding:10px 14px}',
+    '#fcp-espace .es-tg .tx,#fcp-espace .es-step .tx,#fcp-espace .es-kid .tx{display:flex;flex-direction:column;gap:3px}',
+    '#fcp-espace .sub{font-size:12px;font-weight:300;line-height:1.4;color:rgba(11,31,58,.72)}',
+    '#fcp-espace .es-tg .sw{width:44px;height:26px;border-radius:13px;background:rgba(11,31,58,.25);position:relative;flex:0 0 auto;transition:background .2s}',
+    '#fcp-espace .es-tg .sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:var(--ivory);transition:left .2s}',
+    '#fcp-espace .es-tg[aria-pressed="true"] .sw{background:var(--navy)}',
+    '#fcp-espace .es-tg[aria-pressed="true"] .sw i{left:21px}',
+    '#fcp-espace .es-step{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid rgba(11,31,58,.12);font-size:14px}',
+    '#fcp-espace .es-step .ct{display:flex;align-items:center;gap:6px}',
+    '#fcp-espace .es-step .ct button{width:44px;height:44px;border-radius:22px;border:1px solid rgba(11,31,58,.3);background:transparent;font-size:18px;color:var(--navy);cursor:pointer}',
+    '#fcp-espace .es-step .ct b{min-width:34px;text-align:center;font-weight:400;font-size:16px}',
+    '#fcp-espace .es-dur{display:grid;grid-template-columns:1fr 1fr;gap:6px}',
+    '#fcp-espace .es-dur button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--navy);border-radius:22px;background:transparent;color:var(--navy);font-family:inherit;font-size:12px;cursor:pointer}',
+    '#fcp-espace .es-dur button .sub{font-size:10px;color:inherit;opacity:.75}',
+    '#fcp-espace .es-dur button[aria-pressed="true"]{background:var(--navy);color:var(--ivory)}',
+    '#fcp-espace .es-promise{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #B08D4F;border-radius:6px;background:#fff;font-size:14px}',
+    '#fcp-espace .es-promise .st{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;color:#B08D4F;line-height:1}',
+    '#fcp-espace .es-promise b{font-weight:400;display:block}',
+    '#fcp-espace .es-promise span span{font-size:12px;color:rgba(11,31,58,.75);line-height:1.5}',
+    '#fcp-espace .es-tiers{display:flex;flex-direction:column;gap:6px}',
+    '#fcp-espace .es-tier{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 14px;border:1px solid rgba(11,31,58,.2);border-radius:4px;background:#fff;color:var(--navy);font-family:inherit;text-align:left;cursor:pointer}',
+    '#fcp-espace .es-tier img,#fcp-espace .es-tier .ph{width:66px;height:44px;object-fit:cover;border-radius:3px;flex:0 0 auto;background:rgba(11,31,58,.08)}',
+    '#fcp-espace .es-tier .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}',
+    '#fcp-espace .es-tier .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;line-height:1}',
+    '#fcp-espace .es-tier .sub{font-size:11px}',
+    '#fcp-espace .es-tier .p{font-size:15px;white-space:nowrap}',
+    '#fcp-espace .es-tier[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--ivory)}',
+    '#fcp-espace .es-tier[aria-pressed="true"] .sub{color:rgba(246,241,231,.75)}',
+    '#fcp-espace .es-tier[disabled]{opacity:.4;cursor:not-allowed}',
+    '#fcp-espace .es-ret{display:flex;flex-direction:column;gap:12px;padding:6px 16px 14px;border:1px solid #B08D4F;border-radius:6px;background:#fff}',
+    '#fcp-espace .es-ret .es-tg{border-bottom:0}',
+    '#fcp-espace .es-ret .es-tg[aria-pressed="true"] .sw{background:#B08D4F}',
+    '#fcp-espace .es-kid{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid rgba(11,31,58,.12);border-radius:4px}',
+    '#fcp-espace .es-kid label{flex:0 0 130px;display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold-t)}',
+    '#fcp-espace .es-kid select{height:40px;border:1px solid rgba(11,31,58,.3);border-radius:2px;background:var(--ivory);font-family:inherit;font-size:14px;color:var(--navy)}',
+    '#fcp-espace .es-kid .tx{flex:1;font-size:14px}',
+    '#fcp-espace .es-kid button{width:44px;height:44px;background:transparent;border:0;color:rgba(11,31,58,.6);cursor:pointer}',
+    '#fcp-espace .es-reas{display:flex;flex-direction:column;gap:6px;padding:14px 16px;background:rgba(11,31,58,.05);border-radius:4px;font-size:13px}',
+    '#fcp-espace .es-reas span+span{font-size:12px;color:rgba(11,31,58,.78)}',
+    '#fcp-espace .es-cg{border:1px solid rgba(11,31,58,.12);border-radius:6px;padding:12px 14px;background:#fff}',
+    '#fcp-espace .es-cg summary{font-size:13px;cursor:pointer}',
+    '#fcp-espace .es-cg div{display:flex;flex-direction:column;gap:6px;padding-top:10px;font-size:12px;color:rgba(11,31,58,.8)}',
+    '#fcp-espace .es-inst{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid #C6A15B;border-radius:8px;background:#fff}',
+    '#fcp-espace .es-inst img{width:48px;height:48px;border-radius:11px;flex:0 0 auto}',
+    '#fcp-espace .es-inst .tx{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45}',
+    '#fcp-espace .es-inst b{font-weight:500;font-size:14px}',
+    '#fcp-espace .es-inst .x{align-self:flex-start;width:32px;height:32px;border:0;background:transparent;color:rgba(11,31,58,.5);cursor:pointer;font-size:16px}'
   ].join('\n');
 
   var ICONS = {
@@ -280,6 +335,33 @@
     if (me.accounts.length > 1) h += '<span class="es-chips">' + me.accounts.map(function (x) { return '<button type="button" class="es-badge" data-acct="' + esc(x.id) + '" aria-pressed="' + (x.id === S.account) + '">' + esc(x.kind === 'personal' ? 'Personnel' : x.name) + '</button>'; }).join('') + '</span>';
     return h + '</div><h1>' + greet() + (first ? ',<br><em>' + esc(first) + '.</em>' : '.') + '</h1></div>';
   }
+  /* ---------- Application installable (écran d'accueil du téléphone) ---------- */
+  var ICON = 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2164e96eb3c48a5aa2e23a33d10b68cfbe18cfa3/site/home-v3/img/icon.png';
+  var INST = { prompt: null, help: false, hide: false };
+  function standalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+  function pwaSetup() {
+    try { INST.hide = localStorage.getItem('fcp_espace_inst') === '1'; } catch (e) {}
+    [['theme-color', '#0B1F3A'], ['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'FCP'], ['apple-mobile-web-app-status-bar-style', 'black-translucent'], ['application-name', 'French Class Prestige']].forEach(function (m) {
+      var el = document.querySelector('meta[name="' + m[0] + '"]') || document.createElement('meta'); el.name = m[0]; el.content = m[1]; document.head.appendChild(el);
+    });
+    var vp = document.querySelector('meta[name="viewport"]'); if (vp && vp.content.indexOf('viewport-fit') < 0) vp.content += ', viewport-fit=cover';
+    [].forEach.call(document.querySelectorAll('link[rel="manifest"]'), function (l) { l.remove(); });
+    var man = document.createElement('link'); man.rel = 'manifest'; man.href = API + 'manifest'; document.head.appendChild(man);
+    var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = ICON; document.head.appendChild(ai);
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); INST.prompt = e; if (S.view === 'dash') render(); });
+    window.addEventListener('appinstalled', function () { INST.prompt = null; INST.hide = true; render(); });
+  }
+  function installCard() {
+    if (standalone() || INST.hide) return '';
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var mobile = ios || /android/i.test(navigator.userAgent);
+    if (!mobile && !INST.prompt) return '';
+    var how = ios ? 'Dans Safari : touchez le bouton Partager <span aria-hidden="true">⎋</span>, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
+    return '<div class="es-inst"><img src="' + ICON + '" alt=""><span class="tx"><b>Installez l’application French Class Prestige</b><span>Vos trajets, votre chauffeur et la Maison, en un geste depuis votre écran d’accueil.</span>' +
+      (INST.prompt ? '<button type="button" class="es-btn" data-install="1" style="height:40px;align-self:flex-start;margin-top:4px">Installer</button>' : '<span style="color:var(--gold-t)">' + how + '</span>') +
+      '</span><button type="button" class="x" data-instclose="1" aria-label="Masquer">✕</button></div>';
+  }
+
   function secHome() {
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
     var up = upcoming(), n = up[0], h = '';
@@ -307,6 +389,7 @@
     var last = trips().filter(function (t) { return !t.upcoming && /closed|mission|accepted/.test(t.status); }).sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; })[0];
     if (last) h += '<div class="es-wc"><span class="es-k">Votre dernier trajet · ' + esc(fmtDate(last.date, last.time)) + '</span><span style="font-size:14px">' + esc(shortRoute(last)) + (last.chauffeur ? ' · avec ' + esc(firstName(last.chauffeur.name)) : '') + '</span>' +
       '<div class="es-chips">' + (canBook() && last.origin && last.destination && last.origin !== 'Mise à disposition' ? '<button type="button" class="es-chip" data-again="' + esc(last.reference) + '" data-rev="1">Trajet retour</button>' : '') + '<a class="es-chip" style="display:inline-flex;align-items:center;text-decoration:none" href="' + wa('Bonjour, au sujet de mon trajet ' + last.reference + '.') + '" target="_blank" rel="noopener">Un mot à la Maison</a></div></div>';
+    h += installCard();
     return h;
   }
 
@@ -401,13 +484,96 @@
     return h;
   }
 
-  /* ---------- Réserver depuis Mon espace ---------- */
-  var RANGES = [['c', 'Confort', '1 à 3 pers.'], ['e', 'Business', '1 à 3 pers.'], ['s', 'Signature', '1 à 3 pers.'], ['v', 'Van', 'jusqu’à 7'], ['w', 'Van VIP', 'jusqu’à 7'], ['p', 'Sprinter VIP', 'groupes']];
-  function newBk() { return { mode: 'transfer', date: '', time: '', origin: '', destination: '', hours: '3', passengers: '1', luggage: '1', flight: '', train: '', range: 'e', other: false, pax_name: '', pax_phone: '', note: '', phone: '' }; }
+  /* ---------- Réserver depuis Mon espace (fidèle au formulaire de la page d'accueil) ---------- */
+  var IMG = 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2164e96eb3c48a5aa2e23a33d10b68cfbe18cfa3/site/home-v3/img/';
+  var GEO = 'https://data.geopf.fr/geocodage/';
+  var PAYTEST = (function () { try { var q = location.search; if (/[?&]paytest=1\b/.test(q)) localStorage.setItem('fcpPayTest', '1'); if (/[?&]paytest=0\b/.test(q)) localStorage.removeItem('fcpPayTest'); return localStorage.getItem('fcpPayTest') === '1'; } catch (e) { return false; } })();
+  function payOn() { return !!(S.me && S.me.features && S.me.features.pay) || PAYTEST; }
+  var ROUTE_DEF = [['ville', 'Trajet en ville · A → B'], ['airport', 'Paris ↔ CDG · Orly · Le Bourget'], ['cdgorly', 'CDG ↔ Orly'], ['beauvais', 'Paris ↔ Beauvais'], ['disney', 'Paris ↔ Disneyland'], ['gare', 'Paris ↔ Gare'], ['other', 'Autre trajet']];
+  var PL = {
+    cdg: ['Aéroport Paris-Charles de Gaulle (CDG)', [49.0097, 2.5479], 'CDG'], orly: ['Aéroport Paris-Orly (ORY)', [48.7262, 2.3652], 'Orly'], lbg: ['Aéroport Paris-Le Bourget (LBG)', [48.9694, 2.4414], 'Le Bourget'],
+    bva: ['Aéroport Paris-Beauvais (BVA)', [49.4544, 2.1128], 'Beauvais'], disney: ['Disneyland Paris', [48.8722, 2.7758], 'Disneyland Paris'],
+    nord: ['Gare du Nord', [48.8809, 2.3553], 'Gare du Nord'], lyon: ['Gare de Lyon', [48.8443, 2.3744], 'Gare de Lyon'], mtp: ['Gare Montparnasse', [48.8412, 2.3203], 'Montparnasse'],
+    est: ['Gare de l’Est', [48.8768, 2.3592], 'Gare de l’Est'], stl: ['Gare Saint-Lazare', [48.8763, 2.3254], 'Saint-Lazare'], aus: ['Gare d’Austerlitz', [48.8423, 2.3655], 'Austerlitz']
+  };
+  var ROUTE_PL = { airport: ['cdg', 'orly', 'lbg'], cdgorly: ['cdg', 'orly'], beauvais: ['bva'], disney: ['disney'], gare: ['nord', 'lyon', 'mtp', 'est', 'stl', 'aus'] };
+  var TIERS = [['c', 'Confort', 'Tesla ou Mercedes Classe C · 3 passagers · 2 soute + 2 cabine', 'g-confort.jpg'], ['e', 'Business', 'Mercedes Classe E · 3 passagers · 2 soute + 2 cabine', 'g-business.jpg'], ['s', 'Signature', 'Mercedes Classe S récente · 3 passagers · 2 soute + 2 cabine', 'g-signature.jpg'], ['v', 'Van', 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux', 'g-van.jpg'], ['w', 'Van VIP', 'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · tarif sur mesure', 'g-van.jpg'], ['p', 'Sprinter VIP', 'Mercedes Sprinter aménagé VIP · groupes et délégations · tarif sur mesure', ''], ['g', 'Groupe', 'Sprinter, minibus ou autocar · 8 passagers et plus', '']];
+  var TIER_L = {}; TIERS.forEach(function (t) { TIER_L[t[0]] = t[1]; });
+  var DURS = [['hour', 'À l’heure', 'dès 3 h'], ['half', 'Demi-journée', '4 h'], ['day', 'Journée', '8 h'], ['days', 'Plusieurs jours', '8 h par jour']];
+  var PAXS = [['1-3', '1 – 3'], ['4-7', '4 – 7'], ['8+', '8 et +']];
+  var AGES = [['0', 'Moins de 1 an']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return [String(n), n + (n > 1 ? ' ans' : ' an')]; })).concat([['11', '11 ans et +']]);
+  function seatFor(a) { return a < 1 ? 'Siège bébé (coque)' : a <= 3 ? 'Siège auto' : a <= 10 ? 'Réhausseur' : 'Ceinture adulte'; }
+  function fmtE(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €'; }
+  function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function kindOf(t) {
+    var n = norm(t); if (!n) return null;
+    if (/\bcdg\b|charles de gaulle|\broissy\b/.test(n)) return 'cdg';
+    if (/aeroport.*orly|orly.*(aeroport|terminal)|\bory\b|^orly$/.test(n)) return 'orly';
+    if (/aeroport.*bourget|bourget.*(aeroport|aviation)|\blbg\b/.test(n)) return 'lbg';
+    if (n.indexOf('beauvais') >= 0) return 'bva';
+    if (/disney|chessy|marne la vallee/.test(n)) return 'disney';
+    if (/^gare\b/.test(n)) return 'gare';
+    return null;
+  }
+  function routeOf(B) {
+    var a = kindOf(B.origin), b = kindOf(B.destination), ap = { cdg: 1, orly: 1, lbg: 1 };
+    if ((a === 'cdg' && b === 'orly') || (a === 'orly' && b === 'cdg')) return 'cdgorly';
+    if (ap[a] || ap[b]) return 'airport';
+    if (a === 'bva' || b === 'bva') return 'beauvais';
+    if (a === 'disney' || b === 'disney') return 'disney';
+    if (a === 'gare' || b === 'gare') return 'gare';
+    return null;
+  }
+  function newBk() {
+    return { step: 'form', mode: 'transfer', route: 'ville', date: '', time: '', origin: '', destination: '', origin_ll: null, origin_pc: null, destination_ll: null, destination_pc: null,
+      flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', gPax: 12, bagS: 1, bagC: 1, tier: 'e', ret: false, ret_date: '', ret_time: '', ret_flight: '',
+      greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', note: '', phone: '' };
+  }
   function readBk() {
     var f = root.querySelector('form[data-form="book"]'); if (!f || !S.bk) return;
-    ['date', 'time', 'origin', 'destination', 'hours', 'passengers', 'luggage', 'flight', 'train', 'pax_name', 'pax_phone', 'note', 'phone'].forEach(function (n) { var el = f.querySelector('[name="' + n + '"]'); if (el) S.bk[n] = el.value; });
-    var o = f.querySelector('[name="other"]'); if (o) S.bk.other = o.checked;
+    ['date', 'time', 'origin', 'destination', 'flight', 'train', 'pax_name', 'pax_phone', 'pax_email', 'note', 'phone', 'ret_date', 'ret_time', 'ret_flight'].forEach(function (n) { var el = f.querySelector('[name="' + n + '"]'); if (el) S.bk[n] = el.value; });
+    [].forEach.call(f.querySelectorAll('select[data-kid]'), function (el) { S.bk.kids[+el.dataset.kid] = +el.value; });
+  }
+  function bkDerived(B) {
+    var vanOnly = B.pax === '4-7' || B.bagS > 2 || B.bagC > 2, big = B.pax === '8+';
+    var tier = big ? 'g' : (vanOnly && ['c', 'e', 's'].indexOf(B.tier) >= 0 ? 'v' : B.tier);
+    var air = B.mode === 'transfer' && /airport|cdgorly|beauvais/.test(routeOf(B) || B.route);
+    var gare = B.mode === 'transfer' && (routeOf(B) || B.route) === 'gare';
+    var greeterOk = B.mode === 'transfer' && /airport|cdgorly/.test(routeOf(B) || B.route) && !/^(lbg)$/.test(kindOf(B.origin) || kindOf(B.destination) || '');
+    var T = S.bkQ && S.bkQ.totals ? S.bkQ.totals : {};
+    var total = ['c', 'e', 's', 'v'].indexOf(tier) >= 0 && T[tier] ? T[tier] : 0;
+    return { vanOnly: vanOnly, big: big, tier: tier, air: air, gare: gare, greeterOk: greeterOk, total: total };
+  }
+  function pricingOf(B, d) {
+    return { mode: B.mode === 'dispo' ? 'dispo' : 'transfer', tier: d.tier, pax: B.pax, bag_s: B.bagS, bag_c: B.bagC, ret: B.mode === 'transfer' && !!B.ret, greeter: !!B.greeter && d.greeterOk,
+      dur: B.dur, mad_h: B.madH, mad_d: B.madD, origin_ll: B.origin_ll, dest_ll: B.destination_ll, origin_pc: B.origin_pc, dest_pc: B.destination_pc };
+  }
+  var qTimer = null;
+  function requote() {
+    var B = S.bk; if (!B) return;
+    clearTimeout(qTimer);
+    qTimer = setTimeout(function () {
+      var d = bkDerived(B), body = { pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination };
+      if (d.big || (B.mode === 'transfer' && (B.origin.trim().length < 3 || B.destination.trim().length < 3))) { S.bkQ = { tiers: {}, totals: {}, label: '' }; render(); return; }
+      var key = JSON.stringify(body); if (S.bkQ && S.bkQ.key === key) return;
+      S.bkQ = { key: key, tiers: (S.bkQ && S.bkQ.tiers) || {}, totals: (S.bkQ && S.bkQ.totals) || {}, loading: true }; render();
+      api('quote', { method: 'POST', body: body }).then(function (j) {
+        if (!S.bkQ || S.bkQ.key !== key) return;
+        S.bkQ = j.ok ? { key: key, tiers: j.tiers || {}, totals: j.totals || j.tiers || {}, label: j.label || '' } : { key: key, tiers: {}, totals: {} }; render();
+      }).catch(function () { if (S.bkQ && S.bkQ.key === key) { S.bkQ = { key: key, tiers: {} }; render(); } });
+    }, 350);
+  }
+  function geocode(field) {
+    var B = S.bk, t = (B[field] || '').trim(); if (t.length < 3) { B[field + '_ll'] = null; B[field + '_pc'] = null; requote(); return; }
+    for (var k in PL) if (PL[k][0] === t) { B[field + '_ll'] = PL[k][1]; B[field + '_pc'] = null; requote(); return; }
+    if (kindOf(t)) { B[field + '_ll'] = null; B[field + '_pc'] = null; requote(); return; }
+    var pc = /\b(\d{5})\b/.exec(t); B[field + '_pc'] = pc ? pc[1] : null; B[field + '_ll'] = null;
+    fetch(GEO + 'search?q=' + encodeURIComponent(t) + '&limit=1', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
+      var f = (j.features || [])[0]; if (!f || !S.bk || S.bk[field] !== t) return;
+      var gc = (f.geometry || {}).coordinates, p = f.properties || {};
+      if (gc) S.bk[field + '_ll'] = [gc[1], gc[0]]; if (p.postcode) S.bk[field + '_pc'] = p.postcode;
+      requote();
+    }).catch(function () { requote(); });
   }
   function canBook() { return !!(S.me && S.me.features && S.me.features.book) && S.account === 'perso'; }
   function bookBtn(cls, label) { return canBook() ? '<button type="button" class="' + cls + '" data-sec="book" data-newbk="1">' + label + '</button>' : '<a class="' + cls + '" href="/#reserver">' + label + '</a>'; }
@@ -421,48 +587,123 @@
     return out;
   }
   function addrChips(field) {
-    var fav = places(), rec = recentPlaces();
-    if (!fav.length && !rec.length) return '';
+    var fav = places(), rec = recentPlaces(), B = S.bk, sug = B.mode === 'transfer' ? (ROUTE_PL[B.route] || []) : [];
+    if (!fav.length && !rec.length && !sug.length) return '';
     return '<div class="es-chips" style="margin-top:6px">' +
+      sug.map(function (k) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(PL[k][0]) + '"' + (B[field] === PL[k][0] ? ' aria-pressed="true"' : '') + '>' + esc(PL[k][2]) + '</button>'; }).join('') +
       fav.map(function (p) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(p.address) + '">★ ' + esc(p.label) + '</button>'; }).join('') +
       rec.map(function (a) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(a) + '">' + esc(a.length > 28 ? a.slice(0, 27) + '…' : a) + '</button>'; }).join('') + '</div>';
   }
+  function tg(key, on, label, sub) {
+    return '<button type="button" class="es-tg" data-bk="' + key + '" aria-pressed="' + !!on + '"><span class="tx"><span>' + label + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</span><span class="sw"><i></i></span></button>';
+  }
+  function stepper(key, val, label, sub) {
+    return '<div class="es-step"><span class="tx"><span>' + label + '</span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</span><span class="ct"><button type="button" data-bkstep="' + key + '" data-d="-1" aria-label="Moins : ' + esc(label) + '">−</button><b aria-live="polite">' + esc(val) + '</b><button type="button" data-bkstep="' + key + '" data-d="1" aria-label="Plus : ' + esc(label) + '">+</button></span></div>';
+  }
+  function bkRecap(B, d) {
+    var rows = [], tr = B.mode === 'transfer';
+    rows.push(['Prestation', tr ? 'Transfert' : 'Mise à disposition']);
+    rows.push(['Prise en charge', B.origin || 'À préciser']);
+    if (tr) rows.push(['Destination', B.destination || 'À préciser']);
+    else rows.push(['Durée', B.dur === 'hour' ? B.madH + ' h' : B.dur === 'days' ? B.madD + ' jours · 8 h par jour' : B.dur === 'half' ? 'Demi-journée · 4 h' : 'Journée · 8 h']);
+    rows.push(['Date et heure', (B.date ? fmtDate(B.date, B.time) : 'À préciser')]);
+    if (B.flight && d.air) rows.push(['Vol', B.flight.toUpperCase()]);
+    if (B.train && d.gare) rows.push(['Train', B.train]);
+    rows.push(['Gamme', d.big ? 'Groupe · ' + B.gPax + ' passagers · tarif sur mesure' : TIER_L[d.tier]]);
+    rows.push(['Passagers', d.big ? B.gPax + ' passagers' : (PAXS.filter(function (x) { return x[0] === B.pax; })[0] || ['', '1 – 3'])[1]]);
+    rows.push(['Bagages', B.bagS + ' en soute · ' + B.bagC + ' en cabine']);
+    if (tr) rows.push(['Retour', B.ret ? 'Oui · ' + [B.ret_date, B.ret_time, B.ret_flight].filter(Boolean).join(' · ') : 'Non']);
+    rows.push(['Panneau nominatif', B.sign ? 'Oui' : 'Non']);
+    rows.push(['Pour un tiers', B.other ? 'Oui · ' + (B.pax_name || 'passager indiqué') : 'Non']);
+    if (d.greeterOk) rows.push(['Service Greeter', B.greeter ? 'Oui · 250 € + 50 € par pers. suppl.' : 'Non']);
+    rows.push(['Sièges enfants', B.kidsOn && B.kids.length ? B.kids.map(seatFor).join(', ') : 'Aucun']);
+    return rows;
+  }
   function secBook() {
-    if (S.bkDone) return '<div class="es-card gold"><span class="es-k">Demande ' + esc(S.bkDone) + '</span><span class="es-serif">Votre trajet est entre nos mains.</span><p class="es-note">La Maison vous confirme le tarif et votre chauffeur, en général sous 30 minutes. Vous suivrez tout ici, dans vos trajets.</p><div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn" data-sec="trips">Voir mes trajets</button><button type="button" class="es-btn ghost" data-sec="book" data-newbk="1">Réserver un autre trajet</button></div></div>';
-    var B = S.bk || (S.bk = newBk()), E = S.bkErr || {};
+    if (S.bkDone) {
+      var paid = S.bkDone.paid;
+      return '<div class="es-card gold"><span class="es-k">' + (paid ? 'Réservation ' : 'Demande ') + esc(S.bkDone.ref || '') + '</span><span class="es-serif">' + (paid ? 'Paiement reçu. Votre trajet est réservé.' : 'Votre trajet est entre nos mains.') + '</span><p class="es-note">' +
+        (paid ? 'Vous recevez votre confirmation par e-mail et WhatsApp, puis le nom, la photo et le véhicule de votre chauffeur avant la prise en charge.' : S.bkDone.cancel ? 'Le paiement n’a pas été finalisé. Votre demande est bien enregistrée : la Maison vous recontacte pour la confirmer.' : 'La Maison vous confirme le tarif et votre chauffeur, en général sous 30 minutes. Vous suivrez tout ici, dans vos trajets.') +
+        '</p><div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn" data-sec="trips">Voir mes trajets</button><button type="button" class="es-btn ghost" data-sec="book" data-newbk="1">Réserver un autre trajet</button></div></div>';
+    }
+    var B = S.bk || (S.bk = newBk()), E = S.bkErr || {}, d = bkDerived(B), tr = B.mode === 'transfer';
+    if (!S.bkQ) requote();
     function err(k) { return E[k] ? '<span class="es-err" style="font-size:12px;letter-spacing:0;text-transform:none">' + esc(E[k]) + '</span>' : ''; }
-    function favBtn(k) { return B[k] && B[k].length > 3 && !places().some(function (p) { return p.address === B[k]; }) ? '<button type="button" class="es-link" data-fav="' + k + '" style="font-size:12px;margin-top:4px;align-self:flex-start">★ Ajouter à mes adresses</button>' : ''; }
+    function favBtn(k) { return B[k] && B[k].length > 3 && !places().some(function (p) { return p.address === B[k]; }) && !kindOf(B[k]) ? '<button type="button" class="es-link" data-fav="' + k + '" style="font-size:12px;margin-top:4px;align-self:flex-start">★ Ajouter à mes adresses</button>' : ''; }
     var today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset()); var min = today.toISOString().slice(0, 10);
-    var pc = prefsCount();
-    return '<form class="es-card" data-form="book" novalidate>' +
-      '<span class="es-k">Réserver</span><h2>Où vous attend-on ?</h2>' +
-      '<div class="es-chips" role="group" aria-label="Prestation">' +
-      '<button type="button" class="es-chip" data-bkmode="transfer" aria-pressed="' + (B.mode === 'transfer') + '">Transfert</button>' +
-      '<button type="button" class="es-chip" data-bkmode="hourly" aria-pressed="' + (B.mode === 'hourly') + '">Mise à disposition</button></div>' +
-      '<div class="es-form">' +
-      '<label>Date<input type="date" name="date" min="' + min + '" value="' + esc(B.date) + '">' + err('date') + '</label>' +
-      '<label>Heure de prise en charge<input type="time" name="time" value="' + esc(B.time) + '">' + err('time') + '</label>' +
-      '<label class="full">Prise en charge<input name="origin" value="' + esc(B.origin) + '" placeholder="Adresse, hôtel, aéroport, gare" autocomplete="street-address">' + addrChips('origin') + favBtn('origin') + err('origin') + '</label>' +
-      (B.mode === 'transfer'
-        ? '<label class="full">Destination<input name="destination" value="' + esc(B.destination) + '" placeholder="Adresse, hôtel, aéroport, gare">' + addrChips('destination') + favBtn('destination') + err('destination') + '</label>'
-        : '<label>Durée<select name="hours">' + [3, 4, 5, 6, 7, 8, 10, 12].map(function (h) { return '<option value="' + h + '"' + (String(h) === String(B.hours) ? ' selected' : '') + '>' + h + ' heures</option>'; }).join('') + '</select>' + err('hours') + '</label>' +
-          '<label>Programme (facultatif)<input name="destination" value="' + esc(B.destination) + '" placeholder="Ex. rendez-vous, shopping, dîner"></label>') +
-      '<label>Passagers<input type="number" name="passengers" min="1" max="60" inputmode="numeric" value="' + esc(B.passengers) + '">' + err('passengers') + '</label>' +
-      '<label>Bagages<input type="number" name="luggage" min="0" max="40" inputmode="numeric" value="' + esc(B.luggage) + '"></label>' +
-      '<label>Vol (facultatif)<input name="flight" value="' + esc(B.flight) + '" placeholder="Ex. AF 1234"></label>' +
-      '<label>Train (facultatif)<input name="train" value="' + esc(B.train) + '" placeholder="Ex. TGV 6201"></label>' +
-      '</div>' +
-      '<span style="font-size:14px;margin-top:6px">Votre véhicule</span><div class="es-chips">' + RANGES.map(function (r) { return '<button type="button" class="es-chip" data-bkrange="' + r[0] + '" aria-pressed="' + (B.range === r[0]) + '">' + r[1] + ' · ' + r[2] + '</button>'; }).join('') + '</div>' +
-      '<div class="es-form" style="margin-top:6px">' +
-      '<label class="es-check full"><input type="checkbox" name="other"' + (B.other ? ' checked' : '') + ' data-bkother="1"><span>Je réserve pour une autre personne</span></label>' +
-      (B.other ? '<label>Nom du passager<input name="pax_name" value="' + esc(B.pax_name) + '"></label><label>Téléphone du passager<input type="tel" name="pax_phone" value="' + esc(B.pax_phone) + '" placeholder="+33 6 …"></label>' + (E.pax ? '<span class="es-err full">' + esc(E.pax) + '</span>' : '') : '') +
-      (S.me.contact.has_phone ? '' : '<label>Votre téléphone (WhatsApp)<input type="tel" name="phone" value="' + esc(B.phone) + '" placeholder="+33 6 …">' + err('phone') + '</label>') +
-      '<label class="full">Un mot pour la Maison (facultatif)<textarea name="note" maxlength="600" placeholder="Siège enfant, arrêt en route, panneau au nom de…">' + esc(B.note) + '</textarea></label>' +
-      '</div>' +
-      '<p class="es-note">' + (pc ? 'Vos ' + pc + ' préférence' + (pc > 1 ? 's' : '') + ' à bord seront transmises à votre chauffeur. ' : '') + 'La Maison vous confirme le tarif sur mesure et votre chauffeur, en général sous 30 minutes. Rien n’est débité à ce stade.</p>' +
+    var pc = prefsCount(), Q = (S.bkQ && S.bkQ.tiers) || {}, loading = S.bkQ && S.bkQ.loading;
+    var totalL = d.total ? fmtE(d.total) : (loading ? 'Calcul…' : 'Tarif sur mesure');
+    if (B.step === 'recap') {
+      var rows = bkRecap(B, d), pay = payOn() && d.total;
+      return '<div class="es-card" data-bkrecap="1"><span class="es-k">Récapitulatif</span><h2>Votre réservation</h2>' +
+        '<div class="es-list" style="padding:0 14px">' + rows.map(function (r) { return '<div class="es-li"><span class="es-k" style="font-size:10px">' + esc(r[0]) + '</span><span class="v m" style="color:var(--navy)">' + esc(r[1]) + '</span></div>'; }).join('') + '</div>' +
+        '<div class="es-row"><span class="es-k">Total TTC</span><span class="es-serif" style="font-size:30px">' + totalL + '</span></div>' +
+        (pay ? '<p class="es-note">Paiement sécurisé par Stripe : Apple Pay, Google Pay ou carte bancaire. Votre carte peut être enregistrée pour vos prochaines réservations.</p>' : '<p class="es-note">' + (d.total ? 'La Maison confirme votre réservation et vous adresse votre lien de paiement, en général sous 30 minutes.' : 'La Maison vous adresse votre tarif sur mesure, en général sous 30 minutes. Rien n’est débité à ce stade.') + '</p>') +
+        '<details class="es-cg"><summary>Annulation sans frais jusqu’à ' + (tr ? '24 h' : '48 h') + ' avant · détails</summary><div><span>· Sans frais jusqu’à 24 h avant un transfert, 48 h avant une mise à disposition ou un groupe.</span><span>· 50 % ensuite, jusqu’à 2 h avant ; 100 % à moins de 2 h ou en cas d’absence.</span><span>· Attente offerte : 60 min à l’aéroport (atterrissage réel), 30 min en gare, 15 min à une adresse.</span><span>· Vol retardé : suivi sans frais. Vol annulé : report sans frais ou avoir.</span><span>· Remboursement en avoir valable un an, ou sur le moyen de paiement si vous le demandez.</span></div></details>' +
+        (S.bkMsg ? '<p class="es-err" role="alert">' + esc(S.bkMsg) + '</p>' : '') +
+        '<button type="button" class="es-main-btn" data-bkact="send"' + (S.busy ? ' disabled aria-busy="true"' : '') + '>' + (S.busy ? 'Un instant…' : pay ? 'Payer ' + fmtE(d.total) + ' et confirmer' : 'Confier mon trajet à la Maison') + '</button>' +
+        (pay ? '<span class="es-note" style="text-align:center">🔒 Paiement chiffré · 3D Secure</span>' : '') +
+        '<button type="button" class="es-link" data-bkact="edit" style="color:var(--navy);text-decoration:underline;align-self:center">Modifier</button></div>';
+    }
+    var h = '<form class="es-card es-bk" data-form="book" novalidate>' +
+      '<span class="es-k">Paris</span><h2>Réserver votre chauffeur</h2>' +
+      '<div class="es-seg" role="group" aria-label="Prestation"><button type="button" data-bk="mode" data-v="transfer" aria-pressed="' + tr + '">Transfert</button><button type="button" data-bk="mode" data-v="dispo" aria-pressed="' + !tr + '">Mise à disposition</button></div>';
+    if (tr) {
+      h += '<div class="es-grp"><span class="es-lb">Trajet</span><div class="es-chips">' + ROUTE_DEF.map(function (r) { return '<button type="button" class="es-chip" data-bk="route" data-v="' + r[0] + '" aria-pressed="' + ((routeOf(B) || B.route) === r[0]) + '">' + r[1] + '</button>'; }).join('') + '</div>' +
+        ((routeOf(B) || B.route) === 'ville' ? '<span class="es-note" style="font-size:12px">Forfait selon la zone la plus éloignée du trajet. Ex. Paris → La Défense : petite couronne · Paris → Versailles : grande couronne.</span>' : '') + '</div>';
+    }
+    h += '<div class="es-form">' +
+      '<label class="full">Prise en charge<input name="origin" value="' + esc(B.origin) + '" placeholder="' + (tr ? 'Adresse, hôtel, terminal ou gare' : 'Adresse ou hôtel à Paris') + '" autocomplete="street-address">' + addrChips('origin') + favBtn('origin') + err('origin') + '</label>' +
+      (tr ? '<label class="full">Destination<input name="destination" value="' + esc(B.destination) + '" placeholder="Hôtel, adresse, aéroport, gare">' + addrChips('destination') + favBtn('destination') + err('destination') + '</label>' +
+        (B.origin || B.destination ? '<button type="button" class="es-link full" data-bkact="swap" style="font-size:12px;color:var(--gold-t);align-self:flex-start;padding:0">⇅ Inverser le départ et l’arrivée</button>' : '') : '') +
+      (d.air ? '<label class="full">Numéro de vol<input name="flight" value="' + esc(B.flight) + '" placeholder="Ex. AF 007"><span class="es-note" style="font-size:12px;letter-spacing:0;text-transform:none">Votre chauffeur suit votre vol et s’adapte à l’heure réelle d’arrivée.</span></label>' : '') +
+      (d.gare ? '<label class="full">Numéro de train (facultatif)<input name="train" value="' + esc(B.train) + '" placeholder="Ex. TGV 6201"></label>' : '') +
+      '</div>';
+    if (d.greeterOk) h += '<button type="button" class="es-tg gold" data-bk="greeter" aria-pressed="' + !!B.greeter + '"><span class="tx"><span>Service Greeter · CDG &amp; Orly</span><span class="sub">Un agent d’accueil spécialisé vous attend à la porte de l’avion : passage accéléré des contrôles, bagages, remise à votre chauffeur. 250 € + 50 € par personne supplémentaire.</span></span><span class="sw"><i></i></span></button>';
+    if (!tr) {
+      h += '<div class="es-grp"><span class="es-lb">Durée</span><div class="es-dur">' + DURS.map(function (x) { return '<button type="button" data-bk="dur" data-v="' + x[0] + '" aria-pressed="' + (B.dur === x[0]) + '"><span>' + x[1] + '</span><span class="sub">' + x[2] + '</span></button>'; }).join('') + '</div>' +
+        (B.dur === 'hour' ? stepper('madH', B.madH + ' h', 'Nombre d’heures') : '') + (B.dur === 'days' ? stepper('madD', B.madD + ' j', 'Nombre de jours') : '') +
+        '<div class="es-promise"><span class="st">✦</span><span><b>' + (B.dur === 'days' ? 'Le même chauffeur, du premier au dernier jour' : 'Votre chauffeur reste à vos côtés') + '</b><span>' + (B.dur === 'days' ? 'Il connaît votre programme et vos préférences. En cas d’imprévu, la Maison désigne aussitôt un remplaçant, déjà informé de tout : vous êtes prévenu, rien ne s’interrompt.' : 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.') + '</span></span></div>' +
+        '<span class="es-note" style="font-size:12px">Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, Signature 140 €, Van 100 €.</span></div>';
+    }
+    h += '<div class="es-form"><label>Date<input type="date" name="date" min="' + min + '" value="' + esc(B.date) + '">' + err('date') + '</label>' +
+      '<label>Heure<input type="time" name="time" value="' + esc(B.time) + '">' + err('time') + '</label></div>';
+    h += '<div class="es-grp"><span class="es-lb">Passagers</span><div class="es-seg three">' + PAXS.map(function (x) { return '<button type="button" data-bk="pax" data-v="' + x[0] + '" aria-pressed="' + (B.pax === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      (d.big ? stepper('gPax', B.gPax, 'Nombre exact de passagers', 'Nous composons votre flotte en fonction') : '') + '</div>';
+    h += '<div class="es-grp"><span class="es-lb">Bagages</span>' + stepper('bagS', B.bagS, 'En soute', 'Grandes valises') + stepper('bagC', B.bagC, 'En cabine', 'Bagages à main') +
+      (B.bagS > 2 || B.bagC > 2 ? '<span class="es-note" style="font-size:12px;color:var(--gold-t)">Au-delà de 2 bagages en soute et 2 en cabine, nous vous réservons un Van.</span>' : '') + '</div>';
+    h += '<div class="es-grp"><span class="es-lb">Gamme</span>';
+    if (d.big) h += '<div class="es-promise"><span class="st">✦</span><span><b>Pour ' + B.gPax + ' passagers, la Maison compose votre flotte</b><span>Sprinter, minibus ou autocar, avec une berline pour vos invités d’honneur si vous le souhaitez. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.</span></span></div>';
+    else h += '<div class="es-tiers">' + TIERS.filter(function (t) { return t[0] !== 'g'; }).map(function (t) {
+      var dis = d.vanOnly && ['c', 'e', 's'].indexOf(t[0]) >= 0, on = d.tier === t[0];
+      var price = ['w', 'p'].indexOf(t[0]) >= 0 ? 'Sur mesure' : Q[t[0]] ? fmtE(Q[t[0]]) : (loading ? '…' : '—');
+      return '<button type="button" class="es-tier" data-bk="tier" data-v="' + t[0] + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' + (t[3] ? '<img src="' + IMG + t[3] + '" alt="" loading="lazy" width="66" height="44">' : '<span class="ph"></span>') +
+        '<span class="tx"><span class="n">' + t[1] + '</span><span class="sub">' + t[2] + '</span></span><span class="p">' + price + '</span></button>';
+    }).join('') + '</div>' + (tr && !Q.e && !loading && B.origin && B.destination ? '<span class="es-note" style="font-size:12px">Tarif fixe dès que l’adresse est reconnue. Sinon, la Maison vous adresse un tarif sur mesure.</span>' : '');
+    h += '</div>';
+    if (tr) {
+      h += '<div class="es-ret">' + tg('ret', B.ret, 'Et votre retour ?', 'Réservez-le maintenant : même gamme, votre chauffeur si disponible, prix garanti. Une seule réservation, l’esprit libre.') +
+        (B.ret ? '<div class="es-form"><label>Date du retour<input type="date" name="ret_date" min="' + min + '" value="' + esc(B.ret_date) + '"></label><label>Heure<input type="time" name="ret_time" value="' + esc(B.ret_time) + '"></label>' +
+          (d.air ? '<label class="full">Vol retour<input name="ret_flight" value="' + esc(B.ret_flight) + '" placeholder="AF 006 · nous suivons votre vol"></label>' : '') + '<span class="es-note full" style="font-size:12px;color:var(--gold-t)">' + (d.total ? 'Retour au même tarif, garanti : ' + fmtE(((S.bkQ && S.bkQ.tiers) || {})[d.tier] || 0) + '.' : 'Retour au tarif sur mesure.') + '</span></div>' : '') + '</div>';
+    }
+    h += '<div class="es-grp">' + tg('kidsOn', B.kidsOn, 'Je voyage avec des enfants');
+    if (B.kidsOn) {
+      h += '<span class="es-note" style="font-size:12px">Indiquez l’âge de chaque enfant : nous installons le siège adapté avant votre arrivée.</span>' + B.kids.map(function (a, i) {
+        return '<div class="es-kid"><label>Enfant ' + (i + 1) + '<select data-kid="' + i + '">' + AGES.map(function (o) { return '<option value="' + o[0] + '"' + (String(a) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label><span class="tx"><span class="es-k" style="font-size:10px">Équipement</span><span>' + seatFor(a) + '</span></span><button type="button" data-bkact="delkid" data-i="' + i + '" aria-label="Retirer cet enfant">✕</button></div>';
+      }).join('') + '<button type="button" class="es-chip" data-bkact="addkid" style="align-self:flex-start;border-style:dashed">+ Ajouter un enfant</button><span class="es-note" style="font-size:11px">Âges indicatifs : le siège est ajusté à la taille et au poids de l’enfant, conformément à la réglementation.</span>';
+    }
+    h += '</div>';
+    h += '<div class="es-grp">' + tg('other', B.other, 'Je réserve pour quelqu’un d’autre') + tg('sign', B.sign, 'Accueil avec panneau nominatif') + '</div>';
+    if (B.other) h += '<div class="es-form"><label class="full">Nom du passager<input name="pax_name" value="' + esc(B.pax_name) + '" placeholder="Nom de la personne accueillie"></label><label>Téléphone du passager<input type="tel" name="pax_phone" value="' + esc(B.pax_phone) + '" placeholder="Pour que le chauffeur puisse le joindre" autocomplete="off"></label><label>E-mail du passager · facultatif<input type="email" name="pax_email" value="' + esc(B.pax_email) + '" placeholder="Pour lui envoyer son accès à Mon espace" autocomplete="off"></label>' + (E.pax ? '<span class="es-err full">' + esc(E.pax) + '</span>' : '') + '</div>';
+    h += '<div class="es-form">' + (S.me.contact.has_phone ? '' : '<label class="full">Votre téléphone (WhatsApp)<input type="tel" name="phone" value="' + esc(B.phone) + '" placeholder="+33 6 …">' + err('phone') + '</label>') +
+      '<label class="full">Un mot pour votre chauffeur (facultatif)<textarea name="note" maxlength="600" placeholder="Code d’accès, étage, arrêt en route…">' + esc(B.note) + '</textarea></label></div>';
+    h += (pc ? '<p class="es-note">Vos ' + pc + ' préférence' + (pc > 1 ? 's' : '') + ' à bord seront transmises à votre chauffeur.</p>' : '') +
+      '<div class="es-row"><span class="es-k">Total TTC</span><span class="es-serif" style="font-size:28px">' + totalL + '</span></div>' +
       (S.bkMsg ? '<p class="es-err" role="alert">' + esc(S.bkMsg) + '</p>' : '') +
-      '<div class="es-row" style="justify-content:flex-start"><button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Confier mon trajet à la Maison') + '</button></div>' +
+      '<button type="submit" class="es-main-btn">Vérifier ma réservation</button>' +
+      '<div class="es-reas"><span>' + (d.total ? 'Tarif fixe, connu à l’avance.' : 'Tarif sur mesure, confirmé par la Maison.') + '</span><span>' + (payOn() && d.total ? 'Paiement sécurisé à la réservation · ' : '') + 'Suivi de vol, accueil nominatif et temps d’attente offert inclus.</span></div>' +
       '</form>';
+    return h;
   }
   function saveFav(field) {
     readBk();
@@ -474,25 +715,69 @@
     S.prefs = p; render();
     api('preferences', { method: 'POST', body: { prefs: p, dates: S.dates } }).then(function (j) { if (j.ok) { var np = j.prefs || {}; if (Array.isArray(np)) np = {}; S.prefs = np; render(); } });
   }
-  function submitBk() {
+  function checkBk() {
     readBk();
-    var B = S.bk, E = {};
+    var B = S.bk, E = {}, tr = B.mode === 'transfer';
     if (!B.date) E.date = 'Choisissez une date.';
     if (!/^\d{2}:\d{2}$/.test(B.time || '')) E.time = 'Indiquez l’heure de prise en charge.';
     if ((B.origin || '').trim().length < 2) E.origin = 'Indiquez le lieu de prise en charge.';
-    if (B.mode === 'transfer' && (B.destination || '').trim().length < 2) E.destination = 'Indiquez la destination.';
-    if (!(+B.passengers >= 1 && +B.passengers <= 60)) E.passengers = 'Indiquez le nombre de passagers.';
+    if (tr && (B.destination || '').trim().length < 2) E.destination = 'Indiquez la destination.';
     if (B.other && ((B.pax_name || '').trim().length < 2 || (B.pax_phone || '').replace(/\D/g, '').length < 8)) E.pax = 'Indiquez le nom et le téléphone du passager.';
     if (!S.me.contact.has_phone && (B.phone || '').replace(/\D/g, '').length < 8) E.phone = 'Indiquez un numéro joignable.';
-    if (Object.keys(E).length) { set({ bkErr: E, bkMsg: '' }); return; }
-    set({ busy: true, bkErr: {}, bkMsg: '' });
-    api('book', { method: 'POST', body: { mode: B.mode, date: B.date, time: B.time, origin: B.origin, destination: B.destination, hours: +B.hours, passengers: +B.passengers, luggage: +B.luggage || 0, flight: B.flight, train: B.train, range: B.range, for_other: !!B.other, pax_name: B.pax_name, pax_phone: B.pax_phone, note: B.note, phone: B.phone, locale: 'fr' } }).then(function (j) {
-      if (j.ok) { S.busy = false; S.bk = null; S.bkDone = j.reference || ''; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} }
-      else if (j.__status === 401) set({ busy: false, view: 'login', me: null });
-      else set({ busy: false, bkErr: j.errors || {}, bkMsg: j.message || (j.errors ? 'Vérifiez les champs indiqués.' : 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.') });
+    if (Object.keys(E).length) { set({ bkErr: E, bkMsg: 'Vérifiez les champs indiqués.' }); return; }
+    B.step = 'recap'; S.bkErr = {}; S.bkMsg = ''; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {}
+  }
+  function submitBk() {
+    var B = S.bk, d = bkDerived(B), tr = B.mode === 'transfer';
+    var hours = !tr ? (B.dur === 'hour' ? B.madH : B.dur === 'half' ? 4 : 8) : 0;
+    var lines = bkRecap(B, d).filter(function (r) { return ['Prise en charge', 'Destination', 'Date et heure'].indexOf(r[0]) < 0; }).map(function (r) { return r[0] + ' : ' + r[1]; });
+    lines.push('Total indiqué : ' + (d.total ? fmtE(d.total) : 'tarif sur mesure'));
+    var paxN = d.big ? B.gPax : ({ '1-3': 3, '4-7': 7 })[B.pax] || 1;
+    var pay = payOn() && d.total;
+    var body = { mode: tr ? 'transfer' : 'hourly', date: B.date, time: B.time, origin: B.origin, destination: tr ? B.destination : 'Mise à disposition', hours: hours, passengers: paxN, luggage: B.bagS + B.bagC,
+      flight: d.air ? B.flight : '', train: d.gare ? B.train : '', range: d.big ? 'p' : d.tier, for_other: !!B.other, pax_name: B.pax_name, pax_phone: B.pax_phone, pax_email: B.pax_email, note: B.note, phone: B.phone, locale: 'fr', summary: lines };
+    if (pay) { body.pricing = pricingOf(B, d); body.expected_total = d.total; if (PAYTEST) body.paytest = 1; }
+    set({ busy: true, bkMsg: '' });
+    api('book', { method: 'POST', body: body }).then(function (j) {
+      if (j.ok && j.checkout_url) { location.href = j.checkout_url; return; }
+      if (j.ok) { S.busy = false; S.bk = null; S.bkQ = null; S.bkDone = { ref: j.reference || '', paid: false }; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} render(); return; }
+      if (j.__status === 401) { set({ busy: false, view: 'login', me: null }); return; }
+      if (j.__status === 409 && j.code === 'price_changed') { S.bkQ = null; B.step = 'form'; requote(); set({ busy: false, bkMsg: j.message }); return; }
+      if (j.errors) { B.step = 'form'; set({ busy: false, bkErr: j.errors, bkMsg: 'Vérifiez les champs indiqués.' }); return; }
+      set({ busy: false, bkMsg: j.message || 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.' });
     }).catch(function () { set({ busy: false, bkMsg: 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.' }); });
   }
-
+  function onBkClick(t) {
+    var B = S.bk; if (!B) return false;
+    if (t.dataset.bk) {
+      var k = t.dataset.bk, v = t.dataset.v;
+      if (v != null) {
+        B[k] = v;
+        if (k === 'route') {
+          var sug = ROUTE_PL[v] || [];
+          if (v === 'cdgorly') { B.origin = PL.cdg[0]; B.destination = PL.orly[0]; geocode('origin'); geocode('destination'); }
+          else if (sug.length && !kindOf(B.origin) && !kindOf(B.destination)) { B.destination = PL[sug[0]][0]; geocode('destination'); }
+          else if (v === 'ville' || v === 'other') { if (kindOf(B.origin)) B.origin = ''; if (kindOf(B.destination)) B.destination = ''; geocode('origin'); geocode('destination'); }
+        }
+      } else {
+        B[k] = !B[k];
+        if (k === 'kidsOn' && B.kidsOn && !B.kids.length) B.kids = [3];
+      }
+      render(); requote(); return true;
+    }
+    if (t.dataset.bkstep) {
+      var key = t.dataset.bkstep, dd = +t.dataset.d, lim = { madH: [3, 12], madD: [2, 21], gPax: [8, 120], bagS: [0, 20], bagC: [0, 20] }[key];
+      B[key] = Math.max(lim[0], Math.min(lim[1], (+B[key] || 0) + (key === 'gPax' && B.gPax >= 20 ? dd * 5 : dd)));
+      render(); requote(); return true;
+    }
+    var a = t.dataset.bkact;
+    if (a === 'swap') { var o = B.origin, ol = B.origin_ll, op = B.origin_pc; B.origin = B.destination; B.origin_ll = B.destination_ll; B.origin_pc = B.destination_pc; B.destination = o; B.destination_ll = ol; B.destination_pc = op; render(); requote(); return true; }
+    if (a === 'addkid') { B.kids.push(5); render(); return true; }
+    if (a === 'delkid') { B.kids.splice(+t.dataset.i, 1); if (!B.kids.length) B.kidsOn = false; render(); return true; }
+    if (a === 'edit') { B.step = 'form'; S.bkMsg = ''; render(); return true; }
+    if (a === 'send') { if (!S.busy) submitBk(); return true; }
+    return false;
+  }
   function secPrefs() {
     if (S.choices === 'off') return '<div class="es-card es-empty"><span class="es-serif">Vos préférences arrivent très bientôt</span><p>En attendant, dites-nous comment vous aimez voyager : la Maison le note pour chaque trajet.</p><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, voici mes préférences à bord : ') + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
     if (!S.choices) return '<p class="es-note">Chargement de vos préférences…</p>';
@@ -690,23 +975,23 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bkmode],[data-bkrange],[data-fill],[data-fav],[data-bkother],[data-delplace]');
+    var t = e.target.closest('[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-fav],[data-delplace],[data-install],[data-instclose]');
     if (!t) return;
     readPj(); readNote(); readBk();
     if (t.dataset.again) {
       var src = trips().filter(function (x) { return x.reference === t.dataset.again; })[0]; if (!src) return;
       S.bk = newBk(); S.bkDone = ''; S.bkErr = {}; S.bkMsg = '';
       S.bk.origin = t.dataset.rev ? src.destination : src.origin; S.bk.destination = t.dataset.rev ? src.origin : src.destination;
-      if (src.passengers) S.bk.passengers = String(src.passengers);
-      S.sec = 'book'; render(); try { window.scrollTo({ top: 0 }); } catch (x) {} return;
+      if (+src.passengers >= 8) { S.bk.pax = '8+'; S.bk.gPax = +src.passengers; } else if (+src.passengers >= 4) S.bk.pax = '4-7';
+      S.bkQ = null; S.sec = 'book'; render(); geocode('origin'); geocode('destination'); try { window.scrollTo({ top: 0 }); } catch (x) {} return;
     }
-    if (t.dataset.bkmode) { S.bk.mode = t.dataset.bkmode; render(); return; }
-    if (t.dataset.bkrange) { S.bk.range = t.dataset.bkrange; render(); return; }
-    if (t.dataset.fill) { S.bk[t.dataset.fill] = t.dataset.addr; render(); return; }
+    if (t.hasAttribute('data-install')) { if (INST.prompt) { INST.prompt.prompt(); INST.prompt = null; } else INST.help = true; render(); return; }
+    if (t.hasAttribute('data-instclose')) { INST.hide = true; try { localStorage.setItem('fcp_espace_inst', '1'); } catch (x) {} render(); return; }
+    if ((t.dataset.bk || t.dataset.bkstep || t.dataset.bkact) && onBkClick(t)) return;
+    if (t.dataset.fill) { S.bk[t.dataset.fill] = t.dataset.addr; render(); geocode(t.dataset.fill); return; }
     if (t.dataset.fav) { saveFav(t.dataset.fav); return; }
-    if (t.dataset.bkother) { S.bk.other = t.checked; render(); return; }
     if (t.dataset.delplace != null) { S.prefs.places.splice(+t.dataset.delplace, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
-    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
+    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); return; }
     if (t.dataset.sec) { S.sec = t.dataset.sec; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
@@ -740,7 +1025,7 @@
     var f = e.target.closest('form[data-form]');
     if (!f) return;
     e.preventDefault();
-    if (f.dataset.form === 'book') { submitBk(); return; }
+    if (f.dataset.form === 'book') { checkBk(); return; }
     if (f.dataset.form === 'project') {
       readPj();
       var P = S.pj, E = {};
@@ -776,7 +1061,15 @@
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);
     root.addEventListener('input', onInput);
+    root.addEventListener('change', function (e) {
+      var n = e.target.name;
+      if (S.bk && (n === 'origin' || n === 'destination')) { readBk(); geocode(n); }
+      else if (S.bk && e.target.hasAttribute('data-kid')) { readBk(); render(); }
+    });
+    pwaSetup();
     window.addEventListener('beforeunload', function (e) { readNote(); if (S.prefsDirty && S.sec === 'prefs') { e.preventDefault(); e.returnValue = ''; } });
+    var pm = /#paiement\?ref=(FCP-\d{4}-\d{6})&etat=(ok|annule)/.exec(location.hash);
+    if (pm) { try { localStorage.setItem('fcp_espace_acct', 'perso'); } catch (e) {} S.sec = 'book'; S.bkDone = { ref: pm[1], paid: pm[2] === 'ok', cancel: pm[2] !== 'ok' }; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
     var m = /[?&]t=([a-f0-9]{64})/.exec(location.search);
     if (m) {
       set({ view: 'verify' });

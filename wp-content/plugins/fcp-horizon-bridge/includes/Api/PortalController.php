@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Api;
 
+use FCP\Horizon\Application\Checkout;
 use FCP\Horizon\Application\EnquiryServiceFactory;
+use FCP\Horizon\Data\Providers\Stripe\StripeClient;
+use FCP\Horizon\Domain\Pricing\PriceCalculator;
 use FCP\Horizon\Data\PortalRepository;
 use FCP\Horizon\Domain\ClientPreferences;
 use FCP\Horizon\Domain\EnquiryValidator;
@@ -27,6 +30,9 @@ use WP_REST_Response;
  *   GET  /portal/preferences          → préférences à bord + dates qui comptent
  *   POST /portal/preferences { prefs, dates }
  *   POST /portal/project { kind, destination, date_start, date_end?, travellers, wishes, phone? }
+ *   POST /portal/book    { mode, pricing?, … } → réservation ; checkout_url si le tarif est fixe et le paiement actif
+ *   POST /portal/quote   { pricing, origin, destination } → tarif exact par gamme (même calcul que l'encaissement)
+ *   GET  /portal/manifest             → manifeste de l'application installable (écran d'accueil)
  *   POST /portal/logout
  */
 final class PortalController
@@ -88,6 +94,8 @@ final class PortalController
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/driver-photo', ['methods' => 'GET', 'callback' => [$this, 'driverPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/arrival', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/quote', ['methods' => 'POST', 'callback' => [$this, 'quote'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
 
@@ -168,7 +176,7 @@ final class PortalController
         }
         return $this->noStore(new WP_REST_Response([
             'ok'       => true,
-            'features' => ['book' => true, 'chat' => true],
+            'features' => ['book' => true, 'chat' => true, 'pay' => $this->payLive()],
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== ''],
             'accounts' => $accounts,
         ], 200));
@@ -381,12 +389,14 @@ final class PortalController
         }
         $p = static fn (string $k): string => trim((string) $request->get_param($k));
         $mode = $p('mode') === 'hourly' ? 'hourly' : 'transfer';
-        $hours = max(0, min(12, (int) $p('hours')));
+        $hours = max(0, min(24, (int) $p('hours')));
+        $pricing = $request->get_param('pricing');
+        $pricing = is_array($pricing) ? self::cleanPricing($pricing) : null;
         $errors = [];
         if (!preg_match('/^\d{2}:\d{2}$/', $p('time'))) {
             $errors['time'] = 'Indiquez l’heure de prise en charge.';
         }
-        if ($mode === 'hourly' && $hours < 3) {
+        if ($mode === 'hourly' && $hours > 0 && $hours < 3) {
             $errors['hours'] = 'Une mise à disposition dure au moins 3 heures.';
         }
         $other = (bool) $request->get_param('for_other');
@@ -395,8 +405,17 @@ final class PortalController
         }
         $phone = (string) ($c['phone'] ?? '') !== '' ? (string) $c['phone'] : $p('phone');
         $lines = [];
-        if ($mode === 'hourly') {
+        if ($mode === 'hourly' && $hours > 0) {
             $lines[] = 'Mise à disposition : ' . $hours . ' h.';
+        }
+        $summary = $request->get_param('summary');
+        if (is_array($summary)) {
+            foreach (array_slice($summary, 0, 24) as $l) {
+                $l = trim(sanitize_text_field((string) $l));
+                if ($l !== '') {
+                    $lines[] = mb_substr($l, 0, 220) . '.';
+                }
+            }
         }
         if ($p('note') !== '') {
             $lines[] = 'Note du client : ' . mb_substr($p('note'), 0, 600);
@@ -426,10 +445,11 @@ final class PortalController
             'flight_number'      => mb_substr(strtoupper(preg_replace('/\s+/', '', $p('flight')) ?? ''), 0, 12),
             'train_number'       => mb_substr($p('train'), 0, 20),
             'range'              => in_array($p('range'), ['c', 'e', 's', 'v', 'w', 'p'], true) ? $p('range') : 'e',
-            'message'            => ($pl !== '' ? '[' . $pl . '] ' : '') . implode(' ', $lines),
+            'message'            => mb_substr(($pl !== '' ? '[' . $pl . '] ' : '') . implode(' ', $lines), 0, 1900),
             'consent_processing' => true,
             'pax_name'           => $other ? $p('pax_name') : '',
             'pax_phone'          => $other ? $p('pax_phone') : '',
+            'pax_email'          => $other ? sanitize_email($p('pax_email')) : '',
         ];
         $result = (new EnquiryValidator())->validate($params);
         if (!$result->isValid() || $errors !== []) {
@@ -444,6 +464,17 @@ final class PortalController
                 return new WP_REST_Response(['ok' => false, 'message' => 'Votre compte n’a pas d’adresse e-mail : écrivez-nous sur WhatsApp pour réserver, ou demandez à la Maison de l’ajouter.'], 422);
             }
             return new WP_REST_Response(['ok' => false, 'errors' => $errors], 422);
+        }
+        // Paiement direct : tarif recalculé côté serveur, jamais celui du navigateur.
+        $quote = null;
+        $stripe = new StripeClient($this->config);
+        if ($pricing !== null && $this->payOn($request, $stripe)) {
+            $quote = $this->calc()->quote($pricing, $params['origin'], $params['destination']);
+            $expected = (int) ($request->get_param('expected_total') ?? 0);
+            if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
+                $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
+                return new WP_REST_Response(['ok' => false, 'code' => 'price_changed', 'amount' => $quote['amount'], 'message' => 'Le tarif exact de cette prestation est de ' . $fmt . ' TTC. Vérifiez l’adresse puis validez de nouveau.'], 409);
+            }
         }
         try {
             $outcome = EnquiryServiceFactory::make($this->config)->submit($result->input(), [
@@ -463,7 +494,137 @@ final class PortalController
         } catch (\Throwable $e) {
             Logger::error('Déclenchement outbox impossible', []);
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'reference' => $outcome['reference']], 200));
+        $out = ['ok' => true, 'reference' => $outcome['reference']];
+        if ($quote !== null) {
+            try {
+                $out['checkout_url'] = Checkout::start($this->config, $stripe, $quote, $outcome, $params + [
+                    'pricing'    => $pricing,
+                    'return_url' => home_url('/mon-espace/'),
+                ]);
+                $out['amount'] = $quote['amount'];
+            } catch (\Throwable $e) {
+                Logger::error('Paiement Mon espace impossible', ['error' => $e->getMessage()]);
+                $out['payment_error'] = true;
+            }
+        }
+        return $this->noStore(new WP_REST_Response($out, 200));
+    }
+
+    /**
+     * Tarif exact, par gamme, pour l'écran de réservation (même calcul que l'encaissement).
+     */
+    public function quote(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(90))->allow('portal_quote_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false], 429);
+        }
+        $pricing = $request->get_param('pricing');
+        if (!is_array($pricing)) {
+            return new WP_REST_Response(['ok' => false], 422);
+        }
+        $pricing = self::cleanPricing($pricing);
+        $origin = mb_substr(trim((string) $request->get_param('origin')), 0, 160);
+        $dest = mb_substr(trim((string) $request->get_param('destination')), 0, 160);
+        $calc = $this->calc();
+        $tiers = [];
+        $totals = [];
+        $label = '';
+        foreach (array_keys(PriceCalculator::TIERS) as $t) {
+            // Prix de la gamme seule (comme sur la page d'accueil) et total avec retour et Greeter.
+            $base = $calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest);
+            $full = $calc->quote(['tier' => $t] + $pricing, $origin, $dest);
+            $tiers[$t] = $base !== null && $base['tier'] === $t ? $base['amount'] : null;
+            $totals[$t] = $full !== null && $full['tier'] === $t ? $full['amount'] : null;
+            if ($base !== null && $label === '') {
+                $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
+            }
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'label' => $label], 200));
+    }
+
+    /** Manifeste : Mon espace s'installe sur l'écran d'accueil comme une application. */
+    public function manifest(WP_REST_Request $request): WP_REST_Response
+    {
+        $icon = 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2164e96eb3c48a5aa2e23a33d10b68cfbe18cfa3/site/home-v3/img/icon.png';
+        $r = new WP_REST_Response([
+            'name'             => 'French Class Prestige',
+            'short_name'       => 'FCP',
+            'description'      => 'Vos trajets, votre chauffeur et la Maison, en un geste.',
+            'id'               => home_url('/mon-espace/'),
+            'start_url'        => home_url('/mon-espace/'),
+            'scope'            => home_url('/mon-espace/'),
+            'display'          => 'standalone',
+            'orientation'      => 'portrait',
+            'lang'             => 'fr',
+            'background_color' => '#0B1F3A',
+            'theme_color'      => '#0B1F3A',
+            'icons'            => [
+                ['src' => $icon, 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => $icon, 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ],
+        ], 200);
+        $r->header('Content-Type', 'application/manifest+json');
+        $r->header('X-Robots-Tag', 'noindex');
+        return $r;
+    }
+
+    private function calc(): PriceCalculator
+    {
+        $rest = new RestController($this->config);
+        return new PriceCalculator([$rest, 'roadKm']);
+    }
+
+    /** Paiement réel ouvert aux clients : clés Stripe de production en place. */
+    private function payLive(): bool
+    {
+        $stripe = new StripeClient($this->config);
+        return $stripe->isConfigured() && $stripe->isLive();
+    }
+
+    /** Paiement pour cette réservation : production, ou essai explicite (?paytest=1) avec des clés de test. */
+    private function payOn(WP_REST_Request $request, StripeClient $stripe): bool
+    {
+        if (!$stripe->isConfigured()) {
+            return false;
+        }
+        return $stripe->isLive() || (bool) $request->get_param('paytest');
+    }
+
+    /**
+     * @param array<string,mixed> $p
+     * @return array<string,mixed> champs de tarification acceptés, typés
+     */
+    private static function cleanPricing(array $p): array
+    {
+        $ll = static function ($v): ?array {
+            if (!is_array($v) || count($v) !== 2 || !is_numeric($v[0] ?? null) || !is_numeric($v[1] ?? null)) {
+                return null;
+            }
+            $a = (float) $v[0];
+            $b = (float) $v[1];
+            return ($a >= -90 && $a <= 90 && $b >= -180 && $b <= 180) ? [$a, $b] : null;
+        };
+        $pc = static fn ($v): ?string => is_string($v) && preg_match('/^\d{5}$/', $v) ? $v : null;
+        return [
+            'mode'      => in_array($p['mode'] ?? '', ['transfer', 'dispo'], true) ? (string) $p['mode'] : 'transfer',
+            'tier'      => in_array($p['tier'] ?? '', ['c', 'e', 's', 'v'], true) ? (string) $p['tier'] : 'g',
+            'pax'       => in_array($p['pax'] ?? '', ['1-3', '4-7', '8+'], true) ? (string) $p['pax'] : '1-3',
+            'bag_s'     => max(0, min(20, (int) ($p['bag_s'] ?? 0))),
+            'bag_c'     => max(0, min(20, (int) ($p['bag_c'] ?? 0))),
+            'ret'       => !empty($p['ret']),
+            'greeter'   => !empty($p['greeter']),
+            'dur'       => in_array($p['dur'] ?? '', ['hour', 'half', 'day', 'days'], true) ? (string) $p['dur'] : '',
+            'mad_h'     => max(3, min(12, (int) ($p['mad_h'] ?? 3))),
+            'mad_d'     => max(2, min(21, (int) ($p['mad_d'] ?? 2))),
+            'origin_ll' => $ll($p['origin_ll'] ?? null),
+            'dest_ll'   => $ll($p['dest_ll'] ?? null),
+            'origin_pc' => $pc($p['origin_pc'] ?? null),
+            'dest_pc'   => $pc($p['dest_pc'] ?? null),
+        ];
     }
 
     /* ---------- Messagerie avec le chauffeur ---------- */
