@@ -12,7 +12,7 @@ final class Chauffeurs
 {
     public const OPTION = 'fcp_chauffeurs';
 
-    /** @return array<int,array{id:string,name:string,phone:string,vehicle:string,plate:string,lang:string,active:bool,key:string}> */
+    /** @return array<int,array{id:string,name:string,phone:string,vehicle:string,plate:string,lang:string,active:bool,key:string,dossier:array<string,mixed>}> */
     public static function all(): array
     {
         $raw = get_option(self::OPTION, []);
@@ -26,7 +26,7 @@ final class Chauffeurs
         return $out;
     }
 
-    /** @return array{id:string,name:string,phone:string,vehicle:string,plate:string,lang:string,active:bool,key:string}|null */
+    /** @return array{id:string,name:string,phone:string,vehicle:string,plate:string,lang:string,active:bool,key:string,dossier:array<string,mixed>}|null */
     public static function find(string $id): ?array
     {
         foreach (self::all() as $c) {
@@ -41,13 +41,19 @@ final class Chauffeurs
     public static function saveAll(array $list): array
     {
         $keys = [];
+        $olds = [];
         foreach (self::all() as $old) {
             $keys[$old['id']] = $old['key'];
+            $olds[$old['id']] = $old;
         }
         $out = [];
         foreach ($list as $c) {
             $c = is_array($c) ? $c : [];
             $id = (string) ($c['id'] ?? '');
+            // Le tableau des chauffeurs n'envoie que les champs de base : le dossier existant est conservé.
+            if ($id !== '' && isset($olds[$id]) && !isset($c['dossier'])) {
+                $c['dossier'] = $olds[$id]['dossier'];
+            }
             // La clé de l'application n'est jamais envoyée par l'interface : on garde l'existante,
             // sauf demande explicite de nouveau lien (l'ancien lien cesse alors de fonctionner).
             $c['key'] = ($id !== '' && isset($keys[$id]) && empty($c['new_link'])) ? $keys[$id] : '';
@@ -77,7 +83,27 @@ final class Chauffeurs
             'lang'    => \FCP\Horizon\Application\Translator::lang((string) ($c['lang'] ?? 'fr')),
             'active'  => !isset($c['active']) || (bool) $c['active'],
             'key'     => preg_match('/^[a-f0-9]{16}$/', (string) ($c['key'] ?? '')) ? (string) $c['key'] : bin2hex(random_bytes(8)),
+            'dossier' => DriverDossier::clean($c['dossier'] ?? []),
         ];
+    }
+
+    /** Met à jour le dossier d'un chauffeur. @param array<string,mixed> $dossier */
+    public static function saveDossier(string $id, array $dossier): ?array
+    {
+        $list = self::all();
+        $found = null;
+        foreach ($list as &$c) {
+            if ($c['id'] === $id) {
+                $c['dossier'] = DriverDossier::clean($dossier);
+                $found = $c;
+            }
+        }
+        unset($c);
+        if ($found === null) {
+            return null;
+        }
+        update_option(self::OPTION, $list, false);
+        return $found;
     }
 
     /** Numéro au format wa.me (chiffres, 0X français → 33X). */

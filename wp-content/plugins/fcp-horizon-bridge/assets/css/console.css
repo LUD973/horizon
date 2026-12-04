@@ -101,3 +101,12 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-msg.client{border-left:3px solid var(--gold)}
 .fcpc-msg.maison{background:#fff;border-style:dashed}
 .fcpc-msg i{display:block;font-style:normal;color:var(--mute);font-size:12px;margin-top:3px}
+.fcpc-bar{height:8px;background:#f2ede2;border-radius:4px;overflow:hidden}
+.fcpc-bar i{display:block;height:100%;background:var(--gold)}
+.fcpc-alert{background:#fbf1e6;border:1px solid #ecd3b0;border-left:3px solid var(--warn);padding:12px 16px;margin:0 0 18px;font-size:13px;line-height:1.55}
+.fcpc-alert ul{margin:6px 0 4px 18px;padding:0}
+.fcpc-alert a{color:var(--navy)}
+.fcpc-map{height:min(62vh,620px);border:1px solid var(--line);background:#e9e5dc;margin-bottom:10px}
+.fcpc-map .leaflet-tile-pane{filter:grayscale(.6) contrast(1.05)}
+.fcpc-pin{width:28px;height:28px;border-radius:50%;color:#fff;font:600 12px Jost;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.fcpc-chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}

@@ -1,0 +1,95 @@
+<?php
+declare(strict_types=1);
+
+namespace FCP\Horizon\Domain;
+
+/**
+ * Dossier d'un chauffeur : statut, identité professionnelle, mandat d'autofacturation
+ * et pièces réglementaires avec leurs échéances (Livre IV, Playbook Transport, chap. 2).
+ * Aucune copie de pièce n'est stockée ici : seulement la date d'échéance et la mention « reçue ».
+ * Jamais de numéro de permis, de pièce d'identité ni d'IBAN.
+ */
+final class DriverDossier
+{
+    /** Pièce => [libellé, avec échéance, bloquante] */
+    public const DOCS = [
+        'vtc_card'    => ['Carte professionnelle VTC', true, true],
+        'registry'    => ['Inscription au registre VTC', true, true],
+        'licence'     => ['Permis de conduire', true, true],
+        'insurance'   => ['Assurance RC pro et transport de personnes', true, true],
+        'vehicle_ins' => ['Attestation d’assurance du véhicule', true, true],
+        'registration'=> ['Carte grise du véhicule', false, true],
+        'inspection'  => ['Contrôle technique', true, true],
+        'record'      => ['Contrôle du casier (vérifié)', false, true],
+        'kbis'        => ['Kbis ou avis INSEE', false, true],
+        'rib'         => ['RIB reçu (non conservé ici)', false, false],
+    ];
+
+    public const STATUS = ['independant' => 'Indépendant', 'salarie' => 'Salarié', 'flotte' => 'Via un gestionnaire de flotte'];
+
+    public const WARN_DAYS = 30;
+
+    /** @param mixed $raw @return array<string,mixed> */
+    public static function clean($raw): array
+    {
+        $r = is_array($raw) ? $raw : [];
+        $t = static fn ($v, int $max): string => trim(mb_substr(wp_strip_all_tags((string) $v), 0, $max));
+        $date = static fn ($v): string => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $v) ? (string) $v : '';
+        $docs = [];
+        $in = is_array($r['docs'] ?? null) ? $r['docs'] : [];
+        foreach (self::DOCS as $k => $def) {
+            $d = is_array($in[$k] ?? null) ? $in[$k] : [];
+            $docs[$k] = [
+                'ok'      => !empty($d['ok']),
+                'expires' => $def[1] ? $date($d['expires'] ?? '') : '',
+            ];
+        }
+        $siret = preg_replace('/\D/', '', (string) ($r['siret'] ?? '')) ?? '';
+        return [
+            'status'  => isset(self::STATUS[$r['status'] ?? '']) ? (string) $r['status'] : 'independant',
+            'company' => $t($r['company'] ?? '', 120),
+            'siret'   => strlen($siret) === 14 ? $siret : '',
+            'address' => $t($r['address'] ?? '', 200),
+            'vat'     => ($r['vat'] ?? '') === 'assujetti' ? 'assujetti' : 'franchise',
+            'vat_no'  => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($r['vat_no'] ?? '')) ?? ''),
+            'mandate' => $date($r['mandate'] ?? ''),
+            'docs'    => $docs,
+            'notes'   => $t($r['notes'] ?? '', 500),
+        ];
+    }
+
+    /**
+     * État du dossier à une date : pièces expirées (bloquant), bientôt expirées, manquantes.
+     *
+     * @param array<string,mixed> $dossier
+     * @return array{state:string,expired:array<int,string>,soon:array<int,array{doc:string,date:string}>,missing:array<int,string>}
+     */
+    public static function check(array $dossier, ?string $today = null): array
+    {
+        $today ??= wp_date('Y-m-d');
+        $soonLimit = gmdate('Y-m-d', (int) strtotime($today . ' +' . self::WARN_DAYS . ' days'));
+        $docs = is_array($dossier['docs'] ?? null) ? $dossier['docs'] : [];
+        $expired = $soon = $missing = [];
+        foreach (self::DOCS as $k => [$label, $withDate, $blocking]) {
+            $d = $docs[$k] ?? ['ok' => false, 'expires' => ''];
+            if (empty($d['ok'])) {
+                if ($blocking) {
+                    $missing[] = $label;
+                }
+                continue;
+            }
+            if ($withDate) {
+                $e = (string) ($d['expires'] ?? '');
+                if ($e === '') {
+                    $missing[] = $label . ' (date d’échéance)';
+                } elseif ($e < $today) {
+                    $expired[] = $label;
+                } elseif ($e <= $soonLimit) {
+                    $soon[] = ['doc' => $label, 'date' => $e];
+                }
+            }
+        }
+        $state = $expired !== [] ? 'blocked' : ($missing !== [] ? 'incomplete' : ($soon !== [] ? 'soon' : 'ok'));
+        return ['state' => $state, 'expired' => $expired, 'soon' => $soon, 'missing' => $missing];
+    }
+}

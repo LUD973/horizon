@@ -13,6 +13,7 @@ use FCP\Horizon\Data\EnquiryRepository;
 use FCP\Horizon\Data\RideRepository;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Domain\Chauffeurs;
+use FCP\Horizon\Domain\DriverDossier;
 use FCP\Horizon\Domain\EnquiryStatus;
 use FCP\Horizon\Domain\PublicReference;
 use FCP\Horizon\Domain\RideStatus;
@@ -52,6 +53,12 @@ final class ConsoleController
         $r('drivers', 'GET', 'drivers', BackOffice::CAP);
         $r('drivers', 'POST', 'saveDrivers', Roles::MANAGE);
         $r('payments', 'GET', 'payments', Roles::MANAGE);
+        $r('finance', 'GET', 'finance', Roles::MANAGE);
+        $r('finance/course', 'POST', 'courseFinance', Roles::MANAGE);
+        $r('dossier', 'POST', 'saveDossier', Roles::MANAGE);
+        $r('selfbill', 'GET', 'selfbill', Roles::MANAGE);
+        $r('selfbill', 'POST', 'issueSelfbill', Roles::MANAGE);
+        $r('selfbills', 'GET', 'selfbills', Roles::MANAGE);
         $r('chat', 'GET', 'chat', BackOffice::CAP);
         $r('chat', 'POST', 'chatPost', BackOffice::CAP);
     }
@@ -158,7 +165,7 @@ final class ConsoleController
             $this->audit('enquiry.created', $created['id'], ['ref' => $ref, 'source' => 'console_' . $channel, 'pending' => !$manager]);
 
             $driver = (string) ($p['driver'] ?? '');
-            if ($driver !== '' && current_user_can(Roles::DISPATCH) && ($c = Chauffeurs::find($driver)) !== null) {
+            if ($driver !== '' && current_user_can(Roles::DISPATCH) && ($c = Chauffeurs::find($driver)) !== null && DriverDossier::check($c['dossier'])['state'] !== 'blocked') {
                 $this->repo()->setDispatch($ref, [
                     'driver_id' => $c['id'], 'name' => $c['name'], 'phone' => $c['phone'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate'],
                     'assigned_at' => gmdate('c'), 'assigned_by' => $this->actor(),
@@ -246,6 +253,10 @@ final class ConsoleController
             if ($c === null) {
                 return $this->out(['ok' => false, 'message' => 'Chauffeur introuvable.'], 404);
             }
+            $check = DriverDossier::check($c['dossier']);
+            if ($check['state'] === 'blocked' && !($req->get_param('force') && current_user_can(Roles::MANAGE))) {
+                return $this->out(['ok' => false, 'blocked' => true, 'message' => 'Affectation bloquée : ' . implode(', ', $check['expired']) . ' expiré(s) pour ' . $c['name'] . '.'], 409);
+            }
             $dispatch = [
                 'driver_id'   => $c['id'],
                 'name'        => $c['name'],
@@ -326,8 +337,12 @@ final class ConsoleController
         return array_map(static function (array $c) use ($manage): array {
             $out = $c;
             unset($out['key']);
+            $check = DriverDossier::check($c['dossier']);
+            $out['check'] = $manage ? $check : ['state' => $check['state'], 'expired' => $check['expired'], 'soon' => [], 'missing' => []];
             if ($manage) {
                 $out['appLink'] = DriverController::appLink($c);
+            } else {
+                unset($out['dossier']);
             }
             return $out;
         }, $list);
@@ -350,6 +365,131 @@ final class ConsoleController
             return $this->fail($e);
         }
         return $this->out(['ok' => true, 'items' => $rows]);
+    }
+
+    /* ---------- Finances ---------- */
+
+    public function finance(WP_REST_Request $req): WP_REST_Response
+    {
+        $from = (string) $req->get_param('from');
+        $to = (string) $req->get_param('to');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) || $from > $to) {
+            $from = wp_date('Y-m-01');
+            $to = wp_date('Y-m-t');
+        }
+        try {
+            $items = array_map([$this, 'present'], $this->repo()->between($from, $to));
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        usort($items, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
+        return $this->out(['ok' => true, 'from' => $from, 'to' => $to, 'summary' => Finance::summary($items), 'items' => $items]);
+    }
+
+    /** Prix TTC convenu et rémunération HT du chauffeur pour une course. */
+    public function courseFinance(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        $num = static function ($v): ?float {
+            $v = trim(str_replace([' ', '€', ','], ['', '', '.'], (string) $v));
+            return $v === '' || !is_numeric($v) || (float) $v < 0 || (float) $v > 100000 ? null : round((float) $v, 2);
+        };
+        try {
+            $repo = $this->repo();
+            $row = PublicReference::isValid($ref) ? $repo->byReference($ref) : null;
+            if ($row === null) {
+                return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+            }
+            $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+            $fin = is_array($flex['finance'] ?? null) ? $flex['finance'] : [];
+            foreach (['price', 'cost'] as $k) {
+                if ($req->has_param($k)) {
+                    $v = $num($req->get_param($k));
+                    if ($v === null) {
+                        unset($fin[$k]);
+                    } else {
+                        $fin[$k] = $v;
+                    }
+                }
+            }
+            $fin['by'] = $this->actor();
+            $fin['at'] = gmdate('c');
+            $flex['finance'] = $fin;
+            (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+            $this->audit('finance.course', (string) $row['id'], ['ref' => $ref, 'price' => $fin['price'] ?? null, 'cost' => $fin['cost'] ?? null]);
+            $row = $repo->byReference($ref);
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        return $this->out(['ok' => true, 'item' => $row ? $this->present($row) : null]);
+    }
+
+    /* ---------- Dossier chauffeur ---------- */
+
+    public function saveDossier(WP_REST_Request $req): WP_REST_Response
+    {
+        $d = $req->get_param('dossier');
+        $c = Chauffeurs::saveDossier((string) $req->get_param('id'), is_array($d) ? $d : []);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Chauffeur introuvable.'], 404);
+        }
+        return $this->out(['ok' => true, 'driver' => self::publicDrivers([$c])[0]]);
+    }
+
+    /* ---------- Auto-facturation ---------- */
+
+    /** @return array{0:?array,1:?string,2:?WP_REST_Response} */
+    private function statementFor(WP_REST_Request $req): array
+    {
+        $c = Chauffeurs::find((string) $req->get_param('driver'));
+        $week = (string) $req->get_param('week');
+        $range = SelfBilling::range($week);
+        if ($c === null || $range === null) {
+            return [null, null, $this->out(['ok' => false, 'message' => 'Chauffeur ou semaine invalide.'], 400)];
+        }
+        try {
+            $items = array_map([$this, 'present'], $this->repo()->between($range[0], $range[1]));
+        } catch (\Throwable $e) {
+            return [null, null, $this->fail($e)];
+        }
+        return [SelfBilling::statement($c, $week, $items), $week, null];
+    }
+
+    public function selfbill(WP_REST_Request $req): WP_REST_Response
+    {
+        [$st, , $err] = $this->statementFor($req);
+        return $err ?? $this->out(['ok' => true, 'statement' => $st, 'issuer' => self::issuer()]);
+    }
+
+    public function issueSelfbill(WP_REST_Request $req): WP_REST_Response
+    {
+        [$st, , $err] = $this->statementFor($req);
+        if ($err !== null) {
+            return $err;
+        }
+        if ($st['issued'] === null && $st['blockers'] !== []) {
+            return $this->out(['ok' => false, 'message' => 'À compléter avant émission : ' . implode(' ; ', $st['blockers']) . '.'], 422);
+        }
+        $rec = SelfBilling::issue($st, $this->actor());
+        $this->audit('selfbill.issued', '', ['number' => $rec['number']]);
+        $st['issued'] = $rec;
+        return $this->out(['ok' => true, 'statement' => $st, 'issuer' => self::issuer()]);
+    }
+
+    public function selfbills(): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'items' => SelfBilling::history(), 'week' => SelfBilling::currentWeek(-1)]);
+    }
+
+    /** @return array<string,string> mentions de l'émetteur */
+    private static function issuer(): array
+    {
+        return [
+            'name'    => 'French Class Prestige',
+            'form'    => 'EURL',
+            'address' => '60 rue François 1er, 75008 Paris',
+            'siret'   => '930 486 451 00014',
+        ];
     }
 
     /** La Maison lit la conversation chauffeur ↔ client (en français) et peut intervenir. */
@@ -397,6 +537,11 @@ final class ConsoleController
         }
         $ride = is_array($flex['ride'] ?? null) ? $flex['ride'] : null;
         $ref = (string) $r['public_reference'];
+        if (!current_user_can(Roles::MANAGE)) {
+            // Les montants restent réservés au gérant.
+            $total = '';
+            $paid = null;
+        }
         $booker = '';
         if (!empty($r['booked_by_contact_id']) && $r['booked_by_contact_id'] !== $r['contact_id']) {
             $booker = trim((string) ($b['first_name'] ?? '') . ' ' . (string) ($b['last_name'] ?? ''));
@@ -427,6 +572,7 @@ final class ConsoleController
             'ride'        => $ride ? ['status' => (string) ($ride['status'] ?? ''), 'at' => (array) ($ride['at'] ?? [])] : null,
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
             'pending'     => !empty($flex['console']['pending']),
+            'finance'     => Finance::course($flex, $r['payments'] ?? [], $notes),
             'chatCount'   => is_array($flex['chat']['msgs'] ?? null) ? count($flex['chat']['msgs']) : 0,
             'by'          => (string) ($flex['console']['by'] ?? ''),
             'source'      => (string) ($r['source'] ?? ''),
