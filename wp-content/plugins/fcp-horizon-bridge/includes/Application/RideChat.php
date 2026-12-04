@@ -61,7 +61,15 @@ final class RideChat
             }
             $orig = (string) ($m['text'] ?? '');
             $tr = is_array($m['tr'] ?? null) ? $m['tr'] : [];
-            $text = ($m['lang'] ?? '') === $lang ? $orig : (string) ($tr[$lang] ?? $orig);
+            if (($m['from'] ?? '') === $viewer) {
+                $text = $orig;
+            } elseif (isset($tr[$lang])) {
+                $text = (string) $tr[$lang];
+            } else {
+                // La langue déclarée (téléphone, fiche chauffeur) peut être fausse : on traduit à la lecture,
+                // le modèle rend le texte inchangé s'il est déjà dans la bonne langue (résultat mis en cache).
+                $text = Translator::translate($orig, $lang) ?? $orig;
+            }
             $out[] = [
                 'from' => (string) ($m['from'] ?? ''),
                 'text' => $text,
@@ -92,11 +100,9 @@ final class RideChat
         $targets = array_unique([self::driverLang($course), $from === 'client' ? $lang : self::clientLang($course), 'fr']);
         $tr = [];
         foreach ($targets as $t) {
-            if ($t !== $lang) {
-                $x = Translator::translate($text, $t);
-                if ($x !== null) {
-                    $tr[$t] = $x;
-                }
+            $x = Translator::translate($text, $t);
+            if ($x !== null) {
+                $tr[$t] = $x;
             }
         }
         // Relecture juste avant l'écriture : limite le risque d'écraser un message envoyé au même moment.

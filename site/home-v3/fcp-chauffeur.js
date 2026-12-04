@@ -324,6 +324,7 @@
     else if (!C.msgs.length) h += '<span style="font-size:13px;color:rgba(11,31,58,.6)">Aucun message pour l’instant.</span>';
     else C.msgs.forEach(function (x) { var who = x.from === 'maison' ? 'La Maison' : (x.mine ? 'Vous' : 'Passager'); h += '<div class="bub' + (x.mine ? ' me' : (x.from === 'maison' ? ' mai' : '')) + '">' + esc(x.text) + (x.orig ? '<i>Original : ' + esc(x.orig) + '</i>' : '') + '<small>' + who + ' · ' + hm(x.at) + '</small></div>'; });
     h += '</div>';
+    if (C && C.trError && C.msgs.length) h += '<span style="font-size:12px;color:#9A3A2C">Traduction momentanément indisponible : messages affichés dans leur langue d’origine.</span>';
     if (C && !C.open) h += '<span style="font-size:12px;color:rgba(11,31,58,.6)">La messagerie de cette course est fermée.</span>';
     else h += '<div class="send"><input id="fcpd-msg" maxlength="1000" placeholder="Votre message…" autocomplete="off"><button type="button" data-send="1" aria-label="Envoyer">' + svg('M5 12h14M13 6l6 6-6 6', 18) + '</button></div>';
     if (S.chatErr) h += '<span class="err" style="color:#9A3A2C">' + esc(S.chatErr) + '</span>';

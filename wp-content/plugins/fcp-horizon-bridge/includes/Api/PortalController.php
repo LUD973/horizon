@@ -496,7 +496,7 @@ final class PortalController
         return $this->noStore(new WP_REST_Response([
             'ok'   => true,
             'open' => \FCP\Horizon\Application\RideChat::isOpen($course),
-            'msgs' => \FCP\Horizon\Application\RideChat::view($course, 'client', $lang),
+            'msgs' => \FCP\Horizon\Application\RideChat::view($course, 'client', $lang), 'trError' => \FCP\Horizon\Application\Translator::lastError(),
         ], 200));
     }
 
@@ -521,7 +521,7 @@ final class PortalController
         } catch (\Throwable $e) {
             return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Le message n’a pas pu être envoyé.'], 503));
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'open' => true, 'msgs' => \FCP\Horizon\Application\RideChat::view($course, 'client', $lang)], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'open' => true, 'msgs' => \FCP\Horizon\Application\RideChat::view($course, 'client', $lang), 'trError' => \FCP\Horizon\Application\Translator::lastError()], 200));
     }
 
     public function logout(WP_REST_Request $request): WP_REST_Response

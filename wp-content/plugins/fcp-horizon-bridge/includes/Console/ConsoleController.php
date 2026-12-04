@@ -503,7 +503,7 @@ final class ConsoleController
         if ($course === null) {
             return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
         }
-        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'translate' => Translator::available(), 'msgs' => RideChat::view($course, 'maison', 'fr')]);
+        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'translate' => Translator::available(), 'msgs' => RideChat::view($course, 'maison', 'fr'), 'trError' => \FCP\Horizon\Application\Translator::lastError()]);
     }
 
     public function chatPost(WP_REST_Request $req): WP_REST_Response
@@ -517,7 +517,7 @@ final class ConsoleController
         } catch (\Throwable $e) {
             return $this->fail($e);
         }
-        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'msgs' => RideChat::view($course, 'maison', 'fr')]);
+        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'msgs' => RideChat::view($course, 'maison', 'fr'), 'trError' => \FCP\Horizon\Application\Translator::lastError()]);
     }
 
     /** @param array<string,mixed> $r @return array<string,mixed> */

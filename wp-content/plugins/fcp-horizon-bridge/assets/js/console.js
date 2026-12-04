@@ -311,6 +311,7 @@
       h += '<div class="fcpc-msg ' + esc(m.from) + '"><b>' + who + '</b> · ' + hm(m.at) + '<br>' + esc(m.text) + (m.orig ? '<i>Original : ' + esc(m.orig) + '</i>' : '') + '</div>';
     });
     if (D.translate === false) h += '<p class="fcpc-note">Traduction inactive : aucun fournisseur IA n’est configuré dans WordPress (Réglages → Connecteurs IA).</p>';
+    else if (D.trError) h += '<p class="fcpc-note" style="color:#9A3A2C">Traduction en échec : ' + esc(D.trError) + '. Vérifiez la clé Anthropic dans Réglages → Connecteurs IA.</p>';
     h += '<div class="fcpc-acts" style="margin-top:8px"><input type="text" id="fcpc-chatin" maxlength="1000" placeholder="Intervenir au nom de la Maison…" style="flex:1"><button class="fcpc-btn sm pri" data-act="chat-send">Envoyer</button></div>';
     box.innerHTML = h;
   }

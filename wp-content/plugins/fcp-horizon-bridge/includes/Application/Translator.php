@@ -26,11 +26,21 @@ final class Translator
         return function_exists('wp_ai_client_prompt');
     }
 
+    /** Dernier échec du service de traduction (vide si tout va bien). */
+    public static function lastError(): string
+    {
+        return (string) get_transient('fcp_tr_error');
+    }
+
     /** Traduit vers $lang ; null si la traduction est impossible (le texte original sera montré). */
     public static function translate(string $text, string $lang): ?string
     {
         $text = trim($text);
-        if ($text === '' || !self::available() || !isset(self::NAMES[$lang])) {
+        if ($text === '' || !isset(self::NAMES[$lang])) {
+            return null;
+        }
+        if (!self::available()) {
+            set_transient('fcp_tr_error', 'Client IA de WordPress absent', HOUR_IN_SECONDS);
             return null;
         }
         $cacheKey = 'fcp_tr_' . md5($lang . '|' . $text);
@@ -49,11 +59,20 @@ final class Translator
                 ->using_temperature(0.1)
                 ->generate_text();
         } catch (\Throwable $e) {
+            set_transient('fcp_tr_error', mb_substr($e->getMessage(), 0, 200), HOUR_IN_SECONDS);
+            \FCP\Horizon\Support\Logger::error('Translation failed', ['error' => $e->getMessage()]);
+            return null;
+        }
+        if (is_object($out) && method_exists($out, 'get_error_message')) {
+            set_transient('fcp_tr_error', mb_substr((string) $out->get_error_message(), 0, 200), HOUR_IN_SECONDS);
+            \FCP\Horizon\Support\Logger::error('Translation failed', ['error' => (string) $out->get_error_message()]);
             return null;
         }
         if (!is_string($out) || trim($out) === '') {
+            set_transient('fcp_tr_error', 'Réponse vide du fournisseur IA', HOUR_IN_SECONDS);
             return null;
         }
+        delete_transient('fcp_tr_error');
         $out = trim(mb_substr($out, 0, 2000));
         set_transient($cacheKey, $out, WEEK_IN_SECONDS);
         return $out;

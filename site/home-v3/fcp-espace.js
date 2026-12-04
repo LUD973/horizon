@@ -647,6 +647,7 @@
       h += '<div class="m ' + (m.mine ? 'me' : (m.from === 'maison' ? 'mai' : '')) + '">' + esc(m.text) + (m.orig ? '<i>' + chatT('Original', 'Original') + ' : ' + esc(m.orig) + '</i>' : '') + '<small>' + esc(who) + ' · ' + hm(m.at) + '</small></div>';
     });
     if (CH.err) h += '<p class="n" style="color:#8c2f2f">' + esc(CH.err) + '</p>';
+    if (D && D.trError && D.msgs.length) h += '<p class="n">' + chatT('Traduction momentanément indisponible : les messages s’affichent dans leur langue d’origine.', 'Translation temporarily unavailable: messages are shown in their original language.') + '</p>';
     list.innerHTML = h; list.scrollTop = list.scrollHeight;
     el.querySelector('.f').style.display = D && !D.open ? 'none' : 'flex';
   }

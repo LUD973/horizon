@@ -281,7 +281,7 @@ final class DriverController
             return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
         }
         $lang = RideChat::driverLang($course);
-        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'msgs' => RideChat::view($course, 'driver', $lang)], 200);
+        return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'msgs' => RideChat::view($course, 'driver', $lang), 'trError' => \FCP\Horizon\Application\Translator::lastError()], 200);
     }
 
     public function chatPost(WP_REST_Request $request): WP_REST_Response
@@ -307,7 +307,7 @@ final class DriverController
             Logger::error('Driver chat failed', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Le message n’a pas pu être envoyé.'], 503);
         }
-        return $this->out(['ok' => true, 'open' => true, 'msgs' => RideChat::view($course, 'driver', $lang)], 200);
+        return $this->out(['ok' => true, 'open' => true, 'msgs' => RideChat::view($course, 'driver', $lang), 'trError' => \FCP\Horizon\Application\Translator::lastError()], 200);
     }
 
     public function update(WP_REST_Request $request): WP_REST_Response
