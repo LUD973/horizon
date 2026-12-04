@@ -569,7 +569,7 @@ final class ConsoleController
             'booker'      => $booker,
             'total'       => $total,
             'paid'        => $paid,
-            'ride'        => $ride ? ['status' => (string) ($ride['status'] ?? ''), 'at' => (array) ($ride['at'] ?? [])] : null,
+            'ride'        => $ride ? ['status' => (string) ($ride['status'] ?? ''), 'at' => (array) ($ride['at'] ?? []), 'close' => is_array($ride['close'] ?? null) ? $ride['close'] : null] : null,
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
             'pending'     => !empty($flex['console']['pending']),
             'finance'     => Finance::course($flex, $r['payments'] ?? [], $notes),

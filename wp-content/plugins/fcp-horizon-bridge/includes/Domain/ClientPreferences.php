@@ -105,6 +105,21 @@ final class ClientPreferences
      * @param array<string,string>                      $prefs
      * @param array<int,array{label:string,date:string}> $dates
      */
+    /** @return array<int,string> préférences lisibles, une par ligne (fiche mission du chauffeur) */
+    public static function lines(array $prefs): array
+    {
+        $out = [];
+        foreach (self::CHOICES as $key => [$title, $choices]) {
+            if (isset($prefs[$key], $choices[$prefs[$key]])) {
+                $out[] = $title . ' : ' . $choices[$prefs[$key]];
+            }
+        }
+        if (($prefs['note'] ?? '') !== '') {
+            $out[] = '« ' . $prefs['note'] . ' »';
+        }
+        return $out;
+    }
+
     public static function describe(array $prefs, array $dates = []): string
     {
         $parts = [];

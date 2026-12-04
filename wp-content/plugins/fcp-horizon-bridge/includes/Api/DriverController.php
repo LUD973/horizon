@@ -7,6 +7,9 @@ use FCP\Horizon\Application\RideChat;
 use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Data\AuditLogRepository;
 use FCP\Horizon\Domain\Chauffeurs;
+use FCP\Horizon\Domain\ClientPreferences;
+use FCP\Horizon\Domain\DriverDossier;
+use FCP\Horizon\Console\SelfBilling;
 use FCP\Horizon\Data\RideRepository;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Domain\PublicReference;
@@ -67,6 +70,7 @@ final class DriverController
         $open = '__return_true';
         register_rest_route(self::NS, '/driver/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/close', ['methods' => 'POST', 'callback' => [$this, 'close'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver', ['methods' => 'GET', 'callback' => [$this, 'show'], 'permission_callback' => $open]);
@@ -85,7 +89,7 @@ final class DriverController
             return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide.'], 403);
         }
         try {
-            $row = (new RideRepository(new SupabaseClient($this->config)))->findByReference($ref);
+            $row = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference($ref);
         } catch (\Throwable $e) {
             Logger::error('Driver show failed', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Service momentanément indisponible.'], 503);
@@ -93,14 +97,29 @@ final class DriverController
         if ($row === null) {
             return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
         }
-        $d = $row['details'];
-        $c = is_array($row['contact'] ?? null) ? $row['contact'] : [];
+        return $this->out(['ok' => true, 'maison' => self::MAISON_PHONE] + self::mission($row) + ['labels' => RideStatus::SHORT], 200);
+    }
+
+    public const MAISON_PHONE = '+33656898611';
+
+    /**
+     * Fiche mission vue par le chauffeur : jamais le numéro du client ni le prix de la course.
+     *
+     * @param array<string,mixed> $r ligne normalisée (ConsoleRepository)
+     * @return array<string,mixed>
+     */
+    public static function mission(array $r): array
+    {
+        $d = $r['details'] ?? [];
         $flex = is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [];
+        $ct = is_array($r['contact'] ?? null) ? $r['contact'] : [];
         $pax = is_array($flex['passenger'] ?? null) ? $flex['passenger'] : null;
-        $ride = is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []];
-        return $this->out([
-            'ok'          => true,
+        $ref = (string) $r['public_reference'];
+        $notes = (string) ($d['notes'] ?? '');
+        $prefs = ClientPreferences::lines(ClientPreferences::normalize($ct['portal_preferences'] ?? []));
+        return [
             'reference'   => $ref,
+            'sig'         => RideStatus::sign($ref, self::secret()),
             'date'        => (string) ($d['service_date'] ?? ''),
             'time'        => substr((string) ($d['service_time'] ?? ''), 0, 5),
             'origin'      => (string) ($d['origin'] ?? ''),
@@ -109,11 +128,17 @@ final class DriverController
             'luggage'     => (int) ($d['luggage'] ?? 0),
             'flight'      => (string) ($d['flight_number'] ?? ''),
             'train'       => (string) ($d['train_number'] ?? ''),
-            'name'        => $pax !== null ? (string) $pax['name'] : trim(((string) ($c['first_name'] ?? '')) . ' ' . ((string) ($c['last_name'] ?? ''))),
-            'phone'       => $pax !== null ? (string) $pax['phone'] : (string) ($c['phone'] ?? ''),
-            'ride'        => $ride,
-            'labels'      => RideStatus::SHORT,
-        ], 200);
+            'sub'         => (string) ($r['subcategory'] ?? ''),
+            'range'       => is_string($flex['range'] ?? null) ? $flex['range'] : '',
+            'hours'       => (float) ($flex['hours'] ?? 0),
+            'note'        => str_starts_with($notes, '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? '') : '',
+            'name'        => $pax !== null ? (string) $pax['name'] : trim((string) ($ct['first_name'] ?? '') . ' ' . (string) ($ct['last_name'] ?? '')),
+            'prefs'       => $prefs,
+            'status'      => (string) $r['status'],
+            'cancelled'   => in_array((string) $r['status'], ['rejected', 'expired'], true) || ((string) $r['status'] === 'closed' && empty($flex['ride']['at']['done'])),
+            'ride'        => is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []],
+            'unread'      => self::lastFrom($flex) === 'client',
+        ];
     }
 
     /** Application chauffeur : ses courses d'hier à J+30, avec la signature de chaque course. */
@@ -137,41 +162,18 @@ final class DriverController
         }
         $items = [];
         foreach ($rows as $r) {
-            $d = $r['details'] ?? [];
-            $flex = is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [];
+            $flex = is_array($r['details']['flexible_json'] ?? null) ? $r['details']['flexible_json'] : [];
             if (($flex['dispatch']['driver_id'] ?? '') !== $c['id'] || in_array((string) $r['status'], ['rejected', 'expired'], true)) {
                 continue;
             }
-            $ct = is_array($r['contact'] ?? null) ? $r['contact'] : [];
-            $pax = is_array($flex['passenger'] ?? null) ? $flex['passenger'] : null;
-            $ref = (string) $r['public_reference'];
-            $notes = (string) ($d['notes'] ?? '');
-            $items[] = [
-                'reference'   => $ref,
-                'sig'         => RideStatus::sign($ref, self::secret()),
-                'date'        => (string) ($d['service_date'] ?? ''),
-                'time'        => substr((string) ($d['service_time'] ?? ''), 0, 5),
-                'origin'      => (string) ($d['origin'] ?? ''),
-                'destination' => (string) ($d['destination'] ?? ''),
-                'passengers'  => (int) ($d['passengers'] ?? 0),
-                'luggage'     => (int) ($d['luggage'] ?? 0),
-                'flight'      => (string) ($d['flight_number'] ?? ''),
-                'train'       => (string) ($d['train_number'] ?? ''),
-                'sub'         => (string) ($r['subcategory'] ?? ''),
-                'range'       => is_string($flex['range'] ?? null) ? $flex['range'] : '',
-                'hours'       => (float) ($flex['hours'] ?? 0),
-                'note'        => str_starts_with($notes, '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? '') : '',
-                'name'        => $pax !== null ? (string) $pax['name'] : trim((string) ($ct['first_name'] ?? '') . ' ' . (string) ($ct['last_name'] ?? '')),
-                'phone'       => $pax !== null ? (string) $pax['phone'] : (string) ($ct['phone'] ?? ''),
-                'cancelled'   => (string) $r['status'] === 'closed' && empty($flex['ride']['at']['done']),
-                'ride'        => is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []],
-                'unread'      => self::lastFrom($flex) === 'client',
-            ];
+            $items[] = self::mission($r);
         }
         usort($items, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
         return $this->out([
             'ok'     => true,
-            'driver' => ['name' => $c['name'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate']],
+            'driver' => self::profile($c),
+            'maison' => self::MAISON_PHONE,
+            'statements' => array_values(array_filter(SelfBilling::history(200), static fn ($x) => $x['driverId'] === $c['id'])),
             'today'  => wp_date('Y-m-d'),
             'items'  => $items,
         ], 200);
@@ -196,6 +198,63 @@ final class DriverController
         $r->header('Content-Type', 'application/manifest+json');
         $r->header('X-Robots-Tag', 'noindex');
         return $r;
+    }
+
+    /** @param array<string,mixed> $c chauffeur @return array<string,mixed> ce que le chauffeur voit de son dossier */
+    private static function profile(array $c): array
+    {
+        $dz = $c['dossier'] ?? DriverDossier::clean([]);
+        $check = DriverDossier::check($dz);
+        $docs = [];
+        $today = wp_date('Y-m-d');
+        foreach (DriverDossier::DOCS as $k => [$label, $withDate]) {
+            $x = $dz['docs'][$k] ?? ['ok' => false, 'expires' => ''];
+            $state = !$x['ok'] ? 'todo' : ($withDate && $x['expires'] !== '' && $x['expires'] < $today ? 'expired' : 'ok');
+            if ($state === 'ok' && $withDate && $x['expires'] !== '' && $x['expires'] <= gmdate('Y-m-d', (int) strtotime($today . ' +30 days'))) {
+                $state = 'soon';
+            }
+            $docs[] = ['label' => $label, 'state' => $state, 'expires' => $x['expires']];
+        }
+        return [
+            'name' => $c['name'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate'], 'lang' => $c['lang'] ?? 'fr',
+            'status' => DriverDossier::STATUS[$dz['status']] ?? '', 'company' => $dz['company'], 'mandate' => $dz['mandate'] !== '',
+            'docs' => $docs, 'dossier' => $check['state'],
+        ];
+    }
+
+    /** Clôture de mission : objet oublié, frais déclarés, note pour la Maison. */
+    public function close(WP_REST_Request $request): WP_REST_Response
+    {
+        $ref = (string) $request->get_param('r');
+        if (!$this->authorized($ref, (string) $request->get_param('s'))) {
+            return $this->out(['ok' => false, 'message' => 'Action refusée.'], 403);
+        }
+        $num = static fn ($v): float => max(0, min(5000, (float) str_replace(',', '.', (string) $v)));
+        $fees = (array) $request->get_param('fees');
+        $close = [
+            'lost'    => (bool) $request->get_param('lost'),
+            'wait'    => (int) max(0, min(600, (int) ($fees['wait'] ?? 0))),
+            'toll'    => $num($fees['toll'] ?? 0),
+            'parking' => $num($fees['parking'] ?? 0),
+            'note'    => trim(mb_substr(wp_strip_all_tags((string) $request->get_param('note')), 0, 800)),
+            'at'      => gmdate('c'),
+        ];
+        try {
+            $client = new SupabaseClient($this->config);
+            $row = (new ConsoleRepository($client))->byReference($ref);
+            if ($row === null || empty($row['details']['id'])) {
+                return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+            }
+            $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+            $flex['ride'] = (is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []]) + [];
+            $flex['ride']['close'] = $close;
+            $client->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+            (new AuditLogRepository($client))->record('ride.closed', 'enquiries', (string) $row['id'], ['ref' => $ref] + $close);
+        } catch (\Throwable $e) {
+            Logger::error('Driver close failed', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Envoi impossible pour le moment.'], 503);
+        }
+        return $this->out(['ok' => true, 'close' => $close], 200);
     }
 
     /** @param array<string,mixed> $flex */

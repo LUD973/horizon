@@ -288,6 +288,9 @@
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
       '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button></div></div>' +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
+      (x.ride && x.ride.close ? '<h3>Clôture du chauffeur</h3><dl class="fcpc-kv">' + kv('Objet oublié', x.ride.close.lost ? 'Oui, à récupérer' : 'Non') +
+        kv('Frais déclarés', [x.ride.close.wait ? 'attente ' + x.ride.close.wait + ' min' : '', x.ride.close.toll ? 'péage ' + eur(x.ride.close.toll) : '', x.ride.close.parking ? 'parking ' + eur(x.ride.close.parking) : ''].filter(Boolean).join(' · ') || 'Aucun') +
+        (x.ride.close.note ? kv('Note', x.ride.close.note) : '') + '</dl>' : '') +
       '<h3>Messages chauffeur ↔ client</h3><div id="fcpc-chat" data-ref="' + esc(x.ref) + '"><p class="fcpc-note">Chargement…</p></div>' +
       '<h3>Plus</h3><a class="fcpc-btn sm" href="' + esc(x.detailUrl) + '">Fiche complète (notes, messages, accès Mon espace du passager)</a>';
     d.classList.add('open');

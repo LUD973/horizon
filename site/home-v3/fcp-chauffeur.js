@@ -1,247 +1,455 @@
-/* French Class Prestige · page chauffeur (statut de la course le jour J).
-   Ouverte par un lien signé : /chauffeur/?r=FCP-AAAA-NNNNNN&s=signature */
+/* French Class Prestige — Application chauffeur (maquette validée : Missions, Planning, Revenus, Documents, Profil). */
 (function () {
-  var root = document.getElementById('fcp-chauffeur');
-  if (!root) return;
+  'use strict';
+  var host = document.getElementById('fcp-chauffeur');
+  if (!host) return;
+
   var q = new URLSearchParams(location.search);
   var R = q.get('r') || '', SIG = q.get('s') || '';
   var DRV = q.get('d') || '', KEY = q.get('k') || '';
   var APP = !!(DRV && KEY);
   var API = '/wp-json/fcp/v1/';
-  var S = { data: null, err: '', busy: '', app: null, view: 'list', prompt: null, chat: null, sending: false, chatErr: '' };
+  var MAISON = '+33656898611';
+
   var RANGE = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van', w: 'Van VIP', p: 'Sprinter VIP', g: 'Groupe' };
-  var SUB = { transfer: 'Transfert', hourly: 'Mise à disposition', city_tour: 'City tour', excursion: 'Excursion' };
-  var STEPS = [
-    ['en_route', 'En route', 'Je pars vers le lieu de prise en charge'],
-    ['on_site', 'Sur place', 'Je suis arrivé, j’attends le passager'],
-    ['on_board', 'Passager à bord', 'La course a commencé'],
-    ['done', 'Course terminée', 'Le passager est déposé']
+  var SUB = { transfer: 'Transfert', hourly: 'Mise à disposition', city_tour: 'City tour', excursion: 'Excursion', event: 'Événement' };
+  var DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var ORDER = ['', 'en_route', 'on_site', 'on_board', 'done'];
+  var STEPS = ['À préparer', 'En route vers la prise en charge', 'Sur place · en attente du passager', 'Passager à bord', 'Mission terminée'];
+  var NEXT = ['Partir vers la prise en charge', 'Je suis sur place', 'Passager à bord', 'Passager déposé'];
+  var CHECKS = ['Véhicule propre, intérieur et extérieur', 'Eau fraîche et mouchoirs à bord', 'Panneau nominatif prêt', 'Chargeurs et câbles disponibles', 'Tenue conforme à la charte', 'Siège enfant installé si prévu'];
+  var INCIDENTS = ['Retard important (trafic, accident sur la route)', 'Passager absent au rendez-vous', 'Problème avec le véhicule', 'Accident', 'Urgence médicale à bord', 'Autre incident'];
+  var TABS = [
+    ['missions', 'Missions', 'M4 6h16M4 12h16M4 18h10'],
+    ['planning', 'Planning', 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V20H4zM4 10h16M9 3v4M15 3v4'],
+    ['revenus', 'Revenus', 'M5 19V9M12 19V5M19 19v-7'],
+    ['docs', 'Documents', 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5'],
+    ['profil', 'Profil', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6']
   ];
 
-  var css = [
-    '#fcp-chauffeur{min-height:100vh;background:#0B1F3A;color:#F6F1E7;font-family:Jost,system-ui,sans-serif;padding:28px 20px 48px;box-sizing:border-box}',
-    '#fcp-chauffeur *{box-sizing:border-box}',
-    '#fcp-chauffeur .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#C6A15B}',
-    '#fcp-chauffeur h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:30px;line-height:1.15;margin:8px 0 4px}',
-    '#fcp-chauffeur .card{background:rgba(246,241,231,.06);border:1px solid rgba(198,161,91,.3);border-radius:6px;padding:16px;margin:18px 0}',
-    '#fcp-chauffeur .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px}',
-    '#fcp-chauffeur .row span:first-child{color:rgba(246,241,231,.6)}',
-    '#fcp-chauffeur .row span:last-child{text-align:right}',
-    '#fcp-chauffeur a.l{color:#C6A15B}',
-    '#fcp-chauffeur .acts{display:flex;gap:10px;margin-top:10px}',
-    '#fcp-chauffeur .acts a{flex:1;text-align:center;padding:12px;border:1px solid rgba(198,161,91,.6);border-radius:4px;color:#C6A15B;text-decoration:none;font-size:13px;letter-spacing:.08em;text-transform:uppercase}',
-    '#fcp-chauffeur button.st{display:block;width:100%;text-align:left;margin:10px 0;padding:18px 18px;border-radius:6px;border:1px solid rgba(198,161,91,.55);background:transparent;color:#F6F1E7;font:inherit;cursor:pointer}',
-    '#fcp-chauffeur button.st b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:24px}',
-    '#fcp-chauffeur button.st small{display:block;margin-top:2px;color:rgba(246,241,231,.65);font-size:13px}',
-    '#fcp-chauffeur button.st.done{background:rgba(198,161,91,.16);border-color:rgba(198,161,91,.4)}',
-    '#fcp-chauffeur button.st.cur{background:#C6A15B;color:#0B1F3A;border-color:#C6A15B}',
-    '#fcp-chauffeur button.st.cur small{color:rgba(11,31,58,.75)}',
-    '#fcp-chauffeur button.st[disabled]{opacity:.6}',
-    '#fcp-chauffeur .err{color:#F2B8A0;font-size:14px}',
-    '#fcp-chauffeur .note{font-size:12px;color:rgba(246,241,231,.55);margin-top:18px;line-height:1.6}',
-    '#fcp-chauffeur .back{background:none;border:0;color:#C6A15B;font:inherit;font-size:14px;padding:0 0 14px;cursor:pointer}',
-    '#fcp-chauffeur .sec{margin:26px 0 8px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#C6A15B;border-bottom:1px solid rgba(198,161,91,.25);padding-bottom:6px}',
-    '#fcp-chauffeur .it{display:flex;gap:14px;width:100%;text-align:left;background:rgba(246,241,231,.05);border:1px solid rgba(198,161,91,.25);border-radius:6px;padding:14px;margin:8px 0;color:#F6F1E7;font:inherit;cursor:pointer}',
-    '#fcp-chauffeur .it.live{border-color:#C6A15B;background:rgba(198,161,91,.12)}',
-    '#fcp-chauffeur .it.done{opacity:.5}',
-    '#fcp-chauffeur .it .t{font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;line-height:1;min-width:62px;color:#C6A15B}',
-    '#fcp-chauffeur .it .b{flex:1;min-width:0;font-size:14px;line-height:1.45}',
-    '#fcp-chauffeur .it .b strong{display:block;font-weight:500;font-size:15px}',
-    '#fcp-chauffeur .it .b em{font-style:normal;color:rgba(246,241,231,.6);font-size:12px}',
-    '#fcp-chauffeur .pill{display:inline-block;margin-top:6px;font-size:11px;padding:2px 8px;border-radius:10px;background:#C6A15B;color:#0B1F3A}',
-    '#fcp-chauffeur .pill.x{background:#8c2f2f;color:#fff}',
-    '#fcp-chauffeur .inst{background:rgba(198,161,91,.12);border:1px solid rgba(198,161,91,.4);border-radius:6px;padding:12px 14px;font-size:13px;line-height:1.5;margin-top:14px}',
-    '#fcp-chauffeur .inst button{margin-top:8px;background:#C6A15B;color:#0B1F3A;border:0;border-radius:4px;padding:10px 14px;font:inherit;font-weight:500;cursor:pointer}',
-    '#fcp-chauffeur .chat{margin-top:22px}',
-    '#fcp-chauffeur .msgs{display:flex;flex-direction:column;gap:8px;margin:10px 0}',
-    '#fcp-chauffeur .m{max-width:85%;padding:9px 12px;border-radius:10px;font-size:15px;line-height:1.4;background:rgba(246,241,231,.08)}',
-    '#fcp-chauffeur .m.me{align-self:flex-end;background:#C6A15B;color:#0B1F3A}',
-    '#fcp-chauffeur .m.mai{align-self:center;background:transparent;border:1px solid rgba(198,161,91,.4);font-size:13px}',
-    '#fcp-chauffeur .m small{display:block;font-size:11px;opacity:.65;margin-top:3px}',
-    '#fcp-chauffeur .m i{display:block;font-style:normal;font-size:12px;opacity:.6;margin-top:4px;border-top:1px solid rgba(127,127,127,.25);padding-top:3px}',
-    '#fcp-chauffeur .send{display:flex;gap:8px}',
-    '#fcp-chauffeur .send textarea{flex:1;border-radius:6px;border:1px solid rgba(198,161,91,.5);background:rgba(246,241,231,.06);color:#F6F1E7;font:inherit;font-size:15px;padding:10px;min-height:46px;resize:vertical}',
-    '#fcp-chauffeur .send button{background:#C6A15B;color:#0B1F3A;border:0;border-radius:6px;padding:0 16px;font:inherit;font-weight:500;cursor:pointer}',
-    '#fcp-chauffeur .pill.msg{background:#F6F1E7;color:#0B1F3A}',
-    '#fcp-chauffeur .empty{color:rgba(246,241,231,.6);font-size:14px;padding:10px 0}'
-  ].join('');
-  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  var S = { app: null, err: '', tab: 'missions', open: null, single: null, busy: false, msg: '', chat: null, chatOpen: false, sending: false, chatErr: '', sos: false, close: { lost: false, wait: '', toll: '', parking: '', note: '' }, prompt: null };
 
-  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function fmtDate(d, t) {
-    if (!d) return t || '';
-    var p = d.split('-'); var dt = new Date(+p[0], +p[1] - 1, +p[2]);
-    return dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (t ? ' · ' + t : '');
-  }
-  function hhmm(iso) { try { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); } catch (e) { return ''; } }
-  function telDigits(p) { var d = String(p || '').replace(/[^0-9+]/g, ''); if (/^0[1-9][0-9]{8}$/.test(d)) d = '+33' + d.slice(1); return d; }
-
-  function render() {
-    if (APP && S.view === 'list') return renderList();
-    var D = S.data;
-    if (!D) { root.innerHTML = '<span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<p class="err">' + esc(S.err) + '</p>' : ''); return; }
-    var ride = D.ride || { status: '', at: {} };
-    var curIdx = -1; STEPS.forEach(function (x, i) { if (x[0] === ride.status) curIdx = i; });
-    var tel = telDigits(D.phone);
-    var maps = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(ride.status === 'on_board' ? D.destination : D.origin);
-    var html = (APP ? '<button class="back" data-back="1">← Mes courses</button><br>' : '') +
-      '<span class="k">French Class Prestige · Course ' + esc(D.reference) + '</span>' +
-      '<h1>' + esc(fmtDate(D.date, D.time)) + '</h1>' +
-      '<div class="card">' +
-      '<div class="row"><span>Passager</span><span>' + esc(D.name || '—') + '</span></div>' +
-      (D.phone ? '<div class="row"><span>Téléphone</span><span><a class="l" href="tel:' + esc(tel) + '">' + esc(D.phone) + '</a></span></div>' : '') +
-      '<div class="row"><span>Départ</span><span>' + esc(D.origin) + '</span></div>' +
-      '<div class="row"><span>Arrivée</span><span>' + esc(D.destination) + '</span></div>' +
-      (D.flight ? '<div class="row"><span>Vol</span><span>' + esc(D.flight) + '</span></div>' : '') +
-      (D.train ? '<div class="row"><span>Train</span><span>' + esc(D.train) + '</span></div>' : '') +
-      (D.passengers ? '<div class="row"><span>Passagers · bagages</span><span>' + D.passengers + ' · ' + (D.luggage || 0) + '</span></div>' : '') +
-      (D.sub ? '<div class="row"><span>Prestation</span><span>' + esc((SUB[D.sub] || D.sub) + (D.hours ? ' · ' + D.hours + ' h' : '')) + '</span></div>' : '') +
-      (D.range ? '<div class="row"><span>Véhicule</span><span>' + esc(RANGE[D.range] || D.range) + '</span></div>' : '') +
-      (D.note ? '<div class="row"><span>Note</span><span>' + esc(D.note) + '</span></div>' : '') +
-      '<div class="acts">' + (tel ? '<a href="tel:' + esc(tel) + '">Appeler</a><a href="https://wa.me/' + esc(tel.replace('+', '')) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '<a href="' + esc(maps) + '" target="_blank" rel="noopener">Itinéraire</a></div>' +
-      '</div>' +
-      '<span class="k">Votre avancement</span>' +
-      STEPS.map(function (x, i) {
-        var cls = i === curIdx ? 'cur' : (i < curIdx ? 'done' : '');
-        var at = ride.at && ride.at[x[0]] ? ' · ' + hhmm(ride.at[x[0]]) : '';
-        return '<button class="st ' + cls + '" data-s="' + x[0] + '"' + (S.busy ? ' disabled' : '') + '><b>' + esc(x[1]) + esc(at) + '</b><small>' + esc(x[2]) + '</small></button>';
-      }).join('') +
-      (S.err ? '<p class="err">' + esc(S.err) + '</p>' : '') +
-      '<p class="note">Chaque étape est visible en direct par le passager et par la personne qui a réservé, dans leur espace. En cas d’erreur, touchez simplement la bonne étape.</p>' +
-      chatHtml();
-    var keep = document.getElementById('fcpc-msg'), draft = keep ? keep.value : '';
-    root.innerHTML = html;
-    var ta = document.getElementById('fcpc-msg'); if (ta && draft) ta.value = draft;
-    var box = root.querySelector('.msgs'); if (box) box.scrollTop = box.scrollHeight;
-  }
-
-  function hm2(iso) { return iso ? hhmm(iso) : ''; }
-  function chatHtml() {
-    var C = S.chat;
-    if (!C) return '<div class="chat"><span class="k">Messages avec le passager</span><p class="empty">Chargement…</p></div>';
-    var h = '<div class="chat"><span class="k">Messages avec le passager</span>' +
-      '<p class="note" style="margin-top:6px">Écrivez dans votre langue : le passager lit dans la sienne, et ses réponses vous arrivent traduites. Aucun numéro n’est échangé.</p><div class="msgs">';
-    if (!C.msgs.length) h += '<p class="empty">Aucun message pour l’instant.</p>';
-    C.msgs.forEach(function (m) {
-      var who = m.from === 'maison' ? 'La Maison' : (m.mine ? 'Vous' : 'Passager');
-      h += '<div class="m ' + (m.mine ? 'me' : (m.from === 'maison' ? 'mai' : '')) + '">' + esc(m.text) + (m.orig ? '<i>Original : ' + esc(m.orig) + '</i>' : '') + '<small>' + who + ' · ' + hm2(m.at) + '</small></div>';
+  // ---------- Page : l'application prend tout l'écran ----------
+  (function () {
+    var l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap';
+    document.head.appendChild(l);
+    [['viewport', 'width=device-width, initial-scale=1, viewport-fit=cover'], ['theme-color', '#050E1F'], ['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'FCP Chauffeur'], ['apple-mobile-web-app-status-bar-style', 'black-translucent']].forEach(function (m) {
+      var el = document.querySelector('meta[name="' + m[0] + '"]') || document.createElement('meta'); el.name = m[0]; el.content = m[1]; document.head.appendChild(el);
     });
-    h += '</div>';
-    if (C.open) h += '<div class="send"><textarea id="fcpc-msg" rows="2" maxlength="1000" placeholder="Votre message…"></textarea><button data-send="1"' + (S.sending ? ' disabled' : '') + '>Envoyer</button></div>';
-    else h += '<p class="note">La messagerie est fermée pour cette course.</p>';
-    if (S.chatErr) h += '<p class="err">' + esc(S.chatErr) + '</p>';
+    var css = document.createElement('style');
+    css.textContent = [
+      'html,body{background:#050E1F!important;overscroll-behavior:none}',
+      '#fcpd{position:fixed;inset:0;z-index:2147483000;background:#050E1F;color:#F6F1E7;font-family:Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;justify-content:center}',
+      '#fcpd *{box-sizing:border-box}',
+      '#fcpd .wrap{position:relative;width:100%;max-width:480px;height:100%;overflow:hidden}',
+      '#fcpd .scroll{position:absolute;inset:0 0 calc(82px + env(safe-area-inset-bottom)) 0;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
+      '#fcpd .scroll::-webkit-scrollbar{display:none}',
+      '#fcpd .pg{padding:calc(30px + env(safe-area-inset-top)) 20px 28px;display:flex;flex-direction:column;gap:14px}',
+      '#fcpd .k{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:#C9A867}',
+      '#fcpd .serif{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400}',
+      '#fcpd h1{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:30px;line-height:1.05}',
+      '#fcpd .sub{font-size:13px;font-weight:300;color:rgba(246,241,231,.75)}',
+      '#fcpd .card{display:flex;gap:14px;width:100%;padding:16px;border-radius:8px;border:1px solid rgba(246,241,231,.12);background:rgba(246,241,231,.04);color:#F6F1E7;font:inherit;text-align:left;cursor:pointer}',
+      '#fcpd .card.next{border-color:#B08D4F;background:rgba(176,141,79,.1)}',
+      '#fcpd .card.done{opacity:.55}',
+      '#fcpd .card .t{display:flex;flex-direction:column;gap:2px;width:54px;flex:0 0 auto}',
+      '#fcpd .card .t b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:24px;line-height:1}',
+      '#fcpd .card .t small{font-size:10px;color:rgba(246,241,231,.6)}',
+      '#fcpd .card .m{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}',
+      '#fcpd .card .m span{font-size:15px}',
+      '#fcpd .card .m em{font-style:normal;font-size:12px;font-weight:300;color:rgba(246,241,231,.78)}',
+      '#fcpd .card .st{font-size:10px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;color:#C9A867}',
+      '#fcpd .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}',
+      '#fcpd .tag{font-size:10px;padding:3px 8px;border-radius:10px;border:1px solid rgba(201,168,103,.6);color:#C9A867}',
+      '#fcpd .tag.msg{background:#C9A867;color:#0B1F3A;border-color:#C9A867}',
+      '#fcpd .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:8px;background:rgba(246,241,231,.05)}',
+      '#fcpd .row .l{display:flex;flex-direction:column;gap:2px}',
+      '#fcpd .row .l span{font-size:14px}',
+      '#fcpd .row .l small{font-size:12px;font-weight:300;color:rgba(246,241,231,.7)}',
+      '#fcpd .line{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid rgba(246,241,231,.1)}',
+      '#fcpd .line .v{font-size:13px;color:#C9A867;text-align:right}',
+      '#fcpd .pill{font-size:11px;padding:4px 10px;border-radius:10px;white-space:nowrap}',
+      '#fcpd .pill.ok{background:rgba(70,140,90,.18);color:#9FD1AE}',
+      '#fcpd .pill.soon{background:rgba(176,141,79,.22);color:#E2C58A}',
+      '#fcpd .pill.bad{background:rgba(154,58,44,.28);color:#F0B3A8}',
+      '#fcpd .ghost{height:34px;padding:0 12px;border-radius:17px;border:1px solid #C6A15B;background:transparent;color:#C9A867;font:inherit;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}',
+      '#fcpd .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+      '#fcpd .kpi{padding:12px;border-radius:8px;background:rgba(246,241,231,.06);display:flex;flex-direction:column;gap:4px}',
+      '#fcpd .kpi b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:26px}',
+      '#fcpd .kpi small{font-size:11px;font-weight:300;color:rgba(246,241,231,.7)}',
+      '#fcpd .note{font-size:11px;font-weight:300;line-height:1.5;color:rgba(246,241,231,.65)}',
+      '#fcpd .wide{height:50px;border:1px solid #C6A15B;border-radius:2px;background:transparent;color:#F6F1E7;font:inherit;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}',
+      '#fcpd .avatar{width:60px;height:60px;border-radius:30px;background:#0B1F3A;border:1px solid #B08D4F;display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;color:#C9A867;flex:0 0 auto}',
+      '#fcpd nav{position:absolute;left:0;right:0;bottom:0;height:calc(82px + env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom));background:#0B1F3A;border-top:1px solid rgba(198,161,91,.25);display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}',
+      '#fcpd nav button{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:rgba(246,241,231,.55);cursor:pointer}',
+      '#fcpd nav button[aria-current="page"]{color:#C9A867}',
+      '#fcpd .inst{padding:14px 16px;border-radius:8px;border:1px solid #C6A15B;background:rgba(198,161,91,.12);font-size:13px;line-height:1.5}',
+      '#fcpd .inst button{margin-top:8px}',
+      '#fcpd .err{color:#F0B3A8;font-size:13px}',
+      // Fiche mission (ivoire)
+      '#fcpd .sheet{position:absolute;inset:0;background:#F6F1E7;color:#0B1F3A;overflow-y:auto;scrollbar-width:none;z-index:5}',
+      '#fcpd .sheet::-webkit-scrollbar{display:none}',
+      '#fcpd .sh{background:#0B1F3A;color:#F6F1E7;padding:calc(18px + env(safe-area-inset-top)) 20px 22px;display:flex;flex-direction:column;gap:10px}',
+      '#fcpd .back{align-self:flex-start;width:44px;height:44px;margin-left:-10px;background:transparent;border:0;color:#F6F1E7;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+      '#fcpd .bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px}',
+      '#fcpd .bars i{height:3px;border-radius:2px;background:rgba(246,241,231,.2)}',
+      '#fcpd .bars i.on{background:#B08D4F}',
+      '#fcpd .sb{padding:18px 20px calc(120px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}',
+      '#fcpd .kd{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B}',
+      '#fcpd .white{display:flex;flex-direction:column;gap:8px;padding:14px;background:#fff;border:1px solid #B08D4F;border-radius:8px}',
+      '#fcpd .white span{font-size:14px;font-weight:300}',
+      '#fcpd .navy{display:flex;flex-direction:column;gap:6px;padding:14px;background:#0B1F3A;color:#F6F1E7;border-radius:8px}',
+      '#fcpd .navy span{font-size:14px;font-weight:300;line-height:1.45}',
+      '#fcpd .kv{display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center;border-bottom:1px solid rgba(11,31,58,.1);font-size:14px}',
+      '#fcpd .kv b{font-weight:400;text-align:right}',
+      '#fcpd .chk{display:flex;align-items:center;gap:12px;min-height:48px;width:100%;background:transparent;border:0;border-bottom:1px solid rgba(11,31,58,.1);padding:0;font:inherit;font-size:14px;color:#0B1F3A;text-align:left;cursor:pointer}',
+      '#fcpd .chk i{width:22px;height:22px;border-radius:4px;border:1px solid #0B1F3A;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;color:#F6F1E7;flex:0 0 auto}',
+      '#fcpd .chk.on i{background:#0B1F3A}',
+      '#fcpd .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
+      '#fcpd .act{min-height:64px;border-radius:8px;border:1px solid rgba(11,31,58,.2);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;font:inherit;font-size:12px;color:#0B1F3A;cursor:pointer;position:relative}',
+      '#fcpd .act .dot{position:absolute;top:8px;right:10px;width:9px;height:9px;border-radius:50%;background:#B08D4F}',
+      '#fcpd .foot{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:480px;bottom:0;padding:14px 20px calc(18px + env(safe-area-inset-bottom));background:#F6F1E7;border-top:1px solid rgba(11,31,58,.1);display:flex;gap:10px;z-index:6}',
+      '#fcpd .sos{width:56px;height:56px;flex:0 0 auto;border-radius:28px;border:1px solid #7A2E22;background:transparent;color:#7A2E22;font:inherit;font-size:11px;letter-spacing:1px;cursor:pointer}',
+      '#fcpd .go{flex:1;height:56px;border:0;border-radius:2px;background:#0B1F3A;color:#F6F1E7;font:inherit;font-size:13px;letter-spacing:2px;text-transform:uppercase;cursor:pointer}',
+      '#fcpd .go[disabled]{background:rgba(11,31,58,.2);color:rgba(11,31,58,.6);cursor:default}',
+      '#fcpd .fld{display:flex;flex-direction:column;gap:6px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B}',
+      '#fcpd .fld input,#fcpd .fld textarea{border:1px solid rgba(11,31,58,.25);border-radius:4px;background:#fff;font:inherit;font-size:15px;color:#0B1F3A;padding:10px;text-transform:none;letter-spacing:0;resize:none}',
+      '#fcpd .fees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+      '#fcpd .ov{position:absolute;inset:0;background:rgba(5,14,31,.6);z-index:10;display:flex;align-items:flex-end}',
+      '#fcpd .bs{width:100%;max-height:92%;overflow-y:auto;background:#F6F1E7;color:#0B1F3A;border-radius:22px 22px 0 0;padding:18px 20px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}',
+      '#fcpd .inc{min-height:50px;padding:0 14px;border:1px solid rgba(122,46,34,.35);border-radius:6px;background:#fff;color:#7A2E22;font:inherit;font-size:14px;text-align:left;cursor:pointer}',
+      '#fcpd .link{height:44px;background:transparent;border:0;font:inherit;font-size:13px;color:#0B1F3A;text-decoration:underline;cursor:pointer}',
+      '#fcpd .msgs{display:flex;flex-direction:column;gap:8px;min-height:120px}',
+      '#fcpd .bub{max-width:82%;padding:10px 13px;font-size:14px;line-height:1.45;font-weight:300;border-radius:14px 14px 14px 2px;background:#fff;align-self:flex-start}',
+      '#fcpd .bub.me{align-self:flex-end;background:#0B1F3A;color:#F6F1E7;border-radius:14px 14px 2px 14px}',
+      '#fcpd .bub.mai{align-self:center;background:transparent;border:1px solid rgba(122,92,43,.4);font-size:13px}',
+      '#fcpd .bub small{display:block;margin-top:4px;font-size:10px;opacity:.6}',
+      '#fcpd .bub i{display:block;font-style:normal;font-size:12px;opacity:.6;margin-top:4px}',
+      '#fcpd .send{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px;background:#fff;border:1px solid rgba(11,31,58,.12);border-radius:8px}',
+      '#fcpd .send input{flex:1;height:40px;border:0;background:transparent;font:inherit;font-size:15px;color:#0B1F3A;outline:none}',
+      '#fcpd .send button{width:44px;height:44px;border-radius:22px;border:0;background:#0B1F3A;color:#C9A867;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+      '#fcpd .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:#0B1F3A;color:#F6F1E7;border-left:3px solid #C6A15B;padding:10px 16px;font-size:13px;z-index:20;border-radius:2px;max-width:90%}'
+    ].join('\n');
+    document.head.appendChild(css);
+  })();
+  var app = document.createElement('div'); app.id = 'fcpd'; document.body.appendChild(app);
+  host.style.display = 'none';
+
+  // ---------- Outils ----------
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function today() { return (S.app && S.app.today) || iso(new Date()); }
+  function addDays(s, n) { var d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); }
+  function dayName(s) { var d = new Date(s + 'T12:00:00'); var t = today(); if (s === t) return 'Aujourd’hui'; if (s === addDays(t, 1)) return 'Demain'; var n = DAYS[d.getDay()]; return n.charAt(0).toUpperCase() + n.slice(1) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+  function shortDate(s) { if (!s) return ''; var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+  function hm(isoStr) { if (!isoStr) return ''; var d = new Date(isoStr); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function step(m) { var st = m && m.ride ? m.ride.status : ''; var i = ORDER.indexOf(st || ''); return i < 0 ? 0 : i; }
+  function closed(m) { return !!(m && m.ride && m.ride.close); }
+  function eur(v) { return Number(v || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }); }
+  function wa(text) { return 'https://wa.me/' + MAISON.replace(/\D/g, '') + '?text=' + encodeURIComponent(text); }
+  function first(n) { return String(n || '').split(' ')[0]; }
+  function toast(t) { S.msg = t; render(); clearTimeout(toast.h); toast.h = setTimeout(function () { S.msg = ''; render(); }, 2600); }
+  function svg(d, w) { return '<svg width="' + (w || 22) + '" height="' + (w || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="' + d + '"></path></svg>'; }
+  function items() { return (S.app && S.app.items) || []; }
+  function find(ref) { if (S.single && S.single.reference === ref) return S.single; return items().filter(function (x) { return x.reference === ref; })[0] || null; }
+  function tags(m) {
+    var t = [];
+    if (m.range) t.push(RANGE[m.range] || m.range);
+    if (m.sub && m.sub !== 'transfer') t.push(SUB[m.sub] || m.sub);
+    if (m.hours) t.push(m.hours + ' h');
+    if (m.flight) t.push('Vol ' + m.flight);
+    if (m.train) t.push('Train ' + m.train);
+    if (m.passengers) t.push(m.passengers + ' pass.');
+    return t;
+  }
+  function stLabel(m, isNext) {
+    if (m.cancelled) return ['Annulée', 'rgba(240,179,168,.9)'];
+    var s = step(m);
+    if (s === 4) return [closed(m) ? 'Clôturée' : 'Terminée', 'rgba(246,241,231,.5)'];
+    if (s > 0) return [['', 'En route', 'Sur place', 'À bord'][s], '#C9A867'];
+    return [isNext ? 'Prochaine' : 'Confirmée', isNext ? '#C9A867' : 'rgba(246,241,231,.75)'];
+  }
+  function card(m, isNext) {
+    var st = stLabel(m, isNext), s = step(m);
+    return '<button type="button" class="card' + (isNext ? ' next' : '') + (s === 4 || m.cancelled ? ' done' : '') + '" data-open="' + esc(m.reference) + '">' +
+      '<span class="t"><b>' + esc(m.time || '—') + '</b><small>' + esc(m.hours ? m.hours + ' h' : (SUB[m.sub] || 'Transfert')) + '</small></span>' +
+      '<span class="m"><span>' + esc(m.name || 'Passager') + '</span><em>' + esc(m.origin || '') + (m.destination ? ' → ' + esc(m.destination) : '') + '</em>' +
+      '<span class="tags">' + tags(m).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + (m.unread ? '<span class="tag msg">Nouveau message</span>' : '') + '</span></span>' +
+      '<span class="st" style="color:' + st[1] + '">' + esc(st[0]) + '</span></button>';
+  }
+
+  // ---------- Onglets ----------
+  function tabMissions() {
+    var A = S.app, D = A.driver, t = today();
+    var list = items().filter(function (m) { return m.date === t; });
+    var nextIdx = -1;
+    list.forEach(function (m, i) { if (nextIdx < 0 && step(m) < 4 && !m.cancelled) nextIdx = i; });
+    var h = '<div class="pg"><div style="display:flex;flex-direction:column;gap:2px"><span class="k">French Class Prestige · Chauffeur</span><h1>Bonjour, ' + esc(first(D.name)) + '.</h1></div>';
+    h += installCard();
+    if (D.dossier === 'blocked') h += '<div class="inst"><b>Dossier à mettre à jour</b><br>Une pièce a expiré : la Maison ne peut plus vous affecter de courses. Voir l’onglet Documents.</div>';
+    h += '<span class="sub">Aujourd’hui · ' + list.length + ' mission' + (list.length > 1 ? 's' : '') + (D.vehicle ? ' · ' + esc(D.vehicle) : '') + (D.plate ? ' · ' + esc(D.plate) : '') + '</span>';
+    if (!list.length) h += '<div class="row"><div class="l"><span>Aucune mission aujourd’hui</span><small>La Maison vous prévient sur WhatsApp dès qu’une course vous est confiée.</small></div></div>';
+    list.forEach(function (m, i) { h += card(m, i === nextIdx); });
+    var later = items().filter(function (m) { return m.date > t && !m.cancelled; }).slice(0, 3);
+    if (later.length) { h += '<span class="k" style="margin-top:8px">À venir</span>'; later.forEach(function (m) { h += '<div style="display:flex;flex-direction:column;gap:6px"><span class="sub" style="font-size:12px">' + esc(dayName(m.date)) + '</span>' + card(m, false) + '</div>'; }); }
     return h + '</div>';
   }
+  function tabPlanning() {
+    var t = today(), by = {};
+    items().forEach(function (m) { if (m.date >= t && !m.cancelled) (by[m.date] = by[m.date] || []).push(m); });
+    var days = Object.keys(by).sort();
+    var h = '<div class="pg"><h1>Mon planning</h1><span class="sub">Vos missions confiées par la Maison sur les 30 prochains jours.</span>';
+    if (!days.length) h += '<div class="row"><div class="l"><span>Rien de prévu pour l’instant</span><small>Vos prochaines missions apparaîtront ici.</small></div></div>';
+    days.forEach(function (d) {
+      var l = by[d];
+      h += '<div class="row" data-day="' + d + '"><div class="l"><span>' + esc(dayName(d)) + '</span><small>' + esc(l[0].time) + (l.length > 1 ? ' – ' + esc(l[l.length - 1].time) : '') + ' · ' + l.map(function (m) { return first(m.name) || 'Passager'; }).join(', ') + '</small></div><span style="font-size:12px;color:#C9A867">' + l.length + '</span></div>';
+      l.forEach(function (m) { h += card(m, false); });
+    });
+    return h + '</div>';
+  }
+  function tabRevenus() {
+    var t = today(), mon = new Date(t + 'T12:00:00'); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    var wk = iso(mon), mo = t.slice(0, 7);
+    var done = items().filter(function (m) { return step(m) === 4 && !m.cancelled; });
+    var n = function (f) { return done.filter(f).length; };
+    var st = (S.app.statements || []);
+    var h = '<div class="pg"><h1>Mes revenus</h1><div class="kpis">' +
+      '<div class="kpi"><span class="k">Aujourd’hui</span><b>' + n(function (m) { return m.date === t; }) + '</b><small>missions</small></div>' +
+      '<div class="kpi"><span class="k">Semaine</span><b>' + n(function (m) { return m.date >= wk && m.date <= t; }) + '</b><small>missions</small></div>' +
+      '<div class="kpi"><span class="k">' + esc(MONTHS[new Date(t + 'T12:00:00').getMonth()]) + '</span><b>' + n(function (m) { return m.date.slice(0, 7) === mo; }) + '</b><small>missions</small></div></div>' +
+      '<span class="note">Le montant de chaque mission est fixé par la Maison selon sa grille chauffeur.</span>' +
+      '<span class="k" style="margin-top:6px">Auto-factures hebdomadaires</span>';
+    if (!st.length) h += '<div class="row"><div class="l"><span>Aucun relevé pour l’instant</span><small>Votre premier relevé arrivera après votre première semaine de missions.</small></div></div>';
+    st.forEach(function (x) { h += '<div class="row"><div class="l"><span>Semaine ' + esc(x.week.replace(/^\d{4}-W/, '')) + ' · ' + esc(x.number) + '</span><small>' + x.courses + ' mission' + (x.courses > 1 ? 's' : '') + ' · émis le ' + esc(shortDate(x.issued_at.slice(0, 10))) + '</small></div><span style="font-size:14px;color:#C9A867">' + eur(x.ttc) + '</span></div>'; });
+    h += '<span class="note">' + (S.app.driver.mandate ? 'Facture établie chaque semaine au nom de votre société, en vertu du mandat d’auto-facturation. Le PDF vous est transmis par la Maison, virement sous 7 jours.' : 'Le mandat d’auto-facturation n’est pas encore signé : la Maison vous le transmet pour que vos relevés puissent être émis.') + '</span>';
+    return h + '</div>';
+  }
+  function tabDocs() {
+    var D = S.app.driver, docs = D.docs || [];
+    var todo = docs.filter(function (d) { return d.state !== 'ok'; }).length;
+    var h = '<div class="pg"><h1>Mes documents</h1><span class="sub">' + (D.dossier === 'ok' ? 'Dossier complet et validé par la Maison.' : D.dossier === 'blocked' ? 'Une pièce a expiré : vous ne recevez plus de courses tant qu’elle n’est pas renouvelée.' : todo + ' pièce' + (todo > 1 ? 's demandent' : ' demande') + ' votre attention.') + '</span>';
+    docs.forEach(function (d) {
+      var M = { ok: ['Validé', 'ok', d.expires ? 'Valide jusqu’au ' + shortDate(d.expires) : 'Reçue par la Maison'], soon: ['Expire bientôt', 'soon', 'Expire le ' + shortDate(d.expires)], expired: ['Expiré', 'bad', 'Expirée le ' + shortDate(d.expires)], todo: ['', '', 'À fournir'] }[d.state];
+      h += '<div class="line"><div class="l" style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">' + esc(d.label) + '</span><small style="font-size:11px;font-weight:300;color:rgba(246,241,231,.65)">' + esc(M[2]) + '</small></div>' +
+        (d.state === 'ok' ? '<span class="pill ok">Validé</span>' : (M[0] ? '<span class="pill ' + M[1] + '">' + M[0] + '</span> ' : '') + '<a class="ghost" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, voici ma pièce : ' + d.label + ' (' + D.name + ').')) + '">' + (d.state === 'todo' ? 'Envoyer' : 'Renouveler') + '</a>') + '</div>';
+    });
+    return h + '<span class="note">Envoyez une photo ou un PDF à la Maison sur WhatsApp ; elle l’enregistre dans votre dossier. Vous êtes prévenu 30 jours avant chaque expiration.</span></div>';
+  }
+  function tabProfil() {
+    var D = S.app.driver, t = today();
+    var month = items().filter(function (m) { return step(m) === 4 && m.date.slice(0, 7) === t.slice(0, 7); }).length;
+    var LG = { fr: 'Français', en: 'Anglais', pt: 'Portugais', es: 'Espagnol', ar: 'Arabe', it: 'Italien', de: 'Allemand' };
+    var rows = [['Véhicule', D.vehicle || '—'], ['Immatriculation', D.plate || '—'], ['Langue de la messagerie', LG[D.lang] || 'Français'], ['Statut', (D.status || '—') + (D.company ? ' · ' + D.company : '')], ['Zone', 'Paris et Île-de-France'], ['Missions ce mois', String(month)]];
+    var h = '<div class="pg"><div style="display:flex;align-items:center;gap:14px"><span class="avatar">' + esc(first(D.name).charAt(0) || 'C') + '</span><span style="display:flex;flex-direction:column;gap:2px"><span class="serif" style="font-size:28px;line-height:1">' + esc(D.name) + '</span><span class="sub" style="font-size:12px">Chauffeur de la Maison</span></span></div>';
+    rows.forEach(function (r) { h += '<div class="line"><span style="font-size:14px">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; });
+    h += '<a class="wide" style="margin-top:8px" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, ici ' + D.name + '. ')) + '">Écrire au dispatch</a>';
+    h += '<a class="wide" href="tel:' + MAISON + '">Appeler la Maison</a>';
+    h += '<span class="note">Ce lien est personnel : ne le partagez pas. Pour changer de véhicule ou de langue, écrivez au dispatch.</span>';
+    return h + '</div>';
+  }
+  function installCard() {
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+    if (standalone) return '';
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    return '<div class="inst"><b>Installez l’application</b><br>' + (S.prompt ? 'Ajoutez-la à votre écran d’accueil pour l’ouvrir en un geste.<br><button type="button" class="ghost" data-install="1">Installer</button>' :
+      (ios ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu ⋮, puis « Ajouter à l’écran d’accueil ».')) + '</div>';
+  }
+
+  // ---------- Fiche mission ----------
+  function checksOf(ref) { try { return JSON.parse(localStorage.getItem('fcpChk_' + ref) || '{}'); } catch (e) { return {}; } }
+  function saveChecks(ref, c) { try { localStorage.setItem('fcpChk_' + ref, JSON.stringify(c)); } catch (e) {} }
+  function mission(m) {
+    var s = step(m), ck = checksOf(m.reference), all = CHECKS.every(function (x, i) { return ck[i]; });
+    var target = s >= 3 ? (m.destination || m.origin) : m.origin;
+    var h = '<div class="sheet" id="fcpd-sheet"><div class="sh">' +
+      (APP ? '<button type="button" class="back" data-back="1" aria-label="Retour">' + svg('M15 6l-6 6 6 6', 20) + '</button>' : '<span style="height:10px"></span>') +
+      '<span class="k">Mission · ' + esc(dayName(m.date)) + ' · ' + esc(m.time) + (m.range ? ' · ' + esc(RANGE[m.range] || m.range) : '') + '</span>' +
+      '<span class="serif" style="font-size:30px;line-height:1.05">' + esc(m.name || 'Passager') + '</span>' +
+      '<span style="font-size:13px;font-weight:300;color:rgba(246,241,231,.85)">' + esc(m.origin) + (m.destination ? ' → ' + esc(m.destination) : '') + (m.flight ? ' · Vol ' + esc(m.flight) : '') + (m.train ? ' · Train ' + esc(m.train) : '') + '</span>' +
+      '<div class="bars">' + [0, 1, 2, 3, 4].map(function (i) { return '<i' + (i <= s ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+      '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
+      '<div class="sb">';
+    h += '<div class="white"><span class="kd">Préférences du passager</span>' + (m.prefs && m.prefs.length ? m.prefs.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<span>Aucune préférence enregistrée.</span>') + '</div>';
+    if (m.note) h += '<div class="navy"><span class="k">À savoir</span><span>' + esc(m.note) + '</span><span style="font-size:11px;color:rgba(246,241,231,.6)">Pour votre attention, jamais à mentionner au passager.</span></div>';
+    h += '<div><span class="kd">La mission</span>' +
+      kv('Date', dayName(m.date) + ' à ' + m.time) + kv('Prestation', (SUB[m.sub] || 'Transfert') + (m.hours ? ' · ' + m.hours + ' h' : '')) +
+      kv('Passagers · bagages', (m.passengers || '—') + ' · ' + (m.luggage || 0)) + (m.flight ? kv('Vol', m.flight) : '') + (m.train ? kv('Train', m.train) : '') + '</div>';
+    if (s === 0 && !m.cancelled) {
+      h += '<div><span class="kd">Check-list avant départ · obligatoire</span>' + CHECKS.map(function (c, i) { return '<button type="button" class="chk' + (ck[i] ? ' on' : '') + '" data-chk="' + i + '" aria-pressed="' + (ck[i] ? 'true' : 'false') + '"><i>' + (ck[i] ? '✓' : '') + '</i>' + esc(c) + '</button>'; }).join('') + '</div>';
+    }
+    if (s === 4 && !closed(m)) {
+      var C = S.close;
+      h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="kd">Clôture de la mission</span>' +
+        '<button type="button" class="chk' + (C.lost ? ' on' : '') + '" data-lost="1"><i>' + (C.lost ? '✓' : '') + '</i>Objet oublié dans le véhicule</button>' +
+        '<div class="fees"><label class="fld">Attente (min)<input inputmode="numeric" id="fcpd-wait" value="' + esc(C.wait) + '"></label><label class="fld">Péage (€)<input inputmode="decimal" id="fcpd-toll" value="' + esc(C.toll) + '"></label><label class="fld">Parking (€)<input inputmode="decimal" id="fcpd-park" value="' + esc(C.parking) + '"></label></div>' +
+        '<label class="fld">Note pour la Maison<textarea rows="3" id="fcpd-note" placeholder="Une attention remarquée, une préférence nouvelle…">' + esc(C.note) + '</textarea></label>' +
+        '<span style="font-size:11px;font-weight:300;color:rgba(11,31,58,.65)">Gardez les tickets de péage et de parking : la Maison peut vous les demander.</span></div>';
+    }
+    if (s === 4 && closed(m)) h += '<div class="white"><span class="kd">Mission clôturée</span><span>Merci. Votre compte rendu est transmis à la Maison.</span></div>';
+    h += '<div class="grid2">' +
+      '<a class="act" target="_blank" rel="noopener" href="https://waze.com/ul?q=' + encodeURIComponent(target) + '&navigate=yes">Waze</a>' +
+      '<a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(target) + '">Google Maps</a>' +
+      '<button type="button" class="act" data-chat="1">Écrire au passager' + (m.unread ? '<span class="dot"></span>' : '') + '</button>' +
+      '<a class="act" href="tel:' + MAISON + '">Appeler la Maison</a></div>' +
+      '<span style="font-size:11px;font-weight:300;color:rgba(11,31,58,.65)">Numéro du passager masqué : écrivez-lui par la messagerie traduite, ou passez par la Maison.</span>';
+    if (S.err) h += '<span class="err" style="color:#9A3A2C">' + esc(S.err) + '</span>';
+    h += '</div>';
+    var label, dis = false;
+    if (m.cancelled) { label = 'Mission annulée'; dis = true; }
+    else if (s === 0 && !all) { label = 'Check-list à compléter'; dis = true; }
+    else if (s < 4) label = NEXT[s];
+    else if (!closed(m)) label = 'Clôturer la mission';
+    else { label = 'Mission clôturée'; dis = true; }
+    if (S.busy) { label = 'Envoi…'; dis = true; }
+    h += '<div class="foot"><button type="button" class="sos" data-sos="1" aria-label="Incident ou urgence">SOS</button><button type="button" class="go" data-next="1"' + (dis ? ' disabled' : '') + '>' + esc(label) + '</button></div>';
+    h += '</div>';
+    if (S.sos) h += sosSheet(m);
+    if (S.chatOpen) h += chatSheet(m);
+    return h;
+  }
+  function kv(k, v) { return '<div class="kv"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; }
+  function sosSheet(m) {
+    return '<div class="ov" data-ovclose="1"><div class="bs"><span class="serif" style="font-size:28px">Signaler un incident</span>' +
+      INCIDENTS.map(function (x, i) { return '<button type="button" class="inc" data-inc="' + i + '">' + esc(x) + '</button>'; }).join('') +
+      '<a class="act" style="min-height:50px;flex-direction:row" href="tel:' + MAISON + '">Appeler la Maison maintenant</a>' +
+      '<span style="font-size:12px;font-weight:300;color:rgba(11,31,58,.7)">La Maison est prévenue sur WhatsApp, avec la référence de la course et votre position si vous l’autorisez.</span>' +
+      '<button type="button" class="link" data-ovclose="1">Annuler</button></div></div>';
+  }
+  function chatSheet(m) {
+    var C = S.chat, h = '<div class="ov"><div class="bs" style="height:88%"><div style="display:flex;justify-content:space-between;align-items:center"><span class="serif" style="font-size:26px">' + esc(first(m.name) || 'Passager') + '</span><button type="button" class="link" data-chatclose="1">Fermer</button></div>' +
+      '<span style="font-size:12px;font-weight:300;color:rgba(11,31,58,.7)">Écrivez dans votre langue : le passager lit dans la sienne, et ses réponses vous arrivent traduites. Aucun numéro n’est échangé.</span><div class="msgs" id="fcpd-msgs">';
+    if (!C) h += '<span style="font-size:13px;color:rgba(11,31,58,.6)">Chargement…</span>';
+    else if (!C.msgs.length) h += '<span style="font-size:13px;color:rgba(11,31,58,.6)">Aucun message pour l’instant.</span>';
+    else C.msgs.forEach(function (x) { var who = x.from === 'maison' ? 'La Maison' : (x.mine ? 'Vous' : 'Passager'); h += '<div class="bub' + (x.mine ? ' me' : (x.from === 'maison' ? ' mai' : '')) + '">' + esc(x.text) + (x.orig ? '<i>Original : ' + esc(x.orig) + '</i>' : '') + '<small>' + who + ' · ' + hm(x.at) + '</small></div>'; });
+    h += '</div>';
+    if (C && !C.open) h += '<span style="font-size:12px;color:rgba(11,31,58,.6)">La messagerie de cette course est fermée.</span>';
+    else h += '<div class="send"><input id="fcpd-msg" maxlength="1000" placeholder="Votre message…" autocomplete="off"><button type="button" data-send="1" aria-label="Envoyer">' + svg('M5 12h14M13 6l6 6-6 6', 18) + '</button></div>';
+    if (S.chatErr) h += '<span class="err" style="color:#9A3A2C">' + esc(S.chatErr) + '</span>';
+    return h + '</div></div>';
+  }
+
+  // ---------- Rendu ----------
+  function render() {
+    var draft = document.getElementById('fcpd-msg'), dv = draft ? draft.value : '';
+    var keepScroll = (document.querySelector('#fcpd .scroll') || {}).scrollTop || 0, keepSheet = (document.getElementById('fcpd-sheet') || {}).scrollTop || 0;
+    readClose();
+    var h = '<div class="wrap">';
+    if (!APP) {
+      if (S.single) h += mission(S.single);
+      else h += '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<span class="err">' + esc(S.err) + '</span>' : '') + '</div>';
+    } else if (!S.app) {
+      h += '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<span class="err">' + esc(S.err) + '</span><a class="wide" href="tel:' + MAISON + '">Appeler la Maison</a>' : '') + '</div>';
+    } else {
+      var body = { missions: tabMissions, planning: tabPlanning, revenus: tabRevenus, docs: tabDocs, profil: tabProfil }[S.tab]();
+      h += '<div class="scroll">' + body + '</div><nav aria-label="Navigation chauffeur">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + svg(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
+      var m = S.open ? find(S.open) : null;
+      if (m) h += mission(m);
+    }
+    if (S.msg) h += '<div class="toast">' + esc(S.msg) + '</div>';
+    app.innerHTML = h + '</div>';
+    var nd = document.getElementById('fcpd-msg'); if (nd && dv) nd.value = dv;
+    var sc = document.querySelector('#fcpd .scroll'); if (sc) sc.scrollTop = keepScroll;
+    var sh = document.getElementById('fcpd-sheet'); if (sh) sh.scrollTop = keepSheet;
+    var ms = document.getElementById('fcpd-msgs'); if (ms) ms.parentNode.scrollTop = ms.parentNode.scrollHeight;
+  }
+  function readClose() {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
+    var w = g('fcpd-wait'); if (w !== null) { S.close.wait = w; S.close.toll = g('fcpd-toll'); S.close.parking = g('fcpd-park'); S.close.note = g('fcpd-note'); }
+  }
+
+  // ---------- Données ----------
+  function loadApp(silent) {
+    fetch(API + 'driver/app?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) { S.app = j; S.err = ''; if (j.maison) MAISON = j.maison; } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen) render(); })
+      .catch(function () { if (!silent) { S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); } });
+  }
+  function loadSingle() {
+    fetch(API + 'driver?r=' + encodeURIComponent(R) + '&s=' + encodeURIComponent(SIG), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) { S.single = j; S.err = ''; if (j.maison) MAISON = j.maison; } else S.err = (j && j.message) || 'Lien invalide.'; render(); })
+      .catch(function () { S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); });
+  }
+  function current() { return APP ? find(S.open) : S.single; }
+  function creds(m) { return APP ? { r: m.reference, s: m.sig } : { r: R, s: SIG }; }
+  function setStatus(m, status) {
+    var c = creds(m); S.busy = true; S.err = ''; render();
+    fetch(API + 'driver/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: c.r, s: c.s, status: status }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = j.ride; toast('Étape enregistrée · la Maison et le passager sont informés.'); } else { S.err = (j && j.message) || 'Échec de l’envoi.'; render(); } })
+      .catch(function () { S.busy = false; S.err = 'Pas de connexion. Réessayez.'; render(); });
+  }
+  function sendClose(m) {
+    readClose();
+    var c = creds(m), C = S.close; S.busy = true; S.err = ''; render();
+    fetch(API + 'driver/close', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: c.r, s: c.s, lost: C.lost, note: C.note, fees: { wait: C.wait, toll: C.toll, parking: C.parking } }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = m.ride || { status: 'done', at: {} }; m.ride.close = j.close; S.close = { lost: false, wait: '', toll: '', parking: '', note: '' }; toast('Mission clôturée. Merci.'); } else { S.err = (j && j.message) || 'Échec de l’envoi.'; render(); } })
+      .catch(function () { S.busy = false; S.err = 'Pas de connexion. Réessayez.'; render(); });
+  }
   function loadChat() {
-    if (!R || !SIG) return;
-    fetch(API + 'driver/chat?r=' + encodeURIComponent(R) + '&s=' + encodeURIComponent(SIG), { cache: 'no-store' })
-      .then(function (res) { return res.json(); })
-      .then(function (j) { if (j && j.ok) { var changed = !S.chat || S.chat.msgs.length !== j.msgs.length; S.chat = j; if (changed && !S.busy && (S.view === 'detail' || !APP)) render(); } })
+    var m = current(); if (!m) return; var c = creds(m);
+    fetch(API + 'driver/chat?r=' + encodeURIComponent(c.r) + '&s=' + encodeURIComponent(c.s), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) { var ch = !S.chat || S.chat.msgs.length !== j.msgs.length; S.chat = j; m.unread = false; if (ch && S.chatOpen) render(); } })
       .catch(function () {});
   }
   function sendChat() {
-    var ta = document.getElementById('fcpc-msg'); var t = ta ? ta.value.trim() : '';
-    if (!t || S.sending) return;
-    S.sending = true; S.chatErr = '';
-    fetch(API + 'driver/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: R, s: SIG, text: t }) })
-      .then(function (res) { return res.json(); })
-      .then(function (j) { S.sending = false; if (j && j.ok) { S.chat = j; ta.value = ''; } else S.chatErr = (j && j.message) || 'Message non envoyé.'; var d = document.getElementById('fcpc-msg'); if (d) d.value = ''; render(); })
+    var m = current(), el = document.getElementById('fcpd-msg'), t = el ? el.value.trim() : '';
+    if (!m || !t || S.sending) return; var c = creds(m); S.sending = true; S.chatErr = '';
+    fetch(API + 'driver/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: c.r, s: c.s, text: t }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { S.sending = false; if (j && j.ok) { S.chat = j; el.value = ''; } else S.chatErr = (j && j.message) || 'Message non envoyé.'; var e2 = document.getElementById('fcpd-msg'); if (e2) e2.value = ''; render(); })
       .catch(function () { S.sending = false; S.chatErr = 'Pas de connexion.'; render(); });
   }
-  setInterval(function () { if (!document.hidden && (S.view === 'detail' || !APP) && S.data) loadChat(); }, 20000);
-  function dayLabel(d, today) {
-    if (d === today) return 'Aujourd’hui';
-    var t = new Date(today + 'T12:00:00'); t.setDate(t.getDate() + 1);
-    if (d === t.toISOString().slice(0, 10)) return 'Demain';
-    return fmtDate(d, '');
-  }
-  function renderList() {
-    var A = S.app;
-    if (!A) { root.innerHTML = '<span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<p class="err">' + esc(S.err) + '</p>' : ''); return; }
-    var first = (A.driver.name || '').split(' ')[0];
-    var html = '<span class="k">French Class Prestige · Chauffeur</span><h1>Bonjour ' + esc(first) + '</h1>' +
-      '<div style="font-size:13px;color:rgba(246,241,231,.65)">' + esc([A.driver.vehicle, A.driver.plate].filter(Boolean).join(' · ')) + '</div>';
-    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
-    if (!standalone) {
-      var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      html += '<div class="inst"><b>Installez l’application</b><br>' + (S.prompt ? 'Ajoutez-la à votre écran d’accueil pour l’ouvrir en un geste.<br><button data-install="1">Installer</button>' :
-        (ios ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu ⋮, puis « Ajouter à l’écran d’accueil ».')) + '</div>';
-    }
-    var items = A.items || [], today = A.today, last = '';
-    var upcoming = items.filter(function (x) { return x.date >= today; });
-    if (!upcoming.length) html += '<p class="sec">Vos courses</p><p class="empty">Aucune course prévue pour le moment. La Maison vous préviendra sur WhatsApp.</p>';
-    upcoming.forEach(function (x) {
-      var lab = dayLabel(x.date, today);
-      if (lab !== last) { last = lab; html += '<p class="sec">' + esc(lab) + '</p>'; }
-      var rs = x.ride && x.ride.status, cls = rs === 'done' ? 'done' : (rs ? 'live' : '');
-      var lbl = { en_route: 'En route', on_site: 'Sur place', on_board: 'Passager à bord', done: 'Terminée' }[rs] || '';
-      html += '<button class="it ' + cls + '" data-open="' + esc(x.reference) + '"><span class="t">' + esc(x.time) + '</span><span class="b"><strong>' + esc(x.name || 'Passager') + '</strong>' +
-        esc(x.origin) + (x.destination ? ' → ' + esc(x.destination) : '') + '<br><em>' + esc([x.passengers ? x.passengers + ' pass.' : '', x.flight ? 'Vol ' + x.flight : '', x.train ? 'Train ' + x.train : '', RANGE[x.range] || ''].filter(Boolean).join(' · ')) + '</em>' +
-        (x.cancelled ? '<br><span class="pill x">Annulée</span>' : (lbl ? '<br><span class="pill">' + esc(lbl) + '</span>' : '')) + (x.unread ? ' <span class="pill msg">Nouveau message</span>' : '') + '</span></button>';
-    });
-    if (S.err) html += '<p class="err">' + esc(S.err) + '</p>';
-    html += '<p class="note">Touchez une course pour l’itinéraire, appeler le passager et indiquer votre avancement. La liste se met à jour toute seule.</p>';
-    root.innerHTML = html;
-  }
-  function openItem(ref) {
-    var x = (S.app.items || []).filter(function (i) { return i.reference === ref; })[0];
-    if (!x) return;
-    R = x.reference; SIG = x.sig; S.data = x; S.view = 'detail'; S.err = ''; S.chat = null; S.chatErr = ''; render(); window.scrollTo(0, 0); loadChat();
-  }
-  function loadApp(silent) {
-    fetch(API + 'driver/app?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY), { cache: 'no-store' })
-      .then(function (res) { return res.json(); })
-      .then(function (j) {
-        if (j && j.ok) {
-          S.app = j; S.err = '';
-          if (S.view === 'detail' && S.data) { var x = j.items.filter(function (i) { return i.reference === S.data.reference; })[0]; if (x && !S.busy) S.data = x; }
-        } else if (!silent) { S.err = (j && j.message) || 'Lien invalide.'; }
-        if (!S.busy) render();
-      })
-      .catch(function () { if (!silent) { S.err = 'Pas de connexion. Actualisez la page.'; render(); } });
+  function sos(m, i) {
+    var D = S.app ? S.app.driver.name : 'Chauffeur';
+    var base = 'SOS · ' + INCIDENTS[i] + '\nCourse ' + m.reference + ' · ' + m.time + ' · ' + (m.name || '') + '\nChauffeur : ' + D;
+    var w = window.open('', '_blank');
+    var go = function (extra) { var u = wa(base + (extra || '')); if (w) w.location.href = u; else location.href = u; };
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function (p) { go('\nPosition : https://maps.google.com/?q=' + p.coords.latitude.toFixed(5) + ',' + p.coords.longitude.toFixed(5)); }, function () { go(''); }, { timeout: 4000, maximumAge: 60000 });
+    } else go('');
+    S.sos = false; render();
   }
 
-  root.addEventListener('click', function (e) {
-    var sb = e.target.closest ? e.target.closest('[data-send]') : null;
-    if (sb) { sendChat(); return; }
-    var o = e.target.closest ? e.target.closest('[data-open],[data-back],[data-install]') : null;
-    if (o) {
-      if (o.hasAttribute('data-open')) openItem(o.getAttribute('data-open'));
-      else if (o.hasAttribute('data-back')) { S.view = 'list'; S.err = ''; render(); }
-      else if (S.prompt) { S.prompt.prompt(); S.prompt = null; render(); }
+  // ---------- Événements ----------
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
+    var a;
+    if ((a = t.getAttribute('data-tab'))) { S.tab = a; S.open = null; render(); var sc = document.querySelector('#fcpd .scroll'); if (sc) sc.scrollTop = 0; return; }
+    if ((a = t.getAttribute('data-open'))) { S.open = a; S.err = ''; S.chat = null; S.close = { lost: false, wait: '', toll: '', parking: '', note: '' }; render(); var sh = document.getElementById('fcpd-sheet'); if (sh) sh.scrollTop = 0; return; }
+    if (t.hasAttribute('data-back')) { S.open = null; S.chatOpen = false; S.sos = false; render(); return; }
+    if (t.hasAttribute('data-install')) { if (S.prompt) { S.prompt.prompt(); S.prompt = null; render(); } return; }
+    var m = current();
+    if ((a = t.getAttribute('data-chk')) !== null && m) { var ck = checksOf(m.reference); ck[a] = !ck[a]; saveChecks(m.reference, ck); render(); return; }
+    if (t.hasAttribute('data-lost')) { readClose(); S.close.lost = !S.close.lost; render(); return; }
+    if (t.hasAttribute('data-next') && m) {
+      var s = step(m);
+      if (s < 4) setStatus(m, ORDER[s + 1]); else if (!closed(m)) sendClose(m);
       return;
     }
-    var b = e.target.closest ? e.target.closest('button.st') : null;
-    if (!b || S.busy) return;
-    var s = b.getAttribute('data-s');
-    S.busy = s; S.err = ''; render();
-    fetch(API + 'driver/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: R, s: SIG, status: s }) })
-      .then(function (res) { return res.json(); })
-      .then(function (j) {
-        S.busy = '';
-        if (j && j.ok) { S.data.ride = j.ride; } else { S.err = (j && j.message) || 'Le statut n’a pas pu être enregistré.'; }
-        render();
-      })
-      .catch(function () { S.busy = ''; S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); });
+    if (t.hasAttribute('data-sos')) { S.sos = true; render(); return; }
+    if ((a = t.getAttribute('data-inc')) !== null && m) { sos(m, +a); return; }
+    if (t.hasAttribute('data-ovclose') && (t === e.target || t.tagName === 'BUTTON')) { S.sos = false; render(); return; }
+    if (t.hasAttribute('data-chat')) { S.chatOpen = true; S.chatErr = ''; render(); loadChat(); return; }
+    if (t.hasAttribute('data-chatclose')) { S.chatOpen = false; render(); return; }
+    if (t.hasAttribute('data-send')) { sendChat(); return; }
   });
+  app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'fcpd-msg') { e.preventDefault(); sendChat(); } });
 
-  function load() {
-    fetch(API + 'driver?r=' + encodeURIComponent(R) + '&s=' + encodeURIComponent(SIG), { cache: 'no-store' })
-      .then(function (res) { return res.json(); })
-      .then(function (j) { if (j && j.ok) { S.data = j; S.err = ''; loadChat(); } else { S.err = (j && j.message) || 'Lien invalide.'; } render(); })
-      .catch(function () { S.err = 'Pas de connexion. Actualisez la page.'; render(); });
-  }
+  setInterval(function () { if (!document.hidden && S.chatOpen) loadChat(); }, 20000);
   if (APP) {
     var man = document.createElement('link'); man.rel = 'manifest'; man.href = API + 'driver/manifest?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY); document.head.appendChild(man);
-    [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', 'FCP Chauffeur'], ['theme-color', '#0B1F3A'], ['apple-mobile-web-app-status-bar-style', 'black-translucent']].forEach(function (m) {
-      var el = document.createElement('meta'); el.name = m[0]; el.content = m[1]; document.head.appendChild(el);
-    });
     var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png'; document.head.appendChild(ai);
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.prompt = e; if (S.view === 'list') render(); });
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.prompt = e; if (!S.open) render(); });
     render(); loadApp();
-    setInterval(function () { if (!document.hidden) loadApp(true); }, 60000);
+    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen) loadApp(true); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) loadApp(true); });
   } else {
-    render(); load();
+    render(); loadSingle();
+    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen) loadSingle(); }, 60000);
   }
 })();
