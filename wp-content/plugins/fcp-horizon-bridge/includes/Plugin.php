@@ -71,6 +71,16 @@ final class Plugin
         add_action('fcp_horizon_purge_ips', [$this, 'runIpPurge']);
         add_action('init', [$this, 'scheduleIpPurge']);
 
+        // Documents chauffeurs : rappels J-30, J-7 et jour J à la Maison (le chauffeur voit l'alerte dans son application).
+        add_action('fcp_horizon_doc_alerts', function (): void {
+            \FCP\Horizon\Application\DriverDocs::runAlerts($this->config);
+        });
+        add_action('init', static function (): void {
+            if (!wp_next_scheduled('fcp_horizon_doc_alerts')) {
+                wp_schedule_event((int) strtotime('tomorrow 08:00:00', time()), 'daily', 'fcp_horizon_doc_alerts');
+            }
+        });
+
         // Back-office Horizon (accès protégé par capacité).
         add_action('admin_init', [$this, 'ensureCapability']);
         (new BackOffice($this->config))->register();

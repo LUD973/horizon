@@ -99,6 +99,18 @@ final class Chauffeurs
         $found = null;
         foreach ($list as &$c) {
             if ($c['id'] === $id) {
+                // Les fichiers et rappels ne viennent jamais du formulaire : on garde ceux enregistrés.
+                $old = $c['dossier']['docs'] ?? [];
+                $in = is_array($dossier['docs'] ?? null) ? $dossier['docs'] : [];
+                foreach ($old as $k => $o) {
+                    $n = is_array($in[$k] ?? null) ? $in[$k] : [];
+                    foreach (['file', 'pending', 'pending_expires', 'sent_at'] as $f) {
+                        $n[$f] = $o[$f] ?? '';
+                    }
+                    $n['alerted'] = ($n['expires'] ?? '') === ($o['expires'] ?? '') ? ($o['alerted'] ?? []) : [];
+                    $in[$k] = $n;
+                }
+                $dossier['docs'] = $in;
                 $c['dossier'] = DriverDossier::clean($dossier);
                 $found = $c;
             }
@@ -155,6 +167,33 @@ final class Chauffeurs
         unset($x);
         update_option(self::OPTION, $list, false);
         return self::find($id);
+    }
+
+    /**
+     * Met à jour une pièce du dossier (envoi du chauffeur, validation de la Maison, rappels).
+     * @param callable(array<string,mixed>):array<string,mixed> $fn reçoit et rend l'entrée de la pièce
+     */
+    public static function updateDoc(string $id, string $doc, callable $fn): ?array
+    {
+        if (!isset(DriverDossier::DOCS[$doc])) {
+            return null;
+        }
+        $list = self::all();
+        $found = null;
+        foreach ($list as &$c) {
+            if ($c['id'] === $id) {
+                $dz = $c['dossier'] ?? DriverDossier::clean([]);
+                $dz['docs'][$doc] = $fn($dz['docs'][$doc] ?? ['ok' => false, 'expires' => '']);
+                $c['dossier'] = DriverDossier::clean($dz);
+                $found = $c;
+            }
+        }
+        unset($c);
+        if ($found === null) {
+            return null;
+        }
+        update_option(self::OPTION, $list, false);
+        return $found;
     }
 
     /** Numéro au format wa.me (chiffres, 0X français → 33X). */

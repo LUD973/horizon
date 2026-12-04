@@ -194,6 +194,7 @@
     var h = '<div class="pg"><div style="display:flex;flex-direction:column;gap:2px"><span class="k">French Class Prestige · Chauffeur</span><h1>Bonjour, ' + esc(first(D.name)) + '.</h1></div>';
     h += installCard();
     if (D.dossier === 'blocked') h += '<div class="inst"><b>Dossier à mettre à jour</b><br>Une pièce a expiré : la Maison ne peut plus vous affecter de courses. Voir l’onglet Documents.</div>';
+    else h += docAlert();
     h += '<span class="sub">Aujourd’hui · ' + list.length + ' mission' + (list.length > 1 ? 's' : '') + (D.vehicle ? ' · ' + esc(D.vehicle) : '') + (D.plate ? ' · ' + esc(D.plate) : '') + '</span>';
     if (!list.length) h += '<div class="row"><div class="l"><span>Aucune mission aujourd’hui</span><small>La Maison vous prévient sur WhatsApp dès qu’une course vous est confiée.</small></div></div>';
     list.forEach(function (m, i) { h += card(m, i === nextIdx); });
@@ -232,15 +233,61 @@
     return h + '</div>';
   }
   function tabDocs() {
-    var D = S.app.driver, docs = D.docs || [];
-    var todo = docs.filter(function (d) { return d.state !== 'ok'; }).length;
-    var h = '<div class="pg"><h1>Mes documents</h1><span class="sub">' + (D.dossier === 'ok' ? 'Dossier complet et validé par la Maison.' : D.dossier === 'blocked' ? 'Une pièce a expiré : vous ne recevez plus de courses tant qu’elle n’est pas renouvelée.' : todo + ' pièce' + (todo > 1 ? 's demandent' : ' demande') + ' votre attention.') + '</span>';
+    var D = S.app.driver, docs = D.docs || [], U = S.up || {};
+    var todo = docs.filter(function (d) { return d.state !== 'ok' && !d.pending; }).length;
+    var h = '<div class="pg"><h1>Mes documents</h1><span class="sub">' + (D.dossier === 'ok' ? 'Dossier complet et validé par la Maison.' : D.dossier === 'blocked' ? 'Une pièce a expiré : vous ne recevez plus de courses tant qu’elle n’est pas renouvelée.' : todo ? todo + ' pièce' + (todo > 1 ? 's demandent' : ' demande') + ' votre attention.' : 'Vos pièces sont en cours de validation par la Maison.') + '</span>';
     docs.forEach(function (d) {
-      var M = { ok: ['Validé', 'ok', d.expires ? 'Valide jusqu’au ' + shortDate(d.expires) : 'Reçue par la Maison'], soon: ['Expire bientôt', 'soon', 'Expire le ' + shortDate(d.expires)], expired: ['Expiré', 'bad', 'Expirée le ' + shortDate(d.expires)], todo: ['', '', 'À fournir'] }[d.state];
-      h += '<div class="line"><div class="l" style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">' + esc(d.label) + '</span><small style="font-size:11px;font-weight:300;color:rgba(246,241,231,.65)">' + esc(M[2]) + '</small></div>' +
-        (d.state === 'ok' ? '<span class="pill ok">Validé</span>' : (M[0] ? '<span class="pill ' + M[1] + '">' + M[0] + '</span> ' : '') + '<a class="ghost" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, voici ma pièce : ' + d.label + ' (' + D.name + ').')) + '">' + (d.state === 'todo' ? 'Envoyer' : 'Renouveler') + '</a>') + '</div>';
+      var M = d.pending ? ['En validation', 'soon', 'Envoyée · la Maison la vérifie'] : { ok: ['Validé', 'ok', d.expires ? 'Valide jusqu’au ' + shortDate(d.expires) : 'Reçue par la Maison'], soon: ['Expire bientôt', 'soon', 'Expire le ' + shortDate(d.expires)], expired: ['Expiré', 'bad', 'Expirée le ' + shortDate(d.expires)], todo: ['À fournir', 'bad', 'À fournir'] }[d.state];
+      var open = U.doc === d.key;
+      h += '<div class="line" style="flex-wrap:wrap"><div class="l" style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">' + esc(d.label) + '</span><small style="font-size:11px;font-weight:300;color:rgba(246,241,231,.65)">' + esc(M[2]) + '</small></div>' +
+        '<span style="display:flex;gap:6px;align-items:center"><span class="pill ' + M[1] + '">' + M[0] + '</span>' +
+        (open ? '' : '<button type="button" class="ghost" data-updoc="' + d.key + '">' + (d.state === 'todo' && !d.pending ? 'Envoyer' : d.pending ? 'Remplacer' : 'Mettre à jour') + '</button>') + '</span>';
+      if (open) {
+        h += '<div style="flex-basis:100%;display:flex;flex-direction:column;gap:10px;margin-top:10px;padding:12px;border:1px solid rgba(198,161,91,.5);border-radius:8px">' +
+          '<label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#C9A867">Photo ou PDF de la pièce<input type="file" accept="image/*,application/pdf" data-docfile="1" style="color:#F6F1E7"></label>' +
+          (U.name ? '<small style="font-size:12px">' + esc(U.name) + '</small>' : '') +
+          (d.withDate ? '<label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#C9A867">Date d’échéance indiquée sur la pièce<input type="date" data-docexp="1" value="' + esc(U.exp || '') + '" min="' + today() + '" style="height:42px;border-radius:6px;border:1px solid rgba(246,241,231,.3);background:transparent;color:#F6F1E7;padding:0 10px"></label>' : '') +
+          (U.err ? '<small style="color:#F0B4A8">' + esc(U.err) + '</small>' : '') +
+          '<span style="display:flex;gap:8px"><button type="button" class="wide" data-senddoc="' + d.key + '"' + (U.busy ? ' disabled' : '') + '>' + (U.busy ? 'Envoi…' : 'Envoyer à la Maison') + '</button><button type="button" class="ghost" data-updoc="">Annuler</button></span></div>';
+      }
+      h += '</div>';
     });
-    return h + '<span class="note">Envoyez une photo ou un PDF à la Maison sur WhatsApp ; elle l’enregistre dans votre dossier. Vous êtes prévenu 30 jours avant chaque expiration.</span></div>';
+    return h + '<span class="note">Prenez la pièce en photo, bien à plat et lisible, ou envoyez le PDF. La Maison la valide, puis vous êtes prévenu ici 30 jours, puis 7 jours avant chaque échéance.</span></div>';
+  }
+  function docAlert() {
+    var D = S.app && S.app.driver; if (!D || !D.docs) return '';
+    var due = D.docs.filter(function (d) { return !d.pending && (d.state === 'soon' || d.state === 'expired'); });
+    if (!due.length) return '';
+    var d0 = due[0], exp = d0.state === 'expired';
+    return '<div class="inst"' + (exp ? ' style="border-color:#E08A7A;background:rgba(224,138,122,.12)"' : '') + '><b>' + (exp ? 'Pièce expirée' : 'Pièce à renouveler') + '</b><br>' + esc(d0.label) + (exp ? ' a expiré le ' : ' expire le ') + shortDate(d0.expires) + (due.length > 1 ? ' · et ' + (due.length - 1) + ' autre' + (due.length > 2 ? 's' : '') : '') + '.<br><button type="button" class="ghost" data-tab="docs">Envoyer la nouvelle pièce</button></div>';
+  }
+  function pickDoc(file) {
+    var U = S.up; if (!U || !file) return;
+    U.err = ''; U.data = null; U.name = file.name || '';
+    if (file.type === 'application/pdf') {
+      if (file.size > 7.5 * 1024 * 1024) { U.err = 'PDF trop lourd (8 Mo au plus).'; render(); return; }
+      var fr = new FileReader(); fr.onload = function () { U.data = String(fr.result); render(); }; fr.onerror = function () { U.err = 'Fichier illisible.'; render(); }; fr.readAsDataURL(file); return;
+    }
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var w = im.naturalWidth || im.width, hh = im.naturalHeight || im.height, k = Math.min(1, 2000 / Math.max(w, hh));
+      var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(hh * k);
+      var cx = cv.getContext('2d'); URL.revokeObjectURL(url); if (!cx) { U.err = 'Photo non prise en charge sur ce téléphone.'; render(); return; }
+      cx.drawImage(im, 0, 0, cv.width, cv.height); U.data = cv.toDataURL('image/jpeg', 0.85); render();
+    };
+    im.onerror = function () { U.err = 'Photo illisible. Reprenez la photo.'; render(); };
+    im.src = url;
+  }
+  function sendDoc(key) {
+    var U = S.up, d = (S.app.driver.docs || []).filter(function (x) { return x.key === key; })[0]; if (!U || !d) return;
+    var ex = document.querySelector('[data-docexp]'); if (ex) U.exp = ex.value;
+    if (!U.data) { U.err = 'Choisissez la photo ou le PDF de la pièce.'; render(); return; }
+    if (d.withDate && !U.exp) { U.err = 'Indiquez la date d’échéance de la pièce.'; render(); return; }
+    U.busy = true; U.err = ''; render();
+    fetch(API + 'driver/document', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ d: DRV, k: KEY, doc: key, file: U.data, expires: U.exp || '' }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) { S.app.driver = Object.assign(S.app.driver, j.driver); S.up = null; toast('Pièce envoyée : la Maison la valide.'); } else { U.busy = false; U.err = (j && j.message) || 'Envoi impossible.'; render(); } })
+      .catch(function () { U.busy = false; U.err = 'Pas de connexion. Réessayez.'; render(); });
   }
   function tabProfil() {
     var D = S.app.driver, t = today();
@@ -507,6 +554,8 @@
     if ((a = t.getAttribute('data-tab'))) { S.tab = a; S.open = null; render(); var sc = document.querySelector('#fcpd .scroll'); if (sc) sc.scrollTop = 0; return; }
     if ((a = t.getAttribute('data-open'))) { S.open = a; S.err = ''; S.chat = null; S.close = { lost: false, wait: '', toll: '', parking: '', note: '' }; render(); var sh = document.getElementById('fcpd-sheet'); if (sh) sh.scrollTop = 0; return; }
     if (t.hasAttribute('data-back')) { S.open = null; S.chatOpen = false; S.sos = false; render(); return; }
+    if (t.hasAttribute('data-updoc')) { var dk = t.getAttribute('data-updoc'); S.up = dk ? { doc: dk } : null; render(); return; }
+    if ((a = t.getAttribute('data-senddoc'))) { sendDoc(a); return; }
     if (t.hasAttribute('data-install')) { if (S.prompt) { S.prompt.prompt(); S.prompt = null; render(); } return; }
     var m = current();
     if ((a = t.getAttribute('data-chk')) !== null && m) { var ck = checksOf(m.reference); ck[a] = !ck[a]; saveChecks(m.reference, ck); render(); return; }
@@ -526,7 +575,7 @@
     if (t.hasAttribute('data-chatclose')) { S.chatOpen = false; render(); return; }
     if (t.hasAttribute('data-send')) { sendChat(); return; }
   });
-  app.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-photo')) onPhoto(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-avatar')) onAvatar(e.target.files && e.target.files[0]); });
+  app.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-photo')) onPhoto(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-avatar')) onAvatar(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-docfile')) pickDoc(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-docexp') && S.up) S.up.exp = e.target.value; });
   app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'fcpd-msg') { e.preventDefault(); sendChat(); } });
 
   setInterval(function () { if (!document.hidden && S.chatOpen) loadChat(); }, 20000);
@@ -535,7 +584,7 @@
     var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png'; document.head.appendChild(ai);
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.prompt = e; if (!S.open) render(); });
     render(); loadApp();
-    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo && !S.pbusy) loadApp(true); }, 60000);
+    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo && !S.pbusy && !S.up) loadApp(true); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) loadApp(true); });
   } else {
     render(); loadSingle();

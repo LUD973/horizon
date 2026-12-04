@@ -6,8 +6,9 @@ namespace FCP\Horizon\Domain;
 /**
  * Dossier d'un chauffeur : statut, identité professionnelle, mandat d'autofacturation
  * et pièces réglementaires avec leurs échéances (Livre IV, Playbook Transport, chap. 2).
- * Aucune copie de pièce n'est stockée ici : seulement la date d'échéance et la mention « reçue ».
- * Jamais de numéro de permis, de pièce d'identité ni d'IBAN.
+ * Les copies envoyées par le chauffeur depuis son application sont rangées dans un dossier privé
+ * (DriverDocs) ; ici, seulement le nom du fichier, la date d'échéance et l'état de validation.
+ * Jamais de numéro de permis, de pièce d'identité ni d'IBAN saisi dans la Console.
  */
 final class DriverDossier
 {
@@ -29,6 +30,9 @@ final class DriverDossier
 
     public const WARN_DAYS = 30;
 
+    /** Rappels avant échéance (jours) ; 0 = le jour où la pièce expire. */
+    public const ALERT_DAYS = [30, 7, 0];
+
     /** @param mixed $raw @return array<string,mixed> */
     public static function clean($raw): array
     {
@@ -39,9 +43,21 @@ final class DriverDossier
         $in = is_array($r['docs'] ?? null) ? $r['docs'] : [];
         foreach (self::DOCS as $k => $def) {
             $d = is_array($in[$k] ?? null) ? $in[$k] : [];
+            $file = static fn ($v): string => preg_match('/^[A-Za-z0-9-]+\.(jpg|pdf)$/', (string) $v) ? (string) $v : '';
+            $alerted = [];
+            foreach ((is_array($d['alerted'] ?? null) ? $d['alerted'] : []) as $a) {
+                if (preg_match('/^\d{4}-\d{2}-\d{2}:\d{1,2}$/', (string) $a)) {
+                    $alerted[] = (string) $a;
+                }
+            }
             $docs[$k] = [
-                'ok'      => !empty($d['ok']),
-                'expires' => $def[1] ? $date($d['expires'] ?? '') : '',
+                'ok'              => !empty($d['ok']),
+                'expires'         => $def[1] ? $date($d['expires'] ?? '') : '',
+                'file'            => $file($d['file'] ?? ''),
+                'pending'         => $file($d['pending'] ?? ''),
+                'pending_expires' => $def[1] ? $date($d['pending_expires'] ?? '') : '',
+                'sent_at'         => $date($d['sent_at'] ?? ''),
+                'alerted'         => array_slice(array_values(array_unique($alerted)), -6),
             ];
         }
         $siret = preg_replace('/\D/', '', (string) ($r['siret'] ?? '')) ?? '';

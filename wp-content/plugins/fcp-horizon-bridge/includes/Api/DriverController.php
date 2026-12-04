@@ -73,6 +73,8 @@ final class DriverController
         register_rest_route(self::NS, '/driver/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/photo', ['methods' => 'POST', 'callback' => [$this, 'photoUpload'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/photo', ['methods' => 'GET', 'callback' => [$this, 'photoShow'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/document', ['methods' => 'POST', 'callback' => [$this, 'docUpload'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/document', ['methods' => 'GET', 'callback' => [$this, 'docShow'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/arrival', ['methods' => 'POST', 'callback' => [$this, 'arrival'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/arrival/photo', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/close', ['methods' => 'POST', 'callback' => [$this, 'close'], 'permission_callback' => $open]);
@@ -219,7 +221,8 @@ final class DriverController
             if ($state === 'ok' && $withDate && $x['expires'] !== '' && $x['expires'] <= gmdate('Y-m-d', (int) strtotime($today . ' +30 days'))) {
                 $state = 'soon';
             }
-            $docs[] = ['label' => $label, 'state' => $state, 'expires' => $x['expires']];
+            $docs[] = ['key' => $k, 'label' => $label, 'state' => $state, 'expires' => $x['expires'], 'withDate' => $withDate,
+                'pending' => ($x['pending'] ?? '') !== '', 'pendingExpires' => $x['pending_expires'] ?? '', 'hasFile' => ($x['file'] ?? '') !== ''];
         }
         return [
             'name' => $c['name'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate'], 'lang' => $c['lang'] ?? 'fr',
@@ -227,6 +230,50 @@ final class DriverController
             'docs' => $docs, 'dossier' => $check['state'],
             'photo' => ($c['photo'] ?? '') !== '' ? 'ok' : '', 'photoPending' => ($c['photo_pending'] ?? '') !== '',
         ];
+    }
+
+    /** Pièce du dossier envoyée par le chauffeur (photo ou PDF) : en attente de validation par la Maison. */
+    public function docUpload(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide.'], 403);
+        }
+        if (!(new RateLimiter(10))->allow('drvdoc_' . $c['id'])) {
+            return $this->out(['ok' => false, 'message' => 'Trop d’envois. Réessayez dans une minute.'], 429);
+        }
+        $doc = (string) $request->get_param('doc');
+        if (!isset(DriverDossier::DOCS[$doc])) {
+            return $this->out(['ok' => false, 'message' => 'Pièce inconnue.'], 422);
+        }
+        $expires = (string) $request->get_param('expires');
+        if (DriverDossier::DOCS[$doc][1]) {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $expires) || $expires < wp_date('Y-m-d')) {
+                return $this->out(['ok' => false, 'message' => 'Indiquez la date d’échéance de la nouvelle pièce.'], 422);
+            }
+        } else {
+            $expires = '';
+        }
+        try {
+            $file = \FCP\Horizon\Application\DriverDocs::store($c['id'], $doc, (string) $request->get_param('file'));
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => 'Fichier illisible ou trop lourd (8 Mo au plus). Envoyez une photo nette ou un PDF.'], 422);
+        } catch (\Throwable $e) {
+            Logger::error('Driver document failed', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Envoi impossible pour le moment.'], 503);
+        }
+        $c = \FCP\Horizon\Application\DriverDocs::submit($c['id'], $doc, $file, $expires) ?? $c;
+        return $this->out(['ok' => true, 'driver' => self::profile($c)], 200);
+    }
+
+    public function docShow(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        $x = $c === null ? null : ($c['dossier']['docs'][(string) $request->get_param('doc')] ?? null);
+        if (!is_array($x)) {
+            return $this->out(['ok' => false], 403);
+        }
+        \FCP\Horizon\Application\DriverDocs::serve((string) (($x['pending'] ?? '') !== '' ? $x['pending'] : ($x['file'] ?? '')));
     }
 
     /** Photo de profil proposée par le chauffeur : visible des clients une fois validée par la Maison. */

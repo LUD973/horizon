@@ -54,6 +54,8 @@ final class ConsoleController
         $r('arrival', 'GET', 'arrivalPhoto', BackOffice::CAP);
         $r('driver-photo', 'GET', 'driverPhoto', BackOffice::CAP);
         $r('driver-photo', 'POST', 'driverPhotoSave', Roles::MANAGE);
+        $r('driver-doc', 'GET', 'driverDoc', Roles::MANAGE);
+        $r('driver-doc', 'POST', 'driverDocReview', Roles::MANAGE);
         $r('drivers', 'POST', 'saveDrivers', Roles::MANAGE);
         $r('payments', 'GET', 'payments', Roles::MANAGE);
         $r('finance', 'GET', 'finance', Roles::MANAGE);
@@ -503,6 +505,26 @@ final class ConsoleController
         $c = Chauffeurs::find((string) $req->get_param('id'));
         $f = $c === null ? '' : ((string) $req->get_param('which') === 'pending' ? $c['photo_pending'] : $c['photo']);
         \FCP\Horizon\Application\ArrivalPhoto::serve($f, 'drivers');
+    }
+
+    /** Pièce envoyée par un chauffeur (en attente) ou pièce validée. */
+    public function driverDoc(WP_REST_Request $req): WP_REST_Response
+    {
+        $c = Chauffeurs::find((string) $req->get_param('id'));
+        $x = $c['dossier']['docs'][(string) $req->get_param('doc')] ?? [];
+        \FCP\Horizon\Application\DriverDocs::serve((string) ((string) $req->get_param('which') === 'pending' ? ($x['pending'] ?? '') : ($x['file'] ?? '')));
+    }
+
+    /** Valider (avec la date d'échéance lue sur la pièce) ou refuser une pièce envoyée par le chauffeur. */
+    public function driverDocReview(WP_REST_Request $req): WP_REST_Response
+    {
+        $expires = (string) $req->get_param('expires');
+        $expires = preg_match('/^\d{4}-\d{2}-\d{2}$/', $expires) ? $expires : '';
+        $c = \FCP\Horizon\Application\DriverDocs::review((string) $req->get_param('id'), (string) $req->get_param('doc'), (string) $req->get_param('action') === 'approve', $expires);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Chauffeur ou pièce introuvable.'], 404);
+        }
+        return $this->out(['ok' => true, 'driver' => self::publicDrivers([$c])[0]]);
     }
 
     /** Valider ou refuser la photo proposée, ou déposer directement une photo (validée d'office). */

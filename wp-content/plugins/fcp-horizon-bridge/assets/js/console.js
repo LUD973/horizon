@@ -573,10 +573,12 @@
   // ---------- Dossier chauffeur ----------
   var DOCS = [['vtc_card', 'Carte professionnelle VTC', 1], ['registry', 'Inscription au registre VTC', 1], ['licence', 'Permis de conduire', 1], ['insurance', 'Assurance RC pro et transport de personnes', 1],
     ['vehicle_ins', 'Attestation d’assurance du véhicule', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['record', 'Contrôle du casier (vérifié)', 0], ['kbis', 'Kbis ou avis INSEE', 0], ['rib', 'RIB reçu (non conservé ici)', 0]];
+  function docUrl(d, doc, pending) { return C.api + 'driver-doc?id=' + encodeURIComponent(d.id) + '&doc=' + doc + (pending ? '&which=pending' : '') + '&_wpnonce=' + C.nonce + '&v=' + Date.now(); }
+  function pendingDocs(d) { var n = 0, x = (d.dossier && d.dossier.docs) || {}; for (var k in x) if (x[k] && x[k].pending) n++; return n; }
   function dossierPill(d) {
     var st = (d.check && d.check.state) || 'incomplete';
     var m = { ok: ['Complet', 'ok'], soon: ['Échéance proche', 'warn'], incomplete: ['À compléter', 'warn'], blocked: ['Bloqué', 'bad'] }[st];
-    return '<span class="fcpc-tag ' + m[1] + '">' + m[0] + '</span>' + (d.photoPending ? ' <span class="fcpc-tag warn">Photo à valider</span>' : '');
+    return '<span class="fcpc-tag ' + m[1] + '">' + m[0] + '</span>' + (d.photoPending ? ' <span class="fcpc-tag warn">Photo à valider</span>' : '') + (pendingDocs(d) ? ' <span class="fcpc-tag warn">' + pendingDocs(d) + ' pièce' + (pendingDocs(d) > 1 ? 's' : '') + ' à valider</span>' : '');
   }
   function dossierAlerts() {
     if (!CAN.manage || !S.drivers.length) return '';
@@ -606,9 +608,16 @@
       '<label class="fcpc-f"><span>N° de TVA (si assujetti)</span><input id="dz-vatno" value="' + esc(D.vat_no || '') + '"></label>' +
       '<label class="fcpc-f"><span>Mandat d’autofacturation signé le</span><input type="date" id="dz-mandate" value="' + esc(D.mandate || '') + '"></label></div>' +
       '<label class="fcpc-f"><span>Adresse professionnelle</span><input id="dz-address" value="' + esc(D.address || '') + '"></label>' +
-      '<h3>Pièces réglementaires</h3><table class="fcpc-table"><thead><tr><th>Pièce</th><th>Reçue</th><th>Échéance</th></tr></thead><tbody>' +
-      DOCS.map(function (k) { var x = docs[k[0]] || {}; return '<tr><td>' + esc(k[1]) + '</td><td><input type="checkbox" data-doc="' + k[0] + '"' + (x.ok ? ' checked' : '') + '></td><td>' + (k[2] ? '<input type="date" data-docexp="' + k[0] + '" value="' + esc(x.expires || '') + '">' : '<small>—</small>') + '</td></tr>'; }).join('') +
-      '</tbody></table><p class="fcpc-note">Seules la réception et l’échéance sont notées ici. Conservez les copies dans votre coffre documentaire : jamais de numéro de permis, de pièce d’identité ni d’IBAN dans la Console. Une pièce expirée bloque l’affectation du chauffeur ; une alerte apparaît 30 jours avant l’échéance.</p>' +
+      '<h3>Pièces réglementaires</h3><table class="fcpc-table"><thead><tr><th>Pièce</th><th>Reçue</th><th>Échéance</th><th>Copie</th></tr></thead><tbody>' +
+      DOCS.map(function (k) {
+        var x = docs[k[0]] || {}, pend = '';
+        if (x.pending) pend = '<tr><td colspan="4" style="background:#fbf6ea"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="fcpc-tag warn">Nouvelle pièce envoyée' + (x.sent_at ? ' le ' + esc(shortDate(x.sent_at)) : '') + '</span>' +
+          '<a class="fcpc-btn sm" target="_blank" rel="noopener" href="' + docUrl(d, k[0], true) + '">Voir la pièce</a>' +
+          (k[2] ? '<label style="display:flex;gap:6px;align-items:center;font-size:12px">Échéance lue sur la pièce <input type="date" data-revexp="' + k[0] + '" value="' + esc(x.pending_expires || '') + '"></label>' : '') +
+          '<button class="fcpc-btn sm pri" data-docrev="approve" data-id="' + esc(d.id) + '" data-doc="' + k[0] + '">Valider</button><button class="fcpc-btn sm" data-docrev="reject" data-id="' + esc(d.id) + '" data-doc="' + k[0] + '">Refuser</button></div></td></tr>';
+        return '<tr><td>' + esc(k[1]) + '</td><td><input type="checkbox" data-doc="' + k[0] + '"' + (x.ok ? ' checked' : '') + '></td><td>' + (k[2] ? '<input type="date" data-docexp="' + k[0] + '" value="' + esc(x.expires || '') + '">' : '<small>—</small>') + '</td><td>' + (x.file ? '<a target="_blank" rel="noopener" href="' + docUrl(d, k[0], false) + '">Voir</a>' : '<small>—</small>') + '</td></tr>' + pend;
+      }).join('') +
+      '</tbody></table><p class="fcpc-note">Le chauffeur envoie ses pièces depuis son application (photo ou PDF) : vous les validez ici en vérifiant la date d’échéance. Rappels automatiques 30 jours, 7 jours et le jour de l’échéance, dans son application et par e-mail à la Maison. Une pièce expirée bloque l’affectation du chauffeur.</p>' +
       '<label class="fcpc-f"><span>Notes internes</span><textarea id="dz-notes" rows="3" maxlength="500">' + esc(D.notes || '') + '</textarea></label>' +
       '<div class="fcpc-acts"><button class="fcpc-btn pri" data-act="dossier-save" data-id="' + esc(d.id) + '">Enregistrer le dossier</button></div>';
     dr.classList.add('open');
@@ -800,6 +809,17 @@
     if ((a = t.getAttribute('data-sbopen'))) { var pr = a.split('|'); S.sbDriver = pr[0]; S.sbWeek = pr[1]; renderSelfbill(); return loadStatement(); }
     if ((a = t.getAttribute('data-wa-app'))) { var dv = S.drivers.filter(function (x) { return x.id === a; })[0]; if (dv) waApp(dv); return; }
     if ((a = t.getAttribute('data-validate'))) return validateCourse(a, t);
+    if ((a = t.getAttribute('data-docrev'))) {
+      var did = t.getAttribute('data-id'), dk = t.getAttribute('data-doc'), ex = document.querySelector('[data-revexp="' + dk + '"]');
+      if (a === 'approve' && ex && !ex.value) { toast('Indiquez la date d’échéance lue sur la pièce.'); return; }
+      if (a === 'reject' && !confirm('Refuser cette pièce ? Le chauffeur devra en envoyer une autre.')) return;
+      t.disabled = true;
+      return api('driver-doc', { id: did, doc: dk, action: a, expires: ex ? ex.value : '' }).then(function (r) {
+        if (!r.ok) { t.disabled = false; toast(r.message || 'Impossible.'); return; }
+        S.drivers = S.drivers.map(function (x) { return x.id === did ? r.driver : x; }); openDossier(did); toast(a === 'approve' ? 'Pièce validée.' : 'Pièce refusée.');
+        if (S.tab === 'drivers') renderDrivers();
+      });
+    }
     if ((a = t.getAttribute('data-team-link'))) { t.disabled = true; return api('team/link', { id: +a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Nouveau lien d’accès envoyé.' : (r.message || 'Envoi impossible.')); }); }
     if ((a = t.getAttribute('data-team-del'))) { if (!confirm('Retirer ' + t.getAttribute('data-name') + ' de l’équipe ? Son accès à la Console est coupé immédiatement.')) return; return api('team/remove', { id: +a }).then(function (r) { if (r.ok) { S.team = r; renderTeam(); toast('Accès retiré.'); } else toast(r.message || 'Impossible.'); }); }
     if ((a = t.getAttribute('data-wa-client'))) return waClient(a);
