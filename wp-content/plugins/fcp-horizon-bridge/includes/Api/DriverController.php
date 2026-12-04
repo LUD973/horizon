@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Api;
 
+use FCP\Horizon\Application\ArrivalPhoto;
 use FCP\Horizon\Application\RideChat;
 use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Data\AuditLogRepository;
@@ -70,6 +71,8 @@ final class DriverController
         $open = '__return_true';
         register_rest_route(self::NS, '/driver/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/arrival', ['methods' => 'POST', 'callback' => [$this, 'arrival'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/arrival/photo', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/close', ['methods' => 'POST', 'callback' => [$this, 'close'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
@@ -138,6 +141,7 @@ final class DriverController
             'cancelled'   => in_array((string) $r['status'], ['rejected', 'expired'], true) || ((string) $r['status'] === 'closed' && empty($flex['ride']['at']['done'])),
             'ride'        => is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []],
             'unread'      => self::lastFrom($flex) === 'client',
+            'arrival'     => ArrivalPhoto::present($flex),
         ];
     }
 
@@ -220,6 +224,48 @@ final class DriverController
             'status' => DriverDossier::STATUS[$dz['status']] ?? '', 'company' => $dz['company'], 'mandate' => $dz['mandate'] !== '',
             'docs' => $docs, 'dossier' => $check['state'],
         ];
+    }
+
+    /** Arrivée sur place : photo du véhicule, position et heure, puis passage à l'étape « Sur place ». */
+    public function arrival(WP_REST_Request $request): WP_REST_Response
+    {
+        $ref = (string) $request->get_param('r');
+        if (!$this->authorized($ref, (string) $request->get_param('s'))) {
+            return $this->out(['ok' => false, 'message' => 'Action refusée.'], 403);
+        }
+        if (!(new RateLimiter(10))->allow('arrival_' . $ref)) {
+            return $this->out(['ok' => false, 'message' => 'Trop d’envois. Réessayez dans une minute.'], 429);
+        }
+        try {
+            $client = new SupabaseClient($this->config);
+            $row = (new ConsoleRepository($client))->byReference($ref);
+            if ($row === null || empty($row['details']['id'])) {
+                return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+            }
+            $file = ArrivalPhoto::store($ref, (string) $request->get_param('photo'));
+            $meta = ArrivalPhoto::meta($file, $request->get_param('lat'), $request->get_param('lng'), $request->get_param('acc'), (string) $request->get_param('taken_at'));
+            $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+            $flex['arrival'] = $meta;
+            $flex['ride'] = RideStatus::apply(is_array($flex['ride'] ?? null) ? $flex['ride'] : null, 'on_site', $meta['at']);
+            $client->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+            (new AuditLogRepository($client))->record('ride.arrival', 'enquiries', (string) $row['id'], ['ref' => $ref, 'lat' => $meta['lat'], 'lng' => $meta['lng'], 'acc' => $meta['acc']]);
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => 'Photo illisible. Reprenez la photo.'], 422);
+        } catch (\Throwable $e) {
+            Logger::error('Driver arrival failed', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Envoi impossible pour le moment. Réessayez.'], 503);
+        }
+        return $this->out(['ok' => true, 'ride' => $flex['ride'], 'arrival' => ArrivalPhoto::present($flex)], 200);
+    }
+
+    public function arrivalPhoto(WP_REST_Request $request): WP_REST_Response
+    {
+        $ref = (string) $request->get_param('r');
+        if (!$this->authorized($ref, (string) $request->get_param('s'))) {
+            return $this->out(['ok' => false], 403);
+        }
+        $row = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference($ref);
+        ArrivalPhoto::serve((string) ($row['details']['flexible_json']['arrival']['file'] ?? ''));
     }
 
     /** Clôture de mission : objet oublié, frais déclarés, note pour la Maison. */

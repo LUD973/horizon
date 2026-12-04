@@ -17,7 +17,7 @@
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var ORDER = ['', 'en_route', 'on_site', 'on_board', 'done'];
   var STEPS = ['À préparer', 'En route vers la prise en charge', 'Sur place · en attente du passager', 'Passager à bord', 'Mission terminée'];
-  var NEXT = ['Partir vers la prise en charge', 'Je suis sur place', 'Passager à bord', 'Passager déposé'];
+  var NEXT = ['Partir vers la prise en charge', 'Je suis sur place · photo', 'Passager à bord', 'Passager déposé'];
   var CHECKS = ['Véhicule propre, intérieur et extérieur', 'Eau fraîche et mouchoirs à bord', 'Panneau nominatif prêt', 'Chargeurs et câbles disponibles', 'Tenue conforme à la charte', 'Siège enfant installé si prévu'];
   var INCIDENTS = ['Retard important (trafic, accident sur la route)', 'Passager absent au rendez-vous', 'Problème avec le véhicule', 'Accident', 'Urgence médicale à bord', 'Autre incident'];
   var TABS = [
@@ -28,7 +28,7 @@
     ['profil', 'Profil', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6']
   ];
 
-  var S = { app: null, err: '', tab: 'missions', open: null, single: null, busy: false, msg: '', chat: null, chatOpen: false, sending: false, chatErr: '', sos: false, close: { lost: false, wait: '', toll: '', parking: '', note: '' }, prompt: null };
+  var S = { app: null, err: '', tab: 'missions', open: null, single: null, busy: false, msg: '', chat: null, chatOpen: false, sending: false, chatErr: '', sos: false, close: { lost: false, wait: '', toll: '', parking: '', note: '' }, prompt: null, photo: null };
 
   // ---------- Page : l'application prend tout l'écran ----------
   (function () {
@@ -130,6 +130,11 @@
       '#fcpd .send{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px;background:#fff;border:1px solid rgba(11,31,58,.12);border-radius:8px}',
       '#fcpd .send input{flex:1;height:40px;border:0;background:transparent;font:inherit;font-size:15px;color:#0B1F3A;outline:none}',
       '#fcpd .send button{width:44px;height:44px;border-radius:22px;border:0;background:#0B1F3A;color:#C9A867;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+      '#fcpd .cam{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:2px;background:#0B1F3A;color:#F6F1E7;font-size:13px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;position:relative;overflow:hidden}',
+      '#fcpd .cam input{position:absolute;inset:0;opacity:0;cursor:pointer}',
+      '#fcpd .cam.ghost{background:transparent;color:#0B1F3A;border:1px solid rgba(11,31,58,.3)}',
+      '#fcpd .prev{width:100%;border-radius:8px;display:block}',
+      '#fcpd .gps{font-size:12px;font-weight:300;color:rgba(11,31,58,.75)}',
       '#fcpd .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:#0B1F3A;color:#F6F1E7;border-left:3px solid #C6A15B;padding:10px 16px;font-size:13px;z-index:20;border-radius:2px;max-width:90%}'
     ].join('\n');
     document.head.appendChild(css);
@@ -276,6 +281,10 @@
     h += '<div><span class="kd">La mission</span>' +
       kv('Date', dayName(m.date) + ' à ' + m.time) + kv('Prestation', (SUB[m.sub] || 'Transfert') + (m.hours ? ' · ' + m.hours + ' h' : '')) +
       kv('Passagers · bagages', (m.passengers || '—') + ' · ' + (m.luggage || 0)) + (m.flight ? kv('Vol', m.flight) : '') + (m.train ? kv('Train', m.train) : '') + '</div>';
+    if (m.arrival) {
+      var c0 = creds(m);
+      h += '<div class="white"><span class="kd">Arrivée enregistrée · ' + esc(m.arrival.time) + '</span><img class="prev" alt="Véhicule sur place" src="' + API + 'driver/arrival/photo?r=' + encodeURIComponent(c0.r) + '&s=' + encodeURIComponent(c0.s) + '"><span style="font-size:12px">' + (m.arrival.gps ? 'Position enregistrée' + (m.arrival.acc ? ' (± ' + m.arrival.acc + ' m)' : '') : 'Position non disponible') + ' · transmise à la Maison</span></div>';
+    }
     if (s === 0 && !m.cancelled) {
       h += '<div><span class="kd">Check-list avant départ · obligatoire</span>' + CHECKS.map(function (c, i) { return '<button type="button" class="chk' + (ck[i] ? ' on' : '') + '" data-chk="' + i + '" aria-pressed="' + (ck[i] ? 'true' : 'false') + '"><i>' + (ck[i] ? '✓' : '') + '</i>' + esc(c) + '</button>'; }).join('') + '</div>';
     }
@@ -306,8 +315,61 @@
     h += '<div class="foot"><button type="button" class="sos" data-sos="1" aria-label="Incident ou urgence">SOS</button><button type="button" class="go" data-next="1"' + (dis ? ' disabled' : '') + '>' + esc(label) + '</button></div>';
     h += '</div>';
     if (S.sos) h += sosSheet(m);
+    if (S.photo) h += photoSheet(m);
     if (S.chatOpen) h += chatSheet(m);
     return h;
+  }
+  function photoSheet(m) {
+    var P = S.photo, g = P.pos;
+    var gps = g ? 'Position relevée (± ' + Math.round(g.acc) + ' m)' : P.geoErr ? 'Position indisponible : ' + P.geoErr + '. La photo sera envoyée avec l’heure.' : 'Relevé de votre position…';
+    var h = '<div class="ov"><div class="bs"><span class="serif" style="font-size:28px">Arrivée sur place</span>' +
+      '<span style="font-size:13px;font-weight:300;line-height:1.5">Photographiez le véhicule au point de prise en charge, plaque visible. La photo, l’heure et votre position sont transmises à la Maison et aident le passager à vous retrouver.</span>' +
+      '<span class="gps">' + esc(gps) + '</span>';
+    if (P.data) h += '<img class="prev" alt="Aperçu" src="' + P.data + '">';
+    h += '<label class="cam' + (P.data ? ' ghost' : '') + '">' + (P.data ? 'Reprendre la photo' : 'Prendre la photo') + '<input type="file" accept="image/*" capture="environment" data-photo="1"></label>';
+    if (P.data) h += '<button type="button" class="go" data-arrive="1" style="flex:none"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Envoyer · Je suis sur place') + '</button>';
+    if (P.err) h += '<span class="err" style="color:#9A3A2C">' + esc(P.err) + '</span>';
+    return h + '<button type="button" class="link" data-photoclose="1">Annuler</button></div></div>';
+  }
+  function startGeo() {
+    if (!navigator.geolocation) { S.photo.geoErr = 'non prise en charge'; return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      if (!S.photo) return; S.photo.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; drawPhoto(); render();
+    }, function (e) { if (!S.photo) return; S.photo.geoErr = e && e.code === 1 ? 'autorisation refusée' : 'signal trop faible'; render(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function drawPhoto() {
+    var P = S.photo; if (!P || !P.img) return;
+    var im = P.img, k = Math.min(1, 1600 / Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height));
+    var w = Math.round((im.naturalWidth || im.width) * k), h = Math.round((im.naturalHeight || im.height) * k);
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var cx = cv.getContext('2d'); if (!cx) { P.err = 'Appareil photo non pris en charge sur ce téléphone.'; return; }
+    cx.drawImage(im, 0, 0, w, h);
+    var d = P.at, fs = Math.max(14, Math.round(w / 42)), band = fs * 3.6;
+    cx.fillStyle = 'rgba(11,31,58,.78)'; cx.fillRect(0, h - band, w, band);
+    cx.fillStyle = '#C9A867'; cx.font = '500 ' + fs + 'px Jost, sans-serif';
+    cx.fillText('FRENCH CLASS PRESTIGE · ' + P.ref, fs * .8, h - band + fs * 1.4);
+    cx.fillStyle = '#F6F1E7'; cx.font = '300 ' + fs + 'px Jost, sans-serif';
+    cx.fillText(pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) +
+      (P.pos ? '  ·  ' + P.pos.lat.toFixed(5) + ', ' + P.pos.lng.toFixed(5) + ' (± ' + Math.round(P.pos.acc) + ' m)' : '  ·  position indisponible'), fs * .8, h - band + fs * 2.8);
+    P.data = cv.toDataURL('image/jpeg', 0.82);
+  }
+  function onPhoto(file) {
+    var P = S.photo; if (!P || !file) return;
+    P.err = ''; P.at = new Date();
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () { P.img = im; drawPhoto(); URL.revokeObjectURL(url); render(); };
+    im.onerror = function () { P.err = 'Photo illisible. Reprenez la photo.'; render(); };
+    im.src = url;
+    if (!P.pos && !P.geoErr) startGeo();
+  }
+  function sendArrival(m) {
+    var P = S.photo, c = creds(m); if (!P || !P.data) return;
+    S.busy = true; P.err = ''; render();
+    fetch(API + 'driver/arrival', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: c.r, s: c.s, photo: P.data, lat: P.pos ? P.pos.lat : null, lng: P.pos ? P.pos.lng : null, acc: P.pos ? P.pos.acc : null, taken_at: P.at.toISOString() }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = j.ride; m.arrival = j.arrival; S.photo = null; toast('Arrivée enregistrée · la Maison et le passager sont informés.'); } else { P.err = (j && j.message) || 'Échec de l’envoi.'; render(); } })
+      .catch(function () { S.busy = false; P.err = 'Pas de connexion. Réessayez : la photo est conservée.'; render(); });
   }
   function kv(k, v) { return '<div class="kv"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; }
   function sosSheet(m) {
@@ -364,7 +426,7 @@
   function loadApp(silent) {
     fetch(API + 'driver/app?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.ok) { S.app = j; S.err = ''; if (j.maison) MAISON = j.maison; } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen) render(); })
+      .then(function (j) { if (j && j.ok) { S.app = j; S.err = ''; if (j.maison) MAISON = j.maison; } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
       .catch(function () { if (!silent) { S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); } });
   }
   function loadSingle() {
@@ -429,9 +491,12 @@
     if (t.hasAttribute('data-lost')) { readClose(); S.close.lost = !S.close.lost; render(); return; }
     if (t.hasAttribute('data-next') && m) {
       var s = step(m);
-      if (s < 4) setStatus(m, ORDER[s + 1]); else if (!closed(m)) sendClose(m);
+      if (s === 1) { S.photo = { ref: m.reference, pos: null, geoErr: '', data: '', err: '' }; render(); startGeo(); }
+      else if (s < 4) setStatus(m, ORDER[s + 1]); else if (!closed(m)) sendClose(m);
       return;
     }
+    if (t.hasAttribute('data-photoclose')) { S.photo = null; render(); return; }
+    if (t.hasAttribute('data-arrive') && m) { sendArrival(m); return; }
     if (t.hasAttribute('data-sos')) { S.sos = true; render(); return; }
     if ((a = t.getAttribute('data-inc')) !== null && m) { sos(m, +a); return; }
     if (t.hasAttribute('data-ovclose') && (t === e.target || t.tagName === 'BUTTON')) { S.sos = false; render(); return; }
@@ -439,6 +504,7 @@
     if (t.hasAttribute('data-chatclose')) { S.chatOpen = false; render(); return; }
     if (t.hasAttribute('data-send')) { sendChat(); return; }
   });
+  app.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-photo')) onPhoto(e.target.files && e.target.files[0]); });
   app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'fcpd-msg') { e.preventDefault(); sendChat(); } });
 
   setInterval(function () { if (!document.hidden && S.chatOpen) loadChat(); }, 20000);
@@ -447,10 +513,10 @@
     var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png'; document.head.appendChild(ai);
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.prompt = e; if (!S.open) render(); });
     render(); loadApp();
-    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen) loadApp(true); }, 60000);
+    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo) loadApp(true); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) loadApp(true); });
   } else {
     render(); loadSingle();
-    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen) loadSingle(); }, 60000);
+    setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo) loadSingle(); }, 60000);
   }
 })();

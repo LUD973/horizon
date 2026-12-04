@@ -62,7 +62,8 @@ final class RideStatus
             }
         }
         $at[$status] = $isoNow;
-        return ['status' => $status, 'at' => $at];
+        // Les autres informations de la course (clôture, etc.) sont conservées.
+        return ['status' => $status, 'at' => $at] + (is_array($ride) ? $ride : []);
     }
 
     /** Signature du lien chauffeur (sans stockage) : HMAC de la référence. */

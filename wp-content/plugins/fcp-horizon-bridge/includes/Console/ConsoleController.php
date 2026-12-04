@@ -51,6 +51,7 @@ final class ConsoleController
         $r('status', 'POST', 'status', BackOffice::CAP);
         $r('validate', 'POST', 'validateCourse', Roles::MANAGE);
         $r('drivers', 'GET', 'drivers', BackOffice::CAP);
+        $r('arrival', 'GET', 'arrivalPhoto', BackOffice::CAP);
         $r('drivers', 'POST', 'saveDrivers', Roles::MANAGE);
         $r('payments', 'GET', 'payments', Roles::MANAGE);
         $r('finance', 'GET', 'finance', Roles::MANAGE);
@@ -493,6 +494,12 @@ final class ConsoleController
     }
 
     /** La Maison lit la conversation chauffeur ↔ client (en français) et peut intervenir. */
+    public function arrivalPhoto(WP_REST_Request $req): WP_REST_Response
+    {
+        $row = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference((string) $req->get_param('ref'));
+        \FCP\Horizon\Application\ArrivalPhoto::serve((string) ($row['details']['flexible_json']['arrival']['file'] ?? ''));
+    }
+
     public function chat(WP_REST_Request $req): WP_REST_Response
     {
         try {
@@ -570,6 +577,7 @@ final class ConsoleController
             'total'       => $total,
             'paid'        => $paid,
             'ride'        => $ride ? ['status' => (string) ($ride['status'] ?? ''), 'at' => (array) ($ride['at'] ?? []), 'close' => is_array($ride['close'] ?? null) ? $ride['close'] : null] : null,
+            'arrival'     => \FCP\Horizon\Application\ArrivalPhoto::present($flex),
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
             'pending'     => !empty($flex['console']['pending']),
             'finance'     => Finance::course($flex, $r['payments'] ?? [], $notes),

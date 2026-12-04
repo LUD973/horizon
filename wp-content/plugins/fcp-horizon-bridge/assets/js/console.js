@@ -288,6 +288,9 @@
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
       '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button></div></div>' +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
+      (x.arrival ? '<h3>Arrivée du chauffeur</h3><a href="' + esc(C.api + 'arrival?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '" target="_blank" rel="noopener"><img alt="Véhicule sur place" style="width:100%;max-height:260px;object-fit:cover;border-radius:6px;display:block" src="' + esc(C.api + 'arrival?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '"></a><dl class="fcpc-kv">' +
+        kv('Photo prise à', x.arrival.time) + kv('Position', x.arrival.gps ? x.arrival.lat.toFixed(5) + ', ' + x.arrival.lng.toFixed(5) + (x.arrival.acc ? ' (± ' + x.arrival.acc + ' m)' : '') : 'Refusée ou indisponible') + '</dl>' +
+        (x.arrival.gps ? '<a class="fcpc-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + x.arrival.lat + ',' + x.arrival.lng + '">Voir sur la carte</a>' : '') : '') +
       (x.ride && x.ride.close ? '<h3>Clôture du chauffeur</h3><dl class="fcpc-kv">' + kv('Objet oublié', x.ride.close.lost ? 'Oui, à récupérer' : 'Non') +
         kv('Frais déclarés', [x.ride.close.wait ? 'attente ' + x.ride.close.wait + ' min' : '', x.ride.close.toll ? 'péage ' + eur(x.ride.close.toll) : '', x.ride.close.parking ? 'parking ' + eur(x.ride.close.parking) : ''].filter(Boolean).join(' · ') || 'Aucun') +
         (x.ride.close.note ? kv('Note', x.ride.close.note) : '') + '</dl>' : '') +

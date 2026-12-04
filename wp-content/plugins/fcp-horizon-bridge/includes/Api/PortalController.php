@@ -86,6 +86,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/book', ['methods' => 'POST', 'callback' => [$this, 'book'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/arrival', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
 
@@ -222,6 +223,7 @@ final class PortalController
                 'train'       => (string) ($d['train_number'] ?? ''),
                 'traveller'   => (string) $r['contact_id'] === $contactId ? '' : $traveller,
                 'ride'        => $ride,
+                'arrival'     => $ride !== null && $date === $today && in_array($ride['status'], ['on_site', 'on_board'], true) && \FCP\Horizon\Application\ArrivalPhoto::present($d['flexible_json'] ?? []) !== null,
                 'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
                 'chatUnread'  => \FCP\Horizon\Api\DriverController::lastFrom(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) === 'driver',
                 'total'       => $total,
@@ -484,6 +486,16 @@ final class PortalController
             return [null, $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Accès refusé.'], 403))];
         }
         return [$course, null];
+    }
+
+    /** Photo du véhicule à l'arrivée du chauffeur, pour le client de la course (aide à le retrouver). */
+    public function arrivalPhoto(WP_REST_Request $request): WP_REST_Response
+    {
+        [$course, $err] = $this->chatCourse($request);
+        if ($err !== null) {
+            return $err;
+        }
+        \FCP\Horizon\Application\ArrivalPhoto::serve((string) ($course['details']['flexible_json']['arrival']['file'] ?? ''));
     }
 
     public function chat(WP_REST_Request $request): WP_REST_Response
