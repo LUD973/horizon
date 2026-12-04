@@ -347,6 +347,7 @@ final class BackOffice
             $this->redirectDetail($ref, 'error');
         }
 
+        do_action('fcp_enquiry_status', $ref, $newStatus);
         $this->redirectDetail($ref, 'status');
     }
 
@@ -458,6 +459,7 @@ final class BackOffice
         }
         try {
             (new RideRepository($this->client()))->setStatus($ref, $status);
+            do_action('fcp_ride_status', $ref, $status);
         } catch (\Throwable $e) {
             Logger::error('Statut course impossible', ['error' => $e->getMessage()]);
             $this->redirectDetail($ref, 'error');

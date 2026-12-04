@@ -13,7 +13,7 @@ final class ConsoleRepository
 {
     private const SELECT = 'id,public_reference,status,category,subcategory,source,locale,created_at,contact_id,booked_by_contact_id,'
         . 'contact:contacts!enquiries_contact_id_fkey(first_name,last_name,email,phone,portal_preferences),'
-        . 'booker:contacts!enquiries_booked_by_contact_id_fkey(first_name,last_name,phone),'
+        . 'booker:contacts!enquiries_booked_by_contact_id_fkey(first_name,last_name,phone,email),'
         . 'details:enquiry_details!inner(id,service_date,service_time,origin,destination,passengers,luggage,flight_number,train_number,notes,flexible_json),'
         . 'payments(status,amount_cents,livemode,paid_at)';
 

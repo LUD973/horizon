@@ -337,6 +337,7 @@ final class DriverController
             Logger::error('Driver arrival failed', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Envoi impossible pour le moment. Réessayez.'], 503);
         }
+        do_action('fcp_ride_status', $ref, 'on_site');
         return $this->out(['ok' => true, 'ride' => $flex['ride'], 'arrival' => ArrivalPhoto::present($flex)], 200);
     }
 
@@ -461,6 +462,7 @@ final class DriverController
             Logger::error('Driver update failed', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Le statut n’a pas pu être enregistré. Réessayez.'], 503);
         }
+        do_action('fcp_ride_status', $ref, $status);
         return $this->out(['ok' => true, 'ride' => $ride], 200);
     }
 

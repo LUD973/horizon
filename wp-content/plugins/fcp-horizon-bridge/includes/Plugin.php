@@ -88,6 +88,8 @@ final class Plugin
         // Back-office général « Console » : dispatch, planning, réservations, chauffeurs, paiements.
         (new \FCP\Horizon\Console\ConsolePage())->register();
         (new \FCP\Horizon\Console\Roles())->register();
+        // Client tenu informé : confirmation, chauffeur la veille, chauffeur sur place.
+        (new \FCP\Horizon\Application\ClientJourney($this->config))->register();
         // Équipe (dispatcher, assistante) : Console sur /console/, connexion par lien, WordPress fermé.
         (new \FCP\Horizon\Console\TeamAccess($this->config))->register();
         $console = new \FCP\Horizon\Console\ConsoleController($this->config);

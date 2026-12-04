@@ -176,6 +176,10 @@ final class ConsoleController
                     'assigned_at' => gmdate('c'), 'assigned_by' => $this->actor(),
                 ]);
             }
+            if ($status === 'accepted') {
+                do_action('fcp_enquiry_status', $ref, 'accepted');
+                do_action('fcp_dispatch', $ref);
+            }
             $row = $this->repo()->byReference($ref);
         } catch (\Throwable $e) {
             return $this->fail($e);
@@ -204,6 +208,8 @@ final class ConsoleController
                 $repo->setStatus((string) $row['id'], 'accepted');
             }
             $this->audit('enquiry.validated', (string) $row['id'], ['ref' => $ref]);
+            do_action('fcp_enquiry_status', $ref, 'accepted');
+            do_action('fcp_dispatch', $ref);
             $row = $repo->byReference($ref);
         } catch (\Throwable $e) {
             return $this->fail($e);
@@ -277,6 +283,9 @@ final class ConsoleController
             $repo->setDispatch($ref, $dispatch);
             $row = $repo->byReference($ref);
             $this->audit('dispatch.' . ($dispatch ? 'assigned' : 'unassigned'), (string) ($row['id'] ?? ''), ['ref' => $ref, 'driver' => $dispatch['name'] ?? null]);
+            if ($dispatch !== null) {
+                do_action('fcp_dispatch', $ref);
+            }
         } catch (\Throwable $e) {
             return $this->fail($e);
         }
@@ -294,6 +303,7 @@ final class ConsoleController
             (new RideRepository(new SupabaseClient($this->config)))->setStatus($ref, $status);
             $row = $this->repo()->byReference($ref);
             $this->audit('ride.' . $status, (string) ($row['id'] ?? ''), ['ref' => $ref, 'by' => 'console']);
+            do_action('fcp_ride_status', $ref, $status);
         } catch (\Throwable $e) {
             return $this->fail($e);
         }
@@ -318,6 +328,7 @@ final class ConsoleController
             }
             $repo->setStatus((string) $row['id'], $to);
             $this->audit('enquiry.status', (string) $row['id'], ['from' => $row['status'], 'to' => $to, 'by' => 'console']);
+            do_action('fcp_enquiry_status', $ref, $to);
             $row = $repo->byReference($ref);
         } catch (\Throwable $e) {
             return $this->fail($e);
