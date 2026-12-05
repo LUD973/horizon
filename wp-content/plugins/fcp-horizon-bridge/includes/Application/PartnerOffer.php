@@ -206,7 +206,7 @@ final class PartnerOffer
         $flex['open'] = $open;
         $flex['dispatch'] = [
             'driver_id' => $c['id'], 'name' => $c['name'], 'phone' => $c['phone'], 'vehicle' => $claim['vehicle'] ?: $c['vehicle'], 'plate' => $claim['plate'] ?: $c['plate'],
-            'assigned_at' => gmdate('c'), 'assigned_by' => $who . ' (partenaire WhatsApp)',
+            'assigned_at' => gmdate('c'), 'assigned_by' => $who . ' (partenaire WhatsApp)', 'accepted_at' => (string) ($claim['at'] ?? gmdate('c')),
         ];
         if (is_array($flex['auto'] ?? null)) {
             $flex['auto']['state'] = 'done';

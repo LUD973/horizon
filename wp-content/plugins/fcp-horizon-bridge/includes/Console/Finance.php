@@ -25,7 +25,7 @@ final class Finance
         $r = get_option(self::RULES);
         $r = is_array($r) ? $r : [];
         return [
-            'on'      => (bool) ($r['on'] ?? false),
+            'on'      => (bool) ($r['on'] ?? true), // actif dès l'installation : le chauffeur voit toujours sa part
             'base'    => ($r['base'] ?? 'ttc') === 'ht' ? 'ht' : 'ttc',
             'pct'     => isset($r['pct']) ? (float) $r['pct'] : 70.0,
             'round'   => in_array((int) ($r['round'] ?? 1), [0, 1, 5], true) ? (int) ($r['round'] ?? 1) : 1,
@@ -121,12 +121,18 @@ final class Finance
         if ($cost === null) {
             [$cost, $costSource] = self::ruleCost($price, (string) ($flex['dispatch']['driver_id'] ?? ''), is_string($flex['range'] ?? null) ? $flex['range'] : '');
         }
+        // Prime de la Maison sur une course difficile à pourvoir : s'ajoute à la part du chauffeur.
+        $bonus = isset($f['bonus']) && is_numeric($f['bonus']) && (float) $f['bonus'] > 0 ? round((float) $f['bonus'], 2) : 0.0;
+        if ($bonus > 0 && $cost !== null) {
+            $cost = round($cost + $bonus, 2);
+            $costSource = trim($costSource . ' + prime ' . rtrim(rtrim(number_format($bonus, 2, ',', ''), '0'), ',') . ' €');
+        }
         $ht = $price !== null ? round($price / (1 + self::VAT), 2) : null;
         $margin = ($ht !== null && $cost !== null) ? round($ht - $cost, 2) : null;
         $pct = ($margin !== null && $ht > 0) ? round($margin / $ht * 100, 1) : null;
         // Ce qui reste à la Maison sur le prix payé par le client (TVA comprise), et ce qu'elle garde après la TVA à reverser.
         $marginTtc = ($price !== null && $cost !== null) ? round($price - $cost, 2) : null;
-        return ['price' => $price, 'cost' => $cost, 'ht' => $ht, 'margin' => $margin, 'pct' => $pct, 'marginTtc' => $marginTtc, 'vat' => $price !== null ? round($price - (float) $ht, 2) : null, 'source' => $source, 'costSource' => $costSource];
+        return ['price' => $price, 'cost' => $cost, 'ht' => $ht, 'margin' => $margin, 'pct' => $pct, 'marginTtc' => $marginTtc, 'bonus' => $bonus, 'vat' => $price !== null ? round($price - (float) $ht, 2) : null, 'source' => $source, 'costSource' => $costSource];
     }
 
     /**

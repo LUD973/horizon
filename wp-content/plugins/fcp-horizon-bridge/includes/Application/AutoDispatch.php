@@ -263,6 +263,9 @@ final class AutoDispatch
         $pick = $this->pickupLl($row, $flex, $auto);
         $busy = $this->busyDrivers((string) ($d['service_date'] ?? ''), (string) ($d['service_time'] ?? ''), (string) $row['public_reference']);
         $declined = is_array($auto['declined'] ?? null) ? $auto['declined'] : [];
+        foreach (is_array($flex['declined'] ?? null) ? $flex['declined'] : [] as $dx) { // a refusé cette course après affectation
+            $declined[] = (string) ($dx['driver'] ?? '');
+        }
         $pref = self::preferredOf($row);
         if ($pref !== null && !in_array($pref['id'], $auto['tried'] ?? [], true) && !in_array($pref['id'], $declined, true) && !in_array($pref['id'], $busy, true)) {
             return ['id' => $pref['id'], 'name' => $pref['name'], 'km' => null, 'pref' => true];
@@ -371,7 +374,7 @@ final class AutoDispatch
         $flex['auto'] = $auto;
         $flex['dispatch'] = [
             'driver_id' => $c['id'], 'name' => $c['name'], 'phone' => $c['phone'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate'],
-            'assigned_at' => gmdate('c'), 'assigned_by' => 'Dispatch automatique',
+            'assigned_at' => gmdate('c'), 'assigned_by' => 'Dispatch automatique', 'accepted_at' => gmdate('c'),
         ];
         (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $d['id']], ['flexible_json' => $flex]);
         // Le chauffeur vient d'accepter : pas de seconde sonnerie « nouvelle course ».
@@ -393,7 +396,7 @@ final class AutoDispatch
                 $out[] = [
                     'reference' => $m['reference'], 'date' => $m['date'], 'time' => $m['time'], 'origin' => $m['origin'], 'destination' => $m['destination'],
                     'passengers' => $m['passengers'], 'luggage' => $m['luggage'], 'range' => $m['range'], 'sub' => $m['sub'], 'hours' => $m['hours'],
-                    'flight' => $m['flight'], 'pay' => $m['pay'], 'left' => max(0, (int) $o['until'] - time()), 'preferred' => !empty($o['pref']), 'clientKind' => $m['clientKind'], 'tier' => $m['tier'],
+                    'flight' => $m['flight'], 'pay' => $m['pay'], 'bonus' => $m['bonus'], 'left' => max(0, (int) $o['until'] - time()), 'preferred' => !empty($o['pref']), 'clientKind' => $m['clientKind'], 'tier' => $m['tier'],
                 ];
             }
         }
@@ -463,7 +466,7 @@ final class AutoDispatch
         $place = static fn ($p) => trim((string) preg_split('/,| — /', (string) $p)[0]);
         $when = $m['date'] === wp_date('Y-m-d') ? 'Aujourd’hui' : ($m['date'] === wp_date('Y-m-d', time() + DAY_IN_SECONDS) ? 'Demain' : $m['date']);
         return $when . ' ' . $m['time'] . ' · ' . $place($m['origin']) . ($m['destination'] ? ' → ' . $place($m['destination']) : '')
-            . ($m['pay'] !== null ? ' · Pour vous : ' . number_format((float) $m['pay'], 0, ',', ' ') . ' €' : '');
+            . ($m['pay'] !== null ? ' · Pour vous : ' . number_format((float) $m['pay'], 0, ',', ' ') . ' €' . ($m['bonus'] > 0 ? ' (prime incluse)' : '') : '');
     }
 
     private function name(string $id): string

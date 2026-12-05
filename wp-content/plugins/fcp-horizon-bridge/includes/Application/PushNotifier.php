@@ -380,8 +380,9 @@ JS;
     private function pay(array $row): string
     {
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
-        $c = \FCP\Horizon\Console\Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($row['details']['notes'] ?? ''))['cost'];
-        return $c !== null ? ' · Pour vous : ' . number_format((float) $c, (float) $c == floor((float) $c) ? 0 : 2, ',', ' ') . ' €' : '';
+        $fin = \FCP\Horizon\Console\Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($row['details']['notes'] ?? ''));
+        $c = $fin['cost'];
+        return $c !== null ? ' · Pour vous : ' . number_format((float) $c, (float) $c == floor((float) $c) ? 0 : 2, ',', ' ') . ' €' . ($fin['bonus'] > 0 ? ' (prime incluse)' : '') : '';
     }
 
     /** @param array<string,mixed> $row */

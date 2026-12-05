@@ -72,6 +72,12 @@
     }
     h += '<div class="fcpc-acts">' + (a && a.state === 'offering' ? '<button class="fcpc-btn sm" data-auto="0" data-ref="' + esc(x.ref) + '">Arrêter la recherche</button>' : '<button class="fcpc-btn sm pri" data-auto="1" data-ref="' + esc(x.ref) + '">' + (a && a.state === 'failed' ? 'Relancer la recherche' : 'Solliciter les chauffeurs en service') + '</button>') +
       (!(o && o.state === 'claimed') ? '<button class="fcpc-btn sm gold" data-share="' + esc(x.ref) + '">Partager sur WhatsApp</button>' : '') + '</div>';
+    if (CAN.manage || CAN.finance) {
+      var cb = x.finance && x.finance.bonus > 0 ? x.finance.bonus : 0;
+      h += '<div class="fcpc-acts" style="margin-top:6px"><span class="fcpc-note" style="margin:0 6px 0 0">Inciter les chauffeurs' + (cb ? ' (prime actuelle ' + eur(cb) + ')' : '') + ' :</span>' +
+        [10, 20, 30].map(function (n) { return '<button class="fcpc-btn sm" data-prime="' + (cb + n) + '" data-ref="' + esc(x.ref) + '">+' + n + ' € de prime</button>'; }).join('') +
+        (cb ? '<button class="fcpc-btn sm" data-prime="0" data-ref="' + esc(x.ref) + '">Retirer la prime</button>' : '') + '</div>';
+    }
     var log = [].concat(a ? a.log : [], o ? o.log : []);
     if (log.length) h += '<div class="fcpc-athist" style="margin-top:8px">' + log.map(function (l) { return '<div><span>' + esc(l.at) + '</span> ' + esc(l.txt) + '</div>'; }).join('') + '</div>';
     return h + '<p class="fcpc-note" style="margin:8px 0 0">Automatique pour les courses des 24 h à venir : proposée au chauffeur en service le plus proche, 2 minutes pour accepter, 5 tentatives.</p></div>';
@@ -89,6 +95,11 @@
       if (a === '1' && !confirm('Confirmer ce chauffeur pour la course ? Il recevra son bon de mission.')) return true;
       var w2 = window.open('', '_blank'); t.disabled = true;
       api('claim', { ref: ref, accept: a === '1' }).then(function (r) { t.disabled = false; if (!r.ok) { if (w2) w2.close(); toast(r.message || 'Action impossible.'); return; } if (r.wa) { if (w2) w2.location = r.wa; } else if (w2) w2.close(); toast(a === '1' ? 'Chauffeur confirmé. Envoyez-lui le message WhatsApp ouvert.' : 'Course rouverte.'); loadBoard(true); setTimeout(function () { openDrawer(ref); }, 600); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-prime')) !== null && t.hasAttribute('data-prime')) {
+      t.disabled = true;
+      api('finance/course', { ref: ref, bonus: a === '0' ? '' : a, relaunch: a !== '0' }).then(function (r) { after(r); if (r.ok) toast(a === '0' ? 'Prime retirée.' : 'Prime de ' + a + ' € ajoutée : la recherche est relancée, les chauffeurs voient le nouveau montant.'); });
       return true;
     }
     if ((a = t.getAttribute('data-bon'))) { t.disabled = true; api('mission-order', { ref: a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Bon de mission renvoyé au chauffeur.' : (r.message || 'Envoi impossible.')); }); return true; }
@@ -523,6 +534,7 @@
     var meta = [];
     meta.push(tag(x.status));
     if (x.sub) meta.push('<span class="fcpc-tag">' + esc(SUB[x.sub] || x.sub) + '</span>');
+    if (x.dispatch && !x.dispatch.accepted_at && cardClass(x) !== 'done') meta.unshift('<span class="fcpc-tag warn">Réponse du chauffeur attendue</span>');
     if (x.tier && x.tier !== 'standard') meta.unshift('<span class="fcpc-tag gold">' + esc((x.clientKind || '').split(' · ').pop()) + '</span>');
     else if (x.clientType === 'company') meta.unshift('<span class="fcpc-tag">Entreprise</span>');
     if (x.pending) meta.unshift('<span class="fcpc-tag bad">À valider' + (x.by ? ' · saisie ' + esc(x.by) : '') + '</span>');
@@ -669,6 +681,7 @@
       '<h3>Chauffeur</h3><div class="fcpc-side">' + driverSelect(x) +
       '<div class="fcpc-steps">' + RIDE.map(function (s) { return '<button data-ride="' + esc(x.ref) + '" data-s="' + s[0] + '"' + (at[s[0]] ? ' class="on"' : '') + (CAN.dispatch ? '' : ' disabled') + '>' + s[1] + (at[s[0]] ? '<small>' + hm(at[s[0]]) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
+      (x.dispatch ? '<span class="fcpc-note" style="margin:0 8px 0 0">' + (x.dispatch.accepted_at ? '✓ Acceptée par ' + esc(x.dispatch.name.split(' ')[0]) : 'En attente de l’acceptation de ' + esc(x.dispatch.name.split(' ')[0])) + '</span>' : '') +
       '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>' + (x.dispatch && CAN.dispatch ? '<button class="fcpc-btn sm" data-bon="' + esc(x.ref) + '">Renvoyer le bon de mission</button>' : '') + '</div></div>' +
       findBlock(x) +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
@@ -861,7 +874,8 @@
     var auto = f.cost != null && f.costSource && f.costSource !== 'saisi';
     return '<h3>Finances</h3><div class="fcpc-grid">' +
       '<label class="fcpc-f"><span>Prix client TTC (€)</span><input type="text" inputmode="decimal" id="fin-price" value="' + (f.price != null ? String(f.price).replace('.', ',') : '') + '"></label>' +
-      '<label class="fcpc-f"><span>Pour le chauffeur (€)</span><input type="text" inputmode="decimal" id="fin-cost" value="' + (f.cost != null && !auto ? String(f.cost).replace('.', ',') : '') + '" placeholder="' + (auto ? esc(String(f.cost).replace('.', ',') + ' · ' + f.costSource) : 'Montant de la sous-traitance') + '"></label></div>' +
+      '<label class="fcpc-f"><span>Pour le chauffeur (€)</span><input type="text" inputmode="decimal" id="fin-cost" value="' + (f.cost != null && !auto && !(f.bonus > 0) ? String(f.cost).replace('.', ',') : '') + '" placeholder="' + (auto ? esc(String(f.cost).replace('.', ',') + ' · ' + f.costSource) : 'Montant de la sous-traitance') + '"></label>' +
+      '<label class="fcpc-f"><span>Prime chauffeur (€)</span><input type="text" inputmode="decimal" id="fin-bonus" value="' + (f.bonus > 0 ? String(f.bonus).replace('.', ',') : '') + '" placeholder="0"></label></div>' +
       '<div class="fcpc-meta" style="margin:0 0 8px">' +
       (f.cost != null ? '<span class="fcpc-tag g">Chauffeur ' + eur(f.cost) + (auto ? ' · ' + esc(f.costSource) : '') + '</span>' : '') +
       (f.marginTtc != null ? '<span class="fcpc-tag ' + cls + '">Maison ' + eur(f.marginTtc) + ' TTC</span>' : '') +
@@ -875,7 +889,7 @@
   function saveFin(btn) {
     var ref = btn.getAttribute('data-ref');
     btn.disabled = true;
-    api('finance/course', { ref: ref, price: document.getElementById('fin-price').value, cost: document.getElementById('fin-cost').value }).then(function (r) {
+    api('finance/course', { ref: ref, price: document.getElementById('fin-price').value, cost: document.getElementById('fin-cost').value, bonus: (document.getElementById('fin-bonus') || {}).value || '' }).then(function (r) {
       btn.disabled = false;
       if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; }
       if (r.item) replaceItem(r.item);

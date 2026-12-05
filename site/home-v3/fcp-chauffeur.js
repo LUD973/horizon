@@ -193,7 +193,7 @@
       '<span class="t"><b>' + esc(m.time || '—') + '</b><small>' + esc(m.hours ? m.hours + ' h' : (SUB[m.sub] || 'Transfert')) + '</small></span>' +
       '<span class="m"><span>' + esc(m.name || 'Passager') + (m.tier && m.tier !== 'standard' ? ' <b style="color:#C9A867;font-weight:500;font-size:11px;letter-spacing:.08em">★ ' + esc(m.clientKind.split(' · ').pop()) + '</b>' : '') + '</span><em>' + esc(m.origin || '') + (m.destination ? ' → ' + esc(m.destination) : '') + '</em>' +
       '<span class="tags">' + tags(m).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + (m.unread ? '<span class="tag msg">Nouveau message</span>' : '') + '</span></span>' +
-      '<span class="st" style="color:' + st[1] + '">' + esc(st[0]) + (m.pay != null && !m.cancelled ? '<b class="pay">' + esc(eur(m.pay)) + '</b>' : '') + '</span></button>';
+      '<span class="st" style="color:' + (m.accepted === false && !m.cancelled ? '#C9A867' : st[1]) + '">' + esc(m.accepted === false && !m.cancelled ? 'À accepter' : st[0]) + (m.pay != null && !m.cancelled ? '<b class="pay">' + esc(eur(m.pay)) + '</b>' : '') + '</span></button>';
   }
 
   // ---------- Onglets ----------
@@ -447,13 +447,32 @@
     var fresh = live.filter(function (r) { return seen.indexOf(r) < 0; });
     if (fresh.length && !S.open) { S.alert = { ref: fresh[0], n: fresh.length }; chime(); }
   }
+  function payLine(m) { return m.pay != null ? 'Pour vous : <b style="font-weight:500">' + esc(eur(m.pay)) + '</b>' + (m.bonus > 0 ? ' <span style="font-size:12px;opacity:.8">(dont prime ' + esc(eur(m.bonus)) + ')</span>' : '') : '<span style="opacity:.8">Montant communiqué par la Maison</span>'; }
+  function confirmBlock(m) {
+    if (m.accepted !== false || m.cancelled) return '';
+    var no = S.declineAsk === m.reference;
+    return '<div class="white" style="border-left:3px solid #C9A867;gap:10px"><span class="kd">Mission confiée par la Maison</span><span style="font-size:16px">' + payLine(m) + '</span>' +
+      '<span style="font-size:13px;opacity:.8">Confirmez que vous la prenez : la Maison et le client comptent sur vous.</span>' +
+      '<button type="button" class="wide" data-confirm="1" data-ref="' + esc(m.reference) + '" style="background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A"' + (S.busy ? ' disabled' : '') + '>J’accepte la mission</button>' +
+      '<button type="button" class="ghost" data-confirm="0" data-ref="' + esc(m.reference) + '"' + (S.busy ? ' disabled' : '') + '>' + (no ? 'Confirmer : je ne peux pas la faire' : 'Je ne peux pas') + '</button></div>';
+  }
+  function confirmMission(ref, yes) {
+    if (!yes && S.declineAsk !== ref) { S.declineAsk = ref; render(); return; }
+    S.busy = true; S.declineAsk = ''; render();
+    fetch(API + 'driver/confirm?' + pcreds(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: ref, accept: yes }) }).then(function (r) { return r.json(); }).then(function (j) {
+      S.busy = false; S.alert = null; if (!yes) S.open = null;
+      S.msg = (j && j.message) || ''; setTimeout(function () { S.msg = ''; render(); }, 4000);
+      loadApp(true);
+    }).catch(function () { S.busy = false; S.msg = 'Pas de connexion. Réessayez.'; render(); });
+  }
   function alertSheet() {
     var m = S.alert && find(S.alert.ref); if (!m) return '';
     return '<div class="ov" data-ovclose="1"><div class="bs" style="gap:12px;text-align:center;align-items:center"><span class="k">Nouvelle course' + (S.alert.n > 1 ? ' · ' + S.alert.n + ' nouvelles' : '') + '</span>' +
       '<span class="serif" style="font-size:30px;line-height:1.1">' + esc(dayName(m.date)) + (m.time ? ' · ' + esc(m.time) : '') + '</span>' +
       '<span style="font-size:15px">' + esc([m.origin, m.destination].filter(Boolean).join(' → ')) + '</span>' +
-      (m.pay != null ? '<span style="font-size:15px">Pour vous : <b style="font-weight:500">' + esc(eur(m.pay)) + '</b></span>' : '') +
-      '<button type="button" class="wide" data-open="' + esc(m.reference) + '">Voir la course</button><button type="button" class="ghost" data-alertclose="1">Plus tard</button></div></div>';
+      '<span style="font-size:15px">' + payLine(m) + '</span>' +
+      (m.accepted === false ? '<button type="button" class="wide" data-confirm="1" data-ref="' + esc(m.reference) + '"' + (S.busy ? ' disabled' : '') + '>J’accepte la mission</button><button type="button" class="ghost" data-open="' + esc(m.reference) + '">Voir le détail</button>'
+        : '<button type="button" class="wide" data-open="' + esc(m.reference) + '">Voir la course</button><button type="button" class="ghost" data-alertclose="1">Plus tard</button>') + '</div></div>';
   }
 
   // ---------- En service : position et courses proposées ----------
@@ -534,9 +553,10 @@
       (m.clientKind ? '<span style="font-size:13px;color:#C9A867;letter-spacing:.06em">' + (m.tier && m.tier !== 'standard' ? '★ ' : '') + esc(m.clientKind) + '</span>' : '') +
       '<span style="font-size:13px;font-weight:300;color:rgba(246,241,231,.85)">' + esc(m.origin) + (m.destination ? ' → ' + esc(m.destination) : '') + (m.flight ? ' · Vol ' + esc(m.flight) : '') + (m.train ? ' · Train ' + esc(m.train) : '') + '</span>' +
       '<div class="bars">' + [0, 1, 2, 3, 4].map(function (i) { return '<i' + (i <= s ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
-      (m.pay != null && !m.cancelled ? '<span style="font-size:14px;color:#F6F1E7">Pour vous : <b style="color:#C9A867;font-weight:500">' + esc(eur(m.pay)) + '</b></span>' : '') +
+      (m.pay != null && !m.cancelled ? '<span style="font-size:14px;color:#F6F1E7">Pour vous : <b style="color:#C9A867;font-weight:500">' + esc(eur(m.pay)) + '</b>' + (m.bonus > 0 ? ' · dont prime ' + esc(eur(m.bonus)) : '') + '</span>' : '') +
       '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
       '<div class="sb">';
+    h += confirmBlock(m);
     if (m.tierHint) h += '<div class="white" style="border-left:3px solid #C9A867"><span class="kd">Attention</span><span>' + esc(m.tierHint) + '</span></div>';
     h += '<div class="white"><span class="kd">Préférences du passager</span>' + (m.prefs && m.prefs.length ? m.prefs.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<span>Aucune préférence enregistrée.</span>') + '</div>';
     if (m.note) h += '<div class="navy"><span class="k">À savoir</span><span>' + esc(m.note) + '</span><span style="font-size:11px;color:rgba(246,241,231,.6)">Pour votre attention, jamais à mentionner au passager.</span></div>';
@@ -767,6 +787,7 @@
     var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
     var a;
     if (t.hasAttribute('data-copylink')) { copyLink(t); return; }
+    if ((a = t.getAttribute('data-confirm'))) { confirmMission(t.getAttribute('data-ref'), a === '1'); return; }
     if ((a = t.getAttribute('data-duty'))) { setDuty(a === 'on'); return; }
     if ((a = t.getAttribute('data-offer'))) { answerOffer(t.getAttribute('data-ref'), a === '1'); return; }
     if ((a = t.getAttribute('data-push'))) { if (a === 'off') pushOff(); else pushOn(); return; }

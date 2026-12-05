@@ -439,7 +439,7 @@ final class ConsoleController
             }
             $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
             $fin = is_array($flex['finance'] ?? null) ? $flex['finance'] : [];
-            foreach (['price', 'cost'] as $k) {
+            foreach (['price', 'cost', 'bonus'] as $k) {
                 if ($req->has_param($k)) {
                     $v = $num($req->get_param($k));
                     if ($v === null) {
@@ -453,7 +453,11 @@ final class ConsoleController
             $fin['at'] = gmdate('c');
             $flex['finance'] = $fin;
             (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
-            $this->audit('finance.course', (string) $row['id'], ['ref' => $ref, 'price' => $fin['price'] ?? null, 'cost' => $fin['cost'] ?? null]);
+            $this->audit('finance.course', (string) $row['id'], ['ref' => $ref, 'price' => $fin['price'] ?? null, 'cost' => $fin['cost'] ?? null, 'bonus' => $fin['bonus'] ?? null]);
+            // Une prime ajoutée sur une course encore sans chauffeur relance la recherche aussitôt.
+            if ($req->has_param('bonus') && !empty($fin['bonus']) && empty($flex['dispatch']) && $req->get_param('relaunch')) {
+                (new \FCP\Horizon\Application\AutoDispatch($this->config))->control($ref, true);
+            }
             $row = $repo->byReference($ref);
         } catch (\Throwable $e) {
             return $this->fail($e);

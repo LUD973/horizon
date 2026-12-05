@@ -83,6 +83,7 @@ final class DriverController
         register_rest_route(self::NS, '/driver/close', ['methods' => 'POST', 'callback' => [$this, 'close'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/live', ['methods' => 'POST', 'callback' => [$this, 'live'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/confirm', ['methods' => 'POST', 'callback' => [$this, 'confirm'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/offer', ['methods' => 'POST', 'callback' => [$this, 'offer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
@@ -143,6 +144,64 @@ final class DriverController
             (new AutoDispatch($this->config))->tick(true);
         }
         return $this->out(['ok' => true, 'live' => ['on' => (bool) $s['on'], 'since' => (int) $s['since']]], 200);
+    }
+
+    /**
+     * Mission affectée par la Maison : le chauffeur l'accepte ou la refuse ({ ref, accept }).
+     * Refus : la course redevient sans chauffeur, la recherche automatique reprend et la Maison est prévenue.
+     */
+    public function confirm(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide ou désactivé.'], 403);
+        }
+        $ref = (string) $request->get_param('ref');
+        if (!PublicReference::isValid($ref)) {
+            return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+        }
+        $accept = (bool) $request->get_param('accept');
+        try {
+            $client = new SupabaseClient($this->config);
+            $row = (new ConsoleRepository($client))->byReference($ref);
+            $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+            if ($row === null || ($flex['dispatch']['driver_id'] ?? '') !== $c['id']) {
+                return $this->out(['ok' => false, 'message' => 'Cette course ne vous est plus confiée.'], 409);
+            }
+            if ($accept) {
+                $flex['dispatch']['accepted_at'] = gmdate('c');
+            } else {
+                $flex['dispatch'] = null;
+                unset($flex['auto']); // la recherche automatique repart de zéro
+                $flex['declined'][] = ['driver' => $c['id'], 'name' => $c['name'], 'at' => gmdate('c')];
+            }
+            $client->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+            (new AuditLogRepository($client))->record($accept ? 'ride.accepted' : 'ride.declined', 'enquiries', (string) $row['id'], ['ref' => $ref, 'driver' => $c['id']]);
+        } catch (\Throwable $e) {
+            Logger::error('Réponse du chauffeur impossible', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Service momentanément indisponible. Réessayez.'], 503);
+        }
+        if (!$accept) {
+            $this->alertDeclined($row, $c);
+            (new AutoDispatch($this->config))->tick(true);
+        }
+        return $this->out(['ok' => true, 'message' => $accept ? 'Mission acceptée. Merci, la Maison compte sur vous.' : 'C’est noté : la Maison confie la course à un autre chauffeur.'], 200);
+    }
+
+    private function alertDeclined(array $row, array $c): void
+    {
+        try {
+            $to = $this->config->get('FCP_MAIL_INTERNAL') !== '' ? $this->config->get('FCP_MAIL_INTERNAL') : (string) get_option('admin_email');
+            $brevo = new \FCP\Horizon\Data\Providers\Brevo\BrevoClient($this->config);
+            if (!$brevo->isConfigured() || $to === '' || $this->config->get('FCP_MAIL_FROM') === '') {
+                return;
+            }
+            $m = self::mission($row);
+            $txt = $c['name'] . ' a refusé la course ' . $m['reference'] . ' (' . $m['date'] . ' ' . $m['time'] . ', ' . $m['origin'] . ($m['destination'] ? ' → ' . $m['destination'] : '') . ").\nLa course est de nouveau sans chauffeur. Console : " . home_url('/console/');
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), 'Console FCP', $to, 'Course refusée par ' . $c['name'] . ' · ' . $m['reference'], '<p>' . nl2br(esc_html($txt)) . '</p>', $txt);
+        } catch (\Throwable $e) {
+            Logger::error('Alerte refus non envoyée', ['error' => $e->getMessage()]);
+        }
     }
 
     /** Réponse à une course proposée : { ref, accept: true|false }. */
@@ -227,12 +286,15 @@ final class DriverController
             'ride'        => is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []],
             'unread'      => self::lastFrom($flex) === 'client',
             'arrival'     => ArrivalPhoto::present($flex),
+            // Mission confiée par la Maison : le chauffeur l'accepte (ou la refuse) dans son application.
+            'accepted'    => !empty($flex['dispatch']['accepted_at']) || empty($flex['dispatch']) || (string) ($d['service_date'] ?? '') < wp_date('Y-m-d') || !empty($flex['ride']['status']),
             // Statut du client (particulier ou entreprise, habitué, VIP, membre) et la consigne qui va avec.
             'clientKind'  => \FCP\Horizon\Domain\ClientTier::label($ct['type'] ?? null, $ct['client_tier'] ?? null),
             'tier'        => \FCP\Horizon\Domain\ClientTier::tier($ct['client_tier'] ?? null),
             'tierHint'    => \FCP\Horizon\Domain\ClientTier::hint($ct['client_tier'] ?? null),
             // Ce qui revient au chauffeur (jamais le prix payé par le client).
             'pay'         => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes)['cost'],
+            'bonus'       => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes)['bonus'],
         ];
     }
 
