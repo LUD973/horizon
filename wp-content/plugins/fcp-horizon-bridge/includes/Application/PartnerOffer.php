@@ -40,7 +40,8 @@ final class PartnerOffer
     public function register(): void
     {
         add_action('rest_api_init', [$this, 'routes']);
-        add_action('template_redirect', [$this, 'serve'], 0);
+        // Servie dès « init » : la page ne dépend ni du thème, ni d'une page WordPress, ni des extensions qui gèrent les 404.
+        add_action('init', [$this, 'serve'], 1);
     }
 
     public static function sign(string $ref): string
@@ -235,6 +236,7 @@ final class PartnerOffer
             define('DONOTCACHEPAGE', true);
         }
         nocache_headers();
+        status_header(200);
         header('X-Robots-Tag: noindex, nofollow');
         header('Content-Type: text/html; charset=utf-8');
         $api = esc_url_raw(rest_url(self::NS . '/'));
