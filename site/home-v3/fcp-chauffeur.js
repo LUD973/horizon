@@ -460,6 +460,7 @@
   function offerSheet(o) {
     var left = Math.max(0, Math.round((o._end - Date.now()) / 1000));
     return '<div class="ov"><div class="bs" style="gap:12px;text-align:center;align-items:center"><span class="k">Course proposée · ' + (left > 0 ? 'répondez sous ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2) : 'délai écoulé') + '</span>' +
+      (o.preferred ? '<span style="font-size:14px;color:#C9A867">★ Ce client vous a choisi comme chauffeur préféré</span>' : '') +
       '<span class="serif" style="font-size:30px;line-height:1.1">' + esc(dayName(o.date)) + (o.time ? ' · ' + esc(o.time) : '') + '</span>' +
       '<span style="font-size:15px">' + esc([o.origin, o.destination].filter(Boolean).join(' → ')) + '</span>' +
       '<span style="font-size:13px;opacity:.8">' + esc([RANGE[o.range] || '', o.passengers ? o.passengers + ' passager' + (o.passengers > 1 ? 's' : '') : '', o.luggage ? o.luggage + ' bagage' + (o.luggage > 1 ? 's' : '') : '', o.flight ? 'Vol ' + o.flight : ''].filter(Boolean).join(' · ')) + '</span>' +

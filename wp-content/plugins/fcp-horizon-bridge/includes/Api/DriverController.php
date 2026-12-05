@@ -266,7 +266,7 @@ final class DriverController
         return $this->out([
             'ok'     => true,
             'live'   => ['on' => !empty($live['on']), 'since' => (int) ($live['since'] ?? 0)],
-            'offers' => !empty($live['on']) ? $ad->offersFor($c['id']) : [],
+            'offers' => $ad->offersFor($c['id']), // y compris hors service : le chauffeur préféré d'un client
             'driver' => self::profile($c),
             'maison' => self::MAISON_PHONE,
             'statements' => array_values(array_filter(SelfBilling::history(200), static fn ($x) => $x['driverId'] === $c['id'])),

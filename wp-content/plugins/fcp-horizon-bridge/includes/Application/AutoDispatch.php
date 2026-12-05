@@ -158,11 +158,26 @@ final class AutoDispatch
             return; // course passée
         }
         $manual = $auto !== null && !empty($auto['manual']);
+        $pref = self::preferredOf($row);
         if ($auto === null) {
             if ($mins > self::WINDOW_MINUTES) {
-                return; // au-delà de 24 h : la Maison affecte elle-même
+                // Au-delà de 24 h : seul le chauffeur préféré du client est sollicité tout de suite (jusqu'à 7 jours avant).
+                if ($pref === null || $mins > 7 * 1440) {
+                    return; // sinon la Maison affecte elle-même
+                }
+                $auto = ['state' => 'offering', 'attempt' => 0, 'tried' => [], 'offer' => null, 'log' => [], 'manual' => false, 'prefOnly' => true, 'started' => time()];
+                $auto['log'][] = ['at' => time(), 'txt' => 'Proposée d’abord au chauffeur préféré du client'];
+            } else {
+                $auto = ['state' => 'offering', 'attempt' => 0, 'tried' => [], 'offer' => null, 'log' => [], 'manual' => false, 'started' => time()];
+                $auto['log'][] = ['at' => time(), 'txt' => 'Recherche automatique lancée'];
             }
-            $auto = ['state' => 'offering', 'attempt' => 0, 'tried' => [], 'offer' => null, 'log' => [], 'manual' => false, 'started' => time()];
+        }
+        if (($auto['state'] ?? '') === 'pref_wait') {
+            if ($mins > self::WINDOW_MINUTES) {
+                return; // le chauffeur préféré n'a pas pris la course : la recherche générale commencera à J-1
+            }
+            $auto['state'] = 'offering';
+            $auto['prefOnly'] = false;
             $auto['log'][] = ['at' => time(), 'txt' => 'Recherche automatique lancée'];
         }
         if (($auto['state'] ?? '') !== 'offering') {
@@ -183,6 +198,12 @@ final class AutoDispatch
             $auto['log'][] = ['at' => time(), 'txt' => 'Pas de réponse de ' . $this->name((string) $offer['driver'])];
         }
         $auto['offer'] = null;
+        if (!empty($auto['prefOnly']) && in_array($pref['id'] ?? '', $auto['tried'] ?? [], true) && $mins > self::WINDOW_MINUTES) {
+            $auto['state'] = 'pref_wait';
+            $auto['log'][] = ['at' => time(), 'txt' => 'Le chauffeur préféré n’a pas pris la course : recherche générale 24 h avant'];
+            $this->save($row, $auto);
+            return;
+        }
         if ((int) $auto['attempt'] >= self::MAX_ATTEMPTS) {
             $auto['state'] = 'failed';
             $auto['log'][] = ['at' => time(), 'txt' => 'Aucun chauffeur après ' . self::MAX_ATTEMPTS . ' tentatives : la Maison est prévenue'];
@@ -198,9 +219,12 @@ final class AutoDispatch
             $this->save($row, $auto);
             return;
         }
-        $auto['offer'] = ['driver' => $next['id'], 'until' => time() + self::OFFER_SECONDS];
+        $isPref = !empty($next['pref']);
+        // Le chauffeur préféré n'est pas forcément en service : il a plus de temps pour répondre.
+        $wait = $isPref ? ($mins > self::WINDOW_MINUTES ? 1800 : 300) : self::OFFER_SECONDS;
+        $auto['offer'] = ['driver' => $next['id'], 'until' => time() + $wait, 'pref' => $isPref];
         $auto['tried'] = array_values(array_unique(array_merge($auto['tried'] ?? [], [$next['id']])));
-        $auto['log'][] = ['at' => time(), 'txt' => 'Tentative ' . $auto['attempt'] . ' : proposée à ' . $next['name'] . ($next['km'] !== null ? ' (' . $next['km'] . ' km)' : '')];
+        $auto['log'][] = ['at' => time(), 'txt' => 'Tentative ' . $auto['attempt'] . ' : proposée à ' . $next['name'] . ($isPref ? ' (chauffeur préféré du client)' : '') . ($next['km'] !== null ? ' (' . $next['km'] . ' km)' : '')];
         if ($manual && $mins < 0) {
             $auto['log'][] = ['at' => time(), 'txt' => 'Attention : l’heure de prise en charge est déjà passée'];
         }
@@ -208,14 +232,22 @@ final class AutoDispatch
         $c = Chauffeurs::find($next['id']);
         if ($c !== null) {
             (new PushNotifier($this->config))->notify('d:' . $c['id'], [
-                'title' => 'Course proposée · répondez sous 2 min',
+                'title' => $isPref ? 'Un client vous demande · course proposée' : 'Course proposée · répondez sous 2 min',
                 'body'  => $this->summary($row),
                 'url'   => DriverController::appLink($c) . '&offre=' . rawurlencode((string) $row['public_reference']),
                 'tag'   => 'offer-' . $row['public_reference'],
                 'ring'  => true,
                 'ref'   => (string) $row['public_reference'],
-            ], self::OFFER_SECONDS);
+            ], $wait);
         }
+    }
+
+    /** @return array{id:string,name:string}|null chauffeur préféré du passager (Mon espace), s'il est actif */
+    public static function preferredOf(array $row): ?array
+    {
+        $id = (string) ($row['contact']['portal_preferences']['driver'] ?? '');
+        $c = $id !== '' ? Chauffeurs::find($id) : null;
+        return $c !== null && $c['active'] && DriverDossier::check($c['dossier'])['state'] !== 'blocked' ? ['id' => $c['id'], 'name' => $c['name']] : null;
     }
 
     /**
@@ -231,6 +263,13 @@ final class AutoDispatch
         $pick = $this->pickupLl($row, $flex, $auto);
         $busy = $this->busyDrivers((string) ($d['service_date'] ?? ''), (string) ($d['service_time'] ?? ''), (string) $row['public_reference']);
         $declined = is_array($auto['declined'] ?? null) ? $auto['declined'] : [];
+        $pref = self::preferredOf($row);
+        if ($pref !== null && !in_array($pref['id'], $auto['tried'] ?? [], true) && !in_array($pref['id'], $declined, true) && !in_array($pref['id'], $busy, true)) {
+            return ['id' => $pref['id'], 'name' => $pref['name'], 'km' => null, 'pref' => true];
+        }
+        if (!empty($auto['prefOnly'])) {
+            return null; // au-delà de 24 h : personne d'autre pour l'instant
+        }
         $list = [];
         foreach (Chauffeurs::all() as $c) {
             $s = $live[$c['id']] ?? null;
@@ -354,7 +393,7 @@ final class AutoDispatch
                 $out[] = [
                     'reference' => $m['reference'], 'date' => $m['date'], 'time' => $m['time'], 'origin' => $m['origin'], 'destination' => $m['destination'],
                     'passengers' => $m['passengers'], 'luggage' => $m['luggage'], 'range' => $m['range'], 'sub' => $m['sub'], 'hours' => $m['hours'],
-                    'flight' => $m['flight'], 'pay' => $m['pay'], 'left' => max(0, (int) $o['until'] - time()),
+                    'flight' => $m['flight'], 'pay' => $m['pay'], 'left' => max(0, (int) $o['until'] - time()), 'preferred' => !empty($o['pref']),
                 ];
             }
         }
@@ -399,7 +438,7 @@ final class AutoDispatch
             'state'   => (string) ($a['state'] ?? ''),
             'attempt' => (int) ($a['attempt'] ?? 0),
             'max'     => self::MAX_ATTEMPTS,
-            'offer'   => is_array($o) && !empty($o['driver']) && (int) $o['until'] > time() ? ['driver' => (string) $o['driver'], 'left' => (int) $o['until'] - time()] : null,
+            'offer'   => is_array($o) && !empty($o['driver']) && (int) $o['until'] > time() ? ['driver' => (string) $o['driver'], 'left' => (int) $o['until'] - time(), 'pref' => !empty($o['pref'])] : null,
             'log'     => array_slice(array_map(static fn ($l) => ['at' => wp_date('H:i', (int) $l['at']), 'txt' => (string) $l['txt']], is_array($a['log'] ?? null) ? $a['log'] : []), -8),
         ];
     }

@@ -734,6 +734,7 @@ final class ConsoleController
             'pending'     => !empty($flex['console']['pending']),
             'finance'     => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE) ? Finance::course($flex, $r['payments'] ?? [], $notes) : null,
             'auto'        => \FCP\Horizon\Application\AutoDispatch::present($flex),
+            'prefDriver'  => \FCP\Horizon\Application\AutoDispatch::preferredOf($r),
             'open'        => \FCP\Horizon\Application\PartnerOffer::present($flex),
             'chatCount'   => is_array($flex['chat']['msgs'] ?? null) ? count($flex['chat']['msgs']) : 0,
             'by'          => (string) ($flex['console']['by'] ?? ''),

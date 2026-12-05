@@ -42,6 +42,11 @@ final class ClientPreferences
         if ($note !== '') {
             $out['note'] = $note;
         }
+        // Chauffeur préféré : proposé en premier pour chaque course (identifiant interne, vérifié à l'enregistrement).
+        $driver = is_scalar($raw['driver'] ?? null) ? preg_replace('/[^a-z0-9]/', '', strtolower((string) $raw['driver'])) : '';
+        if ($driver !== '' && strlen($driver) <= 16) {
+            $out['driver'] = $driver;
+        }
         $places = self::normalizePlaces($raw['places'] ?? []);
         if ($places !== []) {
             $out['places'] = $places;

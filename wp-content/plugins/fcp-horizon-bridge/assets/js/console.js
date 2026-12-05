@@ -56,6 +56,8 @@
   function findBlock(x) {
     if (x.dispatch || !CAN.dispatch || ['rejected', 'expired', 'closed'].indexOf(x.status) >= 0) return '';
     var a = x.auto, o = x.open, h = '<h3>Trouver un chauffeur</h3><div class="fcpc-find">';
+    if (x.prefDriver) h += '<p class="fcpc-note" style="margin:0 0 8px">★ Chauffeur préféré du client : <b>' + esc(x.prefDriver.name) + '</b>. Il est sollicité en premier, jusqu’à 7 jours avant la course.</p>';
+    if (a && a.state === 'pref_wait') h += '<p class="fcpc-note" style="margin:0 0 8px">Le chauffeur préféré n’a pas pris la course. La recherche générale démarrera 24 h avant.</p>';
     if (o && o.state === 'claimed' && o.claim) {
       var c = o.claim;
       h += '<div class="fcpc-claim"><b>' + esc(c.name) + '</b> veut prendre la course<span>' + esc([c.phone, c.email, c.company, c.vehicle + ' ' + c.plate].filter(Boolean).join(' · ')) + '</span>' +
@@ -64,7 +66,7 @@
     }
     if (a && a.state === 'offering') {
       var dn = a.offer ? ((S.drivers.filter(function (d) { return d.id === a.offer.driver; })[0] || {}).name || 'un chauffeur') : '';
-      h += '<p class="fcpc-note" style="margin:0 0 8px"><b>Recherche en cours · tentative ' + a.attempt + '/' + a.max + '</b>' + (a.offer ? ' · proposée à ' + esc(dn) + ', ' + a.offer.left + ' s pour répondre' : ' · en attente d’un chauffeur en service') + '</p>';
+      h += '<p class="fcpc-note" style="margin:0 0 8px"><b>Recherche en cours · tentative ' + a.attempt + '/' + a.max + '</b>' + (a.offer ? ' · proposée à ' + esc(dn) + (a.offer.pref ? ' (chauffeur préféré)' : '') + ', ' + (a.offer.left > 120 ? Math.ceil(a.offer.left / 60) + ' min' : a.offer.left + ' s') + ' pour répondre' : ' · en attente d’un chauffeur en service') + '</p>';
     } else if (a && a.state === 'failed') {
       h += '<p class="fcpc-note" style="margin:0 0 8px;color:#8c2f2f"><b>Aucun chauffeur après ' + a.max + ' tentatives.</b> Affectez vous-même, partagez sur WhatsApp ou relancez.</p>';
     }

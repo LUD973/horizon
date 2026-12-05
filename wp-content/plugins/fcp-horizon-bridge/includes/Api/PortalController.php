@@ -327,6 +327,10 @@ final class PortalController
         }
         $prefs = ClientPreferences::normalize($request->get_param('prefs'));
         $dates = ClientPreferences::normalizeDates($request->get_param('dates'));
+        // Le chauffeur préféré doit être l'un de ceux qui ont déjà conduit ce client.
+        if (isset($prefs['driver']) && !in_array($prefs['driver'], $this->pastDrivers($contactId), true)) {
+            unset($prefs['driver']);
+        }
         try {
             $this->repo()->savePreferences($contactId, $prefs, $dates);
         } catch (\Throwable $e) {
@@ -904,6 +908,26 @@ final class PortalController
      * @param mixed $dispatch
      * @return array{name:string,vehicle:string,plate:string}|null
      */
+    /** @return array<int,string> chauffeurs qui ont déjà conduit ce client (ou un passager pour lequel il a réservé) */
+    private function pastDrivers(string $contactId): array
+    {
+        $ids = [];
+        try {
+            $res = $this->repo()->trips($contactId, 'perso');
+            foreach (($res['rows'] ?? []) as $t) {
+                $d = $t['details'] ?? [];
+                $d = isset($d[0]) && is_array($d[0]) ? $d[0] : (is_array($d) ? $d : []);
+                $id = (string) ($d['flexible_json']['dispatch']['driver_id'] ?? '');
+                if ($id !== '') {
+                    $ids[] = $id;
+                }
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Chauffeurs passés illisibles', ['error' => $e->getMessage()]);
+        }
+        return array_values(array_unique($ids));
+    }
+
     private static function chauffeur($dispatch): ?array
     {
         if (!is_array($dispatch) || empty($dispatch['name'])) {
@@ -911,6 +935,7 @@ final class PortalController
         }
         $c = \FCP\Horizon\Domain\Chauffeurs::find((string) ($dispatch['driver_id'] ?? ''));
         return [
+            'id'      => (string) ($dispatch['driver_id'] ?? ''),
             'photo'   => $c !== null && $c['photo'] !== '',
             'name'    => (string) strtok((string) $dispatch['name'], ' '),
             'vehicle' => (string) ($dispatch['vehicle'] ?? ''),
