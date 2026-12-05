@@ -481,7 +481,8 @@
       '<div id="fcp-sign-bar" style="position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:rgba(0,0,0,.35)">' +
       '<input id="fcp-sign-in" value="' + esc(name) + '" maxlength="60" placeholder="M. LUAN / Mme CAROLINA" title="Une barre oblique / passe à la ligne" style="flex:1;min-width:160px;max-width:360px;padding:10px;border-radius:6px;border:1px solid #31476a;background:#13294a;color:#fff;font:16px Jost">' +
       '<button type="button" data-signact="apply" style="padding:10px 14px;border:0;border-radius:6px;background:#C6A15B;color:#0B1F3A;font:500 13px Jost">Modifier</button>' +
-      '<a href="' + pdf + '" target="_blank" rel="noopener" style="padding:10px 14px;border-radius:6px;border:1px solid #C6A15B;color:#F6F1E7;font:500 13px Jost;text-decoration:none">PDF à imprimer</a>' +
+      (m.signUrl ? '<button type="button" data-signact="share" style="padding:10px 14px;border:0;border-radius:6px;background:#F6F1E7;color:#0B1F3A;font:500 13px Jost">Envoyer sur ma tablette</button><button type="button" data-signact="qr" style="padding:10px 14px;border:1px solid rgba(246,241,231,.4);border-radius:6px;background:transparent;color:#F6F1E7;font:500 13px Jost">QR code</button>' : '') +
+      '<a href="' + pdf + '" target="_blank" rel="noopener" style=""padding:10px 14px;border-radius:6px;border:1px solid #C6A15B;color:#F6F1E7;font:500 13px Jost;text-decoration:none">PDF à imprimer</a>' +
       '<button type="button" data-signact="hide" style="padding:10px 14px;border:1px solid rgba(246,241,231,.4);border-radius:6px;background:transparent;color:#F6F1E7;font:500 13px Jost">Masquer ces boutons</button>' +
       '<button type="button" data-signact="close" style="padding:10px 14px;border:1px solid rgba(246,241,231,.4);border-radius:6px;background:transparent;color:#F6F1E7;font:500 13px Jost">Fermer</button></div>';
     el.onclick = function (e) {
@@ -489,11 +490,37 @@
       if (!b) { if (bar) bar.style.display = 'flex'; return; }
       var a = b.getAttribute('data-signact');
       if (a === 'apply') { SIGN.name = document.getElementById('fcp-sign-in').value.trim() || String(m.name || '').toUpperCase(); signOpen(ref); }
+      else if (a === 'share') { signShare(m, name); }
+      else if (a === 'qr') { signQR(m, name); }
+      else if (a === 'qrclose') { var q = document.getElementById('fcp-sign-qr'); if (q) q.remove(); }
       else if (a === 'hide') { e.stopPropagation(); bar.style.display = 'none'; }
       else if (a === 'close') { el.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {} try { if (SIGN.lock) SIGN.lock.release(); } catch (x) {} SIGN.lock = null; }
     };
     try { if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().then(function () { try { screen.orientation.lock('landscape'); } catch (x) {} }).catch(function () {}); } catch (x) {}
     try { if (navigator.wakeLock && !SIGN.lock) navigator.wakeLock.request('screen').then(function (l) { SIGN.lock = l; }).catch(function () {}); } catch (x) {}
+  }
+  /* Envoyer la pancarte sur une tablette : partage du téléphone (AirDrop sur iPhone, Partage à proximité en Wi-Fi/Bluetooth sur Android),
+     ou QR code que la tablette scanne avec son appareil photo. La tablette ouvre la pancarte en plein écran. */
+  function signUrl(m, name) { return m.signUrl + (name ? '&n=' + encodeURIComponent(name) : ''); }
+  function signShare(m, name) {
+    var url = signUrl(m, name);
+    if (navigator.share) { navigator.share({ title: 'Pancarte · ' + name, text: 'Pancarte d’accueil · French Class Prestige', url: url }).catch(function () {}); return; }
+    signQR(m, name);
+  }
+  function signQR(m, name) {
+    var url = signUrl(m, name), el = document.getElementById('fcp-sign'); if (!el) return;
+    var draw = function () {
+      var box = document.getElementById('fcp-sign-qr') || el.appendChild(Object.assign(document.createElement('div'), { id: 'fcp-sign-qr' }));
+      box.setAttribute('style', 'position:absolute;inset:0;background:rgba(1,7,26,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F6F1E7;font:15px Jost,sans-serif;text-align:center;padding:20px');
+      var svg = '';
+      try { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag(6, 2); } catch (x) {}
+      box.innerHTML = '<div style="background:#fff;padding:10px;border-radius:8px;line-height:0">' + (svg || '') + '</div><div>Avec l’appareil photo de la tablette, visez ce code :<br>la pancarte s’ouvre en plein écran.</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" data-signact="copy" data-url="' + esc(url) + '" style="padding:10px 14px;border:1px solid #C6A15B;border-radius:6px;background:transparent;color:#F6F1E7;font:500 13px Jost">Copier le lien</button>' +
+        '<button type="button" data-signact="qrclose" style="padding:10px 14px;border:0;border-radius:6px;background:#C6A15B;color:#0B1F3A;font:500 13px Jost">Fermer</button></div>';
+      box.querySelector('[data-signact="copy"]').onclick = function (e) { e.stopPropagation(); try { navigator.clipboard.writeText(url); e.target.textContent = 'Lien copié'; } catch (x) {} };
+    };
+    if (window.qrcode) { draw(); return; }
+    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; sc.onload = draw; sc.onerror = draw; document.head.appendChild(sc);
   }
   /* Objet oublié par un client : le chauffeur vérifie son véhicule, puis rapporte l'objet une fois la restitution réglée. */
   function lostBlock(m) {

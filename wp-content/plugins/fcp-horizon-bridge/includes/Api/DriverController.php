@@ -273,6 +273,7 @@ final class DriverController
             'lost'        => \FCP\Horizon\Application\LostItem::view($flex, 'driver'),
             'reference'   => $ref,
             'sig'         => RideStatus::sign($ref, self::secret()),
+            'signUrl'     => self::signLink($ref),
             'date'        => (string) ($d['service_date'] ?? ''),
             'time'        => substr((string) ($d['service_time'] ?? ''), 0, 5),
             'origin'      => (string) ($d['origin'] ?? ''),
@@ -321,7 +322,7 @@ final class DriverController
 
     public static function masked(array $m): array
     {
-        foreach (['name' => '', 'flight' => '', 'train' => '', 'clientKind' => '', 'tier' => '', 'tierHint' => '', 'unread' => false, 'arrival' => null] as $k => $v) {
+        foreach (['signUrl' => '', 'name' => '', 'flight' => '', 'train' => '', 'clientKind' => '', 'tier' => '', 'tierHint' => '', 'unread' => false, 'arrival' => null] as $k => $v) {
             if (array_key_exists($k, $m)) {
                 $m[$k] = $v;
             }
@@ -701,6 +702,58 @@ final class DriverController
         header('Content-Disposition: inline; filename="Pancarte-' . preg_replace('/[^A-Za-z0-9-]/', '', $ref) . '.pdf"');
         header('Cache-Control: no-store');
         echo $pdf;
+        exit;
+    }
+
+    /** Lien de la pancarte pour une tablette (AirDrop, partage Wi-Fi ou Bluetooth) : page plein écran, signature propre à la pancarte. */
+    public static function signLink(string $ref, string $name = ''): string
+    {
+        return home_url('/pancarte/?r=' . rawurlencode($ref) . '&k=' . substr(hash_hmac('sha256', 'pancarte|' . $ref, self::secret()), 0, 16) . ($name !== '' ? '&n=' . rawurlencode($name) : ''));
+    }
+
+    /** Page /pancarte/ : la pancarte seule, en plein écran, pour la tablette du chauffeur. */
+    public static function servePancarte(): void
+    {
+        $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        if (rtrim($path, '/') !== rtrim((string) wp_parse_url(home_url('/'), PHP_URL_PATH), '/') . '/pancarte') {
+            return;
+        }
+        if (!defined('DONOTCACHEPAGE')) {
+            define('DONOTCACHEPAGE', true);
+        }
+        nocache_headers();
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Content-Type: text/html; charset=utf-8');
+        $ref = sanitize_text_field(wp_unslash((string) ($_GET['r'] ?? '')));
+        $ok = $ref !== '' && hash_equals(substr(hash_hmac('sha256', 'pancarte|' . $ref, self::secret()), 0, 16), sanitize_text_field(wp_unslash((string) ($_GET['k'] ?? ''))));
+        $name = '';
+        if ($ok) {
+            $name = trim(mb_substr(sanitize_text_field(wp_unslash((string) ($_GET['n'] ?? ''))), 0, 60));
+            if ($name === '') {
+                try {
+                    $row = (new ConsoleRepository(new SupabaseClient(\FCP\Horizon\Support\Config::fromEnvironment())))->byReference($ref);
+                    $m = $row !== null ? self::mission($row) : null;
+                    $name = $m !== null && empty($m['masked']) ? mb_strtoupper((string) $m['name']) : '';
+                } catch (\Throwable $e) {
+                    $name = '';
+                }
+            }
+        }
+        $lines = array_slice(array_values(array_filter(array_map('trim', preg_split('#\s*/\s*#u', $name) ?: []))), 0, 2);
+        $longest = max(4, ...array_map('mb_strlen', $lines ?: ['']));
+        $fs = min(count($lines) > 1 ? 9.5 : 12, 125 / $longest);
+        $tpl = esc_url(FCP_HORIZON_URL . 'assets/img/sign-template.jpg');
+        status_header(200);
+        echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">'
+            . '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#01071A"><title>Pancarte · French Class Prestige</title>'
+            . '<style>html,body{margin:0;height:100%;background:#01071A;overflow:hidden}body{display:flex;align-items:center;justify-content:center}'
+            . '.s{position:relative;width:min(100vw,calc(100vh*1.4165));aspect-ratio:1493/1054;background:url(' . $tpl . ') center/100% 100% no-repeat;container-type:inline-size}'
+            . '.n{position:absolute;left:7%;right:7%;top:42%;bottom:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FAD554;font:700 ' . $fs . 'cqw/1.05 Georgia,"Times New Roman",serif;text-align:center}.n span{white-space:nowrap}'
+            . '.h{position:fixed;bottom:10px;left:0;right:0;text-align:center;font:13px system-ui;color:rgba(246,241,231,.6);transition:opacity .6s}</style></head><body>'
+            . ($ok && $lines !== [] ? '<div class="s"><div class="n">' . implode('', array_map(static fn ($l) => '<span>' . esc_html($l) . '</span>', $lines)) . '</div></div><div class="h" id="h">Touchez l’écran pour le plein écran</div>'
+                : '<p style="color:#F6F1E7;font:18px Georgia">Pancarte indisponible : demandez un nouveau lien au chauffeur.</p>')
+            . '<script>document.addEventListener("click",function(){var e=document.documentElement;try{(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch(x){}document.getElementById("h")&&(document.getElementById("h").style.opacity=0)});'
+            . 'try{navigator.wakeLock&&navigator.wakeLock.request("screen")}catch(x){}</script></body></html>';
         exit;
     }
 
