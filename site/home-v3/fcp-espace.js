@@ -198,6 +198,11 @@
     '#fcp-espace .es-app .es-sticky{bottom:0}',
     '}',
     '#fcp-espace .es-bk{gap:16px}',
+    '#fcp-espace .es-sug{position:relative}',
+    '#fcp-espace .es-sug>div{display:flex;flex-direction:column;margin-top:4px;background:#fff;border:1px solid rgba(11,31,58,.15);border-radius:6px;box-shadow:0 10px 24px rgba(5,14,31,.12);overflow:hidden}',
+    '#fcp-espace .es-sug button{min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid rgba(11,31,58,.07);background:#fff;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:var(--navy);text-align:left;cursor:pointer}',
+    '#fcp-espace .es-sug button:last-child{border-bottom:0}',
+    '#fcp-espace .es-sug button:hover,#fcp-espace .es-sug button:focus{background:#F6F1E7}',
     '#fcp-espace .es-grp{display:flex;flex-direction:column;gap:8px}',
     '#fcp-espace .es-lb{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-t)}',
     '#fcp-espace .es-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid rgba(11,31,58,.25);border-radius:22px}',
@@ -571,7 +576,7 @@
     return null;
   }
   function newBk() {
-    return { step: 'form', mode: 'transfer', route: 'ville', date: '', time: '', origin: '', destination: '', origin_ll: null, origin_pc: null, destination_ll: null, destination_pc: null,
+    return { step: 'form', mode: 'transfer', route: '', date: '', time: '', origin: '', destination: '', origin_ll: null, origin_pc: null, destination_ll: null, destination_pc: null,
       flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', gPax: 12, bagS: 1, bagC: 1, tier: 'e', ret: false, ret_date: '', ret_time: '', ret_flight: '',
       greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', note: '', phone: '' };
   }
@@ -583,9 +588,9 @@
   function bkDerived(B) {
     var vanOnly = B.pax === '4-7' || B.bagS > 2 || B.bagC > 2, big = B.pax === '8+';
     var tier = big ? 'g' : (vanOnly && ['c', 'e', 's'].indexOf(B.tier) >= 0 ? 'v' : B.tier);
-    var air = B.mode === 'transfer' && /airport|cdgorly|beauvais/.test(routeOf(B) || B.route);
-    var gare = B.mode === 'transfer' && (routeOf(B) || B.route) === 'gare';
-    var greeterOk = B.mode === 'transfer' && /airport|cdgorly/.test(routeOf(B) || B.route) && !/^(lbg)$/.test(kindOf(B.origin) || kindOf(B.destination) || '');
+    var air = B.mode === 'transfer' && /airport|cdgorly|beauvais/.test(routeOf(B) || '');
+    var gare = B.mode === 'transfer' && routeOf(B) === 'gare';
+    var greeterOk = B.mode === 'transfer' && /airport|cdgorly/.test(routeOf(B) || '') && !/^(lbg)$/.test(kindOf(B.origin) || kindOf(B.destination) || '');
     var T = S.bkQ && S.bkQ.totals ? S.bkQ.totals : {};
     var total = ['c', 'e', 's', 'v'].indexOf(tier) >= 0 && T[tier] ? T[tier] : 0;
     return { vanOnly: vanOnly, big: big, tier: tier, air: air, gare: gare, greeterOk: greeterOk, total: total };
@@ -611,6 +616,7 @@
   }
   function geocode(field) {
     var B = S.bk, t = (B[field] || '').trim(); if (t.length < 3) { B[field + '_ll'] = null; B[field + '_pc'] = null; requote(); return; }
+    if (B[field + '_ll']) { requote(); return; }
     for (var k in PL) if (PL[k][0] === t) { B[field + '_ll'] = PL[k][1]; B[field + '_pc'] = null; requote(); return; }
     if (kindOf(t)) { B[field + '_ll'] = null; B[field + '_pc'] = null; requote(); return; }
     var pc = /\b(\d{5})\b/.exec(t); B[field + '_pc'] = pc ? pc[1] : null; B[field + '_ll'] = null;
@@ -620,6 +626,47 @@
       if (gc) S.bk[field + '_ll'] = [gc[1], gc[0]]; if (p.postcode) S.bk[field + '_pc'] = p.postcode;
       requote();
     }).catch(function () { requote(); });
+  }
+  var sugTimer = null, sugSeq = 0;
+  function suggest(field, q) {
+    clearTimeout(sugTimer);
+    var box = root.querySelector('[data-sug="' + field + '"]'); if (!box) return;
+    q = (q || '').trim();
+    if (q.length < 3) { if (S.sugItems) S.sugItems[field] = []; box.innerHTML = ''; return; }
+    var nq = norm(q), local = [];
+    for (var k in PL) if (norm(PL[k][0] + ' ' + PL[k][2]).indexOf(nq) >= 0) local.push({ label: PL[k][0], ll: PL[k][1], pc: null });
+    var seq = ++sugSeq;
+    var paint = function (items) {
+      if (seq !== sugSeq) return;
+      var b2 = root.querySelector('[data-sug="' + field + '"]'); if (!b2) return;
+      S.sugItems = S.sugItems || {}; S.sugItems[field] = items.slice(0, 6);
+      b2.innerHTML = sugHtml(field);
+    };
+    paint(local);
+    sugTimer = setTimeout(function () {
+      fetch(GEO + 'search?q=' + encodeURIComponent(q) + '&limit=5&autocomplete=1', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
+        var seen = {}, out = local.slice();
+        out.forEach(function (x) { seen[norm(x.label)] = 1; });
+        (j.features || []).forEach(function (f) {
+          var p = f.properties || {}, gc = (f.geometry || {}).coordinates, lab = p.label || p.name || '';
+          if (!lab || seen[norm(lab)]) return; seen[norm(lab)] = 1;
+          out.push({ label: lab, ll: gc ? [gc[1], gc[0]] : null, pc: p.postcode || null });
+        });
+        paint(out);
+      }).catch(function () {});
+    }, 220);
+  }
+  function sugHtml(field) {
+    var it = (S.sugItems && S.sugItems[field]) || [];
+    return it.length ? '<div role="listbox">' + it.map(function (x, i) { return '<button type="button" role="option" data-pick="' + field + '" data-i="' + i + '">' + esc(x.label) + '</button>'; }).join('') + '</div>' : '';
+  }
+  function pick(field, i) {
+    var x = (S.sugItems && S.sugItems[field] || [])[i]; if (!x || !S.bk) return;
+    readBk();
+    S.bk[field] = x.label; S.bk[field + '_ll'] = x.ll; S.bk[field + '_pc'] = x.pc;
+    S.sugItems[field] = [];
+    render(); requote();
+    if (field === 'origin' && S.bk.mode === 'transfer' && !S.bk.destination) { var d = root.querySelector('[name="destination"]'); if (d) try { d.focus(); } catch (e) {} }
   }
   function canBook() { return !!(S.me && S.me.features && S.me.features.book) && S.account === 'perso'; }
   function bookBtn(cls, label) { return canBook() ? '<button type="button" class="' + cls + '" data-sec="book" data-newbk="1">' + label + '</button>' : '<a class="' + cls + '" href="/#reserver">' + label + '</a>'; }
@@ -633,7 +680,7 @@
     return out;
   }
   function addrChips(field) {
-    var fav = places(), rec = recentPlaces(), B = S.bk, sug = B.mode === 'transfer' ? (ROUTE_PL[B.route] || []) : [];
+    var fav = places(), rec = recentPlaces(), B = S.bk, sug = [];
     if (!fav.length && !rec.length && !sug.length) return '';
     return '<div class="es-chips" style="margin-top:6px">' +
       sug.map(function (k) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(PL[k][0]) + '"' + (B[field] === PL[k][0] ? ' aria-pressed="true"' : '') + '>' + esc(PL[k][2]) + '</button>'; }).join('') +
@@ -694,13 +741,10 @@
     var h = '<form class="es-card es-bk" data-form="book" novalidate>' +
       '<span class="es-k">Paris</span><h2>Réserver votre chauffeur</h2>' +
       '<div class="es-seg" role="group" aria-label="Prestation"><button type="button" data-bk="mode" data-v="transfer" aria-pressed="' + tr + '">Transfert</button><button type="button" data-bk="mode" data-v="dispo" aria-pressed="' + !tr + '">Mise à disposition</button></div>';
-    if (tr) {
-      h += '<div class="es-grp"><span class="es-lb">Trajet</span><div class="es-chips">' + ROUTE_DEF.map(function (r) { return '<button type="button" class="es-chip" data-bk="route" data-v="' + r[0] + '" aria-pressed="' + ((routeOf(B) || B.route) === r[0]) + '">' + r[1] + '</button>'; }).join('') + '</div>' +
-        ((routeOf(B) || B.route) === 'ville' ? '<span class="es-note" style="font-size:12px">Forfait selon la zone la plus éloignée du trajet. Ex. Paris → La Défense : petite couronne · Paris → Versailles : grande couronne.</span>' : '') + '</div>';
-    }
     h += '<div class="es-form">' +
-      '<label class="full">Prise en charge<input name="origin" value="' + esc(B.origin) + '" placeholder="' + (tr ? 'Adresse, hôtel, terminal ou gare' : 'Adresse ou hôtel à Paris') + '" autocomplete="street-address">' + addrChips('origin') + favBtn('origin') + err('origin') + '</label>' +
-      (tr ? '<label class="full">Destination<input name="destination" value="' + esc(B.destination) + '" placeholder="Hôtel, adresse, aéroport, gare">' + addrChips('destination') + favBtn('destination') + err('destination') + '</label>' +
+      '<label class="full">Prise en charge<input name="origin" value="' + esc(B.origin) + '" placeholder="' + (tr ? 'Adresse, hôtel, aéroport ou gare' : 'Adresse ou hôtel à Paris') + '" autocomplete="off" data-addr-in="origin"><div class="es-sug" data-sug="origin">' + sugHtml('origin') + '</div>' + addrChips('origin') + favBtn('origin') + err('origin') + '</label>' +
+      (tr ? '<label class="full">Destination<input name="destination" value="' + esc(B.destination) + '" placeholder="Adresse, hôtel, aéroport ou gare" autocomplete="off" data-addr-in="destination"><div class="es-sug" data-sug="destination">' + sugHtml('destination') + '</div>' + addrChips('destination') + favBtn('destination') + err('destination') + '</label>' +
+        (S.bkQ && S.bkQ.label && B.origin && B.destination ? '<span class="es-note full" style="font-size:12px;color:var(--gold-t)">✓ ' + esc(S.bkQ.label) + ' · tarif calculé automatiquement</span>' : '') +
         (B.origin || B.destination ? '<button type="button" class="es-link full" data-bkact="swap" style="font-size:12px;color:var(--gold-t);align-self:flex-start;padding:0">⇅ Inverser le départ et l’arrivée</button>' : '') : '') +
       (d.air ? '<label class="full">Numéro de vol<input name="flight" value="' + esc(B.flight) + '" placeholder="Ex. AF 007"><span class="es-note" style="font-size:12px;letter-spacing:0;text-transform:none">Votre chauffeur suit votre vol et s’adapte à l’heure réelle d’arrivée.</span></label>' : '') +
       (d.gare ? '<label class="full">Numéro de train (facultatif)<input name="train" value="' + esc(B.train) + '" placeholder="Ex. TGV 6201"></label>' : '') +
@@ -1021,7 +1065,7 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-fav],[data-delplace],[data-install],[data-instclose]');
+    var t = e.target.closest('[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose]');
     if (!t) return;
     readPj(); readNote(); readBk();
     if (t.dataset.again) {
@@ -1033,6 +1077,7 @@
     }
     if (t.hasAttribute('data-install')) { if (INST.prompt) { INST.prompt.prompt(); INST.prompt = null; } else INST.help = true; render(); return; }
     if (t.hasAttribute('data-instclose')) { INST.hide = true; try { localStorage.setItem('fcp_espace_inst', '1'); } catch (x) {} render(); return; }
+    if (t.dataset.pick) { pick(t.dataset.pick, +t.dataset.i); return; }
     if ((t.dataset.bk || t.dataset.bkstep || t.dataset.bkact) && onBkClick(t)) return;
     if (t.dataset.fill) { S.bk[t.dataset.fill] = t.dataset.addr; render(); geocode(t.dataset.fill); return; }
     if (t.dataset.fav) { saveFav(t.dataset.fav); return; }
@@ -1066,7 +1111,7 @@
       }).catch(function () { set({ busy: false, prefsMsg: { ok: false, t: 'Connexion interrompue. Réessayez.' } }); });
     }
   }
-  function onInput(e) { if (e.target.closest('[data-prefnote]')) { S.prefsDirty = true; } }
+  function onInput(e) { if (e.target.closest('[data-prefnote]')) { S.prefsDirty = true; } var af = e.target.getAttribute && e.target.getAttribute('data-addr-in'); if (af && S.bk) { S.bk[af] = e.target.value; S.bk[af + '_ll'] = null; S.bk[af + '_pc'] = null; suggest(af, e.target.value); } }
   function onSubmit(e) {
     var f = e.target.closest('form[data-form]');
     if (!f) return;
@@ -1109,7 +1154,7 @@
     root.addEventListener('input', onInput);
     root.addEventListener('change', function (e) {
       var n = e.target.name;
-      if (S.bk && (n === 'origin' || n === 'destination')) { readBk(); geocode(n); }
+      if (S.bk && (n === 'origin' || n === 'destination')) { readBk(); geocode(n); setTimeout(function () { if (S.sugItems && S.sugItems[n] && S.sugItems[n].length && document.activeElement && document.activeElement.name !== n && !(document.activeElement.dataset && document.activeElement.dataset.pick)) { S.sugItems[n] = []; var bx = root.querySelector('[data-sug="' + n + '"]'); if (bx) bx.innerHTML = ''; } }, 250); }
       else if (S.bk && e.target.hasAttribute('data-kid')) { readBk(); render(); }
     });
     pwaSetup();
