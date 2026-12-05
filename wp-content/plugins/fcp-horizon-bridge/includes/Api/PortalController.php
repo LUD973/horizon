@@ -680,7 +680,6 @@ final class PortalController
     /** Manifeste : Mon espace s'installe sur l'écran d'accueil comme une application. */
     public function manifest(WP_REST_Request $request): WP_REST_Response
     {
-        $icon = 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2164e96eb3c48a5aa2e23a33d10b68cfbe18cfa3/site/home-v3/img/icon.png';
         $r = new WP_REST_Response([
             'name'             => 'French Class Prestige',
             'short_name'       => 'FCP',
@@ -693,9 +692,11 @@ final class PortalController
             'lang'             => 'fr',
             'background_color' => '#0B1F3A',
             'theme_color'      => '#0B1F3A',
+            // Icônes servies par le site lui-même (192 et 512 px) : exigées par Chrome, Edge, Samsung et Firefox pour proposer l'installation.
             'icons'            => [
-                ['src' => $icon, 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => $icon, 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'maskable'],
+                ['src' => FCP_HORIZON_URL . 'assets/img/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => FCP_HORIZON_URL . 'assets/img/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => FCP_HORIZON_URL . 'assets/img/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
             ],
         ], 200);
         $r->header('Content-Type', 'application/manifest+json');

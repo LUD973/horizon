@@ -280,16 +280,22 @@ final class DriverController
     {
         $c = $this->driverFromRequest($request);
         $start = $c !== null ? self::appLink($c) : home_url('/chauffeur/');
-        $icon = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png';
         $r = new WP_REST_Response([
             'name'             => 'FCP Chauffeur',
             'short_name'       => 'FCP Chauffeur',
+            'id'               => home_url('/chauffeur/'),
             'start_url'        => $start,
             'scope'            => home_url('/chauffeur/'),
             'display'          => 'standalone',
+            'orientation'      => 'portrait',
+            'lang'             => 'fr',
             'background_color' => '#0B1F3A',
             'theme_color'      => '#0B1F3A',
-            'icons'            => [['src' => $icon, 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any']],
+            'icons'            => [
+                ['src' => FCP_HORIZON_URL . 'assets/img/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => FCP_HORIZON_URL . 'assets/img/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => FCP_HORIZON_URL . 'assets/img/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ],
         ], 200);
         $r->header('Content-Type', 'application/manifest+json');
         $r->header('X-Robots-Tag', 'noindex');

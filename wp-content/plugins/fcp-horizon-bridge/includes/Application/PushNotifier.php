@@ -308,6 +308,16 @@ self.addEventListener('push', function (e) {
     return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   }).then(function (cs) { cs.forEach(function (c) { c.postMessage({ fcpPush: d }); }); }));
 });
+// Pages des deux applications : toujours le réseau ; hors connexion, un message clair plutôt qu'une page d'erreur.
+// (Ce gestionnaire rend aussi l'application installable dans tous les navigateurs Chromium : Chrome, Edge, Samsung, Opera.)
+self.addEventListener('fetch', function (e) {
+  if (e.request.mode !== 'navigate') return;
+  var p = new URL(e.request.url).pathname;
+  if (!/^\/(chauffeur|mon-espace|en\/my-space)(\/|$)/.test(p)) return;
+  e.respondWith(fetch(e.request).catch(function () {
+    return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#0B1F3A;color:#F6F1E7;font:17px/1.5 Georgia,serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px"><div><p style="letter-spacing:.25em;font-size:12px;color:#C6A15B">FRENCH CLASS PRESTIGE</p><p>Pas de connexion pour le moment.<br>L’application se rouvrira dès que le réseau reviendra.</p><p><a href="" style="color:#C6A15B">Réessayer</a></p></div>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  }));
+});
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var url = (e.notification.data && e.notification.data.url) || '/';

@@ -314,7 +314,11 @@
     var h = '<div class="pg"><div style="display:flex;align-items:center;gap:14px"><span class="avatar" style="overflow:hidden">' + av + '</span><span style="display:flex;flex-direction:column;gap:2px"><span class="serif" style="font-size:28px;line-height:1">' + esc(D.name) + '</span><span class="sub" style="font-size:12px">Chauffeur de la Maison</span></span></div>';
     h += '<div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div class="l"><span>Photo de profil</span><small>' +
       (S.pmsg ? esc(S.pmsg) : D.photoPending ? 'Nouvelle photo envoyée : en attente de validation par la Maison.' : D.photo === 'ok' ? 'Validée. Le passager la voit avec votre prénom et votre véhicule.' : 'Le passager vous reconnaît avant même votre arrivée. Photo de face, en tenue, fond neutre ; validée par la Maison avant d’être montrée.') + '</small></div>' +
-      '<label class="ghost" style="position:relative;overflow:hidden;align-self:flex-start;height:38px">' + (S.pbusy ? 'Envoi…' : D.photo === 'ok' || D.photoPending ? 'Changer ma photo' : 'Ajouter ma photo') + '<input type="file" accept="image/*" capture="user" data-avatar="1" style="position:absolute;inset:0;opacity:0"' + (S.pbusy ? ' disabled' : '') + '></label></div>';
+      (S.pbusy ? '<span class="ghost" style="align-self:flex-start;height:38px;display:inline-flex;align-items:center">Envoi…</span>' :
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<label class="ghost" style="position:relative;overflow:hidden;height:38px;display:inline-flex;align-items:center">Prendre une photo<input type="file" accept="image/*" capture="user" data-avatar="1" style="position:absolute;inset:0;opacity:0"></label>' +
+        '<label class="ghost" style="position:relative;overflow:hidden;height:38px;display:inline-flex;align-items:center">Choisir dans mes photos<input type="file" accept="image/*" data-avatar="1" style="position:absolute;inset:0;opacity:0"></label>' +
+      '</div>') + '</div>';
     rows.forEach(function (r) { h += '<div class="line"><span style="font-size:14px">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; });
     h += pushRow();
     h += '<a class="wide" style="margin-top:8px" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, ici ' + D.name + '. ')) + '">Écrire au dispatch</a>';
@@ -322,12 +326,43 @@
     h += '<span class="note">Ce lien est personnel : ne le partagez pas. Pour changer de véhicule ou de langue, écrivez au dispatch.</span>';
     return h + '</div>';
   }
+  // Installation guidée selon le téléphone et le navigateur (Safari, Chrome, Edge, Firefox, Samsung, Opera…).
+  function installHow() {
+    var ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var v = /OS (\d+)_(\d+)/.exec(ua), iosOk = !v || +v[1] > 16 || (+v[1] === 16 && +v[2] >= 4);
+    var inApp = /FBAN|FBAV|Instagram|LinkedInApp|GmailApp|GSA\/|Line\/|Snapchat|WhatsApp|; wv\)/i.test(ua);
+    if (inApp) return { open: true, t: 'Vous êtes dans le navigateur d’une autre application. Ouvrez ce lien dans ' + (ios ? 'Safari' : 'Chrome') + ' (menu ⋯ › « Ouvrir dans le navigateur »), puis installez l’application.' };
+    if (ios) {
+      if (/EdgiOS/.test(ua)) return iosOk ? { t: 'Dans Edge : touchez le menu ⋯ en bas, puis « Partager », puis « Sur l’écran d’accueil ».' } : { open: true, t: 'Sur cette version d’iPhone, l’installation se fait depuis Safari : ouvrez-y ce lien, puis Partager › « Sur l’écran d’accueil ».' };
+      if (/CriOS/.test(ua)) return iosOk ? { t: 'Dans Chrome : touchez l’icône Partager (en haut, dans la barre d’adresse), puis « Sur l’écran d’accueil ».' } : { open: true, t: 'Sur cette version d’iPhone, l’installation se fait depuis Safari : ouvrez-y ce lien, puis Partager › « Sur l’écran d’accueil ».' };
+      if (/FxiOS/.test(ua)) return iosOk ? { t: 'Dans Firefox : touchez le menu ☰, puis « Partager », puis « Sur l’écran d’accueil ».' } : { open: true, t: 'Sur cette version d’iPhone, l’installation se fait depuis Safari : ouvrez-y ce lien, puis Partager › « Sur l’écran d’accueil ».' };
+      if (/OPiOS|DuckDuckGo|Brave/.test(ua)) return { t: 'Touchez « Partager » dans le menu du navigateur, puis « Sur l’écran d’accueil ». Si l’option manque, ouvrez ce lien dans Safari.', open: true };
+      return { t: 'Dans Safari : touchez Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».' };
+    }
+    if (/android/i.test(ua)) {
+      if (/EdgA/.test(ua)) return { t: 'Dans Edge : touchez le menu ⋯ en bas, puis « Ajouter au téléphone » (ou « Installer l’application »).' };
+      if (/SamsungBrowser/.test(ua)) return { t: 'Dans Samsung Internet : touchez le menu ☰, puis « Ajouter la page à » › « Écran d’accueil ».' };
+      if (/Firefox/.test(ua)) return { t: 'Dans Firefox : touchez le menu ⋮, puis « Installer » (ou « Ajouter à l’écran d’accueil »).' };
+      if (/OPR|Opera/.test(ua)) return { t: 'Dans Opera : touchez le menu ⋮, puis « Écran d’accueil ».' };
+      return { t: 'Dans Chrome : touchez le menu ⋮, puis « Installer l’application » (ou « Ajouter à l’écran d’accueil »).' };
+    }
+    if (/Edg\//.test(ua)) return { t: 'Dans Edge : cliquez l’icône « Installer » dans la barre d’adresse, ou menu ⋯ › Applications › « Installer cette application ».' };
+    if (/Firefox/.test(ua)) return { open: true, t: 'Firefox sur ordinateur n’installe pas les applications web : ouvrez ce lien dans Chrome, Edge ou Safari.' };
+    if (/Chrome/.test(ua)) return { t: 'Dans Chrome : cliquez l’icône d’installation à droite de la barre d’adresse, ou menu ⋮ › « Enregistrer et partager » › « Installer ».' };
+    if (/Safari/.test(ua)) return { t: 'Dans Safari : menu Fichier › « Ajouter au Dock ».' };
+    return { t: 'Ouvrez le menu de votre navigateur et choisissez « Installer » ou « Ajouter à l’écran d’accueil ».' };
+  }
+  function copyLink(btn) {
+    var u = location.href, done = function () { btn.textContent = 'Lien copié'; setTimeout(function () { btn.textContent = 'Copier le lien'; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function () { window.prompt('Copiez ce lien :', u); });
+    else window.prompt('Copiez ce lien :', u);
+  }
   function installCard() {
     var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
     if (standalone) return '';
-    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    return '<div class="inst"><b>Installez l’application</b><br>' + (S.prompt ? 'Ajoutez-la à votre écran d’accueil pour l’ouvrir en un geste.<br><button type="button" class="ghost" data-install="1">Installer</button>' :
-      (ios ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu ⋮, puis « Ajouter à l’écran d’accueil ».')) + '</div>';
+    var h = installHow();
+    return '<div class="inst"><b>Installez l’application</b><br>' + (S.prompt ? 'Ajoutez-la à votre écran d’accueil pour l’ouvrir en un geste.<br><button type="button" class="ghost" data-install="1">Installer</button>' : esc(h.t) +
+      (h.open ? '<br><button type="button" class="ghost" data-copylink="1">Copier le lien</button>' : '')) + '</div>';
   }
 
   // ---------- Notifications : nouvelle course (son doux, une seule fois) ----------
@@ -339,7 +374,8 @@
   }
   function ub64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function pushInit() {
-    if (!PUSH.ok || !APP) return;
+    if (!APP || !('serviceWorker' in navigator)) return;
+    if (!PUSH.ok) { navigator.serviceWorker.register('/?fcp_sw=1', { scope: '/' }).catch(function () {}); return; } // installation possible même sans notifications
     navigator.serviceWorker.register('/?fcp_sw=1', { scope: '/' }).then(function (reg) { PUSH.reg = reg; return reg.pushManager.getSubscription(); }).then(function (sub) {
       PUSH.on = !!sub && Notification.permission === 'granted';
       if (PUSH.on) pushApi({ action: 'on', sub: sub.toJSON() });
@@ -727,6 +763,7 @@
     unlockAudio();
     var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
     var a;
+    if (t.hasAttribute('data-copylink')) { copyLink(t); return; }
     if ((a = t.getAttribute('data-duty'))) { setDuty(a === 'on'); return; }
     if ((a = t.getAttribute('data-offer'))) { answerOffer(t.getAttribute('data-ref'), a === '1'); return; }
     if ((a = t.getAttribute('data-push'))) { if (a === 'off') pushOff(); else pushOn(); return; }
@@ -761,7 +798,7 @@
   setInterval(function () { if (!document.hidden && S.chatOpen) loadChat(); }, 20000);
   if (APP) {
     var man = document.createElement('link'); man.rel = 'manifest'; man.href = API + 'driver/manifest?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY); document.head.appendChild(man);
-    var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png'; document.head.appendChild(ai);
+    var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = '/wp-content/plugins/fcp-horizon-bridge/assets/img/icon-180.png'; document.head.appendChild(ai);
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.prompt = e; if (!S.open) render(); });
     S.goto = q.get('m') || '';
     render(); loadApp(); pushInit();
