@@ -29,7 +29,8 @@ use WP_REST_Response;
 final class TeamAccess
 {
     private const NS = 'fcp/v1';
-    private const TEAM_ROLES = ['fcp_dispatcher' => 'Dispatcher', 'fcp_assistant' => 'Assistante'];
+    private const TEAM_ROLES = ['fcp_dispatcher' => 'Dispatcher', 'fcp_assistant' => 'Assistante', 'fcp_team' => 'Équipe'];
+    private const PROFILES = 'fcp_team_profiles';
     private const TOKEN_TTL = 20 * MINUTE_IN_SECONDS;
 
     public function __construct(private Config $config)
@@ -227,6 +228,8 @@ final class TeamAccess
         register_rest_route(self::NS, '/console/team', ['methods' => 'GET', 'callback' => [$this, 'team'], 'permission_callback' => $manage]);
         register_rest_route(self::NS, '/console/team', ['methods' => 'POST', 'callback' => [$this, 'add'], 'permission_callback' => $manage]);
         register_rest_route(self::NS, '/console/team/remove', ['methods' => 'POST', 'callback' => [$this, 'remove'], 'permission_callback' => $manage]);
+        register_rest_route(self::NS, '/console/team/perms', ['methods' => 'POST', 'callback' => [$this, 'perms'], 'permission_callback' => $manage]);
+        register_rest_route(self::NS, '/console/team/profiles', ['methods' => 'POST', 'callback' => [$this, 'saveProfiles'], 'permission_callback' => $manage]);
         register_rest_route(self::NS, '/console/team/link', ['methods' => 'POST', 'callback' => [$this, 'resend'], 'permission_callback' => $manage]);
     }
 
@@ -281,24 +284,33 @@ final class TeamAccess
         $list = array_map(static function (\WP_User $u): array {
             $role = array_values(array_intersect(array_keys(self::TEAM_ROLES), (array) $u->roles))[0] ?? '';
             $last = (int) get_user_meta($u->ID, 'fcp_console_last_login', true);
+            $profile = (string) get_user_meta($u->ID, 'fcp_profile', true);
+            $pname = (string) get_user_meta($u->ID, 'fcp_profile_name', true);
             return [
-                'id'    => $u->ID,
-                'name'  => (string) $u->display_name,
-                'email' => (string) $u->user_email,
-                'role'  => $role,
-                'label' => self::TEAM_ROLES[$role] ?? '',
-                'last'  => $last > 0 ? wp_date('j M Y à H\hi', $last) : '',
+                'id'      => $u->ID,
+                'name'    => (string) $u->display_name,
+                'email'   => (string) $u->user_email,
+                'role'    => $role,
+                'profile' => $profile !== '' ? $profile : ($role === 'fcp_dispatcher' ? 'dispatcher' : ($role === 'fcp_assistant' ? 'assistante' : 'custom')),
+                'label'   => $pname !== '' ? $pname : (self::TEAM_ROLES[$role] ?? ''),
+                'perms'   => array_values(array_filter(array_keys(Roles::PERMS), static fn ($c) => user_can($u, $c))),
+                'last'    => $last > 0 ? wp_date('j M Y à H\hi', $last) : '',
             ];
         }, $users);
-        return self::noStore(new WP_REST_Response(['ok' => true, 'team' => $list, 'url' => self::url()], 200));
+        $catalog = [];
+        foreach (Roles::PERMS as $cap => [$group, $label]) {
+            $catalog[] = ['cap' => $cap, 'group' => $group, 'label' => $label];
+        }
+        return self::noStore(new WP_REST_Response(['ok' => true, 'team' => $list, 'url' => self::url(), 'profiles' => self::profiles(), 'catalog' => $catalog], 200));
     }
 
     public function add(WP_REST_Request $request): WP_REST_Response
     {
         $name = trim(sanitize_text_field((string) $request->get_param('name')));
         $email = sanitize_email((string) $request->get_param('email'));
-        $role = (string) $request->get_param('role');
-        if (mb_strlen($name) < 2 || !is_email($email) || !isset(self::TEAM_ROLES[$role])) {
+        $profile = self::profile((string) $request->get_param('profile'));
+        $role = 'fcp_team';
+        if (mb_strlen($name) < 2 || !is_email($email) || $profile === null) {
             return new WP_REST_Response(['ok' => false, 'message' => 'Indiquez le nom, une adresse e-mail valide et le rôle.'], 422);
         }
         $u = get_user_by('email', $email);
@@ -330,6 +342,7 @@ final class TeamAccess
             }
             $u = get_user_by('id', $id);
         }
+        self::apply($u, $profile['perms'], $profile['id'], $profile['name']);
         $sent = true;
         try {
             $this->sendLink($u, true);
@@ -363,8 +376,116 @@ final class TeamAccess
         foreach (array_keys(self::TEAM_ROLES) as $r) {
             $u->remove_role($r);
         }
+        foreach (array_keys(Roles::PERMS) as $cap) {
+            $u->remove_cap($cap);
+        }
+        delete_user_meta($u->ID, 'fcp_profile');
+        delete_user_meta($u->ID, 'fcp_profile_name');
         \WP_Session_Tokens::get_instance($u->ID)->destroy_all();
         return $this->withTeam(['ok' => true]);
+    }
+
+    /** Droits d'un membre, case par case : { id, perms[] } (le membre devient « personnalisé ») ou { id, profile }. */
+    public function perms(WP_REST_Request $request): WP_REST_Response
+    {
+        $u = get_user_by('id', (int) $request->get_param('id'));
+        if (!$u || !self::isTeam($u)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Membre introuvable.'], 404);
+        }
+        $pid = (string) $request->get_param('profile');
+        if ($pid !== '' && $pid !== 'custom') {
+            $p = self::profile($pid);
+            if ($p === null) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Rôle introuvable.'], 404);
+            }
+            self::apply($u, $p['perms'], $p['id'], $p['name']);
+        } else {
+            $perms = $request->get_param('perms');
+            self::apply($u, is_array($perms) ? array_map('strval', $perms) : [], 'custom', 'Personnalisé');
+        }
+        return $this->withTeam(['ok' => true]);
+    }
+
+    /** Rôles du gérant : [{ id?, name, perms[] }]. Les membres qui suivent un rôle reçoivent ses nouveaux droits. */
+    public function saveProfiles(WP_REST_Request $request): WP_REST_Response
+    {
+        $in = $request->get_param('profiles');
+        if (!is_array($in) || count($in) > 20) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Liste de rôles invalide.'], 422);
+        }
+        $out = [];
+        $ids = [];
+        foreach ($in as $p) {
+            $name = trim(mb_substr(sanitize_text_field((string) ($p['name'] ?? '')), 0, 40));
+            if (mb_strlen($name) < 2) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Chaque rôle a besoin d’un nom.'], 422);
+            }
+            $id = sanitize_key((string) ($p['id'] ?? ''));
+            if ($id === '' || $id === 'custom' || isset($ids[$id])) {
+                $id = sanitize_key(remove_accents($name)) ?: 'role';
+                $base = $id;
+                $i = 2;
+                while (isset($ids[$id]) || $id === 'custom') {
+                    $id = $base . '-' . $i++;
+                }
+            }
+            $ids[$id] = true;
+            $perms = array_values(array_intersect(array_keys(Roles::PERMS), array_map('strval', is_array($p['perms'] ?? null) ? $p['perms'] : [])));
+            $out[] = ['id' => $id, 'name' => $name, 'perms' => $perms];
+        }
+        $removed = array_diff(array_column(self::profiles(), 'id'), array_keys($ids));
+        update_option(self::PROFILES, $out, false);
+        foreach (get_users(['role__in' => array_keys(self::TEAM_ROLES)]) as $u) {
+            $pid = (string) get_user_meta($u->ID, 'fcp_profile', true);
+            foreach ($out as $p) {
+                if ($p['id'] === $pid) {
+                    self::apply($u, $p['perms'], $p['id'], $p['name']);
+                }
+            }
+            if (in_array($pid, $removed, true)) { // rôle supprimé : la personne garde ses droits, en « personnalisé »
+                update_user_meta($u->ID, 'fcp_profile', 'custom');
+                update_user_meta($u->ID, 'fcp_profile_name', 'Personnalisé');
+            }
+        }
+        return $this->withTeam(['ok' => true]);
+    }
+
+    /** @return array<int,array{id:string,name:string,perms:array<int,string>}> */
+    public static function profiles(): array
+    {
+        $p = get_option(self::PROFILES);
+        return is_array($p) && $p !== [] ? $p : Roles::DEFAULT_PROFILES;
+    }
+
+    /** @return array{id:string,name:string,perms:array<int,string>}|null */
+    private static function profile(string $id): ?array
+    {
+        foreach (self::profiles() as $p) {
+            if ($p['id'] === $id) {
+                return $p;
+            }
+        }
+        return null;
+    }
+
+    /** @param array<int,string> $perms */
+    private static function apply(\WP_User $u, array $perms, string $profileId, string $profileName): void
+    {
+        foreach (['fcp_dispatcher', 'fcp_assistant'] as $old) {
+            $u->remove_role($old);
+        }
+        if (!in_array('fcp_team', (array) $u->roles, true)) {
+            $u->add_role('fcp_team');
+        }
+        foreach (array_keys(Roles::PERMS) as $cap) {
+            if (in_array($cap, $perms, true)) {
+                $u->add_cap($cap, true);
+            } else {
+                $u->remove_cap($cap);
+            }
+        }
+        update_user_meta($u->ID, 'fcp_profile', $profileId);
+        update_user_meta($u->ID, 'fcp_profile_name', $profileName);
     }
 
     /** @param array<string,mixed> $extra */

@@ -49,21 +49,21 @@ final class ConsoleController
         $r('assign', 'POST', 'assign', Roles::DISPATCH);
         $r('ride', 'POST', 'ride', Roles::DISPATCH);
         $r('status', 'POST', 'status', BackOffice::CAP);
-        $r('validate', 'POST', 'validateCourse', Roles::MANAGE);
+        $r('validate', 'POST', 'validateCourse', Roles::VALIDATE);
         $r('drivers', 'GET', 'drivers', BackOffice::CAP);
         $r('arrival', 'GET', 'arrivalPhoto', BackOffice::CAP);
         $r('driver-photo', 'GET', 'driverPhoto', BackOffice::CAP);
-        $r('driver-photo', 'POST', 'driverPhotoSave', Roles::MANAGE);
-        $r('driver-doc', 'GET', 'driverDoc', Roles::MANAGE);
-        $r('driver-doc', 'POST', 'driverDocReview', Roles::MANAGE);
-        $r('drivers', 'POST', 'saveDrivers', Roles::MANAGE);
-        $r('payments', 'GET', 'payments', Roles::MANAGE);
-        $r('finance', 'GET', 'finance', Roles::MANAGE);
-        $r('finance/course', 'POST', 'courseFinance', Roles::MANAGE);
-        $r('dossier', 'POST', 'saveDossier', Roles::MANAGE);
-        $r('selfbill', 'GET', 'selfbill', Roles::MANAGE);
-        $r('selfbill', 'POST', 'issueSelfbill', Roles::MANAGE);
-        $r('selfbills', 'GET', 'selfbills', Roles::MANAGE);
+        $r('driver-photo', 'POST', 'driverPhotoSave', Roles::DRIVERS);
+        $r('driver-doc', 'GET', 'driverDoc', Roles::DRIVERS);
+        $r('driver-doc', 'POST', 'driverDocReview', Roles::DRIVERS);
+        $r('drivers', 'POST', 'saveDrivers', Roles::DRIVERS);
+        $r('payments', 'GET', 'payments', Roles::FINANCE);
+        $r('finance', 'GET', 'finance', Roles::FINANCE);
+        $r('finance/course', 'POST', 'courseFinance', Roles::FINANCE);
+        $r('dossier', 'POST', 'saveDossier', Roles::DRIVERS);
+        $r('selfbill', 'GET', 'selfbill', Roles::FINANCE);
+        $r('selfbill', 'POST', 'issueSelfbill', Roles::FINANCE);
+        $r('selfbills', 'GET', 'selfbills', Roles::FINANCE);
         $r('chat', 'GET', 'chat', BackOffice::CAP);
         $r('chat', 'POST', 'chatPost', BackOffice::CAP);
     }
@@ -106,7 +106,7 @@ final class ConsoleController
         $range = in_array($p['range'] ?? '', ['c', 'e', 's', 'v', 'w', 'p', 'g'], true) ? (string) $p['range'] : '';
         $channel = in_array($p['channel'] ?? '', ['phone', 'whatsapp', 'email', 'onsite', 'partner'], true) ? (string) $p['channel'] : 'phone';
         $note = trim(mb_substr(sanitize_textarea_field((string) ($p['note'] ?? '')), 0, 1000));
-        $manager = current_user_can(Roles::MANAGE);
+        $manager = current_user_can(Roles::MANAGE) || current_user_can(Roles::VALIDATE);
         $status = $manager ? ($price > 0 ? 'accepted' : 'qualified') : 'qualified';
 
         $notes = '[Console · ' . $this->actor() . '] ' . $note;
@@ -285,9 +285,14 @@ final class ConsoleController
         }
         try {
             $repo = $this->repo();
+            $before = $repo->byReference($ref);
+            $prev = (string) ($before['details']['flexible_json']['dispatch']['driver_id'] ?? '');
             $repo->setDispatch($ref, $dispatch);
             $row = $repo->byReference($ref);
             $this->audit('dispatch.' . ($dispatch ? 'assigned' : 'unassigned'), (string) ($row['id'] ?? ''), ['ref' => $ref, 'driver' => $dispatch['name'] ?? null]);
+            if ($prev !== '' && $prev !== ($dispatch['driver_id'] ?? '')) {
+                do_action('fcp_unassign', $ref, $prev);
+            }
             if ($dispatch !== null) {
                 do_action('fcp_dispatch', $ref);
             }
@@ -354,7 +359,7 @@ final class ConsoleController
      */
     private static function publicDrivers(array $list): array
     {
-        $manage = current_user_can(Roles::MANAGE);
+        $manage = current_user_can(Roles::MANAGE) || current_user_can(Roles::DRIVERS);
         return array_map(static function (array $c) use ($manage): array {
             $out = $c;
             unset($out['key'], $out['photo'], $out['photo_pending']);
@@ -625,8 +630,8 @@ final class ConsoleController
         }
         $ride = is_array($flex['ride'] ?? null) ? $flex['ride'] : null;
         $ref = (string) $r['public_reference'];
-        if (!current_user_can(Roles::MANAGE)) {
-            // Les montants restent réservés au gérant.
+        if (!current_user_can(Roles::MANAGE) && !current_user_can(Roles::FINANCE)) {
+            // Les montants restent réservés au gérant (et à qui il les ouvre).
             $total = '';
             $paid = null;
         }

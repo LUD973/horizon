@@ -253,6 +253,11 @@
     '#fcp-espace .es-cg summary{font-size:13px;cursor:pointer}',
     '#fcp-espace .es-cg div{display:flex;flex-direction:column;gap:6px;padding-top:10px;font-size:12px;color:rgba(11,31,58,.8)}',
     '#fcp-espace .es-inst{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid #C6A15B;border-radius:8px;background:#fff}',
+    '#fcp-espace .es-sw{flex:0 0 auto;width:46px;height:28px;border-radius:14px;border:1px solid #C6A15B;background:#efe9dc;position:relative;cursor:pointer;padding:0;transition:background .2s}',
+    '#fcp-espace .es-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}',
+    '#fcp-espace .es-sw[aria-checked="true"]{background:#0B1F3A;border-color:#0B1F3A}',
+    '#fcp-espace .es-sw[aria-checked="true"] i{left:21px;background:#C6A15B}',
+    '#fcp-espace .es-sw:disabled{opacity:.55}',
     '#fcp-espace .es-inst img{width:48px;height:48px;border-radius:11px;flex:0 0 auto}',
     '#fcp-espace .es-inst .tx{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45}',
     '#fcp-espace .es-inst b{font-weight:500;font-size:14px}',
@@ -417,6 +422,69 @@
       '</span><button type="button" class="x" data-instclose="1" aria-label="Masquer">✕</button></div>';
   }
 
+  /* ---------- Notifications (au choix du client, discrètes) ---------- */
+  var PUSH = { ok: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, on: false, busy: false, msg: '', reg: null, hide: false };
+  function ub64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function pushInit() {
+    try { PUSH.hide = localStorage.getItem('fcp_espace_push') === '1'; } catch (e) {}
+    if (!PUSH.ok) return;
+    navigator.serviceWorker.register('/?fcp_sw=1', { scope: '/' }).then(function (reg) { PUSH.reg = reg; return reg.pushManager.getSubscription(); }).then(function (sub) {
+      PUSH.on = !!sub && Notification.permission === 'granted';
+      if (PUSH.on) api('push', { method: 'POST', body: { action: 'on', sub: sub.toJSON() } });
+      if (S.view === 'dash') render();
+    }).catch(function () { PUSH.ok = false; });
+    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && (e.data.fcpPush || e.data.fcpOpen) && S.view === 'dash') loadTrips(); });
+  }
+  function pushOn() {
+    if (!PUSH.reg) return;
+    PUSH.busy = true; PUSH.msg = ''; render();
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') throw new Error('denied');
+      return api('push').then(function (k) {
+        return PUSH.reg.pushManager.getSubscription().then(function (sub) { return sub || PUSH.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ub64(k.key) }); });
+      });
+    }).then(function (sub) { return api('push', { method: 'POST', body: { action: 'test', sub: sub.toJSON() } }); }).then(function (j) {
+      PUSH.busy = false; PUSH.on = !!j.on;
+      PUSH.msg = j.on ? (CL.en ? 'Notifications on. You will receive a first one in a moment.' : 'Notifications activées. Vous allez en recevoir une première dans un instant.') : (j.message || 'Activation impossible pour le moment.');
+      render();
+    }).catch(function (e) {
+      PUSH.busy = false;
+      PUSH.msg = e && e.message === 'denied' ? (CL.en ? 'Notifications are blocked for this site. Allow them in your phone settings, then try again.' : 'Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du téléphone, puis réessayez.') : 'Activation impossible pour le moment.';
+      render();
+    });
+  }
+  function pushOff() {
+    if (!PUSH.reg) return;
+    PUSH.busy = true; render();
+    PUSH.reg.pushManager.getSubscription().then(function (sub) {
+      if (!sub) return;
+      api('push', { method: 'POST', body: { action: 'off', sub: sub.toJSON() } });
+      return sub.unsubscribe();
+    }).then(function () { PUSH.busy = false; PUSH.on = false; PUSH.msg = CL.en ? 'Notifications off. You can turn them back on at any time.' : 'Notifications désactivées. Vous pouvez les réactiver à tout moment.'; render(); }, function () { PUSH.busy = false; render(); });
+  }
+  function pushRow() {
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var h = '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (CL.en ? 'Notifications' : 'Notifications') + '</span><div class="es-list">';
+    if (!PUSH.ok) {
+      h += '<div class="es-li"><span class="es-note" style="margin:0">' + (ios && !standalone()
+        ? (CL.en ? 'To be notified at each step of your journey, first install the app on your home screen (Safari › Share › Add to Home Screen).' : 'Pour être prévenu à chaque étape de votre trajet, installez d’abord l’application sur votre écran d’accueil (Safari › Partager › Sur l’écran d’accueil).')
+        : (CL.en ? 'This browser does not support notifications. Updates remain visible here and by e-mail.' : 'Ce navigateur ne permet pas les notifications. Le suivi reste visible ici et par e-mail.')) + '</span></div>';
+    } else {
+      h += '<div class="es-li"><span style="display:flex;flex-direction:column;gap:2px"><span>' + (CL.en ? 'Notify me at each step' : 'Me prévenir à chaque étape') + '</span><span class="es-note" style="margin:0;font-size:12px">' +
+        (CL.en ? 'Confirmation, chauffeur, on the way, arrived, on board. One discreet alert per step, never repeated.' : 'Confirmation, chauffeur, en route, sur place, à bord, arrivée. Une alerte discrète par étape, jamais répétée.') + '</span></span>' +
+        '<button type="button" class="es-sw" role="switch" aria-checked="' + PUSH.on + '" data-push="' + (PUSH.on ? 'off' : 'on') + '"' + (PUSH.busy ? ' disabled' : '') + ' aria-label="' + (CL.en ? 'Notifications' : 'Notifications') + '"><i></i></button></div>';
+    }
+    h += '</div>' + (PUSH.msg ? '<span class="es-note" role="status" style="margin:0 8px;font-size:12px">' + esc(PUSH.msg) + '</span>' : '') + '</div>';
+    return h;
+  }
+  function pushCard() {
+    if (!PUSH.ok || PUSH.on || PUSH.hide || PUSH.busy || !upcoming().length) return '';
+    return '<div class="es-inst es-push"><span class="tx"><b>' + (CL.en ? 'Be notified when your chauffeur arrives?' : 'Être prévenu quand votre chauffeur arrive ?') + '</b><span>' +
+      (CL.en ? 'One discreet notification per step. You can turn it off at any time in your profile.' : 'Une notification discrète à chaque étape. Vous pourrez la couper à tout moment dans votre profil.') + '</span>' +
+      '<button type="button" class="es-btn ghost" data-push="on" style="height:38px;align-self:flex-start;margin-top:4px">' + (CL.en ? 'Turn on' : 'Activer') + '</button></span>' +
+      '<button type="button" class="x" data-pushclose="1" aria-label="' + (CL.en ? 'No thanks' : 'Non merci') + '">✕</button></div>';
+  }
+
   function secHome() {
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
     var up = upcoming(), n = up[0], h = '';
@@ -445,6 +513,7 @@
     var last = trips().filter(function (t) { return (!t.upcoming || rideDone(t)) && /closed|mission|accepted/.test(t.status); }).sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; })[0];
     if (last) h += '<div class="es-wc"><span class="es-k">Votre dernier trajet · ' + esc(fmtDate(last.date, last.time)) + '</span><span style="font-size:14px">' + esc(shortRoute(last)) + (last.chauffeur ? ' · avec ' + esc(firstName(last.chauffeur.name)) : '') + '</span>' +
       '<div class="es-chips">' + (canBook() && last.origin && last.destination && last.origin !== 'Mise à disposition' ? '<button type="button" class="es-chip" data-again="' + esc(last.reference) + '" data-rev="1">Trajet retour</button>' : '') + '<a class="es-chip" style="display:inline-flex;align-items:center;text-decoration:none" href="' + wa('Bonjour, au sujet de mon trajet ' + last.reference + '.') + '" target="_blank" rel="noopener">Un mot à la Maison</a></div></div>';
+    h += pushCard();
     h += installCard();
     return h;
   }
@@ -493,6 +562,7 @@
       '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-row" style="margin:0 8px"><span class="es-k">Mes préférences</span><button type="button" class="es-link" data-sec="prefs" style="color:var(--gold-t);text-decoration:underline;padding:0;font-size:12px">Modifier</button></span>' +
       '<div class="es-list">' + (rows.length ? rows.map(function (r) { return '<div class="es-li"><span>' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') : '<div class="es-li"><span class="es-note">Aucune préférence enregistrée.</span><button type="button" class="es-link" data-sec="prefs" style="color:var(--gold-t)">Les indiquer ›</button></div>') + '</div>' +
       '<span class="es-note" style="margin:0 8px;font-size:12px">Vos préférences sont transmises à chaque chauffeur, sans que vous ayez à les répéter.</span></div>';
+    h += pushRow();
     if (pl.length || (S.dates || []).length) {
       h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Adresses et dates qui comptent</span><div class="es-list">' +
         pl.map(function (p) { return '<div class="es-li"><span>★ ' + esc(p.label) + '</span><span class="v m">' + esc(p.address.length > 32 ? p.address.slice(0, 31) + '…' : p.address) + '</span></div>'; }).join('') +
@@ -1070,7 +1140,7 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose]');
+    var t = e.target.closest('[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose]');
     if (!t) return;
     readPj(); readNote(); readBk();
     if (t.dataset.again) {
@@ -1081,6 +1151,8 @@
       S.bkQ = null; S.sec = 'book'; render(); geocode('origin'); geocode('destination'); try { window.scrollTo({ top: 0 }); } catch (x) {} return;
     }
     if (t.hasAttribute('data-install')) { if (INST.prompt) { INST.prompt.prompt(); INST.prompt = null; } else INST.help = true; render(); return; }
+    if (t.dataset.push) { if (t.dataset.push === 'on') pushOn(); else pushOff(); return; }
+    if (t.hasAttribute('data-pushclose')) { PUSH.hide = true; try { localStorage.setItem('fcp_espace_push', '1'); } catch (x) {} render(); return; }
     if (t.hasAttribute('data-instclose')) { INST.hide = true; try { localStorage.setItem('fcp_espace_inst', '1'); } catch (x) {} render(); return; }
     if (t.dataset.pick) { pick(t.dataset.pick, +t.dataset.i); return; }
     if ((t.dataset.bk || t.dataset.bkstep || t.dataset.bkact) && onBkClick(t)) return;
@@ -1172,6 +1244,7 @@
       else if (S.bk && e.target.hasAttribute('data-kid')) { readBk(); render(); }
     });
     pwaSetup();
+    pushInit();
     window.addEventListener('beforeunload', function (e) { readNote(); if (S.prefsDirty && S.sec === 'prefs') { e.preventDefault(); e.returnValue = ''; } });
     var pm = /#paiement\?ref=(FCP-\d{4}-\d{6})&etat=(ok|annule)/.exec(location.hash);
     if (pm) { try { localStorage.setItem('fcp_espace_acct', 'perso'); } catch (e) {} S.sec = 'book'; S.bkDone = { ref: pm[1], paid: pm[2] === 'ok', cancel: pm[2] !== 'ok' }; try { history.replaceState(null, '', location.pathname); } catch (e) {} }

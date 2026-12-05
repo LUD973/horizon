@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace FCP\Horizon\Api;
 
 use FCP\Horizon\Application\ArrivalPhoto;
+use FCP\Horizon\Application\PushNotifier;
 use FCP\Horizon\Application\RideChat;
+use FCP\Horizon\Support\WebPush;
 use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Data\AuditLogRepository;
 use FCP\Horizon\Domain\Chauffeurs;
@@ -79,9 +81,44 @@ final class DriverController
         register_rest_route(self::NS, '/driver/arrival/photo', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/close', ['methods' => 'POST', 'callback' => [$this, 'close'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver', ['methods' => 'GET', 'callback' => [$this, 'show'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/status', ['methods' => 'POST', 'callback' => [$this, 'update'], 'permission_callback' => $open]);
+    }
+
+    /**
+     * Notifications sur ce téléphone : GET → clé publique et état ; POST { action: on | off | test, sub }.
+     * Rien n'est activé sans le geste de la personne (autorisation du téléphone, puis interrupteur).
+     */
+    public function push(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide ou désactivé.'], 403);
+        }
+        $key = 'd:' . $c['id'];
+        if ($request->get_method() === 'GET') {
+            return $this->out(['ok' => true, 'key' => WebPush::publicKey(), 'devices' => PushNotifier::devices($key)], 200);
+        }
+        if (!(new RateLimiter(20))->allow('push_' . $key)) {
+            return $this->out(['ok' => false, 'message' => 'Trop de requêtes. Réessayez dans une minute.'], 429);
+        }
+        $sub = $request->get_param('sub');
+        $sub = is_array($sub) ? $sub : [];
+        $action = (string) $request->get_param('action');
+        if ($action === 'off') {
+            PushNotifier::unsubscribe((string) ($sub['endpoint'] ?? ''));
+            return $this->out(['ok' => true, 'on' => false], 200);
+        }
+        if (!PushNotifier::subscribe($key, $sub)) {
+            return $this->out(['ok' => false, 'message' => 'Ce téléphone n’a pas pu être enregistré.'], 400);
+        }
+        $sent = 1;
+        if ($action === 'test') {
+            $sent = (new PushNotifier($this->config))->notify($key, ['title' => 'Nouvelle course · essai', 'body' => 'Voici le signal que vous recevrez pour chaque nouvelle course.', 'url' => self::appLink($c), 'tag' => 'fcp-test', 'ring' => true], 600, (string) $sub['endpoint']);
+        }
+        return $this->out(['ok' => $sent > 0, 'on' => true, 'message' => $sent > 0 ? '' : 'La notification d’essai n’a pas pu partir. Réessayez.'], 200);
     }
 
     private function authorized(string $ref, string $sig): bool

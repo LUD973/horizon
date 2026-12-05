@@ -90,8 +90,13 @@ final class Plugin
         (new \FCP\Horizon\Console\Roles())->register();
         // Client tenu informé : confirmation, chauffeur la veille, chauffeur sur place.
         (new \FCP\Horizon\Application\ClientJourney($this->config))->register();
+
+        // Notifications sur le téléphone (chauffeur : nouvelle course ; client : chaque étape, s'il l'a activé).
+        (new \FCP\Horizon\Application\PushNotifier($this->config))->register();
         // Équipe (dispatcher, assistante) : Console sur /console/, connexion par lien, WordPress fermé.
         (new \FCP\Horizon\Console\TeamAccess($this->config))->register();
+        // L'Atelier : demandes du gérant mises en forme par l'IA, suivies jusqu'à la mise en ligne.
+        (new \FCP\Horizon\Console\Atelier())->register();
         $console = new \FCP\Horizon\Console\ConsoleController($this->config);
         add_action('rest_api_init', [$console, 'registerRoutes']);
 

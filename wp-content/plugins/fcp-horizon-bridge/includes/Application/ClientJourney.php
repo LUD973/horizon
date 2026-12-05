@@ -105,6 +105,9 @@ final class ClientJourney
                 return;
             }
 
+            if ($step !== 'on_site') { // « sur place » : envoyé par PushNotifier avec les autres étapes du trajet
+                (new PushNotifier($this->config))->client($row, $step, $disp);
+            }
             $to = $this->recipients($row);
             if ($to === []) {
                 return;

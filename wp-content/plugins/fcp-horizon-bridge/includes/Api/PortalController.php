@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace FCP\Horizon\Api;
 
 use FCP\Horizon\Application\Checkout;
+use FCP\Horizon\Application\PushNotifier;
+use FCP\Horizon\Support\WebPush;
 use FCP\Horizon\Application\EnquiryServiceFactory;
 use FCP\Horizon\Data\Providers\Stripe\StripeClient;
 use FCP\Horizon\Domain\Pricing\PriceCalculator;
@@ -96,6 +98,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/driver-photo', ['methods' => 'GET', 'callback' => [$this, 'driverPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/arrival', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/quote', ['methods' => 'POST', 'callback' => [$this, 'quote'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
@@ -788,6 +791,40 @@ final class PortalController
     private function clearSession(): void
     {
         setcookie(self::COOKIE, '', ['expires' => time() - 3600, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax']);
+    }
+
+    /**
+     * Notifications sur ce téléphone : GET → clé publique et état ; POST { action: on | off | test, sub }.
+     * Rien n'est activé sans le geste de la personne (autorisation du téléphone, puis interrupteur).
+     */
+    public function push(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->out(['ok' => false, 'message' => 'Session expirée.'], 401);
+        }
+        $key = 'c:' . $contactId;
+        if ($request->get_method() === 'GET') {
+            return $this->out(['ok' => true, 'key' => WebPush::publicKey(), 'devices' => PushNotifier::devices($key)], 200);
+        }
+        if (!(new RateLimiter(20))->allow('push_' . $key)) {
+            return $this->out(['ok' => false, 'message' => 'Trop de requêtes. Réessayez dans une minute.'], 429);
+        }
+        $sub = $request->get_param('sub');
+        $sub = is_array($sub) ? $sub : [];
+        $action = (string) $request->get_param('action');
+        if ($action === 'off') {
+            PushNotifier::unsubscribe((string) ($sub['endpoint'] ?? ''));
+            return $this->out(['ok' => true, 'on' => false], 200);
+        }
+        if (!PushNotifier::subscribe($key, $sub)) {
+            return $this->out(['ok' => false, 'message' => 'Ce téléphone n’a pas pu être enregistré.'], 400);
+        }
+        $sent = 1;
+        if ($action === 'test') {
+            $sent = (new PushNotifier($this->config))->notify($key, ['title' => 'French Class Prestige', 'body' => 'Les notifications sont activées : vous serez prévenu à chaque étape de votre trajet.', 'url' => home_url('/mon-espace/'), 'tag' => 'fcp-test'], 600, (string) $sub['endpoint']);
+        }
+        return $this->out(['ok' => $sent > 0, 'on' => true, 'message' => $sent > 0 ? '' : 'La notification d’essai n’a pas pu partir. Réessayez.'], 200);
     }
 
     private function sessionContact(): ?string

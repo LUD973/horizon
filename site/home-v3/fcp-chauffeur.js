@@ -192,6 +192,7 @@
     var nextIdx = -1;
     list.forEach(function (m, i) { if (nextIdx < 0 && step(m) < 4 && !m.cancelled) nextIdx = i; });
     var h = '<div class="pg"><div style="display:flex;flex-direction:column;gap:2px"><span class="k">French Class Prestige · Chauffeur</span><h1>Bonjour, ' + esc(first(D.name)) + '.</h1></div>';
+    h += pushCard();
     h += installCard();
     if (D.dossier === 'blocked') h += '<div class="inst"><b>Dossier à mettre à jour</b><br>Une pièce a expiré : la Maison ne peut plus vous affecter de courses. Voir l’onglet Documents.</div>';
     else h += docAlert();
@@ -300,6 +301,7 @@
       (S.pmsg ? esc(S.pmsg) : D.photoPending ? 'Nouvelle photo envoyée : en attente de validation par la Maison.' : D.photo === 'ok' ? 'Validée. Le passager la voit avec votre prénom et votre véhicule.' : 'Le passager vous reconnaît avant même votre arrivée. Photo de face, en tenue, fond neutre ; validée par la Maison avant d’être montrée.') + '</small></div>' +
       '<label class="ghost" style="position:relative;overflow:hidden;align-self:flex-start;height:38px">' + (S.pbusy ? 'Envoi…' : D.photo === 'ok' || D.photoPending ? 'Changer ma photo' : 'Ajouter ma photo') + '<input type="file" accept="image/*" capture="user" data-avatar="1" style="position:absolute;inset:0;opacity:0"' + (S.pbusy ? ' disabled' : '') + '></label></div>';
     rows.forEach(function (r) { h += '<div class="line"><span style="font-size:14px">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; });
+    h += pushRow();
     h += '<a class="wide" style="margin-top:8px" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, ici ' + D.name + '. ')) + '">Écrire au dispatch</a>';
     h += '<a class="wide" href="tel:' + MAISON + '">Appeler la Maison</a>';
     h += '<span class="note">Ce lien est personnel : ne le partagez pas. Pour changer de véhicule ou de langue, écrivez au dispatch.</span>';
@@ -311,6 +313,95 @@
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     return '<div class="inst"><b>Installez l’application</b><br>' + (S.prompt ? 'Ajoutez-la à votre écran d’accueil pour l’ouvrir en un geste.<br><button type="button" class="ghost" data-install="1">Installer</button>' :
       (ios ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu ⋮, puis « Ajouter à l’écran d’accueil ».')) + '</div>';
+  }
+
+  // ---------- Notifications : nouvelle course (son doux, une seule fois) ----------
+  var PUSH = { ok: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, on: false, busy: false, msg: '', reg: null };
+  var AC = null;
+  function pcreds() { return 'd=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY); }
+  function pushApi(body) {
+    return fetch(API + 'driver/push?' + pcreds(), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function ub64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function pushInit() {
+    if (!PUSH.ok || !APP) return;
+    navigator.serviceWorker.register('/?fcp_sw=1', { scope: '/' }).then(function (reg) { PUSH.reg = reg; return reg.pushManager.getSubscription(); }).then(function (sub) {
+      PUSH.on = !!sub && Notification.permission === 'granted';
+      if (PUSH.on) pushApi({ action: 'on', sub: sub.toJSON() });
+      if (S.app && !S.open) render();
+    }).catch(function () { PUSH.ok = false; });
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      var d = e.data || {};
+      if (d.fcpPush) loadApp(true);
+      if (d.fcpOpen && d.fcpOpen.ref) { S.open = d.fcpOpen.ref; S.alert = null; loadApp(true); }
+    });
+  }
+  function pushOn(test) {
+    if (!PUSH.reg) return;
+    PUSH.busy = true; PUSH.msg = ''; render();
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') throw new Error('denied');
+      return pushApi().then(function (k) { return PUSH.reg.pushManager.getSubscription().then(function (sub) { return sub || PUSH.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ub64(k.key) }); }); });
+    }).then(function (sub) { return pushApi({ action: 'test', sub: sub.toJSON() }); }).then(function (j) {
+      PUSH.busy = false; PUSH.on = !!j.on;
+      PUSH.msg = j.ok ? 'Activé. Une notification d’essai arrive dans un instant.' : (j.message || 'Activation impossible pour le moment.');
+      render();
+    }).catch(function (e) {
+      PUSH.busy = false;
+      PUSH.msg = e && e.message === 'denied' ? 'Les notifications sont bloquées. Autorisez-les dans les réglages du téléphone, puis réessayez.' : 'Activation impossible pour le moment.';
+      render();
+    });
+  }
+  function pushOff() {
+    if (!PUSH.reg) return;
+    PUSH.reg.pushManager.getSubscription().then(function (sub) { if (!sub) return; pushApi({ action: 'off', sub: sub.toJSON() }); return sub.unsubscribe(); })
+      .then(function () { PUSH.on = false; PUSH.msg = 'Notifications coupées sur ce téléphone.'; render(); });
+  }
+  function pushCard() {
+    if (!APP || PUSH.on) return '';
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent), st = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+    if (!PUSH.ok) return ios && !st ? '<div class="inst"><b>Recevoir les nouvelles courses</b><br>Installez d’abord l’application sur l’écran d’accueil, puis ouvrez-la : vous pourrez activer les notifications.</div>' : '';
+    return '<div class="inst"><b>Recevoir les nouvelles courses</b><br>Une notification avec un son doux dès que la Maison vous confie une course, même téléphone verrouillé.' +
+      (PUSH.msg ? '<br><span style="opacity:.8">' + esc(PUSH.msg) + '</span>' : '') +
+      '<br><button type="button" class="ghost" data-push="on"' + (PUSH.busy ? ' disabled' : '') + '>' + (PUSH.busy ? 'Activation…' : 'Activer') + '</button></div>';
+  }
+  function pushRow() {
+    if (!APP || !PUSH.ok) return '';
+    return '<div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div class="l"><span>Notifications des nouvelles courses</span><small>' +
+      esc(PUSH.msg || (PUSH.on ? 'Activées sur ce téléphone : un son doux et une vibration brève à chaque nouvelle course.' : 'Coupées sur ce téléphone.')) + '</small></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (PUSH.on ? '<button type="button" class="ghost" data-push="test">Tester</button><button type="button" class="ghost" data-push="off">Couper</button>' : '<button type="button" class="ghost" data-push="on">Activer</button>') + '</div></div>';
+  }
+  function chime() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      AC = AC || new C(); if (AC.state === 'suspended') AC.resume();
+      [[659.25, 0], [880, 0.22]].forEach(function (n) {
+        var o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + n[1];
+        o.type = 'sine'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
+        o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 1.5);
+      });
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([180]); } catch (e) {}
+  }
+  function unlockAudio() { try { var C = window.AudioContext || window.webkitAudioContext; if (C && !AC) AC = new C(); if (AC && AC.state === 'suspended') AC.resume(); } catch (e) {} }
+  // Nouvelles courses repérées à l'ouverture ou pendant que l'application est ouverte.
+  function seenKey() { return 'fcpd_seen_' + DRV; }
+  function checkNew() {
+    if (!S.app) return;
+    var t = today(), live = items().filter(function (m) { return m.date >= t && !m.cancelled; }).map(function (m) { return m.reference; });
+    var seen = null; try { seen = JSON.parse(localStorage.getItem(seenKey()) || 'null'); } catch (e) {}
+    try { localStorage.setItem(seenKey(), JSON.stringify(live)); } catch (e) {}
+    if (!seen) return; // première ouverture : rien à signaler
+    var fresh = live.filter(function (r) { return seen.indexOf(r) < 0; });
+    if (fresh.length && !S.open) { S.alert = { ref: fresh[0], n: fresh.length }; chime(); }
+  }
+  function alertSheet() {
+    var m = S.alert && find(S.alert.ref); if (!m) return '';
+    return '<div class="ov" data-ovclose="1"><div class="bs" style="gap:12px;text-align:center;align-items:center"><span class="k">Nouvelle course' + (S.alert.n > 1 ? ' · ' + S.alert.n + ' nouvelles' : '') + '</span>' +
+      '<span class="serif" style="font-size:30px;line-height:1.1">' + esc(dayName(m.date)) + (m.time ? ' · ' + esc(m.time) : '') + '</span>' +
+      '<span style="font-size:15px">' + esc([m.origin, m.destination].filter(Boolean).join(' → ')) + '</span>' +
+      '<button type="button" class="wide" data-open="' + esc(m.reference) + '">Voir la course</button><button type="button" class="ghost" data-alertclose="1">Plus tard</button></div></div>';
   }
 
   // ---------- Fiche mission ----------
@@ -478,6 +569,7 @@
       h += '<div class="scroll">' + body + '</div><nav aria-label="Navigation chauffeur">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + svg(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
       var m = S.open ? find(S.open) : null;
       if (m) h += mission(m);
+      else if (S.alert) h += alertSheet();
     }
     if (S.msg) h += '<div class="toast">' + esc(S.msg) + '</div>';
     app.innerHTML = h + '</div>';
@@ -495,7 +587,7 @@
   function loadApp(silent) {
     fetch(API + 'driver/app?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.ok) { S.app = j; S.err = ''; if (j.maison) MAISON = j.maison; } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
+      .then(function (j) { if (j && j.ok) { S.app = j; S.err = ''; if (j.maison) MAISON = j.maison; if (S.goto && find(S.goto)) { S.open = S.goto; S.goto = ''; } checkNew(); } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
       .catch(function () { if (!silent) { S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); } });
   }
   function loadSingle() {
@@ -549,10 +641,13 @@
 
   // ---------- Événements ----------
   app.addEventListener('click', function (e) {
+    unlockAudio();
     var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
     var a;
+    if ((a = t.getAttribute('data-push'))) { if (a === 'off') pushOff(); else pushOn(); return; }
+    if (t.hasAttribute('data-alertclose') || (S.alert && t.hasAttribute('data-ovclose') && t === e.target)) { S.alert = null; render(); return; }
     if ((a = t.getAttribute('data-tab'))) { S.tab = a; S.open = null; render(); var sc = document.querySelector('#fcpd .scroll'); if (sc) sc.scrollTop = 0; return; }
-    if ((a = t.getAttribute('data-open'))) { S.open = a; S.err = ''; S.chat = null; S.close = { lost: false, wait: '', toll: '', parking: '', note: '' }; render(); var sh = document.getElementById('fcpd-sheet'); if (sh) sh.scrollTop = 0; return; }
+    if ((a = t.getAttribute('data-open'))) { S.alert = null; S.open = a; S.err = ''; S.chat = null; S.close = { lost: false, wait: '', toll: '', parking: '', note: '' }; render(); var sh = document.getElementById('fcpd-sheet'); if (sh) sh.scrollTop = 0; return; }
     if (t.hasAttribute('data-back')) { S.open = null; S.chatOpen = false; S.sos = false; render(); return; }
     if (t.hasAttribute('data-updoc')) { var dk = t.getAttribute('data-updoc'); S.up = dk ? { doc: dk } : null; render(); return; }
     if ((a = t.getAttribute('data-senddoc'))) { sendDoc(a); return; }
@@ -583,7 +678,8 @@
     var man = document.createElement('link'); man.rel = 'manifest'; man.href = API + 'driver/manifest?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY); document.head.appendChild(man);
     var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png'; document.head.appendChild(ai);
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.prompt = e; if (!S.open) render(); });
-    render(); loadApp();
+    S.goto = q.get('m') || '';
+    render(); loadApp(); pushInit();
     setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo && !S.pbusy && !S.up) loadApp(true); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) loadApp(true); });
   } else {

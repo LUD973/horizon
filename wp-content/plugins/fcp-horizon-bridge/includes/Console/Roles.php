@@ -17,11 +17,43 @@ final class Roles
     public const MANAGE   = 'fcp_manage';     // gérant
     public const DISPATCH = 'fcp_dispatch';   // affecter, statuts jour J
     public const CREATE   = 'fcp_create';     // créer une course
-    private const VERSION = '1';
+    public const VALIDATE = 'fcp_validate';   // confirmer, refuser, clôturer sans validation du gérant
+    public const DRIVERS  = 'fcp_drivers';    // fiches chauffeurs, documents, photos
+    public const FINANCE  = 'fcp_finance';    // montants, finances, paiements, auto-factures
+    private const VERSION = '2';
+
+    /**
+     * Ce que le gérant peut accorder à chaque membre, case par case.
+     * Onglets « voir » + actions. Équipe et Atelier restent réservés au gérant.
+     */
+    public const PERMS = [
+        'fcp_view_today'    => ['Voir', 'Aujourd’hui'],
+        'fcp_view_planning' => ['Voir', 'Planning'],
+        'fcp_view_map'      => ['Voir', 'Carte'],
+        'fcp_view_list'     => ['Voir', 'Réservations'],
+        'fcp_view_drivers'  => ['Voir', 'Chauffeurs'],
+        self::CREATE        => ['Agir', 'Créer des courses'],
+        self::DISPATCH      => ['Agir', 'Affecter les chauffeurs et suivre le jour J'],
+        self::VALIDATE      => ['Agir', 'Confirmer et refuser les courses sans votre validation'],
+        self::DRIVERS       => ['Agir', 'Gérer les chauffeurs et leurs documents'],
+        self::FINANCE       => ['Agir', 'Voir les montants, finances, paiements et auto-factures'],
+    ];
+
+    /** Onglets de la Console et la case qui les ouvre. */
+    public const TABS = [
+        'today' => 'fcp_view_today', 'week' => 'fcp_view_planning', 'map' => 'fcp_view_map', 'list' => 'fcp_view_list', 'drivers' => 'fcp_view_drivers',
+        'finance' => self::FINANCE, 'selfbill' => self::FINANCE, 'pay' => self::FINANCE,
+    ];
+
+    /** Rôles proposés au départ (le gérant peut les modifier et en créer d'autres). */
+    public const DEFAULT_PROFILES = [
+        ['id' => 'assistante', 'name' => 'Assistante', 'perms' => ['fcp_view_today', 'fcp_view_planning', 'fcp_view_list', 'fcp_view_drivers', self::CREATE]],
+        ['id' => 'dispatcher', 'name' => 'Dispatcher', 'perms' => ['fcp_view_today', 'fcp_view_planning', 'fcp_view_map', 'fcp_view_list', 'fcp_view_drivers', self::CREATE, self::DISPATCH]],
+    ];
 
     public function register(): void
     {
-        add_action('admin_init', [$this, 'ensure']);
+        add_action('init', [$this, 'ensure']);
         // Les rôles Console arrivent directement sur la Console après connexion.
         add_filter('login_redirect', [$this, 'redirect'], 10, 3);
     }
@@ -30,7 +62,7 @@ final class Roles
     {
         $admin = get_role('administrator');
         if ($admin) {
-            foreach ([BackOffice::CAP, self::MANAGE, self::DISPATCH, self::CREATE] as $cap) {
+            foreach (array_merge([BackOffice::CAP, self::MANAGE], array_keys(self::PERMS)) as $cap) {
                 if (!$admin->has_cap($cap)) {
                     $admin->add_cap($cap);
                 }
@@ -41,8 +73,12 @@ final class Roles
         }
         remove_role('fcp_dispatcher');
         remove_role('fcp_assistant');
-        add_role('fcp_dispatcher', 'Dispatcher FCP', ['read' => true, BackOffice::CAP => true, self::DISPATCH => true, self::CREATE => true]);
-        add_role('fcp_assistant', 'Assistante FCP', ['read' => true, BackOffice::CAP => true, self::CREATE => true]);
+        remove_role('fcp_team');
+        $views = array_fill_keys(['fcp_view_today', 'fcp_view_planning', 'fcp_view_map', 'fcp_view_list', 'fcp_view_drivers'], true);
+        add_role('fcp_dispatcher', 'Dispatcher FCP', ['read' => true, BackOffice::CAP => true, self::DISPATCH => true, self::CREATE => true] + $views);
+        add_role('fcp_assistant', 'Assistante FCP', ['read' => true, BackOffice::CAP => true, self::CREATE => true] + $views);
+        // Membres dont le gérant choisit les droits case par case (droits posés sur la personne).
+        add_role('fcp_team', 'Équipe FCP', ['read' => true, BackOffice::CAP => true]);
         update_option('fcp_console_roles', self::VERSION, false);
     }
 
@@ -61,6 +97,10 @@ final class Roles
         if (current_user_can(self::MANAGE)) {
             return 'Gérant';
         }
+        $name = (string) get_user_meta(get_current_user_id(), 'fcp_profile_name', true);
+        if ($name !== '') {
+            return $name;
+        }
         if (current_user_can(self::DISPATCH)) {
             return 'Dispatcher';
         }
@@ -70,17 +110,27 @@ final class Roles
     /** @return array<string,bool> droits transmis à l'interface (l'API vérifie à nouveau). */
     public static function rights(): array
     {
+        $tabs = [];
+        foreach (self::TABS as $tab => $cap) {
+            if (current_user_can($cap)) {
+                $tabs[] = $tab;
+            }
+        }
         return [
             'manage'   => current_user_can(self::MANAGE),
             'dispatch' => current_user_can(self::DISPATCH),
             'create'   => current_user_can(self::CREATE),
+            'validate' => current_user_can(self::VALIDATE),
+            'drivers'  => current_user_can(self::DRIVERS),
+            'finance'  => current_user_can(self::FINANCE),
+            'tabs'     => $tabs,
         ];
     }
 
     /** Statuts qu'un rôle non gérant peut appliquer. */
     public static function canSetStatus(string $to): bool
     {
-        if (current_user_can(self::MANAGE)) {
+        if (current_user_can(self::MANAGE) || current_user_can(self::VALIDATE)) {
             return true;
         }
         if ($to === 'mission' && current_user_can(self::DISPATCH)) {

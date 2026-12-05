@@ -183,3 +183,45 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-dayv{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:1000px){.fcpc-dayv{grid-template-columns:1fr}}
 .fcpc-dayact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+
+/* ---------- Équipe : membres, droits, rôles ---------- */
+.fcpc-members{display:flex;flex-direction:column;gap:10px}
+.fcpc-member{background:#fff;border:1px solid var(--line);border-left:3px solid var(--gold)}
+.fcpc-mrow{display:grid;grid-template-columns:minmax(200px,1.2fr) minmax(200px,1fr) auto;gap:16px;align-items:center;padding:14px 18px}
+.fcpc-mwho{display:flex;flex-direction:column;gap:3px}
+.fcpc-mwho b{font-weight:500;color:var(--navy);font-size:15px}
+.fcpc-mwho span{font-size:12px;color:var(--mute)}
+.fcpc-mrole select{border:1px solid var(--line);padding:7px 10px;font:14px Jost;background:#fff;min-width:200px}
+.fcpc-mperms{border-top:1px solid #f0ebe0;padding:16px 18px;display:flex;flex-direction:column;gap:14px;background:#fdfbf7}
+.fcpc-pg{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.fcpc-pgt{flex:0 0 100%;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}
+.fcpc-ck{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer}
+.fcpc-ck input{width:16px;height:16px;accent-color:var(--navy)}
+.fcpc-roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+.fcpc-role{background:#fff;border:1px solid var(--line);padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.fcpc-roleh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fcpc-roleh .fcpc-btn{flex:0 0 auto}
+.fcpc-rname{flex:1 1 140px;min-width:0;border:0;border-bottom:1px solid var(--line);font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--navy);padding:2px 0;background:transparent}
+.fcpc-rname:focus{outline:0;border-bottom-color:var(--gold)}
+@media (max-width:900px){.fcpc-mrow{grid-template-columns:1fr}}
+/* ---------- Atelier ---------- */
+.fcpc-atnew{background:#fff;border:1px solid var(--gold);padding:16px 18px;margin-bottom:18px;display:flex;flex-direction:column;gap:10px}
+.fcpc-atnew textarea,#at-note{width:100%;border:1px solid var(--line);padding:10px 12px;font:15px Jost;resize:vertical;box-sizing:border-box}
+.fcpc-atbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fcpc-atbar select,.fcpc-atbar input{border:1px solid var(--line);padding:7px 10px;font:14px Jost;background:#fff}
+.fcpc-at{background:#fff;border:1px solid var(--line);margin-bottom:8px}
+.fcpc-at.open{border-color:var(--gold)}
+.fcpc-atrow{width:100%;display:flex;gap:8px;align-items:center;padding:13px 16px;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}
+.fcpc-atrow .w{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.fcpc-atrow b{font-weight:500;color:var(--navy);font-size:15px}
+.fcpc-atrow .w>span{font-size:12px;color:var(--mute)}
+.fcpc-atbody{border-top:1px solid #f0ebe0;padding:14px 18px 16px;display:flex;flex-direction:column;gap:10px}
+.fcpc-atbody p{margin:0;line-height:1.55}
+.fcpc-atq{font-family:'Cormorant Garamond',serif;font-size:19px;color:var(--gold2)}
+.fcpc-atl span{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);margin-bottom:4px}
+.fcpc-atl ol,.fcpc-atl ul{margin:0;padding-left:20px;line-height:1.6}
+.fcpc-atl.q{background:#fff8e8;border-left:3px solid var(--warn);padding:8px 12px}
+.fcpc-athist{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px;border-left:2px solid var(--line);padding-left:10px}
+.fcpc-athist b{color:var(--navy);font-weight:500}
+.fcpc-atkey{margin-top:22px;font-size:13px;color:var(--mute)}
+.fcpc-atkey summary{cursor:pointer}

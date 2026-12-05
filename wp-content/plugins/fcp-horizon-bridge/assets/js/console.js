@@ -58,8 +58,9 @@
 
   // ---------- Shell ----------
   function shell() {
-    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['drivers', 'Chauffeurs']];
-    if (CAN.manage) { tabs.push(['finance', 'Finances']); tabs.push(['selfbill', 'Auto-factures']); tabs.push(['pay', 'Paiements']); tabs.push(['team', 'Équipe']); }
+    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['drivers', 'Chauffeurs'], ['finance', 'Finances'], ['selfbill', 'Auto-factures'], ['pay', 'Paiements']];
+    tabs = tabs.filter(function (t) { return allowed(t[0]); });
+    if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
       '<nav class="fcpc-tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[0] === 'today' ? '<span class="n" id="fcpc-todo" hidden></span>' : '') + '</button>'; }).join('') + '</nav>' +
       (CAN.create ? '<button class="fcpc-btn gold" data-act="new">+ Nouvelle course</button>' : '') +
@@ -68,7 +69,9 @@
     try { if (localStorage.getItem('fcpcFull') === '1') document.body.classList.add('fcpc-full'); } catch (e) {}
   }
 
+  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay'].indexOf(tab) < 0; }
   function go(tab) {
+    if (!allowed(tab)) { main().innerHTML = '<div class="fcpc-empty">Cet onglet ne vous est pas ouvert. Demandez au gérant s’il vous est utile.</div>'; return; }
     S.tab = tab;
     root.querySelectorAll('.fcpc-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
     clearInterval(S.timer);
@@ -82,32 +85,158 @@
     else if (tab === 'selfbill') loadSelfbills();
     else if (tab === 'map') loadMap();
     else if (tab === 'team') loadTeam();
+    else if (tab === 'atelier') loadAtelier();
   }
   function main() { return document.getElementById('fcpc-main'); }
 
-  // ---------- Équipe (gérant) : accès à la Console hors WordPress ----------
+  // ---------- Équipe (gérant) : membres, droits case par case, rôles ----------
   function loadTeam() {
     api('team').then(function (r) { if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">Équipe indisponible.</div>'; return; } S.team = r; renderTeam(); });
   }
+  function permBoxes(prefix, perms, cat) {
+    var groups = {}; cat.forEach(function (p) { (groups[p.group] = groups[p.group] || []).push(p); });
+    return Object.keys(groups).map(function (g) {
+      return '<div class="fcpc-pg"><span class="fcpc-pgt">' + (g === 'Voir' ? 'Onglets visibles' : 'Ce que la personne peut faire') + '</span>' + groups[g].map(function (p) {
+        return '<label class="fcpc-ck"><input type="checkbox" data-' + prefix + '="' + esc(p.cap) + '"' + (perms.indexOf(p.cap) >= 0 ? ' checked' : '') + '> ' + esc(p.label) + '</label>';
+      }).join('') + '</div>';
+    }).join('');
+  }
   function renderTeam() {
-    var r = S.team || { team: [] }, h = '<div class="fcpc-head"><div><h2>Équipe</h2><div class="fcpc-sub">Dispatchers et assistantes se connectent sur <b>' + esc(r.url || '/console/') + '</b> avec leur e-mail : elles reçoivent un lien, sans mot de passe, et n’ont jamais accès à WordPress.</div></div></div>';
+    var r = S.team || { team: [], profiles: [], catalog: [] }, view = S.teamView || 'members';
+    var h = '<div class="fcpc-head"><div><h2>Équipe</h2><div class="fcpc-sub">Chacun se connecte sur <b>' + esc(r.url || '/console/') + '</b> avec son e-mail (lien ou code, sans mot de passe) et ne voit jamais WordPress. Vous décidez de ce que chacun voit et peut faire.</div></div>' +
+      '<div class="fcpc-nav"><div class="fcpc-seg"><button data-teamview="members" class="' + (view === 'members' ? 'on' : '') + '">Membres</button><button data-teamview="roles" class="' + (view === 'roles' ? 'on' : '') + '">Rôles</button></div></div></div>';
+    if (view === 'roles') {
+      var P = S.profDraft || (S.profDraft = JSON.parse(JSON.stringify(r.profiles || [])));
+      h += '<p class="fcpc-note" style="margin-top:0">Un rôle est un ensemble de droits (par exemple Comptabilité, Accueil hôtels, Dispatch de nuit). Modifier un rôle met à jour toutes les personnes qui l’ont.</p><div class="fcpc-roles">';
+      P.forEach(function (p, i) {
+        var n = (r.team || []).filter(function (m) { return m.profile === p.id; }).length;
+        h += '<div class="fcpc-role"><div class="fcpc-roleh"><input class="fcpc-rname" data-rname="' + i + '" value="' + esc(p.name) + '" maxlength="40" aria-label="Nom du rôle"><span class="fcpc-tag">' + n + ' personne' + (n > 1 ? 's' : '') + '</span>' +
+          '<button class="fcpc-btn sm" data-rdel="' + i + '"' + (n ? ' title="Les personnes concernées gardent leurs droits, en Personnalisé"' : '') + '>Supprimer</button></div>' + permBoxes('rperm-' + i, p.perms, r.catalog) + '</div>';
+      });
+      h += '</div><div style="display:flex;gap:10px;margin-top:16px"><button class="fcpc-btn" data-act="role-add">+ Nouveau rôle</button><button class="fcpc-btn gold" data-act="roles-save">Enregistrer les rôles</button>' +
+        (S.profDirty ? '<span class="fcpc-note" style="margin:8px 0 0">Modifications non enregistrées</span>' : '') + '</div>';
+      main().innerHTML = h; return;
+    }
+    var opts = (r.profiles || []).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
     h += '<div style="background:#fff;border:1px solid var(--line);padding:18px 20px;margin-bottom:18px"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">' +
-      '<div style="flex:1 1 180px">' + field('tm-name', 'Nom') + '</div><div style="flex:1 1 220px">' + field('tm-email', 'E-mail', 'email') + '</div><div style="flex:1 1 260px">' +
-      '<label class="fcpc-f"><span>Rôle</span><select id="tm-role"><option value="fcp_assistant">Assistante · crée et prépare les courses</option><option value="fcp_dispatcher">Dispatcher · affecte les chauffeurs, suit le jour J</option></select></label></div>' +
-      '<button class="fcpc-btn gold" style="margin-bottom:10px" data-act="team-add">Ajouter et envoyer l’accès</button></div></div>';
-    h += r.team.length ? '<table class="fcpc-table"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Dernière connexion</th><th></th></tr></thead><tbody>' + r.team.map(function (m) {
-      return '<tr><td>' + esc(m.name) + '</td><td>' + esc(m.email) + '</td><td>' + esc(m.label) + '</td><td>' + esc(m.last || 'Jamais') + '</td><td style="white-space:nowrap"><button class="fcpc-btn sm" data-team-link="' + m.id + '">Renvoyer l’accès</button> <button class="fcpc-btn sm" data-team-del="' + m.id + '" data-name="' + esc(m.name) + '">Retirer</button></td></tr>';
-    }).join('') + '</tbody></table>' : '<div class="fcpc-loading">Aucun membre pour l’instant. Ajoutez votre première assistante ou votre dispatcher ci-dessus.</div>';
+      '<div style="flex:1 1 180px">' + field('tm-name', 'Nom') + '</div><div style="flex:1 1 220px">' + field('tm-email', 'E-mail', 'email') + '</div><div style="flex:1 1 200px">' +
+      '<label class="fcpc-f"><span>Rôle</span><select id="tm-role">' + opts + '</select></label></div>' +
+      '<button class="fcpc-btn gold" style="margin-bottom:10px" data-act="team-add">Ajouter et envoyer l’accès</button></div><p class="fcpc-note" style="margin:0">Vous pourrez ensuite ajuster ses droits case par case.</p></div>';
+    if (!r.team.length) { h += '<div class="fcpc-loading">Aucun membre pour l’instant. Ajoutez votre première personne ci-dessus.</div>'; main().innerHTML = h; return; }
+    h += '<div class="fcpc-members">' + r.team.map(function (m) {
+      var open = S.teamOpen === m.id;
+      var sel = '<select data-mprof="' + m.id + '">' + (r.profiles || []).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === m.profile ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '<option value="custom"' + (m.profile === 'custom' || !(r.profiles || []).some(function (p) { return p.id === m.profile; }) ? ' selected' : '') + '>Personnalisé</option></select>';
+      var visible = (r.catalog || []).filter(function (p) { return p.group === 'Voir' && m.perms.indexOf(p.cap) >= 0; }).map(function (p) { return p.label; });
+      return '<div class="fcpc-member' + (open ? ' open' : '') + '"><div class="fcpc-mrow"><div class="fcpc-mwho"><b>' + esc(m.name) + '</b><span>' + esc(m.email) + ' · ' + esc(m.last ? 'vu le ' + m.last : 'jamais connecté') + '</span></div>' +
+        '<div class="fcpc-mrole">' + sel + '<span class="fcpc-note" style="margin:4px 0 0">' + esc(visible.length ? 'Voit : ' + visible.join(', ') : 'Ne voit aucun onglet') + '</span></div>' +
+        '<div style="white-space:nowrap;display:flex;gap:6px"><button class="fcpc-btn sm" data-mopen="' + m.id + '">' + (open ? 'Fermer' : 'Droits') + '</button><button class="fcpc-btn sm" data-team-link="' + m.id + '">Renvoyer l’accès</button><button class="fcpc-btn sm" data-team-del="' + m.id + '" data-name="' + esc(m.name) + '">Retirer</button></div></div>' +
+        (open ? '<div class="fcpc-mperms">' + permBoxes('mperm-' + m.id, m.perms, r.catalog) + '<div style="display:flex;gap:10px;align-items:center"><button class="fcpc-btn gold sm" data-msave="' + m.id + '">Enregistrer ses droits</button><span class="fcpc-note" style="margin:0">Ses droits deviennent « Personnalisé ». Prise d’effet à son prochain chargement de la Console.</span></div></div>' : '') + '</div>';
+    }).join('') + '</div>';
     main().innerHTML = h;
+  }
+  function readRoles() {
+    (S.profDraft || []).forEach(function (p, i) {
+      var n = main().querySelector('[data-rname="' + i + '"]'); if (n) p.name = n.value;
+      var boxes = main().querySelectorAll('[data-rperm-' + i + ']');
+      if (boxes.length) p.perms = [].filter.call(boxes, function (b) { return b.checked; }).map(function (b) { return b.getAttribute('data-rperm-' + i); });
+    });
   }
   function teamAdd(t) {
     var v = function (id) { return (document.getElementById(id).value || '').trim(); };
-    var b = { name: v('tm-name'), email: v('tm-email'), role: v('tm-role') };
+    var b = { name: v('tm-name'), email: v('tm-email'), profile: v('tm-role') };
     if (b.name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) { toast('Indiquez le nom et une adresse e-mail valide.'); return; }
     t.disabled = true;
     api('team', b).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Ajout impossible.'); return; } S.team = r; renderTeam(); toast(r.sent ? 'Accès envoyé à ' + b.email + '.' : 'Membre ajouté, mais l’e-mail n’est pas parti : utilisez « Renvoyer l’accès ».'); });
   }
+  function teamClick(t) {
+    var a;
+    if ((a = t.getAttribute('data-teamview'))) { if (a === 'roles') { S.profDraft = null; S.profDirty = false; } S.teamView = a; renderTeam(); return true; }
+    if ((a = t.getAttribute('data-mopen'))) { S.teamOpen = S.teamOpen === +a ? null : +a; renderTeam(); return true; }
+    if ((a = t.getAttribute('data-msave'))) {
+      var perms = [].filter.call(main().querySelectorAll('[data-mperm-' + a + ']'), function (b) { return b.checked; }).map(function (b) { return b.getAttribute('data-mperm-' + a); });
+      t.disabled = true;
+      api('team/perms', { id: +a, perms: perms }).then(function (r) { if (!r.ok) { t.disabled = false; toast(r.message || 'Enregistrement impossible.'); return; } S.team = r; S.teamOpen = null; renderTeam(); toast('Droits enregistrés.'); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-rdel')) !== null) { readRoles(); S.profDraft.splice(+a, 1); S.profDirty = true; renderTeam(); return true; }
+    if (t.getAttribute('data-act') === 'role-add') { readRoles(); S.profDraft.push({ id: '', name: 'Nouveau rôle', perms: ['fcp_view_today', 'fcp_view_planning'] }); S.profDirty = true; renderTeam(); var ins = main().querySelectorAll('.fcpc-rname'); if (ins.length) { ins[ins.length - 1].focus(); ins[ins.length - 1].select(); } return true; }
+    if (t.getAttribute('data-act') === 'roles-save') {
+      readRoles(); t.disabled = true;
+      api('team/profiles', { profiles: S.profDraft }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; } S.team = r; S.profDraft = null; S.profDirty = false; renderTeam(); toast('Rôles enregistrés.'); });
+      return true;
+    }
+    return false;
+  }
 
+  // ---------- Atelier (gérant) : demandes mises en forme par l'IA ----------
+  var ST_CLASS = { new: '', progress: 'g', review: 'warn', done: 'ok', dropped: '' };
+  function loadAtelier() {
+    api('atelier').then(function (r) { if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">Atelier indisponible.</div>'; return; } S.at = r; renderAtelier(); });
+  }
+  function renderAtelier() {
+    var r = S.at, f = S.atFilter || 'open';
+    var items = r.items.filter(function (x) { return f === 'all' ? true : f === 'open' ? ['done', 'dropped'].indexOf(x.status) < 0 : x.status === f; });
+    var who = function (id) { var m = r.team.filter(function (x) { return x.id === id; })[0]; return m ? m.name : ''; };
+    var h = '<div class="fcpc-head"><div><h2>Atelier</h2><div class="fcpc-sub">Décrivez en une phrase ce que vous voulez créer ou changer. ' + (r.ai ? 'L’IA en fait une fiche claire, vous décidez, et chaque demande est suivie jusqu’au bout.' : 'Chaque demande est suivie jusqu’au bout.') + ' Rien ne part en ligne sans vous ; paiements et données clients restent hors de portée.</div></div></div>';
+    h += '<div class="fcpc-atnew"><textarea id="at-text" rows="3" maxlength="2000" placeholder="Ex. « Ajouter un onglet Hôtels partenaires avec leurs tarifs négociés » ou « Préparer la liste des chauffeurs disponibles pour le salon du 12 mars »"></textarea>' +
+      '<div class="fcpc-atbar"><select id="at-kind">' + Object.keys(r.kinds).map(function (k) { return '<option value="' + k + '">' + esc(r.kinds[k]) + '</option>'; }).join('') + '</select>' +
+      '<select id="at-who"><option value="0">Pour qui ? (facultatif)</option>' + r.team.map(function (m) { return '<option value="' + m.id + '">' + esc(m.name) + '</option>'; }).join('') + '</select>' +
+      '<input type="date" id="at-due" title="Échéance (facultatif)"><button class="fcpc-btn gold" data-act="at-create">' + (r.ai ? 'Créer et rédiger la fiche' : 'Créer la demande') + '</button></div></div>';
+    var counts = {}; r.items.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
+    h += '<div class="fcpc-seg" style="margin:4px 0 14px">' + [['open', 'En cours de traitement'], ['review', 'À valider'], ['done', 'Terminées'], ['all', 'Toutes']].map(function (b) { return '<button data-atf="' + b[0] + '" class="' + (f === b[0] ? 'on' : '') + '">' + b[1] + (b[0] === 'review' && counts.review ? ' · ' + counts.review : '') + '</button>'; }).join('') + '</div>';
+    if (!items.length) h += '<div class="fcpc-empty">' + (r.items.length ? 'Rien dans cette vue.' : 'Aucune demande pour l’instant. Écrivez la première ci-dessus.') + '</div>';
+    items.forEach(function (x) {
+      var open = S.atOpen === x.id, a = x.ai;
+      h += '<div class="fcpc-at' + (open ? ' open' : '') + '"><button type="button" class="fcpc-atrow" data-atopen="' + esc(x.id) + '" aria-expanded="' + open + '"><span class="w"><b>' + esc(x.title) + '</b><span>' + esc(r.kinds[x.kind] || '') + (x.assignee && who(x.assignee) ? ' · pour ' + esc(who(x.assignee)) : '') + (x.due ? ' · échéance ' + esc(shortDate(x.due)) : '') + ' · ' + esc(shortDate(x.at.slice(0, 10))) + '</span></span>' +
+        (a && a.sensitive ? '<span class="fcpc-tag bad">Paiements ou données clients</span>' : '') + (a && a.effort ? '<span class="fcpc-tag">Effort ' + esc(a.effort) + '</span>' : '') + '<span class="fcpc-tag ' + (ST_CLASS[x.status] || '') + '">' + esc(r.statuses[x.status] || x.status) + '</span></button>';
+      if (open) {
+        h += '<div class="fcpc-atbody"><p class="fcpc-atq">« ' + esc(x.text) + ' »</p>';
+        if (a) {
+          h += (a.summary ? '<p>' + esc(a.summary) + '</p>' : '') + (a.why ? '<p class="fcpc-note" style="margin:0 0 10px">Pourquoi : ' + esc(a.why) + '</p>' : '') +
+            (a.steps.length ? '<div class="fcpc-atl"><span>Étapes</span><ol>' + a.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' : '') +
+            (a.check.length ? '<div class="fcpc-atl"><span>Comment vérifier</span><ul>' + a.check.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>' : '') +
+            (a.questions.length ? '<div class="fcpc-atl q"><span>À trancher par vous</span><ul>' + a.questions.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>' : '') +
+            (a.areas.length ? '<p class="fcpc-note" style="margin:6px 0 0">Touche : ' + esc(a.areas.join(', ')) + '</p>' : '');
+        } else if (r.ai) h += '<p class="fcpc-note">Pas encore de fiche.</p>';
+        h += '<div class="fcpc-athist">' + x.history.slice().reverse().map(function (e) { return '<div><span>' + esc(shortDate(e.at.slice(0, 10))) + ' · ' + esc(e.by) + '</span> ' + (e.status ? '<b>' + esc(r.statuses[e.status] || e.status) + '</b> ' : '') + esc(e.note || '') + '</div>'; }).join('') + '</div>';
+        h += '<textarea id="at-note" rows="2" maxlength="1000" placeholder="Une précision, une réponse aux questions, un commentaire…"></textarea><div class="fcpc-atbar">' +
+          Object.keys(r.statuses).filter(function (s) { return s !== x.status; }).map(function (s) { return '<button class="fcpc-btn sm' + (s === 'done' ? ' gold' : '') + '" data-atst="' + s + '" data-id="' + esc(x.id) + '">' + esc(r.statuses[s]) + '</button>'; }).join('') +
+          '<button class="fcpc-btn sm" data-atnote="' + esc(x.id) + '">Ajouter le commentaire</button>' + (r.ai ? '<button class="fcpc-btn sm" data-atdraft="' + esc(x.id) + '">' + (a ? 'Revoir la fiche avec ma précision' : 'Rédiger la fiche') + '</button>' : '') +
+          (['done', 'dropped', 'new'].indexOf(x.status) >= 0 ? '<button class="fcpc-btn sm" data-atdel="' + esc(x.id) + '">Supprimer</button>' : '') + '</div></div>';
+      }
+      h += '</div>';
+    });
+    h += '<details class="fcpc-atkey"><summary>Clé de l’IA · ' + (r.ai ? 'active' : 'non configurée') + '</summary><p class="fcpc-note">L’IA qui rédige les fiches est Claude, d’Anthropic. Créez une clé sur console.anthropic.com (rubrique API Keys) et collez-la ici. Elle reste sur votre serveur et n’est jamais réaffichée.</p>' +
+      '<div class="fcpc-atbar"><input type="password" id="at-key" placeholder="sk-ant-…" autocomplete="off" style="flex:1"><button class="fcpc-btn" data-act="at-key">Enregistrer la clé</button>' + (r.ai ? '<button class="fcpc-btn" data-act="at-key-del">Retirer la clé</button>' : '') + '</div></details>';
+    main().innerHTML = h;
+  }
+  function atelierClick(t) {
+    var a, note = function () { var n = document.getElementById('at-note'); return n ? n.value.trim() : ''; };
+    var done = function (msg) { return function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Action impossible.'); if (r.items) { S.at = r; renderAtelier(); } return; } S.at = r; renderAtelier(); if (msg || r.note) toast(r.note || msg); }; };
+    if ((a = t.getAttribute('data-atf'))) { S.atFilter = a; renderAtelier(); return true; }
+    if ((a = t.getAttribute('data-atopen'))) { S.atOpen = S.atOpen === a ? null : a; renderAtelier(); return true; }
+    if ((a = t.getAttribute('data-atst'))) { t.disabled = true; api('atelier/update', { id: t.getAttribute('data-id'), status: a, note: note() }).then(done('Statut mis à jour.')); return true; }
+    if ((a = t.getAttribute('data-atnote'))) { if (!note()) { toast('Écrivez d’abord votre commentaire.'); return true; } t.disabled = true; api('atelier/update', { id: a, note: note() }).then(done('Commentaire ajouté.')); return true; }
+    if ((a = t.getAttribute('data-atdraft'))) { t.disabled = true; t.textContent = 'Rédaction en cours…'; api('atelier/draft', { id: a, note: note() }).then(done('Fiche rédigée.')); return true; }
+    if ((a = t.getAttribute('data-atdel'))) { if (!confirm('Supprimer cette demande ?')) return true; api('atelier/update', { id: a, delete: 1 }).then(done('Demande supprimée.')); return true; }
+    var act = t.getAttribute('data-act');
+    if (act === 'at-create') {
+      var text = (document.getElementById('at-text').value || '').trim();
+      if (text.length < 8) { toast('Décrivez votre demande en une phrase.'); return true; }
+      t.disabled = true; t.textContent = S.at.ai ? 'L’IA rédige la fiche…' : 'Création…';
+      api('atelier', { text: text, kind: document.getElementById('at-kind').value, assignee: +document.getElementById('at-who').value, due: document.getElementById('at-due').value }).then(function (r) {
+        t.disabled = false; if (!r.ok) { toast(r.message || 'Création impossible.'); renderAtelier(); return; } S.at = r; S.atOpen = r.id; S.atFilter = 'open'; renderAtelier(); toast(r.note || 'Demande créée.');
+      });
+      return true;
+    }
+    if (act === 'at-key' || act === 'at-key-del') {
+      var k = act === 'at-key' ? (document.getElementById('at-key').value || '').trim() : '';
+      if (act === 'at-key' && !k) { toast('Collez la clé d’abord.'); return true; }
+      api('atelier/key', { key: k }).then(done(k ? 'Clé enregistrée : l’IA est prête.' : 'Clé retirée.'));
+      return true;
+    }
+    return false;
+  }
 
 
   // ---------- Planning : calendrier Année · Mois · Semaine · Jour ----------
@@ -294,14 +423,14 @@
     if (x.bags) meta.push('<span class="fcpc-tag">' + x.bags + ' bag.</span>');
     if (x.flight) meta.push('<span class="fcpc-tag g">Vol ' + esc(x.flight) + '</span>');
     if (x.train) meta.push('<span class="fcpc-tag g">Train ' + esc(x.train) + '</span>');
-    if (CAN.manage && x.finance && x.finance.pct != null) meta.push('<span class="fcpc-tag ' + (x.finance.pct < 20 ? 'bad' : 'ok') + '">Marge ' + x.finance.pct + ' %</span>');
+    if (CAN.finance && x.finance && x.finance.pct != null) meta.push('<span class="fcpc-tag ' + (x.finance.pct < 20 ? 'bad' : 'ok') + '">Marge ' + x.finance.pct + ' %</span>');
     if (x.paid) meta.push('<span class="fcpc-tag ok">Payé ' + money(x.paid.amount) + (x.paid.live ? '' : ' (test)') + '</span>');
     else if (x.total) meta.push('<span class="fcpc-tag">' + esc(x.total) + '</span>');
     var steps = RIDE.map(function (s) {
       return '<button data-ride="' + esc(x.ref) + '" data-s="' + s[0] + '"' + (at[s[0]] ? ' class="on"' : '') + (CAN.dispatch ? '' : ' disabled') + '>' + s[1] + (at[s[0]] ? '<small>' + hm(at[s[0]]) + '</small>' : '') + '</button>';
     }).join('');
     var acts = '';
-    if (x.pending && CAN.manage) acts += '<button class="fcpc-btn sm pri" data-validate="' + esc(x.ref) + '">Valider la course</button>';
+    if (x.pending && (CAN.manage || CAN.validate)) acts += '<button class="fcpc-btn sm pri" data-validate="' + esc(x.ref) + '">Valider la course</button>';
     if (x.dispatch && x.dispatch.phone) acts += '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>';
     acts += '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>';
     if (x.phone) acts += '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler le client</a>';
@@ -408,7 +537,7 @@
     var x = findItem(ref); if (!x) return;
     S.open = ref;
     var d = document.getElementById('fcpc-drawer');
-    var next = (x.next || []).filter(function (s) { return CAN.manage || ['qualified', 'quote_draft', 'quote_sent'].indexOf(s) >= 0 || (s === 'mission' && CAN.dispatch); }).map(function (s) { return '<button class="fcpc-btn sm' + (s === 'accepted' || s === 'mission' ? ' pri' : '') + '" data-status="' + esc(x.ref) + '" data-s="' + s + '">' + esc(NEXT_LABEL[s] || s) + '</button>'; }).join(' ');
+    var next = (x.next || []).filter(function (s) { return CAN.manage || CAN.validate || ['qualified', 'quote_draft', 'quote_sent'].indexOf(s) >= 0 || (s === 'mission' && CAN.dispatch); }).map(function (s) { return '<button class="fcpc-btn sm' + (s === 'accepted' || s === 'mission' ? ' pri' : '') + '" data-status="' + esc(x.ref) + '" data-s="' + s + '">' + esc(NEXT_LABEL[s] || s) + '</button>'; }).join(' ');
     var at = (x.ride && x.ride.at) || {};
     d.innerHTML = '<button class="x" data-act="close">×</button><div class="fcpc-sub"><code>' + esc(x.ref) + '</code></div>' +
       '<h2 style="font-size:28px;margin:6px 0 4px">' + esc(x.client || 'Client') + '</h2><div>' + tag(x.status) + (x.paid ? ' <span class="fcpc-tag ok">Payé ' + money(x.paid.amount) + (x.paid.live ? '' : ' (test)') + '</span>' : '') + '</div>' +
@@ -417,10 +546,10 @@
       kv('Prestation', (SUB[x.sub] || x.sub || x.category) + (x.range ? ' · ' + rg(x.range) : '') + (x.hours ? ' · ' + x.hours + ' h' : '')) +
       kv('Passagers', (x.pax || '—') + (x.bags ? ' · ' + x.bags + ' bagage(s)' : '')) +
       (x.flight ? kv('Vol', x.flight) : '') + (x.train ? kv('Train', x.train) : '') + (x.total ? kv('Tarif', x.total) : '') + (x.note ? kv('Note', x.note) : '') + (x.by ? kv('Saisie par', x.by) : '') + '</dl>' +
-      (x.pending && CAN.manage ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-validate="' + esc(x.ref) + '">Valider la course</button></div>' : '') +
-      (x.pending && !CAN.manage ? '<p class="fcpc-note">Course en attente de validation par le gérant.</p>' : '') +
+      (x.pending && (CAN.manage || CAN.validate) ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-validate="' + esc(x.ref) + '">Valider la course</button></div>' : '') +
+      (x.pending && !(CAN.manage || CAN.validate) ? '<p class="fcpc-note">Course en attente de validation par le gérant.</p>' : '') +
       (x.phone ? '<div class="fcpc-acts" style="margin-top:10px"><button class="fcpc-btn sm gold" data-wa-client="' + esc(x.ref) + '">Confirmation au client sur WhatsApp</button></div>' : '') +
-      (CAN.manage ? finBlock(x) : '') +
+      (CAN.finance ? finBlock(x) : '') +
       '<h3>Client</h3><dl class="fcpc-kv">' + kv('Téléphone', x.phone) + kv('E-mail', x.email) + (x.booker ? kv('Réservé par', x.booker) : '') + '</dl>' +
       '<div class="fcpc-acts">' + (x.phone ? '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler</a><a class="fcpc-btn sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits(x.phone) + '">WhatsApp</a>' : '') +
       (x.email ? '<a class="fcpc-btn sm" href="mailto:' + esc(x.email) + '">E-mail</a>' : '') + '</div>' +
@@ -471,8 +600,8 @@
   function renderDrivers() {
     var list = S.drivers.length ? S.drivers : [];
     var h = '<div class="fcpc-head"><div><h2>Chauffeurs</h2><div class="fcpc-sub">Votre équipe et vos partenaires. Ils reçoivent leurs courses sur WhatsApp, sans compte ni application à installer.</div></div>' +
-      (CAN.manage ? '<div class="fcpc-nav"><button class="fcpc-btn" data-act="add-driver">Ajouter un chauffeur</button><button class="fcpc-btn pri" data-act="save-drivers">Enregistrer</button></div>' : '') + '</div>';
-    if (!CAN.manage) {
+      ((CAN.manage || CAN.drivers) ? '<div class="fcpc-nav"><button class="fcpc-btn" data-act="add-driver">Ajouter un chauffeur</button><button class="fcpc-btn pri" data-act="save-drivers">Enregistrer</button></div>' : '') + '</div>';
+    if (!(CAN.manage || CAN.drivers)) {
       h += '<table class="fcpc-table"><thead><tr><th>Nom</th><th>Téléphone</th><th>Véhicule</th><th>Immatriculation</th></tr></thead><tbody>' +
         (list.length ? list.filter(function (d) { return d.active; }).map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.phone) + '</td><td>' + esc(d.vehicle) + '</td><td>' + esc(d.plate) + '</td></tr>'; }).join('') : '<tr><td colspan="4">Aucun chauffeur enregistré.</td></tr>') + '</tbody></table>';
       main().innerHTML = h; return;
@@ -562,7 +691,7 @@
     var d = document.getElementById('fcpc-drawer');
     var drv = '<option value="">— Plus tard —</option>' + S.drivers.filter(function (x) { return x.active; }).map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name + (x.vehicle ? ' · ' + x.vehicle : '')) + '</option>'; }).join('');
     d.innerHTML = '<button class="x" data-act="close">×</button><h2 style="font-size:30px;margin:0 0 4px">Nouvelle course</h2>' +
-      '<div class="fcpc-sub">' + (CAN.manage ? 'Avec un tarif convenu, la course est confirmée directement.' : 'La course sera transmise au gérant pour validation.') + '</div>' +
+      '<div class="fcpc-sub">' + ((CAN.manage || CAN.validate) ? 'Avec un tarif convenu, la course est confirmée directement.' : 'La course sera transmise au gérant pour validation.') + '</div>' +
       '<h3>Reçue par</h3>' + pick('nc-ch', [['phone', 'Téléphone'], ['whatsapp', 'WhatsApp'], ['email', 'E-mail'], ['onsite', 'Sur place'], ['partner', 'Partenaire']], 'phone') +
       '<h3>Client</h3><div class="fcpc-grid">' + field('nc-first', 'Prénom *') + field('nc-last', 'Nom') + field('nc-phone', 'Téléphone *', 'tel') + field('nc-email', 'E-mail', 'email') + '</div>' +
       '<label class="fcpc-chk"><input type="checkbox" id="nc-for"> Le passager est une autre personne</label>' +
@@ -697,7 +826,7 @@
     return '<span class="fcpc-tag ' + m[1] + '">' + m[0] + '</span>' + (d.photoPending ? ' <span class="fcpc-tag warn">Photo à valider</span>' : '') + (pendingDocs(d) ? ' <span class="fcpc-tag warn">' + pendingDocs(d) + ' pièce' + (pendingDocs(d) > 1 ? 's' : '') + ' à valider</span>' : '');
   }
   function dossierAlerts() {
-    if (!CAN.manage || !S.drivers.length) return '';
+    if (!(CAN.manage || CAN.drivers) || !S.drivers.length) return '';
     var rows = [];
     S.drivers.forEach(function (d) {
       if (!d.active || !d.check) return;
@@ -940,6 +1069,8 @@
         if (S.tab === 'drivers') renderDrivers();
       });
     }
+    if (S.tab === 'team' && teamClick(t)) return;
+    if (S.tab === 'atelier' && atelierClick(t)) return;
     if ((a = t.getAttribute('data-team-link'))) { t.disabled = true; return api('team/link', { id: +a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Nouveau lien d’accès envoyé.' : (r.message || 'Envoi impossible.')); }); }
     if ((a = t.getAttribute('data-team-del'))) { if (!confirm('Retirer ' + t.getAttribute('data-name') + ' de l’équipe ? Son accès à la Console est coupé immédiatement.')) return; return api('team/remove', { id: +a }).then(function (r) { if (r.ok) { S.team = r; renderTeam(); toast('Accès retiré.'); } else toast(r.message || 'Impossible.'); }); }
     if ((a = t.getAttribute('data-wa-client'))) return waClient(a);
@@ -983,6 +1114,12 @@
     var t = e.target, a;
     if ((a = t.getAttribute('data-assign'))) return assign(a, t.value, t);
     if (t.hasAttribute('data-photo-up')) return photoUpload(t);
+    if ((a = t.getAttribute('data-mprof'))) {
+      if (t.value === 'custom') { S.teamOpen = +a; renderTeam(); return; }
+      t.disabled = true;
+      return api('team/perms', { id: +a, profile: t.value }).then(function (r) { if (!r.ok) { toast(r.message || 'Changement impossible.'); return loadTeam(); } S.team = r; renderTeam(); toast('Rôle mis à jour.'); });
+    }
+    if (t.hasAttribute && t.className === 'fcpc-rname') { S.profDirty = true; }
     if (t.id === 'fcpc-caldate' && t.value) { S.date = t.value; return loadCal(); }
     if (t.id === 'fcpc-date' && t.value) { S.date = t.value; if (S.tab === 'map') loadMap(); else loadBoard(); }
     if (t.id === 'sb-driver') { S.sbDriver = t.value; if (S.sbDriver) loadStatement(); }
@@ -994,5 +1131,5 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) { S.open = null; document.getElementById('fcpc-drawer').classList.remove('open'); } });
 
   shell();
-  go('today');
+  go(['today', 'week', 'list', 'map', 'drivers', 'finance', 'pay', 'selfbill'].filter(allowed)[0] || 'today');
 })();
