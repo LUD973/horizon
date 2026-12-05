@@ -692,7 +692,7 @@ final class DriverController
         if (!empty($m['masked'])) {
             return $this->out(['ok' => false, 'message' => 'Acceptez d’abord la course.'], 403);
         }
-        $name = trim(mb_substr(sanitize_text_field((string) ($request->get_param('name') ?? '')), 0, 40));
+        $name = trim(mb_substr(sanitize_text_field((string) ($request->get_param('name') ?? '')), 0, 60));
         if ($name === '') {
             $name = (string) $m['name'];
         }
@@ -704,21 +704,31 @@ final class DriverController
         exit;
     }
 
-    /** Mise en page de la pancarte : fond bleu nuit, blason or, nom en grand, signature de la Maison. */
+    /**
+     * Pancarte de la Maison (modèle habituel : cadre or, blason FCP orné, fond nuit), nom du client en lettres d'or.
+     * Le nom peut tenir sur deux lignes : « M. LUAN / Mme CAROLINA » (barre oblique = retour à la ligne).
+     */
     public static function signPdf(string $name): string
     {
         $W = 841.89;
         $H = 595.28;
         $p = new \FCP\Horizon\Support\SimplePdf($W, $H);
-        $navy = [0.043, 0.122, 0.227];
-        $gold = [0.776, 0.631, 0.357];
-        $ivory = [0.965, 0.945, 0.906];
-        $p->rect(0, 0, $W, $H, $navy);
-        $p->jpeg(FCP_HORIZON_DIR . 'assets/img/crest.jpg', ($W - 250) / 2, $H - 255, 250, 250);
-        $size = min(100, 720 / max(1, \FCP\Horizon\Support\SimplePdf::width($name, 1, 'T')));
-        $p->center(205, $name, $size, 'T', $ivory);
-        $p->line(($W - 120) / 2, 160, ($W + 120) / 2, 160, $gold, 0.8);
-        $p->center(122, 'FRENCH CLASS PRESTIGE', 13, 'B', $gold, 4);
+        $p->jpeg(FCP_HORIZON_DIR . 'assets/img/sign-template.jpg', 0, 0, $W, $H);
+        $gold = [0.98, 0.835, 0.33];
+        $lines = array_values(array_filter(array_map('trim', preg_split('#\s*/\s*|\n#u', $name) ?: []), static fn ($l) => $l !== ''));
+        $lines = array_slice($lines !== [] ? $lines : [$name], 0, 2);
+        // Zone libre du modèle : entre le blason et l'ornement du bas (≈ 180 à 345 pt), largeur utile ≈ 700 pt.
+        $size = 80.0;
+        foreach ($lines as $l) {
+            $size = min($size, 700 / max(1, \FCP\Horizon\Support\SimplePdf::width(mb_strtoupper($l) === $l ? $l : $l, 1, 'TB')));
+        }
+        if (count($lines) === 2) {
+            $size = min($size, 78);
+            $p->center(285, $lines[0], $size, 'TB', $gold);
+            $p->center(285 - $size * 1.05, $lines[1], $size, 'TB', $gold);
+        } else {
+            $p->center(240, $lines[0], $size, 'TB', $gold);
+        }
         return $p->output();
     }
 

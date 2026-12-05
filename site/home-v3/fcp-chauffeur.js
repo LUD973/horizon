@@ -457,7 +457,7 @@
       '<button type="button" class="ghost" data-confirm="0" data-ref="' + esc(m.reference) + '"' + (S.busy ? ' disabled' : '') + '>' + (no ? 'Confirmer : je ne peux pas la faire' : 'Je ne peux pas') + '</button></div>';
   }
   /* Pancarte d'accueil nominative : à l'écran (téléphone en paysage, écran maintenu allumé) ou en PDF à imprimer. */
-  var CREST = '/wp-content/plugins/fcp-horizon-bridge/assets/img/icon-512.png';
+  var SIGN_TPL = '/wp-content/plugins/fcp-horizon-bridge/assets/img/sign-template.jpg';
   function signBtn(m) {
     if (m.masked || m.accepted === false || m.cancelled || !m.name) return '';
     return '<div class="white" style="gap:8px"><span class="kd">Accueil nominatif</span><span style="font-size:13px;opacity:.8">Pancarte à la marque de la Maison, au nom du client.</span>' +
@@ -466,16 +466,20 @@
   var SIGN = { lock: null };
   function signOpen(ref) {
     var m = find(ref); if (!m) return;
-    var name = SIGN.name && SIGN.ref === ref ? SIGN.name : m.name;
+    var name = SIGN.name && SIGN.ref === ref ? SIGN.name : String(m.name || '').toUpperCase();
+    var lines = name.split(/\s*\/\s*/).filter(Boolean).slice(0, 2);
     SIGN.ref = ref; SIGN.name = name;
     var el = document.getElementById('fcp-sign') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'fcp-sign' }));
     var pdf = API + 'driver/sign?r=' + encodeURIComponent(m.reference) + '&s=' + encodeURIComponent(m.sig) + '&name=' + encodeURIComponent(name);
-    el.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:#0B1F3A;color:#F6F1E7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;padding:4vh 4vw;box-sizing:border-box');
-    el.innerHTML = '<img src="' + CREST + '" alt="French Class Prestige" style="height:30vh;max-height:260px;width:auto">' +
-      '<div id="fcp-sign-name" style="font-family:\'Cormorant Garamond\',Georgia,serif;font-weight:500;line-height:1.05;font-size:min(16vw,22vh);max-width:96vw;word-break:break-word">' + esc(name) + '</div>' +
-      '<div style="width:120px;height:1px;background:#C6A15B"></div><div style="font:500 13px Jost,sans-serif;letter-spacing:.35em;color:#C6A15B">FRENCH CLASS PRESTIGE</div>' +
+    el.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:#01071A;color:#F6F1E7;display:flex;align-items:center;justify-content:center;box-sizing:border-box');
+    // Le modèle habituel de la Maison (cadre or, blason orné) ; le nom s'inscrit dans la zone libre, en lettres d'or.
+    var bw = 'min(100vw, calc(100vh * 1.4165))', longest = Math.max.apply(null, lines.map(function (l) { return l.length; }).concat([4]));
+    var fs = Math.min(lines.length > 1 ? 9.5 : 12, 125 / longest);
+    el.innerHTML = '<div style="position:relative;width:' + bw + ';aspect-ratio:1493/1054;background:url(' + SIGN_TPL + ') center/100% 100% no-repeat;container-type:inline-size">' +
+      '<div id="fcp-sign-name" style="position:absolute;left:7%;right:7%;top:42%;bottom:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FAD554;font-family:Georgia,\'Times New Roman\',serif;font-weight:700;line-height:1.05;font-size:' + fs + 'cqw;text-align:center">' +
+      lines.map(function (l) { return '<span style="white-space:nowrap">' + esc(l) + '</span>'; }).join('') + '</div></div>' +
       '<div id="fcp-sign-bar" style="position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:rgba(0,0,0,.35)">' +
-      '<input id="fcp-sign-in" value="' + esc(name) + '" maxlength="40" style="flex:1;min-width:160px;max-width:360px;padding:10px;border-radius:6px;border:1px solid #31476a;background:#13294a;color:#fff;font:16px Jost">' +
+      '<input id="fcp-sign-in" value="' + esc(name) + '" maxlength="60" placeholder="M. LUAN / Mme CAROLINA" title="Une barre oblique / passe à la ligne" style="flex:1;min-width:160px;max-width:360px;padding:10px;border-radius:6px;border:1px solid #31476a;background:#13294a;color:#fff;font:16px Jost">' +
       '<button type="button" data-signact="apply" style="padding:10px 14px;border:0;border-radius:6px;background:#C6A15B;color:#0B1F3A;font:500 13px Jost">Modifier</button>' +
       '<a href="' + pdf + '" target="_blank" rel="noopener" style="padding:10px 14px;border-radius:6px;border:1px solid #C6A15B;color:#F6F1E7;font:500 13px Jost;text-decoration:none">PDF à imprimer</a>' +
       '<button type="button" data-signact="hide" style="padding:10px 14px;border:1px solid rgba(246,241,231,.4);border-radius:6px;background:transparent;color:#F6F1E7;font:500 13px Jost">Masquer ces boutons</button>' +
@@ -484,7 +488,7 @@
       var b = e.target.closest('[data-signact]'), bar = document.getElementById('fcp-sign-bar');
       if (!b) { if (bar) bar.style.display = 'flex'; return; }
       var a = b.getAttribute('data-signact');
-      if (a === 'apply') { SIGN.name = document.getElementById('fcp-sign-in').value.trim() || m.name; signOpen(ref); }
+      if (a === 'apply') { SIGN.name = document.getElementById('fcp-sign-in').value.trim() || String(m.name || '').toUpperCase(); signOpen(ref); }
       else if (a === 'hide') { e.stopPropagation(); bar.style.display = 'none'; }
       else if (a === 'close') { el.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {} try { if (SIGN.lock) SIGN.lock.release(); } catch (x) {} SIGN.lock = null; }
     };

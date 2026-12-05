@@ -44,7 +44,7 @@ final class SimplePdf
     {
         $w = 0.0;
         foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $ch) {
-            $w += $ch === ' ' ? 0.25 : (preg_match('/\p{Lu}/u', $ch) ? ($font === 'T' ? 0.68 : 0.7) : (preg_match('/\p{Ll}/u', $ch) ? ($font === 'T' ? 0.46 : 0.52) : 0.5));
+            $w += $ch === ' ' ? 0.25 : (preg_match('/\p{Lu}/u', $ch) ? ($font === 'T' ? 0.68 : ($font === 'TB' ? 0.74 : 0.7)) : (preg_match('/\p{Ll}/u', $ch) ? ($font === 'TB' ? 0.5 : ($font === 'T' ? 0.46 : 0.52)) : 0.5));
         }
         return $w * $size;
     }
@@ -60,7 +60,7 @@ final class SimplePdf
     /** Polices : R Helvetica, B Helvetica gras, T Times. @param float[] $rgb */
     public function text(float $x, float $y, string $s, float $size, string $font = 'R', array $rgb = [0, 0, 0], float $spacing = 0): void
     {
-        $f = ['R' => 'F1', 'B' => 'F2', 'T' => 'F3'][$font] ?? 'F1';
+        $f = ['R' => 'F1', 'B' => 'F2', 'T' => 'F3', 'TB' => 'F4'][$font] ?? 'F1';
         $this->ops .= sprintf("BT %s rg /%s %.2F Tf %.2F Tc %.2F %.2F Td (%s) Tj ET\n", $this->rgb($rgb), $f, $size, $spacing, $x, $y, $this->enc($s));
     }
 
@@ -76,11 +76,12 @@ final class SimplePdf
         $objs = [
             '<< /Type /Catalog /Pages 2 0 R >>',
             '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >>%s >> >>', $this->w, $this->h, $this->jpeg !== '' ? ' /XObject << /Im1 8 0 R >>' : ''),
+            sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 8 0 R >>%s >> >>', $this->w, $this->h, $this->jpeg !== '' ? ' /XObject << /Im1 9 0 R >>' : ''),
             "<< /Length " . strlen($this->ops) . " >>\nstream\n" . $this->ops . "endstream",
             $font('Helvetica'),
             $font('Helvetica-Bold'),
             $font('Times-Roman'),
+            $font('Times-Bold'),
         ];
         if ($this->jpeg !== '') {
             $objs[] = "<< /Type /XObject /Subtype /Image /Width {$this->jw} /Height {$this->jh} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " . strlen($this->jpeg) . " >>\nstream\n" . $this->jpeg . "\nendstream";
