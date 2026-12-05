@@ -103,6 +103,11 @@ final class Plugin
         (new \FCP\Horizon\Application\AutoDispatch($this->config))->register();
         (new \FCP\Horizon\Application\MissionOrder($this->config))->register();
         (new \FCP\Horizon\Application\PartnerOffer($this->config))->register();
+        // Applications (chauffeur, Mon espace) : jamais la barre d'administration WordPress, même connecté.
+        add_filter('show_admin_bar', static function (bool $show): bool {
+            $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+            return preg_match('#^/(chauffeur|mon-espace|en/my-space|console|course-partenaire|recu)(/|$)#', $path) ? false : $show;
+        });
         // Suivi instantané : chaque changement d'une course prévient aussitôt la Console, le client et le chauffeur.
         \FCP\Horizon\Support\Live::boot($this->config);
         $live = function (string $ref, ...$rest): void {

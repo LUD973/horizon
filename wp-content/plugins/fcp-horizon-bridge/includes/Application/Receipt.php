@@ -67,6 +67,15 @@ final class Receipt
                 Logger::error('Reçu illisible', ['ref' => $ref, 'error' => $e->getMessage()]);
             }
         }
+        if (isset($_GET['pdf']) && $row !== null && self::ready(is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [])) {
+            $pdf = $this->pdf($row);
+            status_header(200);
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="Recu-' . preg_replace('/[^A-Za-z0-9-]/', '', (string) $row['public_reference']) . '.pdf"');
+            header('Content-Length: ' . strlen($pdf));
+            echo $pdf;
+            exit;
+        }
         status_header(200);
         echo $this->page($row);
         exit;
@@ -98,9 +107,36 @@ final class Receipt
         if (!self::ready($flex)) {
             return $head . '<h1>Reçu bientôt disponible</h1><p class="sub">Le reçu de la course ' . esc_html($ref) . ' sera prêt dès la fin du trajet.</p><div class="acts"><a class="btn" href="' . $espace . '">Mon espace</a></div>' . $foot;
         }
+        ['fin' => $fin, 'rows' => $rows, 'paid' => $paid, 'legal' => $L] = $this->facts($row);
+        $eur = static fn (float $v): string => number_format($v, 2, ',', "\u{202F}") . "\u{00A0}€";
+        $h = $head . '<h1>Reçu de course</h1><p class="sub">Merci d’avoir voyagé avec la Maison.</p>';
+        foreach ($rows as $r) {
+            $h .= '<div class="r"><span>' . esc_html($r[0]) . '</span><span>' . esc_html($r[1]) . '</span></div>';
+        }
+        if ($fin['price'] !== null) {
+            $h .= '<div class="r"><span>Montant hors taxes</span><span>' . $eur((float) $fin['ht']) . '</span></div>'
+                . '<div class="r"><span>TVA 10 % (transport de personnes)</span><span>' . $eur((float) $fin['vat']) . '</span></div>'
+                . '<div class="tot"><span class="k">Total TTC</span><b>' . $eur((float) $fin['price']) . '</b></div>'
+                . '<p class="sub" style="margin:10px 0 0">' . esc_html(self::paidText($paid)) . '</p>';
+        } else {
+            $h .= '<p class="sub" style="margin-top:18px">Le montant de cette course vous est communiqué par la Maison.</p>';
+        }
+        $pdfUrl = esc_url(add_query_arg('pdf', '1', self::link($ref)));
+        $h .= '<div class="acts"><a class="btn" href="' . $pdfUrl . '" download>Télécharger le reçu (PDF)</a><button class="btn g" onclick="try{window.print()}catch(e){}">Imprimer</button><a class="btn g" href="' . $espace . '">Mon espace</a></div>'
+            . '<p class="legal">' . esc_html($L['company']) . ' · ' . esc_html($L['address']) . ' · SIRET ' . esc_html($L['siret'])
+            . ($L['evtc'] !== '' ? ' · Registre VTC ' . esc_html($L['evtc']) : '') . '<br>Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : '
+            . esc_html($L['phone']) . '.</p>';
+        return $h . $foot;
+    }
+
+    /** Les éléments du reçu, communs à la page et au PDF. @param array<string,mixed> $row @return array<string,mixed> */
+    private function facts(array $row): array
+    {
+        $d = $row['details'] ?? [];
+        $flex = is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [];
+        $ref = (string) $row['public_reference'];
         $fin = Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($d['notes'] ?? ''), $d);
         $L = MissionOrder::legal();
-        $eur = static fn (float $v): string => number_format($v, 2, ',', "\u{202F}") . "\u{00A0}€";
         $date = (string) ($d['service_date'] ?? '');
         $when = $date !== '' ? wp_date('l j F Y', (int) strtotime($date . ' 12:00:00')) : '';
         $time = substr((string) ($d['service_time'] ?? ''), 0, 5);
@@ -109,7 +145,7 @@ final class Receipt
         $c = $row['contact'] ?? [];
         $client = trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? ''));
         $org = trim((string) ($flex['organization'] ?? ''));
-        $driver = trim((string) strtok((string) ($flex['dispatch']['name'] ?? ''), ' '));
+        $driver = mb_convert_case(trim((string) strtok((string) ($flex['dispatch']['name'] ?? ''), ' ')), MB_CASE_TITLE, 'UTF-8');
         $paid = null;
         foreach (is_array($row['payments'] ?? null) ? $row['payments'] : [] as $p) {
             if (($p['status'] ?? '') === 'paid') {
@@ -127,22 +163,60 @@ final class Receipt
             ['Chauffeur', $driver],
             ['Fin de course', $done !== '' ? wp_date('j F Y à H \h i', (int) strtotime($done)) : ''],
         ], static fn ($r) => is_array($r) && $r[1] !== '');
-        $h = $head . '<h1>Reçu de course</h1><p class="sub">Merci d’avoir voyagé avec la Maison.</p>';
-        foreach ($rows as $r) {
-            $h .= '<div class="r"><span>' . esc_html($r[0]) . '</span><span>' . esc_html($r[1]) . '</span></div>';
+        return ['fin' => $fin, 'rows' => array_values($rows), 'paid' => $paid, 'legal' => $L];
+    }
+
+    /** Texte du règlement. @param array<string,mixed>|null $paid */
+    private static function paidText(?array $paid): string
+    {
+        return $paid !== null ? 'Réglé par carte' . (!empty($paid['paid_at']) ? ' le ' . wp_date('j F Y', (int) strtotime((string) $paid['paid_at'])) : '') . '.' : 'Règlement selon les conditions convenues avec la Maison.';
+    }
+
+    /** Reçu en PDF (téléchargement direct : fonctionne dans tous les navigateurs, y compris celui de WhatsApp). @param array<string,mixed> $row */
+    private function pdf(array $row): string
+    {
+        ['fin' => $fin, 'rows' => $rows, 'paid' => $paid, 'legal' => $L] = $this->facts($row);
+        $eur = static fn (float $v): string => number_format($v, 2, ',', ' ') . ' €';
+        $p = new \FCP\Horizon\Support\SimplePdf();
+        $navy = [0.043, 0.122, 0.227];
+        $gold = [0.478, 0.361, 0.169];
+        $grey = [0.36, 0.39, 0.46];
+        $y = 780;
+        $p->text(60, $y, 'FRENCH CLASS PRESTIGE', 9, 'B', $gold, 2.2);
+        $y -= 40;
+        $p->text(60, $y, 'Reçu de course', 26, 'T', $navy);
+        $y -= 20;
+        $p->text(60, $y, 'Merci d’avoir voyagé avec la Maison.', 10.5, 'R', $grey);
+        $y -= 30;
+        foreach ($rows as [$k, $v]) {
+            $lines = explode("\n", wordwrap((string) $v, 58, "\n", true));
+            $p->text(60, $y, (string) $k, 10.5, 'R', $gold);
+            foreach ($lines as $i => $l) {
+                $p->text(200, $y - $i * 14, $l, 10.5, 'R', $navy);
+            }
+            $y -= 14 * count($lines) + 10;
+            $p->line(60, $y + 4, 535, $y + 4, [0.9, 0.86, 0.78], 0.6);
+            $y -= 8;
         }
         if ($fin['price'] !== null) {
-            $h .= '<div class="r"><span>Montant hors taxes</span><span>' . $eur((float) $fin['ht']) . '</span></div>'
-                . '<div class="r"><span>TVA 10 % (transport de personnes)</span><span>' . $eur((float) $fin['vat']) . '</span></div>'
-                . '<div class="tot"><span class="k">Total TTC</span><b>' . $eur((float) $fin['price']) . '</b></div>'
-                . '<p class="sub" style="margin:10px 0 0">' . ($paid !== null ? 'Réglé par carte' . (!empty($paid['paid_at']) ? ' le ' . esc_html(wp_date('j F Y', (int) strtotime((string) $paid['paid_at']))) : '') . '.' : 'Règlement selon les conditions convenues avec la Maison.') . '</p>';
+            $p->text(60, $y, 'Montant hors taxes', 10.5, 'R', $gold);
+            $p->text(260, $y, $eur((float) $fin['ht']), 10.5, 'R', $navy);
+            $y -= 22;
+            $p->text(60, $y, 'TVA 10 % (transport de personnes)', 10.5, 'R', $gold);
+            $p->text(260, $y, $eur((float) $fin['vat']), 10.5, 'R', $navy);
+            $y -= 16;
+            $p->line(60, $y, 535, $y, $navy, 1.6);
+            $y -= 30;
+            $p->text(60, $y + 4, 'TOTAL TTC', 9, 'B', $gold, 2.2);
+            $p->text(200, $y, $eur((float) $fin['price']), 24, 'T', $navy);
+            $y -= 22;
+            $p->text(60, $y, self::paidText($paid), 10.5, 'R', $grey);
         } else {
-            $h .= '<p class="sub" style="margin-top:18px">Le montant de cette course vous est communiqué par la Maison.</p>';
+            $p->text(60, $y, 'Le montant de cette course vous est communiqué par la Maison.', 10.5, 'R', $grey);
         }
-        $h .= '<div class="acts"><button class="btn" onclick="window.print()">Imprimer ou enregistrer en PDF</button><a class="btn g" href="' . $espace . '">Mon espace</a></div>'
-            . '<p class="legal">' . esc_html($L['company']) . ' · ' . esc_html($L['address']) . ' · SIRET ' . esc_html($L['siret'])
-            . ($L['evtc'] !== '' ? ' · Registre VTC ' . esc_html($L['evtc']) : '') . '<br>Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : '
-            . esc_html($L['phone']) . '.</p>';
-        return $h . $foot;
+        $legal = $L['company'] . ' · ' . $L['address'] . ' · SIRET ' . $L['siret'] . ($L['evtc'] !== '' ? ' · Registre VTC ' . $L['evtc'] : '');
+        $p->text(60, 90, $legal, 8.5, 'R', $grey);
+        $p->text(60, 76, 'Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : ' . $L['phone'] . '.', 8.5, 'R', $grey);
+        return $p->output();
     }
 }
