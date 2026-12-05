@@ -1022,9 +1022,10 @@ function fcpGtSet(v) {
 function fcpGoLang(lang) {
   var path = location.pathname, en = window.FCP_LANG === 'en', inv = {}, k;
   for (k in FCP_PAIRS) inv[FCP_PAIRS[k]] = k;
-  var frPath = en ? (inv[path] || '/') : path, cur = fcpGtLang();
+  var alt = function (l) { var x = document.querySelector('link[rel="alternate"][hreflang="' + l + '"]'); try { return x ? new URL(x.href, location.href).pathname : null; } catch (e) { return null; } };
+  var frPath = en ? (inv[path] || alt('fr') || '/') : path, cur = fcpGtLang();
   var target;
-  if (lang === 'en') { fcpGtSet(''); target = en ? path : (FCP_PAIRS[path] || '/en/'); }
+  if (lang === 'en') { fcpGtSet(''); target = en ? path : (FCP_PAIRS[path] || alt('en') || '/en/'); }
   else if (lang === 'fr') { fcpGtSet(''); target = frPath; }
   else { fcpGtSet('/fr/' + lang); target = frPath; }
   if (target !== path) location.href = target;
