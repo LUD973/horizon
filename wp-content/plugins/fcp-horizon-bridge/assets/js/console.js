@@ -1158,12 +1158,13 @@
         '<div class="fcpc-nav"><input type="date" id="fcpc-date" value="' + esc(S.date) + '"><button class="fcpc-btn" data-act="map-reload">Actualiser</button></div></div>' +
         '<div id="fcpc-livebar" class="fcpc-livebar"></div><div id="fcpc-map" class="fcpc-map"></div><div id="fcpc-maplist" class="fcpc-note"></div>';
       liveBar();
-      if (!it.length && !lv.length) { document.getElementById('fcpc-map').innerHTML = '<div class="fcpc-empty" style="height:100%">Aucune course ce jour-là, et aucun chauffeur en service.</div>'; return; }
       loadLeaflet(function () {
         var map = L.map('fcpc-map', { zoomSnap: 0.25 }).setView([48.8566, 2.3522], 11);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
         S.mapObj = map; drawLive(map);
-        if (!it.length) { var lp = lv.map(function (d) { return [d.lat, d.lng]; }); if (lp.length) map.fitBounds(lp, { padding: [60, 60], maxZoom: 13 }); document.getElementById('fcpc-maplist').textContent = 'Aucune course ce jour-là.'; return; }
+        // La carte de Paris reste toujours affichée, même un jour sans course ni chauffeur en service.
+        setTimeout(function () { map.invalidateSize(); }, 200);
+        if (!it.length) { var lp = lv.map(function (d) { return [d.lat, d.lng]; }); if (lp.length) map.fitBounds(lp, { padding: [60, 60], maxZoom: 13 }); document.getElementById('fcpc-maplist').textContent = 'Aucune course ce jour-là' + (lv.length ? '.' : ', et aucun chauffeur en service.'); return; }
         document.getElementById('fcpc-maplist').textContent = 'Localisation des adresses…';
         geocode(it.map(function (x) { return x.origin; }), function (cache) {
           var pts = [], miss = [];
