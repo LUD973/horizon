@@ -959,6 +959,12 @@ final class PortalController
         return new PortalRepository(new SupabaseClient($this->config));
     }
 
+    /** @param array<string,mixed> $data */
+    private function out(array $data, int $code): WP_REST_Response
+    {
+        return $this->noStore(new WP_REST_Response($data, $code));
+    }
+
     private function noStore(WP_REST_Response $r): WP_REST_Response
     {
         $r->header('Cache-Control', 'no-store, private');
