@@ -79,6 +79,7 @@ final class AutoDispatch
         $all = self::live();
         $cur = $all[$driverId] ?? ['on' => false, 'lat' => null, 'lng' => null, 'acc' => null, 'at' => 0, 'since' => 0];
         if ($on !== null && $on !== (bool) $cur['on']) {
+            \FCP\Horizon\Support\Live::console(); // en service / hors service : la carte se met à jour aussitôt
             $cur['on'] = $on;
             $cur['since'] = time();
         }
@@ -223,6 +224,7 @@ final class AutoDispatch
         // Le chauffeur préféré n'est pas forcément en service : il a plus de temps pour répondre.
         $wait = $isPref ? ($mins > self::WINDOW_MINUTES ? 1800 : 300) : self::OFFER_SECONDS;
         $auto['offer'] = ['driver' => $next['id'], 'until' => time() + $wait, 'pref' => $isPref];
+        \FCP\Horizon\Support\Live::driver((string) $next['id']); // la proposition s'affiche aussitôt dans son application
         $auto['tried'] = array_values(array_unique(array_merge($auto['tried'] ?? [], [$next['id']])));
         $auto['log'][] = ['at' => time(), 'txt' => 'Tentative ' . $auto['attempt'] . ' : proposée à ' . $next['name'] . ($isPref ? ' (chauffeur préféré du client)' : '') . ($next['km'] !== null ? ' (' . $next['km'] . ' km)' : '')];
         if ($manual && $mins < 0) {

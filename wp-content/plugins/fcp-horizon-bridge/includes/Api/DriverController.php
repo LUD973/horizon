@@ -365,6 +365,7 @@ final class DriverController
             'offers' => $ad->offersFor($c['id']), // y compris hors service : le chauffeur préféré d'un client
             'driver' => self::profile($c),
             'maison' => self::MAISON_PHONE,
+            'rt'     => \FCP\Horizon\Support\Live::client('d', (string) $c['id']),
             'statements' => array_values(array_filter(SelfBilling::history(200), static fn ($x) => $x['driverId'] === $c['id'])),
             'today'  => wp_date('Y-m-d'),
             'items'  => $items,

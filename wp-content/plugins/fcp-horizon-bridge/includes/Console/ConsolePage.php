@@ -40,6 +40,7 @@ final class ConsolePage
             'user'  => $u ? (string) $u->display_name : '',
             'role'  => Roles::label(),
             'can'   => Roles::rights(),
+            'live'  => \FCP\Horizon\Support\Live::client('console', 'all'),
         ]);
     }
 

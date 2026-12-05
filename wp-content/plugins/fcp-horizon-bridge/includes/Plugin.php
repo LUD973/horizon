@@ -103,6 +103,24 @@ final class Plugin
         (new \FCP\Horizon\Application\AutoDispatch($this->config))->register();
         (new \FCP\Horizon\Application\MissionOrder($this->config))->register();
         (new \FCP\Horizon\Application\PartnerOffer($this->config))->register();
+        // Suivi instantané : chaque changement d'une course prévient aussitôt la Console, le client et le chauffeur.
+        \FCP\Horizon\Support\Live::boot($this->config);
+        $live = function (string $ref, ...$rest): void {
+            try {
+                $row = (new \FCP\Horizon\Console\ConsoleRepository(new \FCP\Horizon\Data\SupabaseClient($this->config)))->byReference($ref);
+                if ($row !== null) {
+                    \FCP\Horizon\Support\Live::course($row);
+                }
+                if (isset($rest[0]) && is_string($rest[0]) && $rest[0] !== '' && !in_array($rest[0], ['en_route', 'on_site', 'on_board', 'done', 'accepted', 'rejected', 'expired', 'closed', 'mission', 'new'], true)) {
+                    \FCP\Horizon\Support\Live::driver($rest[0]); // chauffeur retiré de la course
+                }
+            } catch (\Throwable $e) {
+                // Le signal est un plus : jamais bloquant.
+            }
+        };
+        foreach (['fcp_ride_status' => 2, 'fcp_dispatch' => 1, 'fcp_unassign' => 2, 'fcp_mission_accepted' => 1, 'fcp_enquiry_status' => 2] as $hook => $n) {
+            add_action($hook, $live, 99, $n);
+        }
         // Reçu de course : page à la marque de la Maison, lien signé envoyé au client en fin de course.
         (new \FCP\Horizon\Application\Receipt($this->config))->register();
 

@@ -178,6 +178,7 @@ final class TeamAccess
                 'role'   => Roles::label(),
                 'can'    => Roles::rights(),
                 'front'  => true,
+                'live'   => \FCP\Horizon\Support\Live::client('console', 'all'),
                 'logout' => add_query_arg(['sortir' => 1, '_n' => wp_create_nonce('fcp_console_out')], self::url()),
             ];
             $out .= '<link rel="stylesheet" href="' . $css . '">'

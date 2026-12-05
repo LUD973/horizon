@@ -53,8 +53,14 @@ final class SupabaseClient implements SupabaseGateway
      * @param array<string,mixed> $row
      * @return array<string,mixed> la ligne insérée
      */
+    /** Tables dont un changement doit apparaître aussitôt dans la Console. */
+    private const LIVE_TABLES = ['enquiries' => 1, 'enquiry_details' => 1, 'payments' => 1];
+
     public function insert(string $table, array $row): array
     {
+        if (isset(self::LIVE_TABLES[$table])) {
+            \FCP\Horizon\Support\Live::console();
+        }
         $response = $this->request('POST', $this->restUrl($table), $row, [
             'Prefer' => 'return=representation',
         ]);
@@ -72,6 +78,9 @@ final class SupabaseClient implements SupabaseGateway
      */
     public function update(string $table, array $filters, array $patch): void
     {
+        if (isset(self::LIVE_TABLES[$table])) {
+            \FCP\Horizon\Support\Live::console();
+        }
         $url = add_query_arg(self::encodeQuery($filters), $this->restUrl($table));
         $this->request('PATCH', $url, $patch, ['Prefer' => 'return=minimal']);
     }
@@ -94,6 +103,9 @@ final class SupabaseClient implements SupabaseGateway
 
     public function updateReturning(string $table, array $filters, array $patch): array
     {
+        if (isset(self::LIVE_TABLES[$table])) {
+            \FCP\Horizon\Support\Live::console();
+        }
         $url = add_query_arg(self::encodeQuery($filters), $this->restUrl($table));
         $response = $this->request('PATCH', $url, $patch, ['Prefer' => 'return=representation']);
         return is_array($response) ? $response : [];

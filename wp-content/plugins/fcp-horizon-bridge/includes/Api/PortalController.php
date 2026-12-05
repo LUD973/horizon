@@ -302,6 +302,7 @@ final class PortalController
             'features' => ['book' => true, 'chat' => true, 'pay' => $this->payLive()],
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== ''],
             'accounts' => $accounts,
+            'live'     => \FCP\Horizon\Support\Live::client('c', $contactId),
         ], 200));
     }
 

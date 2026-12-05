@@ -118,6 +118,7 @@ final class RideChat
         $flex['chat'] = $chat;
         $this->client->update('enquiry_details', ['id' => 'eq.' . $course['details']['id']], ['flexible_json' => $flex]);
         $course['details']['flexible_json'] = $flex;
+        \FCP\Horizon\Support\Live::course($course); // le message apparaît aussitôt chez le client et le chauffeur
         return $course;
     }
 

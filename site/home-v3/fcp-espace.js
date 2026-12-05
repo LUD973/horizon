@@ -1140,6 +1140,31 @@
     api('trips?account=' + encodeURIComponent(S.account)).then(function (j) { if (j && j.ok) { set({ trips: j.trips || [] }); watchRide(); } }).catch(function () {});
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshTrips(); });
+  /* Suivi instantané : un signal temps réel (sans aucune donnée) déclenche une relecture immédiate.
+     Si la connexion temps réel tombe, la mise à jour régulière prend le relais, et la connexion se rétablit seule. */
+  var RT = { on: false };
+  function rtConnect(cfg, onPing) {
+    if (!cfg || !cfg.url || !cfg.ch || !window.WebSocket || RT.cfg) return;
+    RT.cfg = cfg;
+    var ws = null, hb = null, n = 0, retry = 1000, t = null, last = 0, wait = null;
+    var ping = function () { var now = Date.now(), gap = now - last; clearTimeout(t); t = setTimeout(function () { last = Date.now(); onPing(); }, gap > 1500 ? 250 : 1500 - gap); };
+    var later = function () { RT.on = false; clearTimeout(wait); wait = setTimeout(open, retry); retry = Math.min(retry * 2, 60000); };
+    function open() {
+      if (ws && ws.readyState < 2) return;
+      try { ws = new WebSocket(cfg.url); } catch (e) { later(); return; }
+      ws.onopen = function () {
+        retry = 1000; RT.on = true;
+        ws.send(JSON.stringify({ topic: 'realtime:' + cfg.ch, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: false }, access_token: cfg.key }, ref: String(++n), join_ref: String(n) }));
+        clearInterval(hb); hb = setInterval(function () { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++n) })); }, 25000);
+      };
+      ws.onmessage = function (m) { var d; try { d = JSON.parse(m.data); } catch (e) { return; } if (d && d.event === 'broadcast' && d.payload && d.payload.event === 'refresh') ping(); };
+      ws.onclose = function () { clearInterval(hb); later(); };
+      ws.onerror = function () { try { ws.close(); } catch (e) {} };
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && (!ws || ws.readyState > 1)) { retry = 1000; open(); } });
+    open();
+  }
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && (e.data.fcpPush || e.data.fcpOpen)) refreshTrips(); });
   function loadPrefs() {
     api('preferences').then(function (j) {
@@ -1156,6 +1181,7 @@
       var ids = j.accounts.map(function (a) { return a.id; });
       var acct = ids.indexOf(saved) > -1 ? saved : (j.accounts.length > 1 ? j.accounts[1].id : 'perso');
       S.me = j; S.account = acct; S.view = 'dash';
+      rtConnect(j.live, function () { refreshTrips(); if (typeof CH !== 'undefined' && CH.ref) chatLoad(); });
       var m = /#(trajets|projets|preferences)/.exec(location.hash);
       if (m) S.sec = { trajets: 'trips', projets: 'projects', preferences: 'prefs' }[m[1]];
       loadTrips(); loadPrefs();
