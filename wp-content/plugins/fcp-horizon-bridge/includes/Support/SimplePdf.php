@@ -10,6 +10,52 @@ namespace FCP\Horizon\Support;
 final class SimplePdf
 {
     private string $ops = '';
+    private string $jpeg = '';
+    private int $jw = 0;
+    private int $jh = 0;
+
+    /** Format de page en points (A4 portrait par défaut ; A4 paysage : 841.89 × 595.28). */
+    public function __construct(private float $w = 595.28, private float $h = 841.89)
+    {
+    }
+
+    /** Aplat de couleur. @param float[] $rgb */
+    public function rect(float $x, float $y, float $w, float $h, array $rgb): void
+    {
+        $this->ops .= sprintf("%s rg %.2F %.2F %.2F %.2F re f\n", $this->rgb($rgb), $x, $y, $w, $h);
+    }
+
+    /** Une image JPEG (une seule par document, suffisant pour un logo). */
+    public function jpeg(string $path, float $x, float $y, float $w, float $h): void
+    {
+        $info = @getimagesize($path);
+        $data = @file_get_contents($path);
+        if ($info === false || $data === false || ($info[2] ?? 0) !== IMAGETYPE_JPEG) {
+            return;
+        }
+        $this->jpeg = $data;
+        $this->jw = (int) $info[0];
+        $this->jh = (int) $info[1];
+        $this->ops .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /Im1 Do Q\n", $w, $h, $x, $y);
+    }
+
+    /** Largeur approximative d'un texte (polices standard), pour centrer. */
+    public static function width(string $s, float $size, string $font = 'T'): float
+    {
+        $w = 0.0;
+        foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $ch) {
+            $w += $ch === ' ' ? 0.25 : (preg_match('/\p{Lu}/u', $ch) ? ($font === 'T' ? 0.68 : 0.7) : (preg_match('/\p{Ll}/u', $ch) ? ($font === 'T' ? 0.46 : 0.52) : 0.5));
+        }
+        return $w * $size;
+    }
+
+    /** Texte centré horizontalement sur la page. @param float[] $rgb */
+    public function center(float $y, string $s, float $size, string $font = 'T', array $rgb = [0, 0, 0], float $spacing = 0): void
+    {
+        $len = mb_strlen($s);
+        $x = ($this->w - self::width($s, $size, $font) - $spacing * max(0, $len - 1)) / 2;
+        $this->text(max(10, $x), $y, $s, $size, $font, $rgb, $spacing);
+    }
 
     /** Polices : R Helvetica, B Helvetica gras, T Times. @param float[] $rgb */
     public function text(float $x, float $y, string $s, float $size, string $font = 'R', array $rgb = [0, 0, 0], float $spacing = 0): void
@@ -30,12 +76,15 @@ final class SimplePdf
         $objs = [
             '<< /Type /Catalog /Pages 2 0 R >>',
             '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>',
+            sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >>%s >> >>', $this->w, $this->h, $this->jpeg !== '' ? ' /XObject << /Im1 8 0 R >>' : ''),
             "<< /Length " . strlen($this->ops) . " >>\nstream\n" . $this->ops . "endstream",
             $font('Helvetica'),
             $font('Helvetica-Bold'),
             $font('Times-Roman'),
         ];
+        if ($this->jpeg !== '') {
+            $objs[] = "<< /Type /XObject /Subtype /Image /Width {$this->jw} /Height {$this->jh} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " . strlen($this->jpeg) . " >>\nstream\n" . $this->jpeg . "\nendstream";
+        }
         $out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
         $off = [];
         foreach ($objs as $i => $o) {

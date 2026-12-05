@@ -49,6 +49,7 @@ final class ConsoleController
         $r('concierge/partners', 'POST', 'csSavePartner', 'fcp_view_concierge');
         $r('concierge/send', 'POST', 'csSend', 'fcp_view_concierge');
         $r('concierge/offer', 'POST', 'csOffer', 'fcp_view_concierge');
+        $r('concierge/mode', 'POST', 'csMode', 'fcp_view_concierge');
         $r('lost-settings', 'GET', 'lostSettings', Roles::FINANCE);
         $r('lost-settings', 'POST', 'saveLostSettings', Roles::MANAGE);
         $r('enquiries', 'GET', 'enquiries', BackOffice::CAP);
@@ -533,6 +534,24 @@ final class ConsoleController
         return $this->out(['ok' => true] + $res);
     }
 
+    /** Qui vend : la Maison (marge, Stripe) ou l'agence partenaire (commission). Aussi : commission perçue. */
+    public function csMode(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
+        if ($row === null) {
+            return $this->out(['ok' => false, 'message' => 'Demande introuvable.'], 404);
+        }
+        $cs = new \FCP\Horizon\Application\ConciergeSourcing($this->config);
+        if ($req->get_param('commission')) {
+            $cs->commissionReceived($row);
+            $this->audit('concierge.commission', (string) $row['id'], ['ref' => $ref]);
+        } else {
+            $cs->setMode($row, (string) $req->get_param('mode'));
+        }
+        return $this->out(['ok' => true]);
+    }
+
     /** Propositions envoyées au client, au nom de la Maison (prix client fixés par la Maison). */
     public function csOffer(WP_REST_Request $req): WP_REST_Response
     {
@@ -864,7 +883,7 @@ final class ConsoleController
             'wishes'      => (string) ($r['category'] ?? '') === 'private' ? trim(preg_replace('/^\[[^\]]*\]\s*/u', '', $notes) ?? '') : '',
             'lost'        => \FCP\Horizon\Application\LostItem::view($flex, 'console'),
             'review'      => \FCP\Horizon\Application\Review::of($flex),
-            'sourcing'    => (string) ($r['category'] ?? '') === 'private' ? \FCP\Horizon\Application\ConciergeSourcing::view($flex) + ['draft' => \FCP\Horizon\Application\ConciergeSourcing::defaultBrief($r), 'suggest' => \FCP\Horizon\Application\ConciergeSourcing::suggestedKinds((string) ($r['subcategory'] ?? ''))] : null,
+            'sourcing'    => (string) ($r['category'] ?? '') === 'private' ? \FCP\Horizon\Application\ConciergeSourcing::view($flex) + ['how' => \FCP\Horizon\Application\ConciergeSourcing::mode($r), 'draft' => \FCP\Horizon\Application\ConciergeSourcing::defaultBrief($r), 'suggest' => \FCP\Horizon\Application\ConciergeSourcing::suggestedKinds((string) ($r['subcategory'] ?? ''))] : null,
             'created'     => (string) ($r['created_at'] ?? ''),
             'locale'      => (string) ($r['locale'] ?? 'fr'),
             'date'        => (string) ($d['service_date'] ?? ''),

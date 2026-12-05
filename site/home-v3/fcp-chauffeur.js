@@ -456,6 +456,41 @@
       '<button type="button" class="wide" data-confirm="1" data-ref="' + esc(m.reference) + '" style="background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A"' + (S.busy ? ' disabled' : '') + '>J’accepte la mission</button>' +
       '<button type="button" class="ghost" data-confirm="0" data-ref="' + esc(m.reference) + '"' + (S.busy ? ' disabled' : '') + '>' + (no ? 'Confirmer : je ne peux pas la faire' : 'Je ne peux pas') + '</button></div>';
   }
+  /* Pancarte d'accueil nominative : à l'écran (téléphone en paysage, écran maintenu allumé) ou en PDF à imprimer. */
+  var CREST = '/wp-content/plugins/fcp-horizon-bridge/assets/img/icon-512.png';
+  function signBtn(m) {
+    if (m.masked || m.accepted === false || m.cancelled || !m.name) return '';
+    return '<div class="white" style="gap:8px"><span class="kd">Accueil nominatif</span><span style="font-size:13px;opacity:.8">Pancarte à la marque de la Maison, au nom du client.</span>' +
+      '<button type="button" class="wide" data-sign="' + esc(m.reference) + '" style="background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A">Afficher la pancarte</button></div>';
+  }
+  var SIGN = { lock: null };
+  function signOpen(ref) {
+    var m = find(ref); if (!m) return;
+    var name = SIGN.name && SIGN.ref === ref ? SIGN.name : m.name;
+    SIGN.ref = ref; SIGN.name = name;
+    var el = document.getElementById('fcp-sign') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'fcp-sign' }));
+    var pdf = API + 'driver/sign?r=' + encodeURIComponent(m.reference) + '&s=' + encodeURIComponent(m.sig) + '&name=' + encodeURIComponent(name);
+    el.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:#0B1F3A;color:#F6F1E7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;padding:4vh 4vw;box-sizing:border-box');
+    el.innerHTML = '<img src="' + CREST + '" alt="French Class Prestige" style="height:30vh;max-height:260px;width:auto">' +
+      '<div id="fcp-sign-name" style="font-family:\'Cormorant Garamond\',Georgia,serif;font-weight:500;line-height:1.05;font-size:min(16vw,22vh);max-width:96vw;word-break:break-word">' + esc(name) + '</div>' +
+      '<div style="width:120px;height:1px;background:#C6A15B"></div><div style="font:500 13px Jost,sans-serif;letter-spacing:.35em;color:#C6A15B">FRENCH CLASS PRESTIGE</div>' +
+      '<div id="fcp-sign-bar" style="position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:rgba(0,0,0,.35)">' +
+      '<input id="fcp-sign-in" value="' + esc(name) + '" maxlength="40" style="flex:1;min-width:160px;max-width:360px;padding:10px;border-radius:6px;border:1px solid #31476a;background:#13294a;color:#fff;font:16px Jost">' +
+      '<button type="button" data-signact="apply" style="padding:10px 14px;border:0;border-radius:6px;background:#C6A15B;color:#0B1F3A;font:500 13px Jost">Modifier</button>' +
+      '<a href="' + pdf + '" target="_blank" rel="noopener" style="padding:10px 14px;border-radius:6px;border:1px solid #C6A15B;color:#F6F1E7;font:500 13px Jost;text-decoration:none">PDF à imprimer</a>' +
+      '<button type="button" data-signact="hide" style="padding:10px 14px;border:1px solid rgba(246,241,231,.4);border-radius:6px;background:transparent;color:#F6F1E7;font:500 13px Jost">Masquer ces boutons</button>' +
+      '<button type="button" data-signact="close" style="padding:10px 14px;border:1px solid rgba(246,241,231,.4);border-radius:6px;background:transparent;color:#F6F1E7;font:500 13px Jost">Fermer</button></div>';
+    el.onclick = function (e) {
+      var b = e.target.closest('[data-signact]'), bar = document.getElementById('fcp-sign-bar');
+      if (!b) { if (bar) bar.style.display = 'flex'; return; }
+      var a = b.getAttribute('data-signact');
+      if (a === 'apply') { SIGN.name = document.getElementById('fcp-sign-in').value.trim() || m.name; signOpen(ref); }
+      else if (a === 'hide') { e.stopPropagation(); bar.style.display = 'none'; }
+      else if (a === 'close') { el.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {} try { if (SIGN.lock) SIGN.lock.release(); } catch (x) {} SIGN.lock = null; }
+    };
+    try { if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().then(function () { try { screen.orientation.lock('landscape'); } catch (x) {} }).catch(function () {}); } catch (x) {}
+    try { if (navigator.wakeLock && !SIGN.lock) navigator.wakeLock.request('screen').then(function (l) { SIGN.lock = l; }).catch(function () {}); } catch (x) {}
+  }
   /* Objet oublié par un client : le chauffeur vérifie son véhicule, puis rapporte l'objet une fois la restitution réglée. */
   function lostBlock(m) {
     var L = m.lost; if (!L || L.state === 'returned' || L.state === 'not_found') return '';
@@ -573,7 +608,7 @@
       (m.pay != null && !m.cancelled ? '<span style="font-size:14px;color:#F6F1E7">Pour vous : <b style="color:#C9A867;font-weight:500">' + esc(eur(m.pay)) + '</b>' + (m.bonus > 0 ? ' · dont prime ' + esc(eur(m.bonus)) : '') + '</span>' : '') +
       '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
       '<div class="sb">';
-    h += confirmBlock(m) + lostBlock(m);
+    h += confirmBlock(m) + lostBlock(m) + signBtn(m);
     if (m.tierHint) h += '<div class="white" style="border-left:3px solid #C9A867"><span class="kd">Attention</span><span>' + esc(m.tierHint) + '</span></div>';
     h += '<div class="white"><span class="kd">Préférences du passager</span>' + (m.prefs && m.prefs.length ? m.prefs.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<span>Aucune préférence enregistrée.</span>') + '</div>';
     if (m.note) h += '<div class="navy"><span class="k">À savoir</span><span>' + esc(m.note) + '</span><span style="font-size:11px;color:rgba(246,241,231,.6)">Pour votre attention, jamais à mentionner au passager.</span></div>';
@@ -829,6 +864,7 @@
     var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
     var a;
     if (t.hasAttribute('data-copylink')) { copyLink(t); return; }
+    if ((a = t.getAttribute('data-sign'))) { signOpen(a); return; }
     if ((a = t.getAttribute('data-lost'))) { lostStep(t.getAttribute('data-ref'), t.getAttribute('data-sig'), a); return; }
     if ((a = t.getAttribute('data-confirm'))) { confirmMission(t.getAttribute('data-ref'), a === '1'); return; }
     if ((a = t.getAttribute('data-duty'))) { setDuty(a === 'on'); return; }

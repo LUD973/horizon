@@ -85,6 +85,8 @@ final class ConciergeSourcing
             'email'   => sanitize_email((string) ($in['email'] ?? '')),
             'phone'   => $t($in['phone'] ?? '', 24),
             'zone'    => $t($in['zone'] ?? '', 120),
+            'atout'   => strtoupper($t($in['atout'] ?? '', 30)), // n° d'immatriculation Atout France (IM…) : obligatoire pour vendre des voyages
+            'commission' => max(0, min(50, (float) str_replace(',', '.', (string) ($in['commission'] ?? 0)))), // % reversé à la Maison
             'notes'   => trim(mb_substr(sanitize_textarea_field((string) ($in['notes'] ?? '')), 0, 500)),
         ];
         if ($p['name'] === '' || ($p['email'] === '' && $p['phone'] === '')) {
@@ -102,6 +104,35 @@ final class ConciergeSourcing
         }
         update_option(self::OPTION, array_values($list), false);
         return self::partners();
+    }
+
+    /**
+     * Qui vend ? « maison » : la Maison vend en son nom, avec sa marge, paiement Stripe (conciergerie, tables, expériences).
+     * « agency » : l'agence partenaire immatriculée vend et facture le voyage, la Maison perçoit une commission (voyages, hébergements).
+     */
+    public static function mode(array $row): string
+    {
+        $m = (string) ($row['details']['flexible_json']['sourcing']['mode'] ?? '');
+        return in_array($m, ['maison', 'agency'], true) ? $m : (in_array((string) ($row['subcategory'] ?? ''), ['voyage', 'hebergement'], true) ? 'agency' : 'maison');
+    }
+
+    public function setMode(array $row, string $mode): void
+    {
+        $this->update($row, static function (array $s) use ($mode): array {
+            $s['mode'] = $mode === 'agency' ? 'agency' : 'maison';
+            return $s;
+        });
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function partner(string $id): ?array
+    {
+        foreach (self::partners() as $p) {
+            if ($p['id'] === $id) {
+                return $p;
+            }
+        }
+        return null;
     }
 
     /** @return string[] */
@@ -138,7 +169,8 @@ final class ConciergeSourcing
         }
         $sent = array_map(static fn ($x) => $x + ['name' => $names[$x['partner']] ?? 'Partenaire'], is_array($s['sent'] ?? null) ? $s['sent'] : []);
         $quotes = array_map(static fn ($x) => $x + ['name' => $names[$x['partner']] ?? (string) ($x['company'] ?? 'Partenaire')], is_array($s['quotes'] ?? null) ? $s['quotes'] : []);
-        return ['brief' => (string) ($s['brief'] ?? ''), 'sent' => $sent, 'quotes' => $quotes, 'offers' => is_array($s['offers'] ?? null) ? $s['offers'] : [], 'pick' => isset($s['pick']) ? (int) $s['pick'] : null];
+        return ['brief' => (string) ($s['brief'] ?? ''), 'sent' => $sent, 'quotes' => $quotes, 'offers' => is_array($s['offers'] ?? null) ? $s['offers'] : [], 'pick' => isset($s['pick']) ? (int) $s['pick'] : null,
+            'mode' => (string) ($s['mode'] ?? ''), 'commission' => is_array($s['commission'] ?? null) ? $s['commission'] : null];
     }
 
     /** Ce que voit le client : les propositions de la Maison, sans aucun nom de partenaire. @param array<string,mixed> $flex @param array<int,array<string,mixed>> $payments @return array<string,mixed>|null */
@@ -153,7 +185,8 @@ final class ConciergeSourcing
         foreach ($payments as $p) {
             $paid = $paid || ($p['status'] ?? '') === 'paid';
         }
-        return ['offers' => array_map(static fn ($o) => ['title' => (string) $o['title'], 'text' => (string) $o['text'], 'price' => (float) $o['price']], $offers), 'pick' => isset($s['pick']) ? (int) $s['pick'] : null, 'paid' => $paid];
+        return ['offers' => array_map(static fn ($o) => ['title' => (string) $o['title'], 'text' => (string) $o['text'], 'price' => (float) $o['price'], 'agency' => (string) ($o['agency'] ?? ''), 'atout' => (string) ($o['atout'] ?? '')], $offers),
+            'pick' => isset($s['pick']) ? (int) $s['pick'] : null, 'paid' => $paid];
     }
 
     /** Paiement intégral de la proposition choisie (Stripe Checkout). @param array<string,mixed> $row */
@@ -164,6 +197,9 @@ final class ConciergeSourcing
         $o = $s['pick'] !== null ? ($s['offers'][$s['pick']] ?? null) : null;
         if ($o === null) {
             throw new \InvalidArgumentException('Choisissez d’abord une proposition.');
+        }
+        if (!empty($o['agency'])) {
+            throw new \InvalidArgumentException('Ce voyage se règle auprès de l’agence qui l’organise.');
         }
         foreach (is_array($fresh['payments'] ?? null) ? $fresh['payments'] : [] as $p) {
             if (($p['status'] ?? '') === 'paid') {
@@ -198,6 +234,7 @@ final class ConciergeSourcing
      */
     public function offer(array $row, array $offers): int
     {
+        $mode = self::mode($row);
         $clean = [];
         $quotes = self::view(is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [])['quotes'];
         foreach ($offers as $o) {
@@ -207,7 +244,17 @@ final class ConciergeSourcing
             if (!isset($quotes[$i]) || $price <= 0 || $text === '') {
                 continue;
             }
-            $clean[] = ['i' => $i, 'title' => trim(mb_substr(sanitize_text_field((string) ($o['title'] ?? '')), 0, 120)) ?: 'Proposition ' . (count($clean) + 1), 'text' => $text, 'price' => $price, 'cost' => (float) $quotes[$i]['price']];
+            $item = ['i' => $i, 'title' => trim(mb_substr(sanitize_text_field((string) ($o['title'] ?? '')), 0, 120)) ?: 'Proposition ' . (count($clean) + 1), 'text' => $text, 'price' => $price, 'cost' => (float) $quotes[$i]['price']];
+            if ($mode === 'agency') {
+                // L'agence vend : le client paie son prix, la Maison perçoit sa commission. Nom et immatriculation de l'agence montrés au client (obligation légale).
+                $p = self::partner((string) $quotes[$i]['partner']);
+                if ($p === null || ($p['atout'] ?? '') === '') {
+                    throw new \InvalidArgumentException('« ' . ($quotes[$i]['name'] ?? 'Ce partenaire') . ' » n’a pas de numéro Atout France dans l’annuaire : impossible de proposer son voyage en mode agence.');
+                }
+                $pct = isset($o['pct']) && $o['pct'] !== '' ? max(0, min(50, (float) $o['pct'])) : (float) ($p['commission'] ?? 0);
+                $item = array_merge($item, ['price' => (float) $quotes[$i]['price'], 'agency' => $p['name'], 'atout' => $p['atout'], 'partner' => $p['id'], 'pct' => $pct, 'commission' => round((float) $quotes[$i]['price'] * $pct / 100, 2)]);
+            }
+            $clean[] = $item;
         }
         if ($clean === []) {
             throw new \InvalidArgumentException('Indiquez au moins une proposition avec son texte et votre prix client.');
@@ -224,7 +271,7 @@ final class ConciergeSourcing
         $eur = static fn (float $v): string => number_format($v, $v == floor($v) ? 0 : 2, ',', ' ') . ' €';
         $lines = [(count($clean) > 1 ? 'La Maison a le plaisir de vous adresser ' . count($clean) . ' propositions pour votre projet.' : 'La Maison a le plaisir de vous adresser sa proposition pour votre projet.'), ''];
         foreach ($clean as $o) {
-            $lines[] = '<b>' . esc_html($o['title']) . '</b> · ' . esc_html($eur($o['price'])) . ' TTC';
+            $lines[] = '<b>' . esc_html($o['title']) . '</b> · ' . esc_html($eur($o['price'])) . ' TTC' . (!empty($o['agency']) ? ' · organisé par ' . esc_html($o['agency']) . ' (' . esc_html($o['atout']) . ')' : '');
             $lines[] = nl2br(esc_html(mb_substr($o['text'], 0, 600)));
             $lines[] = '';
         }
@@ -245,12 +292,22 @@ final class ConciergeSourcing
         $flex = is_array($fresh['details']['flexible_json'] ?? null) ? $fresh['details']['flexible_json'] : [];
         $flex['sourcing']['pick'] = $i;
         $flex['sourcing']['picked_at'] = gmdate('c');
-        // Prix client et coût partenaire : la marge de la Maison apparaît dans Finances.
-        $flex['finance'] = array_merge(is_array($flex['finance'] ?? null) ? $flex['finance'] : [], ['price' => (float) $o['price'], 'cost' => (float) $o['cost']]);
+        $agency = !empty($o['agency']);
+        if ($agency) {
+            // Mode agence : la Maison ne facture pas le voyage ; son revenu est la commission à percevoir.
+            $flex['sourcing']['commission'] = ['pct' => (float) $o['pct'], 'amount' => (float) $o['commission'], 'partner' => (string) $o['partner'], 'state' => 'due'];
+            $flex['finance'] = array_merge(is_array($flex['finance'] ?? null) ? $flex['finance'] : [], ['price' => (float) $o['commission'], 'cost' => 0.0]);
+        } else {
+            // Prix client et coût partenaire : la marge de la Maison apparaît dans Finances.
+            $flex['finance'] = array_merge(is_array($flex['finance'] ?? null) ? $flex['finance'] : [], ['price' => (float) $o['price'], 'cost' => (float) $o['cost']]);
+        }
         $client = new SupabaseClient($this->config);
         $client->update('enquiry_details', ['id' => 'eq.' . $fresh['details']['id']], ['flexible_json' => $flex]);
         $client->update('enquiries', ['id' => 'eq.' . $fresh['id']], ['status' => 'accepted']);
         do_action('fcp_enquiry_status', (string) $row['public_reference'], 'accepted');
+        if ($agency) {
+            $this->handOver($fresh, $o);
+        }
         $partner = 'le partenaire';
         $pid = (string) ($s['quotes'][(int) $o['i']]['partner'] ?? '');
         foreach (self::partners() as $p) {
@@ -263,12 +320,44 @@ final class ConciergeSourcing
             $brevo = new BrevoClient($this->config);
             if ($brevo->isConfigured() && $to !== '' && $this->config->get('FCP_MAIL_FROM') !== '') {
                 $ref = (string) $row['public_reference'];
-                $txt = 'Le client a choisi « ' . $o['title'] . ' » pour la demande ' . $ref . ' : ' . number_format((float) $o['price'], 2, ',', ' ') . ' € TTC (partenaire : ' . $partner . ', prix net ' . number_format((float) $o['cost'], 2, ',', ' ') . " €).\nConfirmez auprès du partenaire et organisez la suite. Console : " . home_url('/console/');
+                $txt = $agency ? 'Le client a choisi « ' . $o['title'] . ' » (' . $o['agency'] . ') pour la demande ' . $ref . '. L’agence reçoit ses coordonnées pour finaliser la vente. Commission attendue : ' . number_format((float) $o['commission'], 2, ',', ' ') . ' € (' . $o['pct'] . " %).\nConsole : " . home_url('/console/') : 'Le client a choisi « ' . $o['title'] . ' » pour la demande ' . $ref . ' : ' . number_format((float) $o['price'], 2, ',', ' ') . ' € TTC (partenaire : ' . $partner . ', prix net ' . number_format((float) $o['cost'], 2, ',', ' ') . " €).\nConfirmez auprès du partenaire et organisez la suite. Console : " . home_url('/console/');
                 $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), 'Console FCP', $to, 'Proposition choisie · ' . $ref, '<p>' . nl2br(esc_html($txt)) . '</p>', $txt);
             }
         } catch (\Throwable $e) {
             Logger::error('Alerte choix client', ['error' => $e->getMessage()]);
         }
+    }
+
+    /** Mode agence : l'agence retenue reçoit les coordonnées du client (il a choisi son offre) pour finaliser la vente. @param array<string,mixed> $row @param array<string,mixed> $o */
+    private function handOver(array $row, array $o): void
+    {
+        try {
+            $p = self::partner((string) $o['partner']);
+            $brevo = new BrevoClient($this->config);
+            if ($p === null || $p['email'] === '' || !$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
+                return;
+            }
+            $c = $row['contact'] ?? [];
+            $ref = (string) $row['public_reference'];
+            $txt = 'Bonjour' . ($p['contact'] !== '' ? ' ' . strtok($p['contact'], ' ') : '') . ",\n\nLe client de la Maison a retenu votre proposition « " . $o['title'] . ' » (' . number_format((float) $o['price'], 2, ',', ' ') . " € TTC).\n\n"
+                . 'Client : ' . trim(($c['first_name'] ?? '') . ' ' . ($c['last_name'] ?? '')) . "\nE-mail : " . ($c['email'] ?? '') . "\nTéléphone : " . ($c['phone'] ?? '')
+                . "\n\nMerci de le contacter pour finaliser la vente et le règlement, en lien avec la Maison. Commission convenue : " . $o['pct'] . ' %, référence ' . $ref . ".\n\nFrench Class Prestige";
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $p['email'], 'Proposition retenue · ' . $ref, '<p>' . nl2br(esc_html($txt)) . '</p>', $txt);
+        } catch (\Throwable $e) {
+            Logger::error('Transmission à l’agence impossible', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /** Commission perçue (mode agence). @param array<string,mixed> $row */
+    public function commissionReceived(array $row): void
+    {
+        $this->update($row, static function (array $s): array {
+            if (is_array($s['commission'] ?? null)) {
+                $s['commission']['state'] = 'received';
+                $s['commission']['received_at'] = gmdate('c');
+            }
+            return $s;
+        });
     }
 
     public static function sign(string $ref, string $pid): string
@@ -457,7 +546,7 @@ final class ConciergeSourcing
         }
         $h .= ($err !== '' ? '<div class="msg err">' . esc_html($err) . '</div>' : '') . ($mine ? '<div class="msg">Votre proposition est reçue. Vous pouvez la modifier ci-dessous.</div>' : '')
             . '<form method="post" action="' . esc_url(self::link($ref, $pid)) . '"><label>Votre proposition<textarea name="text" required placeholder="Programme, hébergement, prestations incluses, conditions…">' . esc_textarea((string) ($mine['text'] ?? '')) . '</textarea></label>'
-            . '<label>Votre prix net pour la Maison (€ TTC)<input name="price" inputmode="decimal" required value="' . esc_attr(isset($mine['price']) ? (string) $mine['price'] : '') . '"></label>'
+            . '<label>' . (self::mode($row) === 'agency' ? 'Votre prix de vente TTC au client (€), commission de la Maison incluse' : 'Votre prix net pour la Maison (€ TTC)') . '<input name="price" inputmode="decimal" required value="' . esc_attr(isset($mine['price']) ? (string) $mine['price'] : '') . '"></label>'
             . '<label>Validité de l’offre (facultatif)<input name="valid" value="' . esc_attr((string) ($mine['valid'] ?? '')) . '" placeholder="Ex. 48 heures, jusqu’au 10 décembre"></label>'
             . '<button>Envoyer ma proposition</button></form><p class="note">Les coordonnées du client restent confidentielles : la Maison reste votre seule interlocutrice.</p>';
         return $h . $foot;

@@ -84,6 +84,7 @@ final class DriverController
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/live', ['methods' => 'POST', 'callback' => [$this, 'live'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/confirm', ['methods' => 'POST', 'callback' => [$this, 'confirm'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/sign', ['methods' => 'GET', 'callback' => [$this, 'sign'], 'permission_callback' => '__return_true']);
         register_rest_route(self::NS, '/driver/lost', ['methods' => 'POST', 'callback' => [$this, 'lost'], 'permission_callback' => '__return_true']);
         register_rest_route(self::NS, '/driver/offer', ['methods' => 'POST', 'callback' => [$this, 'offer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
@@ -667,6 +668,58 @@ final class DriverController
         }
         do_action('fcp_ride_status', $ref, $status);
         return $this->out(['ok' => true, 'ride' => $ride], 200);
+    }
+
+    /**
+     * Pancarte d'accueil nominative en PDF (A4 paysage) : blason de la Maison, nom du client.
+     * GET { r, s, name? } — uniquement pour une course acceptée (le nom du client n'est jamais montré avant).
+     */
+    public function sign(WP_REST_Request $request)
+    {
+        $ref = (string) $request->get_param('r');
+        if (!$this->authorized($ref, (string) $request->get_param('s'))) {
+            return $this->out(['ok' => false, 'message' => 'Lien invalide.'], 403);
+        }
+        try {
+            $row = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference($ref);
+        } catch (\Throwable $e) {
+            return $this->out(['ok' => false, 'message' => 'Service momentanément indisponible.'], 503);
+        }
+        if ($row === null) {
+            return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+        }
+        $m = self::mission($row);
+        if (!empty($m['masked'])) {
+            return $this->out(['ok' => false, 'message' => 'Acceptez d’abord la course.'], 403);
+        }
+        $name = trim(mb_substr(sanitize_text_field((string) ($request->get_param('name') ?? '')), 0, 40));
+        if ($name === '') {
+            $name = (string) $m['name'];
+        }
+        $pdf = self::signPdf($name);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="Pancarte-' . preg_replace('/[^A-Za-z0-9-]/', '', $ref) . '.pdf"');
+        header('Cache-Control: no-store');
+        echo $pdf;
+        exit;
+    }
+
+    /** Mise en page de la pancarte : fond bleu nuit, blason or, nom en grand, signature de la Maison. */
+    public static function signPdf(string $name): string
+    {
+        $W = 841.89;
+        $H = 595.28;
+        $p = new \FCP\Horizon\Support\SimplePdf($W, $H);
+        $navy = [0.043, 0.122, 0.227];
+        $gold = [0.776, 0.631, 0.357];
+        $ivory = [0.965, 0.945, 0.906];
+        $p->rect(0, 0, $W, $H, $navy);
+        $p->jpeg(FCP_HORIZON_DIR . 'assets/img/crest.jpg', ($W - 250) / 2, $H - 255, 250, 250);
+        $size = min(100, 720 / max(1, \FCP\Horizon\Support\SimplePdf::width($name, 1, 'T')));
+        $p->center(205, $name, $size, 'T', $ivory);
+        $p->line(($W - 120) / 2, 160, ($W + 120) / 2, 160, $gold, 0.8);
+        $p->center(122, 'FRENCH CLASS PRESTIGE', 13, 'B', $gold, 4);
+        return $p->output();
     }
 
     /** Objet oublié : POST { r, s, step: found | not_found | returned }. */
