@@ -47,6 +47,18 @@ final class Languages
         '/city-tour-paris/paris-en-profondeur/' => '/en/paris-in-depth-tour/',
         '/city-tour-paris/journee-a-paris/'     => '/en/paris-full-day-tour/',
         '/city-tour-paris/paris-shopping/'      => '/en/paris-shopping-tour/',
+        // Rubriques principales et destinations
+        '/corporate/'              => '/en/corporate/',
+        '/private/'                => '/en/private/',
+        '/partenaires/'            => '/en/partners/',
+        '/la-maison/'              => '/en/la-maison/',
+        '/conciergerie/'           => '/en/concierge/',
+        '/destinations/'           => '/en/destinations/',
+        '/destinations/bresil/'    => '/en/destinations/brazil/',
+        '/destinations/guyane/'    => '/en/destinations/french-guiana/',
+        '/destinations/antilles/'  => '/en/destinations/french-west-indies/',
+        '/destinations/europe/'    => '/en/destinations/europe/',
+        '/questions-frequentes/'   => '/en/faq/',
     ];
 
     public function register(): void
