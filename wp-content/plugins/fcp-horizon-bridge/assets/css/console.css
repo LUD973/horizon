@@ -272,3 +272,7 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-kcard:hover{border-color:#C6A15B}.fcpc-kcard.new{border-left:3px solid #C6A15B}
 .fcpc-kcard b{font:500 19px "Cormorant Garamond",serif}.fcpc-kcard small{color:#6b7280;font-size:12px}.fcpc-kcard em{font-size:13px;color:#374151}
 .fcpc-kcard .fcpc-tag{align-self:flex-start}
+.fcpc-csp{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:240px;overflow:auto;padding:8px;border:1px solid var(--line);background:#fff}
+.fcpc-csp small{color:#6b7280}
+.fcpc-quote{border:1px solid var(--line);background:#fff;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.fcpc-quote .fcpc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}

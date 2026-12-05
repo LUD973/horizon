@@ -376,6 +376,16 @@
     var rv = t.reviewUrl && !t.review ? '<a class="es-link" style="color:var(--gold-t);text-decoration:underline;margin-left:14px" href="' + esc(t.reviewUrl) + '" target="_blank" rel="noopener">Noter mon trajet</a>' : (t.review ? '<span class="es-meta" style="margin-left:14px">Votre note : ' + '★★★★★'.slice(0, t.review.n) + '</span>' : '');
     return '<div class="es-row" style="justify-content:flex-start;margin-top:8px"><a class="' + cls + '" href="' + esc(t.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a>' + rv + '</div>';
   }
+  /* Propositions de la Maison pour un projet sur mesure : le client choisit d'un geste. */
+  function proposalsHtml(p) {
+    var P = p.proposals; if (!P || !P.offers || !P.offers.length) return '';
+    var eur = function (v) { return (Math.round(v * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: v % 1 ? 2 : 0 }) + ' €'; };
+    if (P.pick != null && P.offers[P.pick]) return '<div class="es-lost"><span class="es-k">Votre choix</span><b>' + esc(P.offers[P.pick].title) + '</b><span class="es-meta">' + eur(P.offers[P.pick].price) + ' TTC · la Maison s’occupe de tout et revient vers vous.</span></div>';
+    return '<span class="es-k" style="margin-top:6px">' + (P.offers.length > 1 ? P.offers.length + ' propositions pour vous' : 'Votre proposition') + '</span>' + P.offers.map(function (o, i) {
+      return '<div class="es-lost"><div class="es-row"><b>' + esc(o.title) + '</b><span>' + eur(o.price) + ' TTC</span></div><span class="es-meta" style="white-space:pre-line">' + esc(o.text) + '</span>' +
+        '<button type="button" class="es-main-btn" data-act="pickoffer" data-ref="' + esc(p.reference) + '" data-i="' + i + '">Choisir cette proposition</button></div>';
+    }).join('');
+  }
   function projectCard(p) {
     var n = step(p.status), labels = ['Envies reçues', 'Proposition', 'Accompagnement'];
     var title = (p.destination || KIND_L[p.subcategory] || 'Votre projet') + (p.date ? ' · ' + fmtDate(p.date).replace(/^\S+ /, '') : '');
@@ -385,6 +395,7 @@
       (p.passengers ? '<span class="es-meta">' + p.passengers + (p.passengers > 1 ? ' personnes' : ' personne') + ' · ' + esc(p.reference) + '</span>' : '') +
       (p.wishes ? '<span class="es-meta">' + esc(p.wishes) + '</span>' : '') +
       (/rejected|expired/.test(p.status) ? '' : '<div class="es-steps">' + labels.map(function (l, i) { return '<span class="' + (i < n ? 'on' : '') + '"><i></i>' + l + '</span>'; }).join('') + '</div>') +
+      proposalsHtml(p) +
       '</article>';
   }
 
@@ -1323,6 +1334,12 @@
     if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     var act = t.dataset.act;
     if (act === 'chat') { openChat(t.dataset.ref); return; }
+    if (act === 'pickoffer') {
+      if (!confirm('Confirmer ce choix ? La Maison organise tout et revient vers vous.')) return;
+      t.disabled = true; t.textContent = 'Enregistrement…';
+      api('offer', { method: 'POST', body: { ref: t.dataset.ref, account: S.account, i: +t.dataset.i } }).then(function (j) { if (j && j.ok) refreshTrips(); else { t.disabled = false; t.textContent = (j && j.message) || 'Choix impossible'; } }).catch(function () { t.disabled = false; t.textContent = 'Choix impossible'; });
+      return;
+    }
     if (act === 'lostopen') { set({ lostOpen: t.dataset.ref, lostF: {}, lostMsg: '' }); return; }
     if (act === 'lostclose') { set({ lostOpen: '', lostMsg: '' }); return; }
     if (act === 'lostsend') {

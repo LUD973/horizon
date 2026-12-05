@@ -102,6 +102,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/quote', ['methods' => 'POST', 'callback' => [$this, 'quote'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/offer', ['methods' => 'POST', 'callback' => [$this, 'pickOffer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/lost', ['methods' => 'POST', 'callback' => [$this, 'lost'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
@@ -307,6 +308,41 @@ final class PortalController
         ], 200));
     }
 
+    /** Projet sur mesure : le client choisit l'une des propositions de la Maison. POST { ref, account, i } */
+    public function pickOffer(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $ref = (string) $request->get_param('ref');
+        $account = (string) $request->get_param('account');
+        if ($account !== 'perso' && !preg_match('/^[0-9a-f-]{36}$/', $account)) {
+            $account = 'perso';
+        }
+        $res = $this->repo()->trips($contactId, $account);
+        $mine = false;
+        foreach ($res['rows'] ?? [] as $r) {
+            $mine = $mine || (string) $r['public_reference'] === $ref;
+        }
+        if (!$mine) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Projet introuvable.'], 403));
+        }
+        try {
+            $row = (new \FCP\Horizon\Console\ConsoleRepository(new \FCP\Horizon\Data\SupabaseClient($this->config)))->byReference($ref);
+            if ($row === null) {
+                return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Projet introuvable.'], 404));
+            }
+            (new \FCP\Horizon\Application\ConciergeSourcing($this->config))->pick($row, (int) $request->get_param('i'));
+        } catch (\InvalidArgumentException $e) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $e->getMessage()], 409));
+        } catch (\Throwable $e) {
+            Logger::error('Choix de proposition impossible', ['ref' => $ref, 'error' => $e->getMessage()]);
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Votre choix n’a pas pu être enregistré. Réessayez, ou écrivez à la Maison.'], 503));
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true], 200));
+    }
+
     /**
      * Objet oublié : POST { ref, account, action: report | pay, object, address, when }.
      * report → le chauffeur est prévenu ; pay → page de paiement Stripe (une fois l'objet retrouvé).
@@ -458,6 +494,7 @@ final class PortalController
                 'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
                 'chatUnread'  => \FCP\Horizon\Api\DriverController::lastFrom(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) === 'driver',
                 'total'       => $total,
+                'proposals'   => (string) $r['category'] === 'private' ? \FCP\Horizon\Application\ConciergeSourcing::clientView(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) : null,
                 'review'      => \FCP\Horizon\Application\Review::of(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []),
                 'reviewUrl'   => \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Review::link((string) $r['public_reference']) : '',
                 'lost'        => \FCP\Horizon\Application\LostItem::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], 'client'),

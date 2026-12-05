@@ -45,6 +45,10 @@ final class ConsoleController
         };
         $r('board', 'GET', 'board', BackOffice::CAP);
         $r('lost', 'POST', 'lostStep', Roles::DISPATCH);
+        $r('concierge/partners', 'GET', 'csPartners', 'fcp_view_concierge');
+        $r('concierge/partners', 'POST', 'csSavePartner', 'fcp_view_concierge');
+        $r('concierge/send', 'POST', 'csSend', 'fcp_view_concierge');
+        $r('concierge/offer', 'POST', 'csOffer', 'fcp_view_concierge');
         $r('lost-settings', 'GET', 'lostSettings', Roles::FINANCE);
         $r('lost-settings', 'POST', 'saveLostSettings', Roles::MANAGE);
         $r('enquiries', 'GET', 'enquiries', BackOffice::CAP);
@@ -492,6 +496,60 @@ final class ConsoleController
         return $this->out(['ok' => $ok, 'message' => $ok ? '' : 'Bon non envoyé : vérifiez l’e-mail du chauffeur (onglet Chauffeurs).']);
     }
 
+    /* ---------- Conciergerie : partenaires et briefs anonymes ---------- */
+
+    public function csPartners(): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'partners' => \FCP\Horizon\Application\ConciergeSourcing::partners(), 'kinds' => \FCP\Horizon\Application\ConciergeSourcing::KINDS]);
+    }
+
+    public function csSavePartner(WP_REST_Request $req): WP_REST_Response
+    {
+        try {
+            $list = \FCP\Horizon\Application\ConciergeSourcing::savePartner((array) $req->get_json_params());
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+        return $this->out(['ok' => true, 'partners' => $list, 'kinds' => \FCP\Horizon\Application\ConciergeSourcing::KINDS]);
+    }
+
+    public function csSend(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
+        if ($row === null || (string) ($row['category'] ?? '') !== 'private') {
+            return $this->out(['ok' => false, 'message' => 'Demande introuvable.'], 404);
+        }
+        $ids = array_map('sanitize_key', (array) $req->get_param('ids'));
+        if ($ids === []) {
+            return $this->out(['ok' => false, 'message' => 'Choisissez au moins un partenaire.'], 422);
+        }
+        try {
+            $res = (new \FCP\Horizon\Application\ConciergeSourcing($this->config))->send($row, $ids, (string) $req->get_param('brief'), (string) $req->get_param('channel') === 'whatsapp' ? 'whatsapp' : 'email');
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+        $this->audit('concierge.sent', (string) $row['id'], ['ref' => $ref, 'partners' => $ids]);
+        return $this->out(['ok' => true] + $res);
+    }
+
+    /** Propositions envoyées au client, au nom de la Maison (prix client fixés par la Maison). */
+    public function csOffer(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
+        if ($row === null || (string) ($row['category'] ?? '') !== 'private') {
+            return $this->out(['ok' => false, 'message' => 'Demande introuvable.'], 404);
+        }
+        try {
+            $n = (new \FCP\Horizon\Application\ConciergeSourcing($this->config))->offer($row, (array) $req->get_param('offers'));
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+        $this->audit('concierge.offered', (string) $row['id'], ['ref' => $ref, 'count' => $n]);
+        return $this->out(['ok' => true, 'count' => $n]);
+    }
+
     /** Objet oublié, suivi par la Maison : trouvé, pas trouvé, rendu. */
     public function lostStep(WP_REST_Request $req): WP_REST_Response
     {
@@ -806,6 +864,7 @@ final class ConsoleController
             'wishes'      => (string) ($r['category'] ?? '') === 'private' ? trim(preg_replace('/^\[[^\]]*\]\s*/u', '', $notes) ?? '') : '',
             'lost'        => \FCP\Horizon\Application\LostItem::view($flex, 'console'),
             'review'      => \FCP\Horizon\Application\Review::of($flex),
+            'sourcing'    => (string) ($r['category'] ?? '') === 'private' ? \FCP\Horizon\Application\ConciergeSourcing::view($flex) + ['draft' => \FCP\Horizon\Application\ConciergeSourcing::defaultBrief($r), 'suggest' => \FCP\Horizon\Application\ConciergeSourcing::suggestedKinds((string) ($r['subcategory'] ?? ''))] : null,
             'created'     => (string) ($r['created_at'] ?? ''),
             'locale'      => (string) ($r['locale'] ?? 'fr'),
             'date'        => (string) ($d['service_date'] ?? ''),
