@@ -191,7 +191,7 @@
     var st = stLabel(m, isNext), s = step(m);
     return '<button type="button" class="card' + (isNext ? ' next' : '') + (s === 4 || m.cancelled ? ' done' : '') + '" data-open="' + esc(m.reference) + '">' +
       '<span class="t"><b>' + esc(m.time || '—') + '</b><small>' + esc(m.hours ? m.hours + ' h' : (SUB[m.sub] || 'Transfert')) + '</small></span>' +
-      '<span class="m"><span>' + esc(m.name || 'Passager') + '</span><em>' + esc(m.origin || '') + (m.destination ? ' → ' + esc(m.destination) : '') + '</em>' +
+      '<span class="m"><span>' + esc(m.name || 'Passager') + (m.tier && m.tier !== 'standard' ? ' <b style="color:#C9A867;font-weight:500;font-size:11px;letter-spacing:.08em">★ ' + esc(m.clientKind.split(' · ').pop()) + '</b>' : '') + '</span><em>' + esc(m.origin || '') + (m.destination ? ' → ' + esc(m.destination) : '') + '</em>' +
       '<span class="tags">' + tags(m).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + (m.unread ? '<span class="tag msg">Nouveau message</span>' : '') + '</span></span>' +
       '<span class="st" style="color:' + st[1] + '">' + esc(st[0]) + (m.pay != null && !m.cancelled ? '<b class="pay">' + esc(eur(m.pay)) + '</b>' : '') + '</span></button>';
   }
@@ -497,6 +497,7 @@
     var left = Math.max(0, Math.round((o._end - Date.now()) / 1000));
     return '<div class="ov"><div class="bs" style="gap:12px;text-align:center;align-items:center"><span class="k">Course proposée · ' + (left > 0 ? 'répondez sous ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2) : 'délai écoulé') + '</span>' +
       (o.preferred ? '<span style="font-size:14px;color:#C9A867">★ Ce client vous a choisi comme chauffeur préféré</span>' : '') +
+      (o.clientKind ? '<span style="font-size:13px;letter-spacing:.06em;opacity:.85">Client : ' + esc(o.clientKind) + '</span>' : '') +
       '<span class="serif" style="font-size:30px;line-height:1.1">' + esc(dayName(o.date)) + (o.time ? ' · ' + esc(o.time) : '') + '</span>' +
       '<span style="font-size:15px">' + esc([o.origin, o.destination].filter(Boolean).join(' → ')) + '</span>' +
       '<span style="font-size:13px;opacity:.8">' + esc([RANGE[o.range] || '', o.passengers ? o.passengers + ' passager' + (o.passengers > 1 ? 's' : '') : '', o.luggage ? o.luggage + ' bagage' + (o.luggage > 1 ? 's' : '') : '', o.flight ? 'Vol ' + o.flight : ''].filter(Boolean).join(' · ')) + '</span>' +
@@ -530,11 +531,13 @@
       (APP ? '<button type="button" class="back" data-back="1" aria-label="Retour">' + svg('M15 6l-6 6 6 6', 20) + '</button>' : '<span style="height:10px"></span>') +
       '<span class="k">Mission · ' + esc(dayName(m.date)) + ' · ' + esc(m.time) + (m.range ? ' · ' + esc(RANGE[m.range] || m.range) : '') + '</span>' +
       '<span class="serif" style="font-size:30px;line-height:1.05">' + esc(m.name || 'Passager') + '</span>' +
+      (m.clientKind ? '<span style="font-size:13px;color:#C9A867;letter-spacing:.06em">' + (m.tier && m.tier !== 'standard' ? '★ ' : '') + esc(m.clientKind) + '</span>' : '') +
       '<span style="font-size:13px;font-weight:300;color:rgba(246,241,231,.85)">' + esc(m.origin) + (m.destination ? ' → ' + esc(m.destination) : '') + (m.flight ? ' · Vol ' + esc(m.flight) : '') + (m.train ? ' · Train ' + esc(m.train) : '') + '</span>' +
       '<div class="bars">' + [0, 1, 2, 3, 4].map(function (i) { return '<i' + (i <= s ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
       (m.pay != null && !m.cancelled ? '<span style="font-size:14px;color:#F6F1E7">Pour vous : <b style="color:#C9A867;font-weight:500">' + esc(eur(m.pay)) + '</b></span>' : '') +
       '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
       '<div class="sb">';
+    if (m.tierHint) h += '<div class="white" style="border-left:3px solid #C9A867"><span class="kd">Attention</span><span>' + esc(m.tierHint) + '</span></div>';
     h += '<div class="white"><span class="kd">Préférences du passager</span>' + (m.prefs && m.prefs.length ? m.prefs.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<span>Aucune préférence enregistrée.</span>') + '</div>';
     if (m.note) h += '<div class="navy"><span class="k">À savoir</span><span>' + esc(m.note) + '</span><span style="font-size:11px;color:rgba(246,241,231,.6)">Pour votre attention, jamais à mentionner au passager.</span></div>';
     h += '<div><span class="kd">La mission</span>' +

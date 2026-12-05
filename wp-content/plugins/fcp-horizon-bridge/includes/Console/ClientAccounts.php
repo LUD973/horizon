@@ -6,6 +6,7 @@ namespace FCP\Horizon\Console;
 use FCP\Horizon\Data\ContactRepository;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
+use FCP\Horizon\Domain\ClientTier;
 use FCP\Horizon\Support\Config;
 use FCP\Horizon\Support\Logger;
 use WP_REST_Request;
@@ -34,6 +35,7 @@ final class ClientAccounts
             $create = static fn (): bool => current_user_can(Roles::MANAGE) || (current_user_can(self::VIEW) && current_user_can(Roles::CREATE));
             register_rest_route(self::NS, '/console/clients', ['methods' => 'GET', 'callback' => [$this, 'list'], 'permission_callback' => $view]);
             register_rest_route(self::NS, '/console/clients', ['methods' => 'POST', 'callback' => [$this, 'create'], 'permission_callback' => $create]);
+            register_rest_route(self::NS, '/console/clients/status', ['methods' => 'POST', 'callback' => [$this, 'status'], 'permission_callback' => $create]);
             register_rest_route(self::NS, '/console/clients/invite', ['methods' => 'POST', 'callback' => [$this, 'invite'], 'permission_callback' => $create]);
         });
     }
@@ -42,7 +44,7 @@ final class ClientAccounts
     {
         $q = trim(mb_substr(sanitize_text_field((string) $req->get_param('q')), 0, 60));
         $params = [
-            'select' => 'id,type,first_name,last_name,email,phone,preferred_language,created_at,portal_preferences',
+            'select' => 'id,type,client_tier,first_name,last_name,email,phone,preferred_language,created_at,portal_preferences',
             'order'  => 'created_at.desc',
             'limit'  => '60',
         ];
@@ -63,7 +65,8 @@ final class ClientAccounts
         }
         $out = array_map(static fn (array $c): array => [
             'id'      => (string) $c['id'],
-            'type'    => (string) $c['type'],
+            'type'    => ClientTier::type($c['type'] ?? null),
+            'tier'    => ClientTier::tier($c['client_tier'] ?? null),
             'first'   => (string) ($c['first_name'] ?? ''),
             'last'    => (string) ($c['last_name'] ?? ''),
             'email'   => (string) ($c['email'] ?? ''),
@@ -73,7 +76,11 @@ final class ClientAccounts
             'invited' => (string) get_option('fcp_inv_' . md5((string) $c['id']), ''),
             'prefs'   => is_array($c['portal_preferences'] ?? null) && $c['portal_preferences'] !== [],
         ], $rows);
-        return $this->out(['ok' => true, 'items' => $out], 200);
+        $tiers = [];
+        foreach (ClientTier::TIERS as $k => [$label, , $mgr]) {
+            $tiers[] = ['id' => $k, 'label' => $label, 'manager' => $mgr];
+        }
+        return $this->out(['ok' => true, 'items' => $out, 'tiers' => $tiers, 'manager' => current_user_can(Roles::MANAGE)], 200);
     }
 
     public function create(WP_REST_Request $req): WP_REST_Response
@@ -86,6 +93,10 @@ final class ClientAccounts
         $phone = (str_starts_with($raw, '+') ? '+' : '') . (preg_replace('/\D/', '', $raw) ?? '');
         $lang = (string) $req->get_param('lang') === 'en' ? 'en' : 'fr';
         $type = (string) $req->get_param('type') === 'company' ? 'company' : 'individual';
+        $tier = ClientTier::tier($req->get_param('tier'));
+        if (!ClientTier::canSet($tier, current_user_can(Roles::MANAGE))) {
+            $tier = 'standard';
+        }
         if (mb_strlen($first) < 2 || $last === '') {
             return $this->out(['ok' => false, 'message' => 'Indiquez le prénom et le nom du client.'], 422);
         }
@@ -101,7 +112,7 @@ final class ClientAccounts
             $exists = isset($existing[0]['id']);
             $id = $exists ? (string) $existing[0]['id'] : (new ContactRepository($client))->matchOrCreate([
                 'type' => $type, 'first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone,
-                'preferred_language' => $lang, 'preferred_channel' => 'whatsapp',
+                'preferred_language' => $lang, 'preferred_channel' => 'whatsapp', 'client_tier' => $tier,
             ], false);
         } catch (\Throwable $e) {
             Logger::error('Création client impossible', ['error' => $e->getMessage()]);
@@ -119,6 +130,37 @@ final class ClientAccounts
             'sent'    => $sent,
             'message' => $exists ? 'Ce client existait déjà (même e-mail) : sa fiche est conservée telle quelle.' : '',
         ], 200);
+    }
+
+    /** Particulier ou entreprise, et rang (habitué, VIP ; Silver, Gold, Black réservés au gérant). */
+    public function status(WP_REST_Request $req): WP_REST_Response
+    {
+        $id = (string) $req->get_param('id');
+        if (!preg_match('/^[0-9a-f-]{36}$/', $id)) {
+            return $this->out(['ok' => false, 'message' => 'Client introuvable.'], 404);
+        }
+        $patch = [];
+        if ($req->has_param('type')) {
+            $patch['type'] = ClientTier::type($req->get_param('type'));
+        }
+        if ($req->has_param('tier')) {
+            $tier = (string) $req->get_param('tier');
+            if (!ClientTier::canSet($tier, current_user_can(Roles::MANAGE))) {
+                return $this->out(['ok' => false, 'message' => 'Les statuts du membership sont attribués par le gérant.'], 403);
+            }
+            $patch['client_tier'] = $tier;
+        }
+        if ($patch === []) {
+            return $this->out(['ok' => false, 'message' => 'Rien à modifier.'], 422);
+        }
+        try {
+            (new SupabaseClient($this->config))->update('contacts', ['id' => 'eq.' . $id], $patch);
+        } catch (\Throwable $e) {
+            Logger::error('Statut client non enregistré', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Le statut n’a pas pu être enregistré.'], 503);
+        }
+        Logger::info('Statut client modifié', ['contact' => $id, 'by' => get_current_user_id()] + $patch);
+        return $this->out(['ok' => true], 200);
     }
 
     public function invite(WP_REST_Request $req): WP_REST_Response

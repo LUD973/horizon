@@ -216,7 +216,7 @@
   function loadClients(q) {
     api('clients' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (r) {
       if (!r.ok) { main().innerHTML = '<div class="fcpc-empty">' + esc(r.message || 'Clients indisponibles.') + '</div>'; return; }
-      S.clients = r.items || []; renderClients();
+      S.clients = r.items || []; S.clTiers = r.tiers || []; S.clMgr = !!r.manager; renderClients();
     });
   }
   function renderClients() {
@@ -228,13 +228,18 @@
       var f = function (k, l, type, ph) { return '<label class="fcpc-f"><span>' + l + '</span><input id="cl-' + k + '" type="' + (type || 'text') + '" value="' + esc(D[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
       h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' + f('first', 'Prénom') + f('last', 'Nom') + f('email', 'E-mail (identifiant Mon espace)', 'email', 'client@exemple.com') + f('phone', 'Téléphone (WhatsApp)', 'tel', '+33 6 12 34 56 78') +
         '<label class="fcpc-f"><span>Langue</span><select id="cl-lang"><option value="fr">Français</option><option value="en"' + (D.lang === 'en' ? ' selected' : '') + '>English</option></select></label>' +
-        '<label class="fcpc-f"><span>Type</span><select id="cl-type"><option value="individual">Particulier</option><option value="company"' + (D.type === 'company' ? ' selected' : '') + '>Entreprise</option></select></label></div>' +
+        '<label class="fcpc-f"><span>Type</span><select id="cl-type"><option value="individual">Particulier</option><option value="company"' + (D.type === 'company' ? ' selected' : '') + '>Entreprise</option></select></label>' +
+        '<label class="fcpc-f"><span>Statut</span><select id="cl-tier">' + (S.clTiers || [{ id: 'standard', label: 'Client' }]).map(function (x) { return '<option value="' + x.id + '"' + (D.tier === x.id ? ' selected' : '') + (x.manager && !S.clMgr ? ' disabled' : '') + '>' + esc(x.label) + (x.manager ? ' (membership)' : '') + '</option>'; }).join('') + '</select></label></div>' +
         '<label class="fcpc-ck" style="margin:4px 0 10px"><input type="checkbox" id="cl-invite" checked> Envoyer tout de suite son invitation à Mon espace (e-mail de bienvenue)</label>' +
         '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="cl-save">Créer le compte</button><button class="fcpc-btn" data-act="cl-cancel">Annuler</button></div></div>';
     }
     if (!L2.length) { h += '<div class="fcpc-empty">' + (S.cq ? 'Aucun client ne correspond à « ' + esc(S.cq) + ' ».' : 'Aucun client pour l’instant.') + '</div>'; main().innerHTML = h; return; }
-    h += '<table class="fcpc-table"><thead><tr><th>Client</th><th>Contact</th><th>Langue</th><th>Client depuis</th><th>Mon espace</th><th></th></tr></thead><tbody>' + L2.map(function (c) {
-      return '<tr><td><b>' + esc((c.first + ' ' + c.last).trim() || '—') + '</b>' + (c.type === 'company' ? ' <span class="fcpc-tag">Entreprise</span>' : '') + (c.prefs ? ' <span class="fcpc-tag g" title="Préférences à bord renseignées">Préférences</span>' : '') + '</td>' +
+    h += '<table class="fcpc-table"><thead><tr><th>Client</th><th>Statut</th><th>Contact</th><th>Langue</th><th>Client depuis</th><th>Mon espace</th><th></th></tr></thead><tbody>' + L2.map(function (c) {
+      var tl = (S.clTiers || []).filter(function (x) { return x.id === c.tier; })[0];
+      var stat = canCreate ? '<select data-cltype="' + esc(c.id) + '"><option value="individual">Particulier</option><option value="company"' + (c.type === 'company' ? ' selected' : '') + '>Entreprise</option></select> ' +
+        '<select data-cltier="' + esc(c.id) + '">' + (S.clTiers || []).map(function (x) { return '<option value="' + x.id + '"' + (x.id === c.tier ? ' selected' : '') + (x.manager && !S.clMgr ? ' disabled' : '') + '>' + esc(x.label) + (x.manager ? ' (membership)' : '') + '</option>'; }).join('') + '</select>'
+        : esc((c.type === 'company' ? 'Entreprise' : 'Particulier') + (tl && c.tier !== 'standard' ? ' · ' + tl.label : ''));
+      return '<tr><td><b>' + esc((c.first + ' ' + c.last).trim() || '—') + '</b>' + (c.tier && c.tier !== 'standard' && tl ? ' <span class="fcpc-tag gold">' + esc(tl.label) + '</span>' : '') + (c.prefs ? ' <span class="fcpc-tag g" title="Préférences à bord renseignées">Préférences</span>' : '') + '</td><td class="fcpc-clst">' + stat + '</td>' +
         '<td>' + esc(c.email || '—') + '<br><span class="fcpc-note" style="margin:0">' + esc(c.phone || '') + '</span></td><td>' + (c.lang === 'en' ? 'English' : 'Français') + '</td><td>' + esc(c.since) + '</td>' +
         '<td>' + (c.invited ? '<span class="fcpc-tag ok">Invité le ' + esc(c.invited) + '</span>' : '<span class="fcpc-note" style="margin:0">Pas encore invité</span>') + '</td>' +
         '<td style="white-space:nowrap">' + (canCreate ? '<button class="fcpc-btn sm" data-clbook="' + esc(c.id) + '">Nouvelle course</button> ' + (c.email ? '<button class="fcpc-btn sm" data-clinv="' + esc(c.id) + '">' + (c.invited ? 'Renvoyer l’invitation' : 'Envoyer l’invitation') + '</button>' : '') : '') + '</td></tr>';
@@ -247,7 +252,7 @@
     if (act === 'cl-cancel') { S.clNew = false; renderClients(); return true; }
     if (act === 'cl-save') {
       var v = function (k) { var el = document.getElementById('cl-' + k); return el ? el.value.trim() : ''; };
-      var b = { first: v('first'), last: v('last'), email: v('email'), phone: v('phone'), lang: v('lang'), type: v('type'), invite: document.getElementById('cl-invite').checked };
+      var b = { first: v('first'), last: v('last'), email: v('email'), phone: v('phone'), lang: v('lang'), type: v('type'), tier: v('tier'), invite: document.getElementById('cl-invite').checked };
       S.clDraft = b;
       if (b.first.length < 2 || !b.last) { toast('Indiquez le prénom et le nom.'); return true; }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) { toast('Indiquez une adresse e-mail valide.'); return true; }
@@ -518,6 +523,8 @@
     var meta = [];
     meta.push(tag(x.status));
     if (x.sub) meta.push('<span class="fcpc-tag">' + esc(SUB[x.sub] || x.sub) + '</span>');
+    if (x.tier && x.tier !== 'standard') meta.unshift('<span class="fcpc-tag gold">' + esc((x.clientKind || '').split(' · ').pop()) + '</span>');
+    else if (x.clientType === 'company') meta.unshift('<span class="fcpc-tag">Entreprise</span>');
     if (x.pending) meta.unshift('<span class="fcpc-tag bad">À valider' + (x.by ? ' · saisie ' + esc(x.by) : '') + '</span>');
     if (!x.dispatch && x.open && x.open.state === 'claimed') meta.unshift('<span class="fcpc-tag warn">Partenaire à confirmer</span>');
     if (!x.dispatch && x.auto && x.auto.state === 'offering') meta.unshift('<span class="fcpc-tag g">Recherche chauffeur ' + x.auto.attempt + '/' + x.auto.max + '</span>');
@@ -656,7 +663,7 @@
       (x.pending && !(CAN.manage || CAN.validate) ? '<p class="fcpc-note">Course en attente de validation par le gérant.</p>' : '') +
       (x.phone ? '<div class="fcpc-acts" style="margin-top:10px"><button class="fcpc-btn sm gold" data-wa-client="' + esc(x.ref) + '">Confirmation au client sur WhatsApp</button></div>' : '') +
       (CAN.finance ? finBlock(x) : '') +
-      '<h3>Client</h3><dl class="fcpc-kv">' + kv('Téléphone', x.phone) + kv('E-mail', x.email) + (x.booker ? kv('Réservé par', x.booker) : '') + '</dl>' +
+      '<h3>Client</h3><dl class="fcpc-kv">' + kv('Statut', x.clientKind || '') + kv('Téléphone', x.phone) + kv('E-mail', x.email) + (x.booker ? kv('Réservé par', x.booker) : '') + '</dl>' +
       '<div class="fcpc-acts">' + (x.phone ? '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler</a><a class="fcpc-btn sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits(x.phone) + '">WhatsApp</a>' : '') +
       (x.email ? '<a class="fcpc-btn sm" href="mailto:' + esc(x.email) + '">E-mail</a>' : '') + '</div>' +
       '<h3>Chauffeur</h3><div class="fcpc-side">' + driverSelect(x) +
@@ -1330,6 +1337,10 @@
     var t = e.target, a;
     if ((a = t.getAttribute('data-assign'))) return assign(a, t.value, t);
     if (t.hasAttribute('data-photo-up')) return photoUpload(t);
+    if ((a = t.getAttribute('data-cltype')) || (a = t.getAttribute('data-cltier'))) {
+      var body = { id: a }; body[t.hasAttribute('data-cltype') ? 'type' : 'tier'] = t.value; t.disabled = true;
+      return api('clients/status', body).then(function (r) { t.disabled = false; toast(r.ok ? 'Statut enregistré : le chauffeur le verra sur ses prochaines courses.' : (r.message || 'Enregistrement impossible.')); loadClients(S.cq); });
+    }
     if ((a = t.getAttribute('data-mprof'))) {
       if (t.value === 'custom') { S.teamOpen = +a; renderTeam(); return; }
       t.disabled = true;
