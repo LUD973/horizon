@@ -303,17 +303,21 @@
   /* ---------- Connexion ---------- */
   function viewLogin() {
     if (S.view === 'sent') {
-      return '<div class="es-card es-login"><span class="es-serif">Le lien est parti.</span>' +
-        '<p style="margin:0">Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail. Ouvrez le lien depuis cet appareil : il est valable 20 minutes et ne sert qu’une fois.</p>' +
+      return '<form class="es-card es-login" data-form="code" novalidate><span class="es-serif">Votre code est parti.</span>' +
+        '<p style="margin:0">Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail avec un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.</p>' +
+        '<label>Code reçu par e-mail<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" placeholder="123456" style="font-size:24px;letter-spacing:8px"></label>' +
+        (S.err ? '<p class="es-err" role="alert">' + esc(S.err) + '</p>' : '') +
+        '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Vérification…' : 'Me connecter') + '</button>' +
+        '<p class="es-note">Vous pouvez aussi toucher le bouton de l’e-mail. Sur iPhone, pour installer l’application, préférez le code : il vous garde dans Safari.</p>' +
         '<p class="es-note">Rien reçu ? Regardez dans les indésirables, ou écrivez-nous sur WhatsApp.</p>' +
-        '<div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn ghost" data-act="again">Utiliser une autre adresse</button><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">WhatsApp</a></div></div>';
+        '<div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn ghost" data-act="again">Utiliser une autre adresse</button><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">WhatsApp</a></div></form>';
     }
     return '<form class="es-card es-login" data-form="login" novalidate>' +
       '<span class="es-serif">Accédez à votre espace</span>' +
-      '<p style="margin:0">Indiquez l’adresse e-mail utilisée pour vos demandes. Nous vous envoyons un lien de connexion, sans mot de passe.</p>' +
+      '<p style="margin:0">Indiquez l’adresse e-mail utilisée pour vos demandes. Nous vous envoyons un code de connexion, sans mot de passe.</p>' +
       '<label>Adresse e-mail<input type="email" name="email" autocomplete="email" required value="' + esc(S.email) + '" placeholder="vous@exemple.com"></label>' +
       (S.err ? '<p class="es-err" role="alert">' + esc(S.err) + '</p>' : '') +
-      '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Recevoir mon lien') + '</button>' +
+      '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Recevoir mon code') + '</button>' +
       '<p class="es-note">Votre espace s’ouvre dès votre première demande. Entreprises et partenaires : votre accès est créé par la Maison.</p>' +
       '</form>';
   }
@@ -406,7 +410,8 @@
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var mobile = ios || /android/i.test(navigator.userAgent);
     if (!mobile && !INST.prompt) return '';
-    var how = ios ? 'Dans Safari : touchez le bouton Partager <span aria-hidden="true">⎋</span>, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
+    var inApp = ios && /CriOS|FxiOS|EdgiOS|GSA|FBAN|FBAV|Instagram|LinkedInApp|GmailApp|Line\//.test(navigator.userAgent);
+    var how = inApp ? 'Pour l’installer, ouvrez <b>frenchclassprestige.com/mon-espace</b> dans Safari, connectez-vous avec le code reçu par e-mail, puis touchez Partager <span aria-hidden="true">⎋</span> › « Sur l’écran d’accueil ».' : ios ? 'Dans Safari : touchez le bouton Partager <span aria-hidden="true">⎋</span>, puis « Sur l’écran d’accueil ».' : 'Dans Chrome : menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
     return '<div class="es-inst"><img src="' + ICON + '" alt=""><span class="tx"><b>Installez l’application French Class Prestige</b><span>Vos trajets, votre chauffeur et la Maison, en un geste depuis votre écran d’accueil.</span>' +
       (INST.prompt ? '<button type="button" class="es-btn" data-install="1" style="height:40px;align-self:flex-start;margin-top:4px">Installer</button>' : '<span style="color:var(--gold-t)">' + how + '</span>') +
       '</span><button type="button" class="x" data-instclose="1" aria-label="Masquer">✕</button></div>';
@@ -1132,6 +1137,15 @@
         else if (j.__status === 401) set({ busy: false, view: 'login', me: null });
         else set({ busy: false, pjErr: j.errors || {}, pjMsg: j.message || (j.errors ? 'Vérifiez les champs indiqués.' : 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.') });
       }).catch(function () { set({ busy: false, pjMsg: 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.' }); });
+      return;
+    }
+    if (f.dataset.form === 'code') {
+      var code = (f.querySelector('input[name="code"]').value || '').replace(/\D/g, '');
+      if (code.length !== 6) { set({ err: 'Saisissez les 6 chiffres reçus par e-mail.' }); return; }
+      set({ busy: true, err: '' });
+      api('code', { method: 'POST', body: { email: S.email, code: code } }).then(function (j) {
+        if (j.ok) { S.busy = false; S.err = ''; loadMe(); } else set({ busy: false, err: j.message || 'Code incorrect.' });
+      }).catch(function () { set({ busy: false, err: 'Connexion interrompue. Réessayez.' }); });
       return;
     }
     var email = (f.querySelector('input[name="email"]').value || '').trim();

@@ -84,6 +84,7 @@ final class PortalController
         $open = '__return_true';
         register_rest_route(self::NS, '/portal/login', ['methods' => 'POST', 'callback' => [$this, 'login'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/verify', ['methods' => 'POST', 'callback' => [$this, 'verify'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/code', ['methods' => 'POST', 'callback' => [$this, 'code'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/me', ['methods' => 'GET', 'callback' => [$this, 'me'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/trips', ['methods' => 'GET', 'callback' => [$this, 'trips'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'GET', 'callback' => [$this, 'preferences'], 'permission_callback' => $open]);
@@ -119,12 +120,60 @@ final class PortalController
             }
             $token = bin2hex(random_bytes(32));
             $repo->createLoginToken((string) $contact['id'], hash('sha256', $token), self::TOKEN_TTL);
-            $this->sendLoginEmail((string) $contact['email'], (string) ($contact['first_name'] ?? ''), $token);
+            // Code à 6 chiffres : se connecter dans le navigateur où l'on a commencé (Safari),
+            // même si la messagerie ouvre le lien ailleurs.
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            set_transient(self::codeKey($email), ['h' => hash('sha256', $code), 't' => $token, 'n' => 0], self::TOKEN_TTL);
+            $this->sendLoginEmail((string) $contact['email'], (string) ($contact['first_name'] ?? ''), $token, $code);
         } catch (\Throwable $e) {
             Logger::error('Portal login failed', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false, 'message' => 'Le lien n’a pas pu être envoyé. Réessayez ou écrivez-nous sur WhatsApp.'], 503);
         }
         return $done;
+    }
+
+    /** Connexion par le code à 6 chiffres reçu par e-mail (même session que le lien). */
+    public function code(WP_REST_Request $request): WP_REST_Response
+    {
+        $email = sanitize_email((string) $request->get_param('email'));
+        $code = preg_replace('/\D/', '', (string) $request->get_param('code')) ?? '';
+        if (!is_email($email) || strlen($code) !== 6) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Saisissez les 6 chiffres reçus par e-mail.'], 422);
+        }
+        if (!(new RateLimiter(10))->allow('portal_code_' . $this->clientIp())) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop d’essais. Réessayez dans une minute.'], 429);
+        }
+        $key = self::codeKey($email);
+        $x = get_transient($key);
+        if (!is_array($x) || empty($x['t'])) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Ce code a expiré. Demandez-en un nouveau.'], 410);
+        }
+        if (!hash_equals((string) $x['h'], hash('sha256', $code))) {
+            $x['n'] = (int) ($x['n'] ?? 0) + 1;
+            if ($x['n'] >= 5) {
+                delete_transient($key);
+                return new WP_REST_Response(['ok' => false, 'message' => 'Trop d’essais. Demandez un nouveau code.'], 410);
+            }
+            set_transient($key, $x, self::TOKEN_TTL);
+            return new WP_REST_Response(['ok' => false, 'message' => 'Code incorrect. Vérifiez les 6 chiffres.'], 422);
+        }
+        delete_transient($key);
+        try {
+            $contactId = $this->repo()->consumeLoginToken(hash('sha256', (string) $x['t']));
+        } catch (\Throwable $e) {
+            Logger::error('Portal code failed', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'Connexion momentanément indisponible.'], 503);
+        }
+        if ($contactId === null) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Ce code a déjà servi. Demandez-en un nouveau.'], 410);
+        }
+        $this->setSession($contactId);
+        return new WP_REST_Response(['ok' => true], 200);
+    }
+
+    private static function codeKey(string $email): string
+    {
+        return 'fcp_pcode_' . substr(hash('sha256', strtolower(trim($email))), 0, 40);
     }
 
     public function verify(WP_REST_Request $request): WP_REST_Response
@@ -757,7 +806,7 @@ final class PortalController
 
     /* ---------- E-mail ---------- */
 
-    private function sendLoginEmail(string $to, string $firstName, string $token): void
+    private function sendLoginEmail(string $to, string $firstName, string $token, string $code = ''): void
     {
         $brevo = new BrevoClient($this->config);
         if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
@@ -769,17 +818,18 @@ final class PortalController
             . '<p style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 16px">French Class Prestige</p>'
             . '<p style="font-size:18px;color:#0B1F3A">' . $hello . '</p>'
             . '<p style="font-size:16px;color:#0B1F3A;line-height:1.6">Voici votre lien pour ouvrir votre espace. Il est valable 20 minutes et ne sert qu’une fois.</p>'
+            . ($code !== '' ? '<p style="font-size:14px;color:#7A5C2B;letter-spacing:2px;text-transform:uppercase;margin:24px 0 6px">Votre code de connexion</p><p style="font-family:Helvetica,Arial,sans-serif;font-size:34px;letter-spacing:10px;color:#0B1F3A;margin:0 0 6px"><b>' . esc_html($code) . '</b></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0">Saisissez-le sur la page Mon espace, dans le navigateur où vous l’avez demandé (Safari sur iPhone, pour installer l’application). Ou utilisez simplement le bouton :</p>' : '')
             . '<p style="margin:28px 0"><a href="' . esc_url($url) . '" style="display:inline-block;background:#C6A15B;color:#0B1F3A;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px">Ouvrir mon espace</a></p>'
             . '<p style="font-size:13px;color:#555;line-height:1.6">Vous n’avez rien demandé ? Ignorez simplement ce message : personne ne peut se connecter sans ce lien.</p>'
             . '</div></div>';
         $text = ($firstName !== '' ? 'Bonjour ' . $firstName . ",\n\n" : "Bonjour,\n\n")
-            . "Voici votre lien pour ouvrir votre espace French Class Prestige (valable 20 minutes, un seul usage) :\n" . $url
+            . ($code !== '' ? 'Votre code de connexion : ' . $code . "\n(à saisir sur la page Mon espace)\n\nOu ce lien" : 'Voici votre lien') . " pour ouvrir votre espace French Class Prestige (valable 20 minutes, un seul usage) :\n" . $url
             . "\n\nVous n'avez rien demandé ? Ignorez ce message.";
         $brevo->sendEmail(
             $this->config->get('FCP_MAIL_FROM'),
             $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'),
             $to,
-            'Votre lien de connexion · French Class Prestige',
+            ($code !== '' ? 'Votre code ' . $code . ' · ' : 'Votre lien de connexion · ') . 'French Class Prestige',
             $html,
             $text
         );
