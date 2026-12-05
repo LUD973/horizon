@@ -11,11 +11,90 @@ final class Finance
 {
     public const VAT = 0.10;
     public const ALERT = 20.0;
+    private const RULES = 'fcp_payout_rules';
+
+    /**
+     * Règle de sous-traitance : la rémunération du chauffeur se calcule seule à partir du prix de la course.
+     * pct % du prix HT (ou TTC), par défaut ; un pourcentage propre à un chauffeur ou à une gamme peut la remplacer.
+     * Ordre : montant saisi sur la course > chauffeur > gamme > défaut.
+     *
+     * @return array{on:bool,base:string,pct:float,round:int,drivers:array<string,float>,ranges:array<string,float>}
+     */
+    public static function rules(): array
+    {
+        $r = get_option(self::RULES);
+        $r = is_array($r) ? $r : [];
+        return [
+            'on'      => (bool) ($r['on'] ?? false),
+            'base'    => ($r['base'] ?? 'ttc') === 'ht' ? 'ht' : 'ttc',
+            'pct'     => isset($r['pct']) ? (float) $r['pct'] : 70.0,
+            'round'   => in_array((int) ($r['round'] ?? 1), [0, 1, 5], true) ? (int) ($r['round'] ?? 1) : 1,
+            'drivers' => array_map('floatval', is_array($r['drivers'] ?? null) ? $r['drivers'] : []),
+            'ranges'  => array_map('floatval', is_array($r['ranges'] ?? null) ? $r['ranges'] : []),
+        ];
+    }
+
+    /** @param array<string,mixed> $in */
+    public static function saveRules(array $in): array
+    {
+        $pct = static fn ($v): ?float => is_numeric($v) && (float) $v > 0 && (float) $v <= 100 ? round((float) $v, 1) : null;
+        $clean = static function ($list) use ($pct): array {
+            $out = [];
+            foreach (is_array($list) ? $list : [] as $k => $v) {
+                $k = sanitize_key((string) $k);
+                if ($k !== '' && ($p = $pct($v)) !== null) {
+                    $out[$k] = $p;
+                }
+            }
+            return $out;
+        };
+        $r = [
+            'on'      => !empty($in['on']),
+            'base'    => ($in['base'] ?? 'ttc') === 'ht' ? 'ht' : 'ttc',
+            'pct'     => $pct($in['pct'] ?? null) ?? 70.0,
+            'round'   => in_array((int) ($in['round'] ?? 1), [0, 1, 5], true) ? (int) $in['round'] : 1,
+            'drivers' => $clean($in['drivers'] ?? []),
+            'ranges'  => $clean($in['ranges'] ?? []),
+        ];
+        update_option(self::RULES, $r, false);
+        return self::rules();
+    }
+
+    /**
+     * Rémunération calculée par la règle (null si la règle est coupée ou le prix inconnu).
+     *
+     * @return array{0:?float,1:string} [montant HT, explication]
+     */
+    public static function ruleCost(?float $price, string $driverId, string $range): array
+    {
+        $R = self::rules();
+        if (!$R['on'] || $price === null || $price <= 0) {
+            return [null, ''];
+        }
+        $pct = $R['pct'];
+        $why = 'règle ' . self::fmt($pct) . ' %';
+        if ($driverId !== '' && isset($R['drivers'][sanitize_key($driverId)])) {
+            $pct = $R['drivers'][sanitize_key($driverId)];
+            $why = 'règle chauffeur ' . self::fmt($pct) . ' %';
+        } elseif ($range !== '' && isset($R['ranges'][$range])) {
+            $pct = $R['ranges'][$range];
+            $why = 'règle gamme ' . self::fmt($pct) . ' %';
+        }
+        $base = $R['base'] === 'ttc' ? $price : $price / (1 + self::VAT);
+        $v = $base * $pct / 100;
+        $v = $R['round'] === 5 ? floor($v / 5) * 5 : ($R['round'] === 1 ? floor($v) : round($v, 2));
+        return [round($v, 2), $why . ' du ' . strtoupper($R['base'])];
+    }
+
+    private static function fmt(float $n): string
+    {
+        return rtrim(rtrim(number_format($n, 1, ',', ''), '0'), ',');
+    }
 
     /**
      * @param array<string,mixed> $flex   enquiry_details.flexible_json
      * @param array<int,array<string,mixed>> $payments
-     * @return array{price:?float,cost:?float,ht:?float,margin:?float,pct:?float,source:string}
+     * @return array{price:?float,cost:?float,ht:?float,margin:?float,pct:?float,source:string,costSource:string}
      */
     public static function course(array $flex, array $payments, string $notes): array
     {
@@ -38,10 +117,16 @@ final class Finance
             }
         }
         $cost = isset($f['cost']) && is_numeric($f['cost']) ? (float) $f['cost'] : null;
+        $costSource = $cost !== null ? 'saisi' : '';
+        if ($cost === null) {
+            [$cost, $costSource] = self::ruleCost($price, (string) ($flex['dispatch']['driver_id'] ?? ''), is_string($flex['range'] ?? null) ? $flex['range'] : '');
+        }
         $ht = $price !== null ? round($price / (1 + self::VAT), 2) : null;
         $margin = ($ht !== null && $cost !== null) ? round($ht - $cost, 2) : null;
         $pct = ($margin !== null && $ht > 0) ? round($margin / $ht * 100, 1) : null;
-        return ['price' => $price, 'cost' => $cost, 'ht' => $ht, 'margin' => $margin, 'pct' => $pct, 'source' => $source];
+        // Ce qui reste à la Maison sur le prix payé par le client (TVA comprise), et ce qu'elle garde après la TVA à reverser.
+        $marginTtc = ($price !== null && $cost !== null) ? round($price - $cost, 2) : null;
+        return ['price' => $price, 'cost' => $cost, 'ht' => $ht, 'margin' => $margin, 'pct' => $pct, 'marginTtc' => $marginTtc, 'vat' => $price !== null ? round($price - (float) $ht, 2) : null, 'source' => $source, 'costSource' => $costSource];
     }
 
     /**

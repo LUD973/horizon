@@ -744,12 +744,17 @@
   function finBlock(x) {
     var f = x.finance || {};
     var cls = f.pct == null ? '' : (f.pct < 20 ? 'bad' : 'ok');
+    var auto = f.cost != null && f.costSource && f.costSource !== 'saisi';
     return '<h3>Finances</h3><div class="fcpc-grid">' +
       '<label class="fcpc-f"><span>Prix client TTC (€)</span><input type="text" inputmode="decimal" id="fin-price" value="' + (f.price != null ? String(f.price).replace('.', ',') : '') + '"></label>' +
-      '<label class="fcpc-f"><span>Rémunération chauffeur HT (€)</span><input type="text" inputmode="decimal" id="fin-cost" value="' + (f.cost != null ? String(f.cost).replace('.', ',') : '') + '"></label></div>' +
-      '<div class="fcpc-meta" style="margin:0 0 8px">' + (f.ht != null ? '<span class="fcpc-tag">HT ' + eur(f.ht) + '</span>' : '') +
-      (f.margin != null ? '<span class="fcpc-tag ' + cls + '">Marge ' + eur(f.margin) + ' · ' + f.pct + ' %</span>' : '<span class="fcpc-tag warn">Marge non calculée</span>') +
+      '<label class="fcpc-f"><span>Pour le chauffeur (€)</span><input type="text" inputmode="decimal" id="fin-cost" value="' + (f.cost != null && !auto ? String(f.cost).replace('.', ',') : '') + '" placeholder="' + (auto ? esc(String(f.cost).replace('.', ',') + ' · ' + f.costSource) : 'Montant de la sous-traitance') + '"></label></div>' +
+      '<div class="fcpc-meta" style="margin:0 0 8px">' +
+      (f.cost != null ? '<span class="fcpc-tag g">Chauffeur ' + eur(f.cost) + (auto ? ' · ' + esc(f.costSource) : '') + '</span>' : '') +
+      (f.marginTtc != null ? '<span class="fcpc-tag ' + cls + '">Maison ' + eur(f.marginTtc) + ' TTC</span>' : '') +
+      (f.margin != null ? '<span class="fcpc-tag">Après TVA ' + eur(f.margin) + ' · ' + f.pct + ' %</span>' : '<span class="fcpc-tag warn">Marge non calculée</span>') +
       (f.source && f.source !== 'saisi' ? '<span class="fcpc-tag">Prix ' + esc(f.source) + '</span>' : '') + '</div>' +
+      (f.marginTtc != null && f.vat != null ? '<p class="fcpc-note" style="margin:0 0 8px">Sur ' + eur(f.price) + ' payés par le client : ' + eur(f.cost) + ' pour le chauffeur, ' + eur(f.marginTtc) + ' pour la Maison, dont ' + eur(f.vat) + ' de TVA (10 %) à reverser. Il reste ' + eur(f.margin) + '.</p>' : '') +
+      (auto ? '<p class="fcpc-note" style="margin:0 0 8px">Montant calculé par votre règle de sous-traitance (onglet Finances). Saisissez un montant pour cette course seulement si elle fait exception.</p>' : '') +
       (f.pct != null && f.pct < 20 ? '<p class="fcpc-note" style="color:#8c2f2f">Marge sous le seuil de 20 %.</p>' : '') +
       '<div class="fcpc-acts"><button class="fcpc-btn sm pri" data-act="fin-save" data-ref="' + esc(x.ref) + '">Enregistrer les montants</button></div>';
   }
@@ -774,6 +779,37 @@
     if (p === 'year') return [y + '-01-01', y + '-12-31'];
     if (p === 'custom') { var f = document.getElementById('fin-from'), to = document.getElementById('fin-to'); if (f && to && f.value && to.value) return [f.value, to.value]; }
     return [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))];
+  }
+  function payoutBlock() {
+    var P = S.payout;
+    if (!P) { api('payout').then(function (j) { if (j.ok) { S.payout = j; if (S.tab === 'finance') renderFinance(); } }); return ''; }
+    var R = P.rules, ex = 130, base = R.base === 'ttc' ? ex : ex / 1.1, v = base * R.pct / 100;
+    v = R.round === 5 ? Math.floor(v / 5) * 5 : (R.round === 1 ? Math.floor(v) : Math.round(v * 100) / 100);
+    var vat = Math.round((ex - ex / 1.1) * 100) / 100;
+    var h = '<details class="fcpc-payout"' + (S.payoutOpen ? ' open' : '') + '><summary><b>Rémunération des chauffeurs</b> · ' + (R.on ? 'automatique : ' + String(R.pct).replace('.', ',') + ' % du prix ' + R.base.toUpperCase() : 'saisie course par course') + '</summary>' +
+      '<p class="fcpc-note">Programmez une fois ce qui revient au chauffeur : la Console le calcule sur chaque course, le chauffeur le voit dès qu’elle lui est confiée, et la marge de la Maison apparaît partout. Un montant saisi sur une course reste toujours prioritaire.</p>' +
+      '<div class="fcpc-pay"><label class="fcpc-ck"><input type="checkbox" id="po-on"' + (R.on ? ' checked' : '') + '> Calculer automatiquement</label>' +
+      '<label class="fcpc-f"><span>Part du chauffeur (%)</span><input type="text" inputmode="decimal" id="po-pct" value="' + String(R.pct).replace('.', ',') + '"></label>' +
+      '<label class="fcpc-f"><span>Calculée sur le prix</span><select id="po-base"><option value="ttc"' + (R.base === 'ttc' ? ' selected' : '') + '>TTC (payé par le client)</option><option value="ht"' + (R.base === 'ht' ? ' selected' : '') + '>HT</option></select></label>' +
+      '<label class="fcpc-f"><span>Arrondi</span><select id="po-round"><option value="1"' + (R.round === 1 ? ' selected' : '') + '>À l’euro inférieur</option><option value="5"' + (R.round === 5 ? ' selected' : '') + '>Aux 5 € inférieurs</option><option value="0"' + (R.round === 0 ? ' selected' : '') + '>Au centime</option></select></label></div>' +
+      '<p class="fcpc-note">Exemple : course à ' + eur(ex) + ' → chauffeur ' + eur(v) + ', Maison ' + eur(ex - v) + ' TTC, dont ' + eur(vat) + ' de TVA à reverser.</p>' +
+      '<div class="fcpc-pay2"><div><span class="fcpc-pgt">Par chauffeur (si différent)</span>' + P.drivers.map(function (d) {
+        var k = String(d.id).toLowerCase().replace(/[^a-z0-9_\-]/g, '');
+        return '<label class="fcpc-pr"><span>' + esc(d.name) + '</span><input type="text" inputmode="decimal" data-podrv="' + esc(k) + '" value="' + (R.drivers[k] != null ? String(R.drivers[k]).replace('.', ',') : '') + '" placeholder="' + String(R.pct).replace('.', ',') + '"> %</label>';
+      }).join('') + '</div><div><span class="fcpc-pgt">Par gamme (si différent)</span>' + Object.keys(RANGE).map(function (k) {
+        return '<label class="fcpc-pr"><span>' + esc(RANGE[k]) + '</span><input type="text" inputmode="decimal" data-porng="' + k + '" value="' + (R.ranges[k] != null ? String(R.ranges[k]).replace('.', ',') : '') + '" placeholder="' + String(R.pct).replace('.', ',') + '"> %</label>';
+      }).join('') + '</div></div><p class="fcpc-note">Priorité : montant saisi sur la course, puis le pourcentage du chauffeur, puis celui de la gamme, puis la règle générale.</p>' +
+      '<div class="fcpc-acts"><button class="fcpc-btn pri" data-act="po-save">Enregistrer la règle</button></div></details>';
+    return h;
+  }
+  function savePayout(btn) {
+    var n = function (v) { v = String(v || '').replace(',', '.').trim(); return v === '' ? null : +v; };
+    var b = { on: document.getElementById('po-on').checked, pct: n(document.getElementById('po-pct').value), base: document.getElementById('po-base').value, round: +document.getElementById('po-round').value, drivers: {}, ranges: {} };
+    main().querySelectorAll('[data-podrv]').forEach(function (i) { var v = n(i.value); if (v != null) b.drivers[i.getAttribute('data-podrv')] = v; });
+    main().querySelectorAll('[data-porng]').forEach(function (i) { var v = n(i.value); if (v != null) b.ranges[i.getAttribute('data-porng')] = v; });
+    if (!(b.pct > 0 && b.pct <= 100)) { toast('Indiquez un pourcentage entre 1 et 100.'); return; }
+    btn.disabled = true;
+    api('payout', b).then(function (j) { btn.disabled = false; if (!j.ok) { toast(j.message || 'Enregistrement impossible.'); return; } S.payout = j; S.payoutOpen = true; toast('Règle enregistrée. Les courses sont recalculées.'); loadFinance(true); });
   }
   function loadFinance(silent) {
     var r = periodRange(S.period);
@@ -803,6 +839,7 @@
     h += '<div class="fcpc-kpis">' + kpi(T.courses, 'Courses') + kpi(eur(T.ttc), 'Chiffre d’affaires TTC') + kpi(eur(T.ht), 'Chiffre d’affaires HT') +
       kpi(eur(T.margin), 'Marge mesurée') + kpi(T.pct == null ? '—' : T.pct + ' %', 'Taux de marge', T.pct != null && T.pct < 20) + '</div>';
     h += '<p class="fcpc-note" style="margin-top:-10px">' + T.priced + ' course(s) avec prix, ' + T.costed + ' avec rémunération chauffeur. La marge n’est mesurée que lorsque les deux sont connus.</p>';
+    h += payoutBlock();
     h += '<h3>À surveiller · ' + A.length + '</h3>';
     if (!A.length) h += '<p class="fcpc-note">Rien à signaler sur la période.</p>';
     else h += '<table class="fcpc-table"><thead><tr><th>Date</th><th>Course</th><th>Client</th><th>Motif</th></tr></thead><tbody>' + A.map(function (a) {
@@ -1081,6 +1118,7 @@
       case 'next': S.date = addDays(S.date, S.tab === 'week' ? 7 : 1); return loadBoard();
       case 'today': S.date = C.today; return loadBoard();
       case 'reload': return loadBoard();
+      case 'po-save': return savePayout(t);
       case 'cal-prev': calShift(-1); return loadCal();
       case 'cal-next': calShift(1); return loadCal();
       case 'cal-today': S.date = C.today; return loadCal();

@@ -225,3 +225,16 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-athist b{color:var(--navy);font-weight:500}
 .fcpc-atkey{margin-top:22px;font-size:13px;color:var(--mute)}
 .fcpc-atkey summary{cursor:pointer}
+
+/* ---------- Finances : rémunération des chauffeurs ---------- */
+.fcpc-payout{background:#fff;border:1px solid var(--gold);padding:14px 18px;margin:0 0 18px}
+.fcpc-payout summary{cursor:pointer;color:var(--navy);font-size:15px}
+.fcpc-payout summary b{font-weight:500}
+.fcpc-pay{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.fcpc-pay .fcpc-f{min-width:160px;margin:0}
+.fcpc-pay .fcpc-ck{margin-bottom:10px}
+.fcpc-pay2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.fcpc-pr{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:4px 0;border-bottom:1px solid #f0ebe0}
+.fcpc-pr span{flex:1}
+.fcpc-pr input{width:70px;border:1px solid var(--line);padding:5px 8px;font:14px Jost;text-align:right}
+@media (max-width:900px){.fcpc-pay2{grid-template-columns:1fr}}

@@ -153,7 +153,7 @@ final class PushNotifier
             set_transient($once, 1, 30 * DAY_IN_SECONDS);
             $this->notify('d:' . $id, [
                 'title' => 'Nouvelle course · ' . $this->when($d),
-                'body'  => $this->route($d) . $this->extra($row),
+                'body'  => $this->route($d) . $this->extra($row) . $this->pay($row),
                 'url'   => DriverController::appLink($c) . '&m=' . rawurlencode($ref),
                 'tag'   => 'ride-' . $ref,
                 'ring'  => true,
@@ -364,6 +364,14 @@ JS;
     {
         $p = trim((string) preg_split('/,| — /', $place)[0]);
         return mb_strlen($p) > 38 ? mb_substr($p, 0, 37) . '…' : $p;
+    }
+
+    /** @param array<string,mixed> $row */
+    private function pay(array $row): string
+    {
+        $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+        $c = \FCP\Horizon\Console\Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($row['details']['notes'] ?? ''))['cost'];
+        return $c !== null ? ' · Pour vous : ' . number_format((float) $c, (float) $c == floor((float) $c) ? 0 : 2, ',', ' ') . ' €' : '';
     }
 
     /** @param array<string,mixed> $row */

@@ -60,6 +60,8 @@ final class ConsoleController
         $r('payments', 'GET', 'payments', Roles::FINANCE);
         $r('finance', 'GET', 'finance', Roles::FINANCE);
         $r('finance/course', 'POST', 'courseFinance', Roles::FINANCE);
+        $r('payout', 'GET', 'payoutRules', Roles::FINANCE);
+        $r('payout', 'POST', 'savePayoutRules', Roles::FINANCE);
         $r('dossier', 'POST', 'saveDossier', Roles::DRIVERS);
         $r('selfbill', 'GET', 'selfbill', Roles::FINANCE);
         $r('selfbill', 'POST', 'issueSelfbill', Roles::FINANCE);
@@ -450,6 +452,19 @@ final class ConsoleController
             return $this->fail($e);
         }
         return $this->out(['ok' => true, 'item' => $row ? $this->present($row) : null]);
+    }
+
+    /** Règle de sous-traitance (rémunération chauffeur calculée à partir du prix). */
+    public function payoutRules(): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'rules' => Finance::rules(), 'drivers' => array_map(static fn ($c) => ['id' => $c['id'], 'name' => $c['name']], Chauffeurs::all())]);
+    }
+
+    public function savePayoutRules(WP_REST_Request $req): WP_REST_Response
+    {
+        $rules = Finance::saveRules((array) $req->get_json_params());
+        $this->audit('finance.rules', '', ['on' => $rules['on'], 'pct' => $rules['pct'], 'base' => $rules['base']]);
+        return $this->out(['ok' => true, 'rules' => $rules, 'drivers' => array_map(static fn ($c) => ['id' => $c['id'], 'name' => $c['name']], Chauffeurs::all())]);
     }
 
     /* ---------- Dossier chauffeur ---------- */

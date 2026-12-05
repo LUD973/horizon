@@ -183,6 +183,8 @@ final class DriverController
             'ride'        => is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []],
             'unread'      => self::lastFrom($flex) === 'client',
             'arrival'     => ArrivalPhoto::present($flex),
+            // Ce qui revient au chauffeur (jamais le prix payé par le client).
+            'pay'         => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes)['cost'],
         ];
     }
 

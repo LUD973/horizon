@@ -61,6 +61,8 @@
       '#fcpd .card .m span{font-size:15px}',
       '#fcpd .card .m em{font-style:normal;font-size:12px;font-weight:300;color:rgba(246,241,231,.78)}',
       '#fcpd .card .st{font-size:10px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;color:#C9A867}',
+      '#fcpd .card .st{display:flex;flex-direction:column;align-items:flex-end;gap:4px}',
+      '#fcpd .card .st .pay{font-family:"Cormorant Garamond",serif;font-size:19px;letter-spacing:0;text-transform:none;font-weight:500;color:inherit}',
       '#fcpd .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}',
       '#fcpd .tag{font-size:10px;padding:3px 8px;border-radius:10px;border:1px solid rgba(201,168,103,.6);color:#C9A867}',
       '#fcpd .tag.msg{background:#C9A867;color:#0B1F3A;border-color:#C9A867}',
@@ -182,7 +184,7 @@
       '<span class="t"><b>' + esc(m.time || '—') + '</b><small>' + esc(m.hours ? m.hours + ' h' : (SUB[m.sub] || 'Transfert')) + '</small></span>' +
       '<span class="m"><span>' + esc(m.name || 'Passager') + '</span><em>' + esc(m.origin || '') + (m.destination ? ' → ' + esc(m.destination) : '') + '</em>' +
       '<span class="tags">' + tags(m).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + (m.unread ? '<span class="tag msg">Nouveau message</span>' : '') + '</span></span>' +
-      '<span class="st" style="color:' + st[1] + '">' + esc(st[0]) + '</span></button>';
+      '<span class="st" style="color:' + st[1] + '">' + esc(st[0]) + (m.pay != null && !m.cancelled ? '<b class="pay">' + esc(eur(m.pay)) + '</b>' : '') + '</span></button>';
   }
 
   // ---------- Onglets ----------
@@ -222,11 +224,14 @@
     var done = items().filter(function (m) { return step(m) === 4 && !m.cancelled; });
     var n = function (f) { return done.filter(f).length; };
     var st = (S.app.statements || []);
+    var sum = function (f) { var x = done.filter(f), v = 0, k = 0; x.forEach(function (m) { if (m.pay != null) { v += +m.pay; k++; } }); return k ? eur(v) : ''; };
+    var ahead = items().filter(function (m) { return m.date >= t && step(m) < 4 && !m.cancelled && m.pay != null; }), aheadV = 0; ahead.forEach(function (m) { aheadV += +m.pay; });
     var h = '<div class="pg"><h1>Mes revenus</h1><div class="kpis">' +
-      '<div class="kpi"><span class="k">Aujourd’hui</span><b>' + n(function (m) { return m.date === t; }) + '</b><small>missions</small></div>' +
-      '<div class="kpi"><span class="k">Semaine</span><b>' + n(function (m) { return m.date >= wk && m.date <= t; }) + '</b><small>missions</small></div>' +
-      '<div class="kpi"><span class="k">' + esc(MONTHS[new Date(t + 'T12:00:00').getMonth()]) + '</span><b>' + n(function (m) { return m.date.slice(0, 7) === mo; }) + '</b><small>missions</small></div></div>' +
-      '<span class="note">Le montant de chaque mission est fixé par la Maison selon sa grille chauffeur.</span>' +
+      '<div class="kpi"><span class="k">Aujourd’hui</span><b>' + n(function (m) { return m.date === t; }) + '</b><small>' + (sum(function (m) { return m.date === t; }) || 'missions') + '</small></div>' +
+      '<div class="kpi"><span class="k">Semaine</span><b>' + n(function (m) { return m.date >= wk && m.date <= t; }) + '</b><small>' + (sum(function (m) { return m.date >= wk && m.date <= t; }) || 'missions') + '</small></div>' +
+      '<div class="kpi"><span class="k">' + esc(MONTHS[new Date(t + 'T12:00:00').getMonth()]) + '</span><b>' + n(function (m) { return m.date.slice(0, 7) === mo; }) + '</b><small>' + (sum(function (m) { return m.date.slice(0, 7) === mo; }) || 'missions') + '</small></div></div>' +
+      (ahead.length ? '<div class="row"><div class="l"><span>À venir : ' + esc(eur(aheadV)) + '</span><small>' + ahead.length + ' mission' + (ahead.length > 1 ? 's' : '') + ' confiée' + (ahead.length > 1 ? 's' : '') + ', d’ici 30 jours</small></div></div>' : '') +
+      '<span class="note">Le montant de chaque mission, affiché sur sa fiche, est fixé par la Maison. Il figure sur votre auto-facture de la semaine.</span>' +
       '<span class="k" style="margin-top:6px">Auto-factures hebdomadaires</span>';
     if (!st.length) h += '<div class="row"><div class="l"><span>Aucun relevé pour l’instant</span><small>Votre premier relevé arrivera après votre première semaine de missions.</small></div></div>';
     st.forEach(function (x) { h += '<div class="row"><div class="l"><span>Semaine ' + esc(x.week.replace(/^\d{4}-W/, '')) + ' · ' + esc(x.number) + '</span><small>' + x.courses + ' mission' + (x.courses > 1 ? 's' : '') + ' · émis le ' + esc(shortDate(x.issued_at.slice(0, 10))) + '</small></div><span style="font-size:14px;color:#C9A867">' + eur(x.ttc) + '</span></div>'; });
@@ -401,6 +406,7 @@
     return '<div class="ov" data-ovclose="1"><div class="bs" style="gap:12px;text-align:center;align-items:center"><span class="k">Nouvelle course' + (S.alert.n > 1 ? ' · ' + S.alert.n + ' nouvelles' : '') + '</span>' +
       '<span class="serif" style="font-size:30px;line-height:1.1">' + esc(dayName(m.date)) + (m.time ? ' · ' + esc(m.time) : '') + '</span>' +
       '<span style="font-size:15px">' + esc([m.origin, m.destination].filter(Boolean).join(' → ')) + '</span>' +
+      (m.pay != null ? '<span style="font-size:15px">Pour vous : <b style="font-weight:500">' + esc(eur(m.pay)) + '</b></span>' : '') +
       '<button type="button" class="wide" data-open="' + esc(m.reference) + '">Voir la course</button><button type="button" class="ghost" data-alertclose="1">Plus tard</button></div></div>';
   }
 
@@ -416,6 +422,7 @@
       '<span class="serif" style="font-size:30px;line-height:1.05">' + esc(m.name || 'Passager') + '</span>' +
       '<span style="font-size:13px;font-weight:300;color:rgba(246,241,231,.85)">' + esc(m.origin) + (m.destination ? ' → ' + esc(m.destination) : '') + (m.flight ? ' · Vol ' + esc(m.flight) : '') + (m.train ? ' · Train ' + esc(m.train) : '') + '</span>' +
       '<div class="bars">' + [0, 1, 2, 3, 4].map(function (i) { return '<i' + (i <= s ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+      (m.pay != null && !m.cancelled ? '<span style="font-size:14px;color:#F6F1E7">Pour vous : <b style="color:#C9A867;font-weight:500">' + esc(eur(m.pay)) + '</b></span>' : '') +
       '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
       '<div class="sb">';
     h += '<div class="white"><span class="kd">Préférences du passager</span>' + (m.prefs && m.prefs.length ? m.prefs.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<span>Aucune préférence enregistrée.</span>') + '</div>';
