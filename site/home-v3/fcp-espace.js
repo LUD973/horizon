@@ -157,7 +157,7 @@
     '#fcp-espace .es-k8{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold-t);margin:0 8px}',
     '#fcp-espace .es-tabs{position:fixed;left:0;right:0;bottom:0;z-index:99990;height:calc(82px + env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center}',
     '#fcp-espace .es-tabs div{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}',
-    '#fcp-espace .es-tabs button{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:rgba(11,31,58,.45);cursor:pointer;position:relative}',
+    '#fcp-espace .es-tabs button{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-size:10px;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;color:rgba(11,31,58,.45);cursor:pointer;position:relative}',
     '#fcp-espace .es-tabs button[aria-current="page"]{color:var(--navy)}',
     '#fcp-espace .es-tabs .es-cdot{top:10px;right:calc(50% - 18px)}',
     '#fcp-espace .es-app .es-main{padding:0;max-width:none}',
@@ -271,7 +271,7 @@
     projects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v18M12 8h4M12 12h4M12 16h2"/></svg>',
     prefs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
   };
-  var TABD = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', trips: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z', msg: 'M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6z', profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6' };
+  var TABD = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', trips: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z', msg: 'M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6z', profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6', bill: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5' };
   function tsvg(k) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="' + TABD[k] + '"></path></svg>'; }
   var KINDS = [['voyage', 'Voyage sur mesure'], ['experience', 'Expérience privée'], ['conciergerie', 'Conciergerie'], ['evenement', 'Événement'], ['hebergement', 'Hébergement']];
   var KIND_L = {}; KINDS.forEach(function (k) { KIND_L[k[0]] = k[1]; });
@@ -364,7 +364,13 @@
       (t.chauffeur && t.upcoming ? '<span class="es-meta">' + (/^en/i.test(document.documentElement.lang || '') ? 'Your chauffeur: ' : 'Votre chauffeur : ') + esc([t.chauffeur.name, t.chauffeur.vehicle, t.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') + rideHtml(t.ride) +
       (t.chauffeur && t.upcoming ? '<div class="es-row" style="justify-content:flex-start;margin-top:8px"><button type="button" class="es-btn ghost es-chatbtn" data-act="chat" data-ref="' + esc(t.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button></div>' : '') +
       (dark ? '<div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + t.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a></div>' : '') +
+      receiptBtn(t, 'es-btn ghost') +
       '</article>';
+  }
+  /* Reçu de course : prêt dès que le chauffeur termine le trajet. */
+  function receiptBtn(t, cls) {
+    if (!t.receipt) return '';
+    return '<div class="es-row" style="justify-content:flex-start;margin-top:8px"><a class="' + cls + '" href="' + esc(t.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a></div>';
   }
   function projectCard(p) {
     var n = step(p.status), labels = ['Envies reçues', 'Proposition', 'Accompagnement'];
@@ -483,7 +489,6 @@
       if (PUSH.on) api('push', { method: 'POST', body: { action: 'on', sub: sub.toJSON() } });
       if (S.view === 'dash') render();
     }).catch(function () { PUSH.ok = false; });
-    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && (e.data.fcpPush || e.data.fcpOpen) && S.view === 'dash') loadTrips(); });
   }
   function pushOn() {
     if (!PUSH.reg) return;
@@ -545,7 +550,8 @@
         (n.ride && n.ride.status ? rideHtml(n.ride) : '') +
         (n.arrival ? '<span class="es-k">' + (CL.en ? 'Your chauffeur is waiting for you' : 'Votre chauffeur vous attend') + '</span><img alt="' + (CL.en ? 'Your vehicle on site' : 'Votre véhicule sur place') + '" src="' + API + 'arrival?ref=' + encodeURIComponent(n.reference) + '" style="width:100%;border-radius:6px;display:block">' : '') +
         (n.chauffeur ? '<div class="es-drv"><span class="es-av">' + drvAv(n) + '</span><span style="display:flex;flex-direction:column;gap:2px;flex:1"><span style="font-size:14px">' + esc(firstName(n.chauffeur.name)) + ', votre chauffeur</span><span class="es-meta" style="font-size:12px">' + esc([n.chauffeur.vehicle, n.chauffeur.plate].filter(Boolean).join(' · ')) + '</span></span></div>' : '<span class="es-meta">Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.</span>') +
-        (chatOk(n) ? '<button type="button" class="es-main-btn" data-act="chat" data-ref="' + esc(n.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (n.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '<a class="es-main-btn" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + n.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a>') + '</div>';
+        (n.receipt ? '<a class="es-main-btn" href="' + esc(n.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a>' : '') +
+        (n.receipt ? '' : chatOk(n) ? '<button type="button" class="es-main-btn" data-act="chat" data-ref="' + esc(n.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (n.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '<a class="es-main-btn" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + n.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a>') + '</div>';
     } else {
       h += '<div class="es-next"><span class="es-k">Votre prochain trajet</span><span class="t">Aucun trajet prévu pour le moment.</span><span class="es-meta">Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.</span>' + bookBtn('es-main-btn', 'Réserver un trajet') + '</div>';
     }
@@ -603,6 +609,20 @@
     return h + '</div>';
   }
 
+  /* Facturation : chaque course terminée a son reçu (HT, TVA 10 %, TTC), envoyé par e-mail automatiquement et gardé ici. */
+  function secBill() {
+    var list = trips().filter(function (t) { return t.receipt; }).sort(function (a, b) { return (b.date || '') + (b.time || '') < (a.date || '') + (a.time || '') ? -1 : 1; });
+    var h = '<div class="es-pg"><h1>Facturation</h1><p class="es-note" style="margin:0 8px">À la fin de chaque course, votre reçu vous est envoyé par e-mail. Il détaille le montant hors taxes, la TVA et le total : il convient à vos notes de frais.</p>';
+    if (S.trips === null) h += '<p class="es-note" style="margin:0 8px">Chargement…</p>';
+    else if (!list.length) h += '<div class="es-wc es-empty"><span class="t">Aucun reçu pour le moment</span><p class="es-note">Le reçu d’un trajet apparaît ici dès que votre chauffeur l’a terminé.</p></div>';
+    else h += '<div class="es-list">' + list.map(function (t) {
+      return '<div class="es-li" style="flex-wrap:wrap;gap:6px 12px"><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:180px"><span>' + esc(shortRoute(t)) + '</span><small class="es-note" style="font-size:12px">' + esc(fmtDate(t.date, t.time)) + ' · ' + esc(t.reference) + (t.total ? ' · ' + esc(t.total) : '') + '</small></span>' +
+        '<span style="display:flex;gap:12px;align-items:center"><a class="es-link" style="color:var(--gold-t);text-decoration:underline" href="' + esc(t.receipt) + '" target="_blank" rel="noopener">Voir</a>' +
+        '<button type="button" class="es-link" style="color:var(--gold-t);text-decoration:underline" data-act="rcptmail" data-ref="' + esc(t.reference) + '">' + (S.rcptSent === t.reference ? 'Envoyé ✓' : 'Recevoir par e-mail') + '</button></span></div>';
+    }).join('') + '</div>';
+    h += '<p class="es-note" style="margin:0 8px;font-size:12px">Besoin d’une facture au nom de votre société ? <a href="' + wa('Bonjour French Class Prestige, je souhaite une facture au nom de ma société.') + '" target="_blank" rel="noopener" style="color:var(--gold-t)">Écrivez à la Maison</a>.</p>';
+    return h + '</div>';
+  }
   function secProfile() {
     var me = S.me, c = me.contact, a = acc(), P = S.prefs || {}, rows = [];
     if (S.choices) Object.keys(S.choices).forEach(function (k) { var g = S.choices[k]; if (P[k] && g[1][P[k]]) rows.push([g[0], g[1][P[k]]]); });
@@ -1046,7 +1066,7 @@
   function sections() {
     var a = acc();
     if (a.role === 'accounting' || a.role === 'partner_accounting') return [];
-    return [['home', 'Mon voyage'], ['trips', 'Trajets'], ['msg', 'Messages'], ['profile', 'Profil']];
+    return [['home', 'Mon voyage'], ['trips', 'Trajets'], ['msg', 'Messages'], ['bill', 'Factures'], ['profile', 'Profil']];
   }
 
   function render() {
@@ -1061,12 +1081,13 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', trips: 'trips', msg: 'msg', profile: 'profile', book: 'trips', projects: 'home', prefs: 'profile' };
+        var tabOf = { home: 'home', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: 'trips', projects: 'home', prefs: 'profile' };
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
         if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + '</div>';
         else if (S.sec === 'trips') body = secTrips();
         else if (S.sec === 'msg') body = secMsg();
+        else if (S.sec === 'bill') body = secBill();
         else if (S.sec === 'profile') body = secProfile();
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? 'Trajets' : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
@@ -1111,8 +1132,15 @@
         if (j && j.ok) { set({ trips: j.trips || [] }); }
         watchRide();
       }).catch(watchRide);
-    }, 45000);
+    }, 15000);
   }
+  /* Mise à jour discrète (sans écran de chargement) : retour dans l'application, notification reçue. */
+  function refreshTrips() {
+    if (S.view !== 'dash') return;
+    api('trips?account=' + encodeURIComponent(S.account)).then(function (j) { if (j && j.ok) { set({ trips: j.trips || [] }); watchRide(); } }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshTrips(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && (e.data.fcpPush || e.data.fcpOpen)) refreshTrips(); });
   function loadPrefs() {
     api('preferences').then(function (j) {
       if (!j.ok) { if (j.__status !== 401) set({ choices: 'off' }); return; }
@@ -1247,6 +1275,11 @@
     if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     var act = t.dataset.act;
     if (act === 'chat') { openChat(t.dataset.ref); return; }
+    if (act === 'rcptmail') {
+      var rf = t.dataset.ref; t.disabled = true; t.textContent = 'Envoi…';
+      api('receipt', { method: 'POST', body: { ref: rf, account: S.account } }).then(function (j) { t.disabled = false; if (j && j.ok) set({ rcptSent: rf }); else { t.textContent = (j && j.message) || 'Envoi impossible'; } }).catch(function () { t.disabled = false; t.textContent = 'Envoi impossible'; });
+      return;
+    }
     if (act === 'again') { set({ view: 'login', err: '', welcome: false }); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }

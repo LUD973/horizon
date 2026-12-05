@@ -40,6 +40,9 @@ final class ClientJourney
             if ($status === 'on_site') {
                 $this->send($ref, 'on_site');
             }
+            if ($status === 'done') {
+                $this->send($ref, 'done'); // e-mail « votre reçu » (la notification part de PushNotifier)
+            }
         }, 10, 2);
         add_action('fcp_horizon_client_eve', [$this, 'runEve']);
         add_action('init', static function (): void {
@@ -76,7 +79,7 @@ final class ClientJourney
     {
         try {
             $row = $this->repo()->byReference($ref);
-            if ($row === null || in_array((string) $row['status'], ['rejected', 'expired', 'closed'], true)) {
+            if ($row === null || in_array((string) $row['status'], $step === 'done' ? ['rejected', 'expired'] : ['rejected', 'expired', 'closed'], true)) {
                 return;
             }
             $d = $row['details'] ?? [];
@@ -105,7 +108,10 @@ final class ClientJourney
                 return;
             }
 
-            if ($step !== 'on_site') { // « sur place » : envoyé par PushNotifier avec les autres étapes du trajet
+            if ($step === 'done' && !Receipt::ready($flex)) {
+                return;
+            }
+            if ($step !== 'on_site' && $step !== 'done') { // « sur place » : envoyé par PushNotifier avec les autres étapes du trajet
                 (new PushNotifier($this->config))->client($row, $step, $disp);
             }
             $to = $this->recipients($row);
@@ -115,7 +121,7 @@ final class ClientJourney
             $en = str_starts_with(strtolower((string) ($row['locale'] ?? 'fr')), 'en');
             [$subject, $lines, $cta] = $this->content($step, $row, $disp, $en);
             foreach ($to as $email => $first) {
-                $this->mail($email, $subject, $this->greet($first, $en), $lines, $cta, $en);
+                $this->mail($email, $subject, $this->greet($first, $en), $lines, $cta, $en, $step === 'done' ? Receipt::link($ref) : '');
             }
 
             // Mémoriser l'envoi (relecture pour ne rien écraser).
@@ -130,6 +136,14 @@ final class ClientJourney
         } catch (\Throwable $e) {
             Logger::error('Information client non envoyée', ['ref' => $ref, 'step' => $step, 'error' => $e->getMessage()]);
         }
+    }
+
+    /** Justificatif demandé depuis l'onglet Factures de Mon espace. @param array<string,mixed> $row */
+    public function receiptTo(array $row, string $email, string $first): void
+    {
+        $en = str_starts_with(strtolower((string) ($row['locale'] ?? 'fr')), 'en');
+        [$subject, $lines, $cta] = $this->content('done', $row, null, $en);
+        $this->mail($email, $subject, $this->greet($first, $en), $lines, $cta, $en, Receipt::link((string) $row['public_reference']));
     }
 
     /** @return array<string,string> e-mail => prénom (passager, et la personne qui a réservé pour lui) */
@@ -185,6 +199,18 @@ final class ClientJourney
         ]));
         $espace = $en ? 'Open my space' : 'Ouvrir mon espace';
 
+        if ($step === 'done') {
+            return [
+                $en ? 'Your receipt · ' . $ref : 'Votre reçu · ' . $ref,
+                array_merge(
+                    [$en ? 'Thank you for travelling with the Maison. Your receipt is ready: you can view it, print it or save it as a PDF.' : 'Merci d’avoir voyagé avec la Maison. Votre reçu est prêt : vous pouvez le consulter, l’imprimer ou l’enregistrer en PDF.', ''],
+                    $trip,
+                    ['', $en ? 'It is also kept in your personal space. An invoice in your name or your company’s name is available on request.' : 'Il reste disponible dans votre espace. Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande.']
+                ),
+                $en ? 'View my receipt' : 'Voir mon reçu',
+            ];
+        }
+
         if ($step === 'confirmed') {
             return [
                 $en ? 'Your booking is confirmed · ' . $ref : 'Votre réservation est confirmée · ' . $ref,
@@ -230,13 +256,13 @@ final class ClientJourney
     }
 
     /** @param array<int,string> $lines HTML déjà sûr (textes de la Maison, données échappées) */
-    private function mail(string $to, string $subject, string $hello, array $lines, string $cta, bool $en): void
+    private function mail(string $to, string $subject, string $hello, array $lines, string $cta, bool $en, string $link = ''): void
     {
         $brevo = new BrevoClient($this->config);
         if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
             throw new \RuntimeException('mail_not_configured');
         }
-        $url = home_url('/mon-espace/');
+        $url = $link !== '' ? $link : home_url($en ? '/en/my-space/' : '/mon-espace/');
         $body = '';
         $text = $hello . "\n\n";
         foreach ($lines as $l) {

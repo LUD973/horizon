@@ -253,7 +253,7 @@ final class PartnerOffer
             . '<script>(function(){var A=' . wp_json_encode($api) . ',q=new URLSearchParams(location.search),r=q.get("r")||"",s=q.get("s")||"",m=document.getElementById("m");'
             . 'function e(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c];});}'
             . 'function view(j){if(!j.ok){m.innerHTML="<span class=k>French Class Prestige</span><h1>Lien indisponible</h1><p>"+e(j.message||"")+"</p>";return;}var c=j.course,t=j.state!=="open";'
-            . 'var h="<span class=k>French Class Prestige · Course à pourvoir</span><h1>"+e(c.when)+"</h1><div class=c>"+[["Départ",c.origin],["Arrivée",c.destination],["Gamme",c.range],["Passagers",c.passengers],["Bagages",c.luggage],["Vol",c.flight]].filter(function(x){return x[1];}).map(function(x){return"<div class=r><span>"+x[0]+"</span><span>"+e(x[1])+"</span></div>";}).join("")+"</div>";'
+            . 'var h="<span class=k>French Class Prestige · Course à pourvoir</span><h1>"+e(c.when)+"</h1><div class=c>"+[["Départ",c.origin],["Arrivée",c.destination],["Gamme",c.range],["Passagers",c.passengers],["Bagages",c.luggage],["Consigne de la Maison",c.note]].filter(function(x){return x[1];}).map(function(x){return"<div class=r><span>"+x[0]+"</span><span>"+e(x[1])+"</span></div>";}).join("")+"</div>";'
             . 'h+="<div class=pay>"+(c.pay!=null?"Rémunération : "+e(c.payTxt):"Rémunération à convenir avec la Maison")+"</div>";'
             . 'if(t){h+="<div class=msg>Cette course a déjà été prise. Merci, et à très vite pour la prochaine.</div>";m.innerHTML=h;return;}'
             . 'h+="<form id=f><label>Nom et prénom<input name=name required autocomplete=name></label><label>Téléphone (WhatsApp)<input name=phone type=tel required autocomplete=tel></label><label>E-mail (bon de mission)<input name=email type=email required autocomplete=email></label><label>Société (facultatif)<input name=company></label><label>Véhicule<input name=vehicle required placeholder=\"Mercedes Classe E\"></label><label>Immatriculation<input name=plate required placeholder=\"AB-123-CD\"></label>";'
@@ -294,7 +294,8 @@ final class PartnerOffer
             'range'       => ['c' => 'Confort', 'e' => 'Business', 's' => 'Signature', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$flex['range'] ?? ''] ?? '',
             'passengers'  => (int) ($d['passengers'] ?? 0),
             'luggage'     => (int) ($d['luggage'] ?? 0),
-            'flight'      => (string) ($d['flight_number'] ?? ''),
+            // Consigne de la Maison (jamais le nom, le téléphone, le vol ni les préférences du client).
+            'note'        => str_starts_with((string) ($d['notes'] ?? ''), '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', (string) $d['notes']) ?? '') : '',
             'pay'         => $pay,
             'payTxt'      => $pay !== null ? number_format((float) $pay, $pay == floor((float) $pay) ? 0 : 2, ',', ' ') . ' €' : '',
         ];

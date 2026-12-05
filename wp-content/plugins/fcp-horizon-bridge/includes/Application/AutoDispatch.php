@@ -396,7 +396,7 @@ final class AutoDispatch
                 $out[] = [
                     'reference' => $m['reference'], 'date' => $m['date'], 'time' => $m['time'], 'origin' => $m['origin'], 'destination' => $m['destination'],
                     'passengers' => $m['passengers'], 'luggage' => $m['luggage'], 'range' => $m['range'], 'sub' => $m['sub'], 'hours' => $m['hours'],
-                    'flight' => $m['flight'], 'pay' => $m['pay'], 'bonus' => $m['bonus'], 'left' => max(0, (int) $o['until'] - time()), 'preferred' => !empty($o['pref']), 'clientKind' => $m['clientKind'], 'tier' => $m['tier'],
+                    'note' => $m['note'], 'pay' => $m['pay'], 'bonus' => $m['bonus'], 'left' => max(0, (int) $o['until'] - time()), 'preferred' => !empty($o['pref']),
                 ];
             }
         }

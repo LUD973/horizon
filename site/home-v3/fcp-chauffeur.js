@@ -452,7 +452,7 @@
     if (m.accepted !== false || m.cancelled) return '';
     var no = S.declineAsk === m.reference;
     return '<div class="white" style="border-left:3px solid #C9A867;gap:10px"><span class="kd">Mission confiée par la Maison</span><span style="font-size:16px">' + payLine(m) + '</span>' +
-      '<span style="font-size:13px;opacity:.8">Confirmez que vous la prenez : la Maison et le client comptent sur vous.</span>' +
+      '<span style="font-size:13px;opacity:.8">Confirmez que vous la prenez : la Maison et le client comptent sur vous. Le nom du client, son vol, ses préférences et la messagerie s’affichent dès que vous acceptez.</span>' +
       '<button type="button" class="wide" data-confirm="1" data-ref="' + esc(m.reference) + '" style="background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A"' + (S.busy ? ' disabled' : '') + '>J’accepte la mission</button>' +
       '<button type="button" class="ghost" data-confirm="0" data-ref="' + esc(m.reference) + '"' + (S.busy ? ' disabled' : '') + '>' + (no ? 'Confirmer : je ne peux pas la faire' : 'Je ne peux pas') + '</button></div>';
   }
@@ -519,6 +519,7 @@
       (o.clientKind ? '<span style="font-size:13px;letter-spacing:.06em;opacity:.85">Client : ' + esc(o.clientKind) + '</span>' : '') +
       '<span class="serif" style="font-size:30px;line-height:1.1">' + esc(dayName(o.date)) + (o.time ? ' · ' + esc(o.time) : '') + '</span>' +
       '<span style="font-size:15px">' + esc([o.origin, o.destination].filter(Boolean).join(' → ')) + '</span>' +
+      (o.note ? '<span style="font-size:13px;opacity:.9">Consigne de la Maison : ' + esc(o.note) + '</span>' : '') +
       '<span style="font-size:13px;opacity:.8">' + esc([RANGE[o.range] || '', o.passengers ? o.passengers + ' passager' + (o.passengers > 1 ? 's' : '') : '', o.luggage ? o.luggage + ' bagage' + (o.luggage > 1 ? 's' : '') : '', o.flight ? 'Vol ' + o.flight : ''].filter(Boolean).join(' · ')) + '</span>' +
       (o.pay != null ? '<span style="font-size:16px">Pour vous : <b style="font-weight:500">' + esc(eur(o.pay)) + '</b></span>' : '') +
       '<button type="button" class="wide" data-offer="1" data-ref="' + esc(o.reference) + '"' + (S.busy || left <= 0 ? ' disabled' : '') + '>J’accepte la course</button><button type="button" class="ghost" data-offer="0" data-ref="' + esc(o.reference) + '"' + (S.busy ? ' disabled' : '') + '>Je ne peux pas</button></div></div>';

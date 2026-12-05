@@ -103,6 +103,8 @@ final class Plugin
         (new \FCP\Horizon\Application\AutoDispatch($this->config))->register();
         (new \FCP\Horizon\Application\MissionOrder($this->config))->register();
         (new \FCP\Horizon\Application\PartnerOffer($this->config))->register();
+        // Reçu de course : page à la marque de la Maison, lien signé envoyé au client en fin de course.
+        (new \FCP\Horizon\Application\Receipt($this->config))->register();
 
         // Notifications sur le téléphone (chauffeur : nouvelle course ; client : chaque étape, s'il l'a activé).
         (new \FCP\Horizon\Application\PushNotifier($this->config))->register();

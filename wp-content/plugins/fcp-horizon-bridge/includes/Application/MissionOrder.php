@@ -31,7 +31,11 @@ final class MissionOrder
 
     public function register(): void
     {
+        // Le bon de mission (avec les coordonnées du client) part quand le chauffeur a accepté la course, jamais avant.
         add_action('fcp_dispatch', function (string $ref): void {
+            $this->send($ref);
+        }, 25, 1);
+        add_action('fcp_mission_accepted', function (string $ref): void {
             $this->send($ref);
         }, 25, 1);
     }
@@ -75,7 +79,10 @@ final class MissionOrder
             $d = $row['details'] ?? [];
             $flex = is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [];
             $disp = is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null;
-            $c = $disp ? Chauffeurs::find((string) ($disp['driver_id'] ?? '')) : null;
+            if ($disp === null || empty($disp['accepted_at'])) {
+                return false; // pas encore acceptée : aucune donnée du client ne part
+            }
+            $c = Chauffeurs::find((string) ($disp['driver_id'] ?? ''));
             if ($c === null || !is_email($c['email'] ?? '')) {
                 return false;
             }

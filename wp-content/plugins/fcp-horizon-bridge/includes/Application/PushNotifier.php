@@ -254,7 +254,7 @@ final class PushNotifier
             'en_route'  => [$en ? 'Your chauffeur is on the way' : 'Votre chauffeur est en route', $who . ($en ? ' is heading to your pick-up' : ' se dirige vers votre lieu de prise en charge') . ($time !== '' ? ($en ? ' for ' : ' pour ') . $time : '') . ($en ? '. Follow him live in your space.' : '. Suivez-le en direct dans votre espace.')],
             'on_site'   => [$en ? 'Your chauffeur is waiting for you' : 'Votre chauffeur vous attend', $who . ($en ? ' has arrived' : ' est arrivé') . ($carTxt !== '' ? ' · ' . $carTxt : '') . '. ' . ($airport ? ($en ? 'He is in the arrivals hall with a sign bearing your name.' : 'Il vous attend dans le hall des arrivées, avec un panneau à votre nom.') : ($en ? 'Take your time.' : 'Prenez votre temps.'))],
             'on_board'  => [$en ? 'Enjoy your journey' : 'Bon voyage', ($en ? 'You are on board with ' : 'Vous êtes à bord avec ') . $who . ($dest !== '' ? ($en ? '. Destination: ' : '. Destination : ') . $dest : '') . '.'],
-            'done'      => [$en ? 'You have arrived' : 'Vous êtes arrivé', $en ? 'Thank you for travelling with the Maison. Your receipt is in your personal space.' : 'Merci d’avoir voyagé avec la Maison. Votre reçu est dans votre espace.'],
+            'done'      => [$en ? 'You have arrived' : 'Vous êtes arrivé', $en ? 'Thank you for travelling with the Maison. Tap to view your receipt.' : 'Merci d’avoir voyagé avec la Maison. Touchez pour voir votre reçu.'],
             default     => null,
         };
         if ($m === null) {
@@ -263,7 +263,7 @@ final class PushNotifier
         return [
             'title' => $m[0],
             'body'  => $m[1],
-            'url'   => home_url($en ? '/en/my-space/' : '/mon-espace/'),
+            'url'   => $step === 'done' ? Receipt::link((string) $row['public_reference']) : home_url($en ? '/en/my-space/' : '/mon-espace/'),
             'tag'   => 'trip-' . $row['public_reference'],
             'ref'   => (string) $row['public_reference'],
         ];
@@ -390,12 +390,7 @@ JS;
     {
         $d = $row['details'] ?? [];
         $bits = [];
-        if (!empty($d['flight_number'])) {
-            $bits[] = 'Vol ' . $d['flight_number'];
-        }
-        if (!empty($d['train_number'])) {
-            $bits[] = 'Train ' . $d['train_number'];
-        }
+        // Ni vol, ni train, ni nom : rien du client avant l'acceptation de la course.
         if (!empty($d['passengers'])) {
             $bits[] = (int) $d['passengers'] . ' pass.';
         }

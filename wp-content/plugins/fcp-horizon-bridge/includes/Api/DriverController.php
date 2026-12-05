@@ -181,6 +181,9 @@ final class DriverController
             Logger::error('Réponse du chauffeur impossible', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Service momentanément indisponible. Réessayez.'], 503);
         }
+        if ($accept) {
+            do_action('fcp_mission_accepted', $ref);
+        }
         if (!$accept) {
             $this->alertDeclined($row, $c);
             (new AutoDispatch($this->config))->tick(true);
@@ -264,7 +267,7 @@ final class DriverController
         $ref = (string) $r['public_reference'];
         $notes = (string) ($d['notes'] ?? '');
         $prefs = ClientPreferences::lines(ClientPreferences::normalize($ct['portal_preferences'] ?? []));
-        return [
+        $m = [
             'reference'   => $ref,
             'sig'         => RideStatus::sign($ref, self::secret()),
             'date'        => (string) ($d['service_date'] ?? ''),
@@ -296,6 +299,33 @@ final class DriverController
             'pay'         => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes, $d)['cost'],
             'bonus'       => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes, $d)['bonus'],
         ];
+        return $m['accepted'] ? $m : self::masked($m);
+    }
+
+    /**
+     * Règle de la Maison : tant que le chauffeur n'a pas accepté la course, aucune donnée du client ne lui est transmise.
+     * Il voit la date, l'heure, le départ, l'arrivée, la gamme, le nombre de passagers et de bagages, la consigne de la Maison et sa rémunération.
+     *
+     * @param array<string,mixed> $m
+     * @return array<string,mixed>
+     */
+    /** Course confiée mais pas encore acceptée par le chauffeur. @param array<string,mixed> $row */
+    public static function awaitingAcceptance(array $row): bool
+    {
+        $f = $row['details']['flexible_json'] ?? [];
+        return !empty($f['dispatch']) && empty($f['dispatch']['accepted_at']) && empty($f['ride']['status']);
+    }
+
+    public static function masked(array $m): array
+    {
+        foreach (['name' => '', 'flight' => '', 'train' => '', 'clientKind' => '', 'tier' => '', 'tierHint' => '', 'unread' => false, 'arrival' => null] as $k => $v) {
+            if (array_key_exists($k, $m)) {
+                $m[$k] = $v;
+            }
+        }
+        $m['prefs'] = [];
+        $m['masked'] = true;
+        return $m;
     }
 
     /** Application chauffeur : ses courses d'hier à J+30, avec la signature de chaque course. */
@@ -569,6 +599,9 @@ final class DriverController
         if ($course === null) {
             return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
         }
+        if (self::awaitingAcceptance($course)) {
+            return $this->out(['ok' => true, 'open' => false, 'msgs' => []], 200);
+        }
         $lang = RideChat::driverLang($course);
         return $this->out(['ok' => true, 'open' => RideChat::isOpen($course), 'msgs' => RideChat::view($course, 'driver', $lang), 'trError' => \FCP\Horizon\Application\Translator::lastError()], 200);
     }
@@ -587,6 +620,9 @@ final class DriverController
             $course = $chat->course($ref);
             if ($course === null || !RideChat::isOpen($course)) {
                 return $this->out(['ok' => false, 'message' => 'La messagerie de cette course est fermée.'], 409);
+            }
+            if (self::awaitingAcceptance($course)) {
+                return $this->out(['ok' => false, 'message' => 'Acceptez d’abord la course pour échanger avec le client.'], 403);
             }
             $lang = RideChat::driverLang($course);
             $course = $chat->post($ref, 'driver', (string) $request->get_param('text'), $lang);

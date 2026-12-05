@@ -122,6 +122,8 @@
     try { if (localStorage.getItem('fcpcFull') === '1') document.body.classList.add('fcpc-full'); } catch (e) {}
   }
 
+  // Retour sur l'onglet du navigateur : mise à jour immédiate, sans attendre le prochain cycle.
+  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (S.tab === 'today' || S.tab === 'week') loadBoard(true); else if (S.tab === 'map') { S.mapSilent = true; loadMap(); } });
   function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay'].indexOf(tab) < 0; }
   function go(tab) {
     if (!allowed(tab)) { main().innerHTML = '<div class="fcpc-empty">Cet onglet ne vous est pas ouvert. Demandez au gérant s’il vous est utile.</div>'; return; }
@@ -131,8 +133,9 @@
     var m = main();
     m.innerHTML = '<div class="fcpc-loading">Chargement…</div>';
     S.mapObj = null; S.mapSilent = false;
-    if (tab === 'today' || tab === 'week') { loadBoard(); S.timer = setInterval(function () { if (!document.hidden) loadBoard(true); }, 60000); }
-    else if (tab === 'map') { loadMap(); S.timer = setInterval(function () { if (!document.hidden) { S.mapSilent = true; loadMap(); } }, 30000); }
+    // Suivi en direct : les étapes du chauffeur (en route, sur place, à bord, terminée) apparaissent en quelques secondes.
+    if (tab === 'today' || tab === 'week') { loadBoard(); S.timer = setInterval(function () { if (!document.hidden) loadBoard(true); }, tab === 'today' ? 15000 : 30000); }
+    else if (tab === 'map') { loadMap(); S.timer = setInterval(function () { if (!document.hidden) { S.mapSilent = true; loadMap(); } }, 15000); }
     else if (tab === 'list') loadList();
     else if (tab === 'drivers') loadDrivers();
     else if (tab === 'pay') loadPay();

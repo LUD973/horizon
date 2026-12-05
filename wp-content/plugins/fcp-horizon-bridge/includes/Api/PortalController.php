@@ -102,6 +102,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/quote', ['methods' => 'POST', 'callback' => [$this, 'quote'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
 
@@ -304,6 +305,45 @@ final class PortalController
         ], 200));
     }
 
+    /** Facturation : le client reçoit par e-mail le justificatif d'une course terminée (note de frais). */
+    public function receiptMail(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(10))->allow('rcpt_' . $contactId)) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429));
+        }
+        $ref = (string) $request->get_param('ref');
+        $account = (string) $request->get_param('account');
+        if ($account !== 'perso' && !preg_match('/^[0-9a-f-]{36}$/', $account)) {
+            $account = 'perso';
+        }
+        $res = $this->repo()->trips($contactId, $account);
+        $mine = false;
+        foreach ($res['rows'] ?? [] as $r) {
+            if ((string) $r['public_reference'] === $ref) {
+                $mine = true;
+            }
+        }
+        $contact = $this->repo()->findContact($contactId);
+        if (!$mine || $res === null || !$res['can_see_prices'] || $contact === null || !is_email((string) ($contact['email'] ?? ''))) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Ce justificatif n’est pas disponible.'], 403));
+        }
+        try {
+            $row = (new \FCP\Horizon\Console\ConsoleRepository(new \FCP\Horizon\Data\SupabaseClient($this->config)))->byReference($ref);
+            if ($row === null || !\FCP\Horizon\Application\Receipt::ready(is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [])) {
+                return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Le justificatif sera prêt à la fin du trajet.'], 409));
+            }
+            (new \FCP\Horizon\Application\ClientJourney($this->config))->receiptTo($row, (string) $contact['email'], (string) ($contact['first_name'] ?? ''));
+        } catch (\Throwable $e) {
+            Logger::error('Justificatif non envoyé', ['ref' => $ref, 'error' => $e->getMessage()]);
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'L’envoi n’a pas abouti. Réessayez dans un instant.'], 503));
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'email' => (string) $contact['email']], 200));
+    }
+
     public function trips(WP_REST_Request $request): WP_REST_Response
     {
         $contactId = $this->sessionContact();
@@ -358,6 +398,7 @@ final class PortalController
                 'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
                 'chatUnread'  => \FCP\Horizon\Api\DriverController::lastFrom(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) === 'driver',
                 'total'       => $total,
+                'receipt'     => $res['can_see_prices'] && \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Receipt::link((string) $r['public_reference']) : '',
                 'upcoming'    => $date === '' || $date >= $today,
                 'kind'        => (string) $r['category'] === 'private' ? 'project' : 'trip',
                 'subcategory' => (string) ($r['subcategory'] ?? ''),
