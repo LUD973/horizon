@@ -117,7 +117,7 @@ final class MissionOrder
         $when = $date !== '' ? wp_date('l j F Y', $ts) : '';
         $time = substr((string) ($d['service_time'] ?? ''), 0, 5);
         $booked = !empty($row['created_at']) ? wp_date('j F Y à H\hi', (int) strtotime((string) $row['created_at'])) : '';
-        $fin = Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($d['notes'] ?? ''));
+        $fin = Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($d['notes'] ?? ''), $d);
         $range = ['c' => 'Confort', 'e' => 'Business', 's' => 'Signature', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$flex['range'] ?? ''] ?? '';
         $notes = (string) ($d['notes'] ?? '');
         $notes = trim((string) preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes));

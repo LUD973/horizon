@@ -991,20 +991,42 @@
       '<label class="fcpc-f"><span>Calculée sur le prix</span><select id="po-base"><option value="ttc"' + (R.base === 'ttc' ? ' selected' : '') + '>TTC (payé par le client)</option><option value="ht"' + (R.base === 'ht' ? ' selected' : '') + '>HT</option></select></label>' +
       '<label class="fcpc-f"><span>Arrondi</span><select id="po-round"><option value="1"' + (R.round === 1 ? ' selected' : '') + '>À l’euro inférieur</option><option value="5"' + (R.round === 5 ? ' selected' : '') + '>Aux 5 € inférieurs</option><option value="0"' + (R.round === 0 ? ' selected' : '') + '>Au centime</option></select></label></div>' +
       '<p class="fcpc-note">Exemple : course à ' + eur(ex) + ' → chauffeur ' + eur(v) + ', Maison ' + eur(ex - v) + ' TTC, dont ' + eur(vat) + ' de TVA à reverser.</p>' +
+      subGridHtml(R.sub) +
       '<div class="fcpc-pay2"><div><span class="fcpc-pgt">Par chauffeur (si différent)</span>' + P.drivers.map(function (d) {
         var k = String(d.id).toLowerCase().replace(/[^a-z0-9_\-]/g, '');
         return '<label class="fcpc-pr"><span>' + esc(d.name) + '</span><input type="text" inputmode="decimal" data-podrv="' + esc(k) + '" value="' + (R.drivers[k] != null ? String(R.drivers[k]).replace('.', ',') : '') + '" placeholder="' + String(R.pct).replace('.', ',') + '"> %</label>';
       }).join('') + '</div><div><span class="fcpc-pgt">Par gamme (si différent)</span>' + Object.keys(RANGE).map(function (k) {
         return '<label class="fcpc-pr"><span>' + esc(RANGE[k]) + '</span><input type="text" inputmode="decimal" data-porng="' + k + '" value="' + (R.ranges[k] != null ? String(R.ranges[k]).replace('.', ',') : '') + '" placeholder="' + String(R.pct).replace('.', ',') + '"> %</label>';
-      }).join('') + '</div></div><p class="fcpc-note">Priorité : montant saisi sur la course, puis le pourcentage du chauffeur, puis celui de la gamme, puis la règle générale.</p>' +
+      }).join('') + '</div></div><p class="fcpc-note">Priorité : montant saisi sur la course, puis le pourcentage du chauffeur, puis la grille de sous-traitance, puis le pourcentage de la gamme, puis la règle générale.</p>' +
       '<div class="fcpc-acts"><button class="fcpc-btn pri" data-act="po-save">Enregistrer la règle</button></div></details>';
     return h;
+  }
+  // Grille de sous-traitance Paris : ce que touche le chauffeur, trajet par trajet, comparé au prix client.
+  function subGridHtml(SG) {
+    if (!SG) return '';
+    var T = [['e', 'Business (Classe E)'], ['s', 'Signature (Classe S)'], ['v', 'Van (Classe V)']];
+    var K = [['ville', 'Paris ↔ Paris', 'zones', 'paris'], ['airport', 'Paris ↔ CDG, Orly, Le Bourget', 'prices', 'airport'], ['cdgorly', 'CDG ↔ Orly', 'prices', 'cdgorly'], ['hour', 'Mise à disposition, par heure', 'hourly', '']];
+    var cg = S.grid && S.grid.grid;
+    var cli = function (k, t) { if (!cg) return null; return k[3] ? cg[k[2]][k[3]][t] : cg[k[2]][t]; };
+    return '<div class="fcpc-sgbox"><label class="fcpc-ck"><input type="checkbox" id="sg-on"' + (SG.on ? ' checked' : '') + '> Grille de sous-traitance Paris (montant versé au chauffeur, TTC)</label>' +
+      '<table class="fcpc-table fcpc-grid2"><thead><tr><th>Trajet</th>' + T.map(function (t) { return '<th>' + t[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      K.map(function (k) {
+        return '<tr><th>' + k[1] + '</th>' + T.map(function (t) {
+          var v = SG.grid[t[0]][k[0]], c = cli(k, t[0]);
+          return '<td><input data-sg="' + t[0] + '|' + k[0] + '" inputmode="decimal" value="' + String(v).replace('.', ',') + '">' +
+            (c != null ? '<small class="fcpc-sgm' + (c - v < 15 ? ' low' : '') + '">client ' + eur(c) + ' · Maison ' + eur(c - v) + '</small>' : '') + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table>' +
+      '<label class="fcpc-f" style="max-width:260px"><span>Mise à disposition : heures minimum payées</span><input type="text" inputmode="numeric" id="sg-minh" value="' + SG.minh + '"></label>' +
+      '<p class="fcpc-note">S’applique aux courses Business, Signature et Van dans Paris, vers ou depuis CDG, Orly et Le Bourget, entre CDG et Orly, et aux mises à disposition. Les autres courses (banlieue, Beauvais, Disneyland, Confort) suivent le pourcentage.</p></div>';
   }
   function savePayout(btn) {
     var n = function (v) { v = String(v || '').replace(',', '.').trim(); return v === '' ? null : +v; };
     var b = { on: document.getElementById('po-on').checked, pct: n(document.getElementById('po-pct').value), base: document.getElementById('po-base').value, round: +document.getElementById('po-round').value, drivers: {}, ranges: {} };
     main().querySelectorAll('[data-podrv]').forEach(function (i) { var v = n(i.value); if (v != null) b.drivers[i.getAttribute('data-podrv')] = v; });
     main().querySelectorAll('[data-porng]').forEach(function (i) { var v = n(i.value); if (v != null) b.ranges[i.getAttribute('data-porng')] = v; });
+    var sg = document.getElementById('sg-on');
+    if (sg) { b.sub = { on: sg.checked, minh: +document.getElementById('sg-minh').value || 3, grid: {} }; main().querySelectorAll('[data-sg]').forEach(function (i) { var p = i.getAttribute('data-sg').split('|'), v = n(i.value); if (v > 0) { b.sub.grid[p[0]] = b.sub.grid[p[0]] || {}; b.sub.grid[p[0]][p[1]] = v; } }); }
     if (!(b.pct > 0 && b.pct <= 100)) { toast('Indiquez un pourcentage entre 1 et 100.'); return; }
     btn.disabled = true;
     api('payout', b).then(function (j) { btn.disabled = false; if (!j.ok) { toast(j.message || 'Enregistrement impossible.'); return; } S.payout = j; S.payoutOpen = true; toast('Règle enregistrée. Les courses sont recalculées.'); loadFinance(true); });

@@ -262,3 +262,6 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-grid2 td input{width:84px;border:1px solid var(--line);padding:5px 8px;font:14px Jost;text-align:right;background:#fff}
 .fcpc-grid2 td.chg input,.fcpc-grid2 td.chg{background:#fff6e0}
 .fcpc-grid2 tr.sep th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);padding-top:14px}
+.fcpc-sgbox{margin:14px 0;padding:14px;border:1px solid var(--line);background:#fffdf8}
+.fcpc-sgm{display:block;font-size:11px;color:#6b7280;margin-top:3px}
+.fcpc-sgm.low{color:#b45309}

@@ -13,6 +13,14 @@ final class Finance
     public const ALERT = 20.0;
     private const RULES = 'fcp_payout_rules';
 
+    /** Grille de sous-traitance Paris (montant versé au chauffeur, TTC), par gamme et par trajet. */
+    public const SUB_ROUTES = ['ville' => 'Paris ↔ Paris', 'airport' => 'Paris ↔ CDG, Orly, Le Bourget', 'cdgorly' => 'CDG ↔ Orly', 'hour' => 'Mise à disposition, par heure'];
+    public const SUB_DEFAULT = [
+        'e' => ['ville' => 60.0, 'airport' => 90.0, 'cdgorly' => 120.0, 'hour' => 60.0],
+        's' => ['ville' => 90.0, 'airport' => 150.0, 'cdgorly' => 180.0, 'hour' => 85.0],
+        'v' => ['ville' => 70.0, 'airport' => 100.0, 'cdgorly' => 140.0, 'hour' => 65.0],
+    ];
+
     /**
      * Règle de sous-traitance : la rémunération du chauffeur se calcule seule à partir du prix de la course.
      * pct % du prix HT (ou TTC), par défaut ; un pourcentage propre à un chauffeur ou à une gamme peut la remplacer.
@@ -31,7 +39,70 @@ final class Finance
             'round'   => in_array((int) ($r['round'] ?? 1), [0, 1, 5], true) ? (int) ($r['round'] ?? 1) : 1,
             'drivers' => array_map('floatval', is_array($r['drivers'] ?? null) ? $r['drivers'] : []),
             'ranges'  => array_map('floatval', is_array($r['ranges'] ?? null) ? $r['ranges'] : []),
+            'sub'     => self::sub(is_array($r['sub'] ?? null) ? $r['sub'] : []),
         ];
+    }
+
+    /** @param array<string,mixed> $in @return array{on:bool,minh:int,grid:array<string,array<string,float>>} */
+    private static function sub(array $in): array
+    {
+        $grid = self::SUB_DEFAULT;
+        foreach ($grid as $t => $row) {
+            foreach ($row as $k => $v) {
+                $x = $in['grid'][$t][$k] ?? null;
+                if (is_numeric($x) && (float) $x > 0 && (float) $x < 5000) {
+                    $grid[$t][$k] = round((float) $x, 2);
+                }
+            }
+        }
+        $minh = (int) ($in['minh'] ?? 3);
+        return ['on' => (bool) ($in['on'] ?? true), 'minh' => $minh >= 1 && $minh <= 12 ? $minh : 3, 'grid' => $grid];
+    }
+
+    /**
+     * Part du chauffeur lue dans la grille de sous-traitance, quand la course y correspond
+     * (gamme Business, Signature ou Van ; Paris intra-muros, aéroports parisiens, CDG ↔ Orly, mise à disposition).
+     *
+     * @param array<string,mixed> $flex
+     * @param array<string,mixed> $details  enquiry_details (origin, destination)
+     * @return array{0:float,1:string}|null
+     */
+    public static function subCost(array $flex, array $details): ?array
+    {
+        $S = self::rules()['sub'];
+        $t = is_string($flex['range'] ?? null) ? $flex['range'] : '';
+        if (!$S['on'] || !isset($S['grid'][$t])) {
+            return null;
+        }
+        $g = $S['grid'][$t];
+        $hours = (float) ($flex['hours'] ?? 0);
+        if ($hours > 0) {
+            $h = max($hours, (float) $S['minh']);
+            return [round($g['hour'] * $h, 2), 'grille sous-traitance · ' . self::fmt($h) . ' h × ' . self::fmt($g['hour']) . ' €'];
+        }
+        $o = (string) ($details['origin'] ?? '');
+        $d = (string) ($details['destination'] ?? '');
+        if ($o === '' || $d === '') {
+            return null;
+        }
+        $P = \FCP\Horizon\Domain\Pricing\PriceCalculator::class;
+        $ka = $P::kindOf($o);
+        $kb = $P::kindOf($d);
+        $ap = ['cdg' => 1, 'orly' => 1, 'lbg' => 1];
+        // Paris intra-muros ou une gare parisienne ; Disneyland ou Beauvais ne comptent jamais comme Paris.
+        $paris = static fn (string $x, ?string $k): bool => $k === 'gare' || ($k === null && $P::zoneField($x, null, null) === 'paris');
+        if (isset($ap[$ka], $ap[$kb]) && $ka !== $kb && ($ka !== 'lbg' && $kb !== 'lbg')) {
+            $route = 'cdgorly';
+        } elseif (isset($ap[$ka]) && !isset($ap[$kb]) && $paris($d, $kb)) {
+            $route = 'airport';
+        } elseif (isset($ap[$kb]) && !isset($ap[$ka]) && $paris($o, $ka)) {
+            $route = 'airport';
+        } elseif (!isset($ap[$ka]) && !isset($ap[$kb]) && $paris($o, $ka) && $paris($d, $kb)) {
+            $route = 'ville';
+        } else {
+            return null; // hors grille (banlieue, Beauvais, Disneyland…) : la règle en pourcentage s'applique
+        }
+        return [$g[$route], 'grille sous-traitance · ' . self::SUB_ROUTES[$route]];
     }
 
     /** @param array<string,mixed> $in */
@@ -55,6 +126,7 @@ final class Finance
             'round'   => in_array((int) ($in['round'] ?? 1), [0, 1, 5], true) ? (int) $in['round'] : 1,
             'drivers' => $clean($in['drivers'] ?? []),
             'ranges'  => $clean($in['ranges'] ?? []),
+            'sub'     => self::sub(is_array($in['sub'] ?? null) ? $in['sub'] : []),
         ];
         update_option(self::RULES, $r, false);
         return self::rules();
@@ -96,7 +168,7 @@ final class Finance
      * @param array<int,array<string,mixed>> $payments
      * @return array{price:?float,cost:?float,ht:?float,margin:?float,pct:?float,source:string,costSource:string}
      */
-    public static function course(array $flex, array $payments, string $notes): array
+    public static function course(array $flex, array $payments, string $notes, array $details = []): array
     {
         $f = is_array($flex['finance'] ?? null) ? $flex['finance'] : [];
         $price = null;
@@ -118,6 +190,12 @@ final class Finance
         }
         $cost = isset($f['cost']) && is_numeric($f['cost']) ? (float) $f['cost'] : null;
         $costSource = $cost !== null ? 'saisi' : '';
+        $drv = sanitize_key((string) ($flex['dispatch']['driver_id'] ?? ''));
+        $R = self::rules();
+        // Grille de sous-traitance, sauf pour un chauffeur qui a son propre pourcentage.
+        if ($cost === null && $R['on'] && ($drv === '' || !isset($R['drivers'][$drv])) && ($sc = self::subCost($flex, $details)) !== null) {
+            [$cost, $costSource] = $sc;
+        }
         if ($cost === null) {
             [$cost, $costSource] = self::ruleCost($price, (string) ($flex['dispatch']['driver_id'] ?? ''), is_string($flex['range'] ?? null) ? $flex['range'] : '');
         }

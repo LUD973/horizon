@@ -283,7 +283,7 @@ final class PartnerOffer
         $date = (string) ($d['service_date'] ?? '');
         $ts = (int) strtotime($date . ' 12:00:00');
         $time = substr((string) ($d['service_time'] ?? ''), 0, 5);
-        $pay = Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($d['notes'] ?? ''))['cost'];
+        $pay = Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($d['notes'] ?? ''), $d)['cost'];
         $place = static fn ($p) => trim((string) preg_split('/,(?=[^,]*$)/', (string) $p)[0]);
         return [
             'when'        => ($date !== '' ? ucfirst(wp_date('l j F', $ts)) : '') . ($time !== '' ? ' · ' . $time : ''),

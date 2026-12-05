@@ -789,7 +789,7 @@ final class ConsoleController
             'arrival'     => \FCP\Horizon\Application\ArrivalPhoto::present($flex),
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
             'pending'     => !empty($flex['console']['pending']),
-            'finance'     => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE) ? Finance::course($flex, $r['payments'] ?? [], $notes) : null,
+            'finance'     => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE) ? Finance::course($flex, $r['payments'] ?? [], $notes, $d) : null,
             'auto'        => \FCP\Horizon\Application\AutoDispatch::present($flex),
             'prefDriver'  => \FCP\Horizon\Application\AutoDispatch::preferredOf($r),
             'clientType'  => \FCP\Horizon\Domain\ClientTier::type($r['contact']['type'] ?? null),

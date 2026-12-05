@@ -293,8 +293,8 @@ final class DriverController
             'tier'        => \FCP\Horizon\Domain\ClientTier::tier($ct['client_tier'] ?? null),
             'tierHint'    => \FCP\Horizon\Domain\ClientTier::hint($ct['client_tier'] ?? null),
             // Ce qui revient au chauffeur (jamais le prix payé par le client).
-            'pay'         => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes)['cost'],
-            'bonus'       => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes)['bonus'],
+            'pay'         => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes, $d)['cost'],
+            'bonus'       => \FCP\Horizon\Console\Finance::course($flex, is_array($r['payments'] ?? null) ? $r['payments'] : [], $notes, $d)['bonus'],
         ];
     }
 
