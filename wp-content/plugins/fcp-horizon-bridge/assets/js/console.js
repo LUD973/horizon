@@ -109,8 +109,124 @@
   }
 
 
+
+  // ---------- Planning : calendrier Année · Mois · Semaine · Jour ----------
+  var WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  var MFULL = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+  function dParts(iso) { return { y: +iso.slice(0, 4), m: +iso.slice(5, 7) - 1, d: +iso.slice(8, 10) }; }
+  function isoOf(y, m, d) { var x = new Date(y, m, d, 12); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+  function monday(iso) { var d = new Date(iso + 'T12:00:00'); return addDays(iso, -((d.getDay() + 6) % 7)); }
+  function calRange() {
+    var v = S.calView || 'month', a = S.date, p = dParts(a);
+    if (v === 'year') return [isoOf(p.y, 0, 1), isoOf(p.y, 11, 31)];
+    if (v === 'month') { var f = monday(isoOf(p.y, p.m, 1)); return [f, addDays(f, 41)]; }
+    if (v === 'week') { var m = monday(a); return [m, addDays(m, 6)]; }
+    return [a, a];
+  }
+  function loadCal(silent) {
+    var r = calRange();
+    api('board?date=' + r[0] + '&to=' + r[1]).then(function (res) {
+      if (!res.ok) { if (!silent) main().innerHTML = '<div class="fcpc-empty">' + esc(res.message || 'Lecture impossible.') + '</div>'; return; }
+      S.items = res.items || []; S.drivers = res.drivers || []; S.calKey = r.join('|');
+      renderCal();
+    });
+  }
+  function byDay() { var o = {}; S.items.forEach(function (x) { (o[x.date] = o[x.date] || []).push(x); }); return o; }
+  function calShift(n) {
+    var v = S.calView || 'month', p = dParts(S.date);
+    if (v === 'year') S.date = isoOf(p.y + n, p.m, 1);
+    else if (v === 'month') S.date = isoOf(p.y, p.m + n, 1);
+    else S.date = addDays(S.date, v === 'week' ? 7 * n : n);
+  }
+  function calTitle() {
+    var v = S.calView || 'month', p = dParts(S.date);
+    if (v === 'year') return String(p.y);
+    if (v === 'month') return MFULL[p.m] + ' <em>' + p.y + '</em>';
+    if (v === 'week') { var m = monday(S.date), e = addDays(m, 6), a = dParts(m), b = dParts(e); return 'Semaine du ' + a.d + (a.m !== b.m ? ' ' + MSHORT[a.m] : '') + ' au ' + b.d + ' ' + MSHORT[b.m] + ' <em>' + b.y + '</em>'; }
+    var t = longDate(S.date); return esc(t.charAt(0).toUpperCase() + t.slice(1)) + ' <em>' + p.y + '</em>';
+  }
+  function evClass(x) { return x.pending ? 'pend' : cardClass(x); }
+  function evLabel(x) { var place = function (a) { return String(a || '').split(/,| — | - /)[0]; }; return (x.time ? x.time + ' ' : '') + (x.client || 'Client') + (x.destination ? ' · ' + place(x.destination) : ''); }
+  function renderCal() {
+    var v = S.calView || 'month', it = S.items, D = byDay();
+    var todo = it.filter(function (x) { return !x.dispatch && cardClass(x) !== 'done'; }).length;
+    var pend = it.filter(function (x) { return x.pending; }).length;
+    var done = it.filter(function (x) { return cardClass(x) === 'done'; }).length;
+    var h = '<div class="fcpc-head"><div><h2>' + calTitle() + '</h2><div class="fcpc-sub">' + (v === 'day' && S.date === C.today ? 'Aujourd’hui' : '') + '</div></div>' +
+      '<div class="fcpc-nav"><div class="fcpc-seg">' + [['year', 'Année'], ['month', 'Mois'], ['week', 'Semaine'], ['day', 'Jour']].map(function (b) { return '<button class="' + (v === b[0] ? 'on' : '') + '" data-calview="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</div>' +
+      '<button class="fcpc-btn" data-act="cal-prev" aria-label="Précédent">‹</button><button class="fcpc-btn" data-act="cal-today">Aujourd’hui</button><button class="fcpc-btn" data-act="cal-next" aria-label="Suivant">›</button>' +
+      '<input type="date" id="fcpc-caldate" value="' + esc(S.date) + '"></div></div>';
+    h += '<div class="fcpc-kpis">' + kpi(it.length, v === 'year' ? 'Courses sur l’année' : v === 'month' ? 'Courses sur le mois' : v === 'week' ? 'Courses sur la semaine' : 'Courses du jour') +
+      kpi(todo, 'Chauffeur à affecter', todo > 0) + kpi(pend, 'À valider', pend > 0) + kpi(done, 'Terminées') + '</div>';
+    if (v === 'year') h += calYear(D);
+    else if (v === 'month') h += calMonth(D);
+    else if (v === 'week') h += calWeek(D);
+    else h += calDay(D);
+    h += '<div class="fcpc-legend"><span><i class="todo"></i>À affecter</span><span><i class="ok"></i>Chauffeur affecté</span><span><i class="live"></i>En cours</span><span><i class="pend"></i>À valider</span><span><i class="done"></i>Terminée</span></div>';
+    main().innerHTML = h;
+    if (v === 'week' || v === 'day') { var g = main().querySelector('.fcpc-tg-scroll'); if (g) g.scrollTop = 6.6 * 48; }
+  }
+  function calYear(D) {
+    var y = dParts(S.date).y, h = '<div class="fcpc-year">';
+    for (var m = 0; m < 12; m++) {
+      var first = isoOf(y, m, 1), start = monday(first), n = 0, cells = '';
+      var last = addDays(isoOf(y, m + 1, 1), -1), cellsN = Math.ceil((dParts(last).d + (new Date(first + 'T12:00:00').getDay() + 6) % 7) / 7) * 7;
+      for (var i = 0; i < cellsN; i++) {
+        var d = addDays(start, i), p = dParts(d), inM = p.m === m, c = inM ? (D[d] || []).length : 0;
+        if (inM) n += c;
+        cells += '<button class="' + (inM ? '' : 'out ') + (d === C.today ? 'today ' : '') + (c ? 'h' + Math.min(4, c > 3 ? 4 : c) : '') + '"' + (inM ? ' data-calday="' + d + '"' : ' tabindex="-1" disabled') + ' title="' + (c ? c + ' course' + (c > 1 ? 's' : '') : '') + '">' + p.d + '</button>';
+      }
+      h += '<div class="fcpc-ym"><button class="fcpc-ymt" data-calmonth="' + first + '">' + MFULL[m] + (n ? ' <b>' + n + '</b>' : '') + '</button><div class="fcpc-ywd">' + WD.map(function (w) { return '<span>' + w[0] + '</span>'; }).join('') + '</div><div class="fcpc-yg">' + cells + '</div></div>';
+    }
+    return h + '</div>';
+  }
+  function calMonth(D) {
+    var p = dParts(S.date), start = monday(isoOf(p.y, p.m, 1)), h = '<div class="fcpc-month"><div class="fcpc-mwd">' + WD.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div><div class="fcpc-mg">';
+    for (var i = 0; i < 42; i++) {
+      var d = addDays(start, i), q = dParts(d), ev = D[d] || [];
+      h += '<div class="fcpc-mc' + (q.m !== p.m ? ' out' : '') + (d === C.today ? ' today' : '') + '"><div class="fcpc-mtop"><button class="fcpc-mn" data-calday="' + d + '" title="Ouvrir la journée">' + q.d + '</button>' + (d >= C.today ? '<button class="fcpc-add" data-calnew="' + d + '" title="Nouvelle course ce jour" aria-label="Nouvelle course le ' + esc(longDate(d)) + '">+</button>' : '') + '</div>' +
+        ev.slice(0, 3).map(function (x) { return '<button class="fcpc-ev ' + evClass(x) + '" data-open="' + esc(x.ref) + '" title="' + esc(evLabel(x)) + '">' + esc(evLabel(x)) + '</button>'; }).join('') +
+        (ev.length > 3 ? '<button class="fcpc-more" data-calday="' + d + '">+ ' + (ev.length - 3) + ' autre' + (ev.length > 4 ? 's' : '') + '</button>' : '') + '</div>';
+    }
+    return h + '</div></div>';
+  }
+  function hourOf(x) { var m = /^(\d{1,2}):(\d{2})/.exec(x.time || ''); return m ? +m[1] + +m[2] / 60 : 9; }
+  function durOf(x) { return x.hours ? Math.max(1, +x.hours) : (x.sub === 'hourly' ? 3 : 1); }
+  function timeGrid(days, D) {
+    var hours = ''; for (var hh = 0; hh < 24; hh++) hours += '<div class="fcpc-tgh"><span>' + ('0' + hh).slice(-2) + ':00</span></div>';
+    var cols = days.map(function (d) {
+      var ev = (D[d] || []).slice().sort(function (a, b) { return hourOf(a) - hourOf(b); }), lanes = [];
+      var html = ev.map(function (x) {
+        var s = hourOf(x), e = Math.min(24, s + durOf(x)), lane = 0;
+        while (lanes[lane] !== undefined && lanes[lane] > s) lane++;
+        lanes[lane] = e;
+        x._lane = lane; return x;
+      });
+      html = html.map(function (x) {
+        var s = hourOf(x), e = Math.min(24, s + durOf(x)), n = 1;
+        html.forEach(function (o) { var os = hourOf(o), oe = Math.min(24, os + durOf(o)); if (os < e && oe > s) n = Math.max(n, o._lane + 1); });
+        return '<button class="fcpc-tev ' + evClass(x) + '" data-open="' + esc(x.ref) + '" style="top:' + (s * 48) + 'px;height:' + Math.max(26, (e - s) * 48 - 3) + 'px;left:calc(' + (x._lane * 100 / n) + '% + 2px);width:calc(' + (100 / n) + '% - 4px)"><b>' + esc(x.time || '') + ' · ' + esc(x.client || 'Client') + '</b><span>' + esc([String(x.origin || '').split(',')[0], String(x.destination || '').split(',')[0]].filter(Boolean).join(' → ')) + '</span>' + (x.dispatch ? '<span>' + esc(x.dispatch.name) + '</span>' : '<span class="w">Chauffeur à affecter</span>') + '</button>';
+      }).join('');
+      var now = '';
+      if (d === C.today) { var t = new Date(); now = '<i class="fcpc-now" style="top:' + ((t.getHours() + t.getMinutes() / 60) * 48) + 'px"></i>'; }
+      return '<div class="fcpc-tgc' + (d === C.today ? ' today' : '') + '">' + html + now + '</div>';
+    }).join('');
+    var head = days.length > 1 ? '<div class="fcpc-tghead"><span></span>' + days.map(function (d, i) { var p = dParts(d); return '<button data-calday="' + d + '" class="' + (d === C.today ? 'today' : '') + '">' + WD[i] + ' <b>' + p.d + '</b></button>'; }).join('') + '</div>' : '';
+    return '<div class="fcpc-tg" style="--cols:' + days.length + '">' + head + '<div class="fcpc-tg-scroll"><div class="fcpc-tgb"><div class="fcpc-tghs">' + hours + '</div>' + cols + '</div></div></div>';
+  }
+  function calWeek(D) { var m = monday(S.date), days = []; for (var i = 0; i < 7; i++) days.push(addDays(m, i)); return timeGrid(days, D); }
+  function calDay(D) {
+    var ev = D[S.date] || [];
+    var todo = ev.filter(function (x) { return !x.dispatch && cardClass(x) !== 'done'; }).length;
+    return '<div class="fcpc-dayv"><div>' + timeGrid([S.date], D) + '</div><div class="fcpc-dayl"><div class="fcpc-dayact">' +
+      (S.date >= C.today ? '<button class="fcpc-btn gold" data-calnew="' + S.date + '">+ Nouvelle course ce jour</button>' : '') +
+      '<button class="fcpc-btn" data-calview="week">Voir la semaine</button>' + (todo ? '<span class="fcpc-tag bad">' + todo + ' chauffeur' + (todo > 1 ? 's' : '') + ' à affecter</span>' : '') + '</div>' +
+      (ev.length ? ev.map(card).join('') : '<div class="fcpc-empty">Aucune course ce jour-là.</div>') + '</div></div>';
+  }
+
   // ---------- Dispatch (Aujourd'hui / Planning) ----------
   function loadBoard(silent) {
+    if (S.tab === 'week') return loadCal(silent);
     var days = S.tab === 'week' ? 7 : 1;
     api('board?date=' + S.date + '&days=' + days).then(function (r) {
       if (!r.ok) { if (!silent) main().innerHTML = '<div class="fcpc-empty">' + esc(r.message || 'Lecture impossible.') + '</div>'; return; }
@@ -238,7 +354,7 @@
     window.open('https://wa.me/' + waDigits(x.dispatch.phone) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
   }
   function rerender() {
-    if (S.tab === 'today' || S.tab === 'week') renderBoard();
+    if (S.tab === 'today') renderBoard(); else if (S.tab === 'week') renderCal();
     if (S.tab === 'list') renderList();
     if (S.tab === 'finance' && S.fin) renderFinance();
     if (S.open) openDrawer(S.open);
@@ -657,7 +773,7 @@
       for (var i = 0; i < S.drivers.length; i++) if (S.drivers[i].id === id) S.drivers[i] = r.driver;
       toast('Dossier enregistré.');
       openDossier(id);
-      if (S.tab === 'drivers') renderDrivers(); else if (S.tab === 'today' || S.tab === 'week') renderBoard();
+      if (S.tab === 'drivers') renderDrivers(); else if (S.tab === 'today') renderBoard(); else if (S.tab === 'week') renderCal();
     });
   }
 
@@ -799,6 +915,10 @@
     if ((a = t.getAttribute('data-tab'))) return go(a);
     if ((a = t.getAttribute('data-tab-go'))) return go(a);
     if ((a = t.getAttribute('data-open'))) { e.preventDefault(); return openDrawer(a); }
+    if ((a = t.getAttribute('data-calview'))) { S.calView = a; return loadCal(); }
+    if ((a = t.getAttribute('data-calnew'))) { S.date = a; return openNew(); }
+    if ((a = t.getAttribute('data-calday'))) { S.date = a; S.calView = 'day'; return loadCal(); }
+    if ((a = t.getAttribute('data-calmonth'))) { S.date = a; S.calView = 'month'; return loadCal(); }
     if ((a = t.getAttribute('data-open-ref'))) { if (!findItem(a)) { api('enquiries').then(function (r) { S.list = r.items || []; openDrawer(a); }); } else openDrawer(a); return; }
     if ((a = t.getAttribute('data-ride'))) return setRide(a, t.getAttribute('data-s'));
     if ((a = t.getAttribute('data-status'))) { if (confirm('Passer la demande ' + a + ' à « ' + (NEXT_LABEL[t.getAttribute('data-s')] || '') + ' » ?')) setStatus(a, t.getAttribute('data-s')); return; }
@@ -830,6 +950,9 @@
       case 'next': S.date = addDays(S.date, S.tab === 'week' ? 7 : 1); return loadBoard();
       case 'today': S.date = C.today; return loadBoard();
       case 'reload': return loadBoard();
+      case 'cal-prev': calShift(-1); return loadCal();
+      case 'cal-next': calShift(1); return loadCal();
+      case 'cal-today': S.date = C.today; return loadCal();
       case 'new': return openNew();
       case 'team-add': return teamAdd(t);
       case 'chat-send': return sendChatMsg(t);
@@ -860,6 +983,7 @@
     var t = e.target, a;
     if ((a = t.getAttribute('data-assign'))) return assign(a, t.value, t);
     if (t.hasAttribute('data-photo-up')) return photoUpload(t);
+    if (t.id === 'fcpc-caldate' && t.value) { S.date = t.value; return loadCal(); }
     if (t.id === 'fcpc-date' && t.value) { S.date = t.value; if (S.tab === 'map') loadMap(); else loadBoard(); }
     if (t.id === 'sb-driver') { S.sbDriver = t.value; if (S.sbDriver) loadStatement(); }
     if (t.id === 'sb-week') { S.sbWeek = t.value; if (S.sbDriver) loadStatement(); }

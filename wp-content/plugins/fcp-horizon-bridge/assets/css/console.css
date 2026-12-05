@@ -110,3 +110,76 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-map .leaflet-tile-pane{filter:grayscale(.6) contrast(1.05)}
 .fcpc-pin{width:28px;height:28px;border-radius:50%;color:#fff;font:600 12px Jost;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .fcpc-chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* ---------- Planning : calendrier Année · Mois · Semaine · Jour ---------- */
+.fcpc-seg{display:inline-flex;border:1px solid var(--line);border-radius:22px;background:#fff;padding:3px;margin-right:6px}
+.fcpc-seg button{border:0;background:transparent;padding:7px 16px;border-radius:18px;font:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);cursor:pointer}
+.fcpc-seg button.on{background:var(--navy);color:#fff}
+.fcpc-seg button:hover:not(.on){background:var(--ivory)}
+.fcpc-legend{display:flex;flex-wrap:wrap;gap:16px;margin:16px 0 4px;font-size:12px;color:var(--mute)}
+.fcpc-legend span{display:inline-flex;align-items:center;gap:6px}
+.fcpc-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* couleurs d'état, communes aux vues */
+.fcpc-legend i.todo,.fcpc-ev.todo,.fcpc-tev.todo{background:#f7e4e0;color:#7a2424;border-left:3px solid var(--bad)}
+.fcpc-legend i.ok,.fcpc-ev.ok,.fcpc-tev.ok{background:var(--navy);color:#fff;border-left:3px solid var(--gold)}
+.fcpc-legend i.live,.fcpc-ev.live,.fcpc-tev.live{background:var(--gold);color:var(--navy);border-left:3px solid var(--navy)}
+.fcpc-legend i.pend,.fcpc-ev.pend,.fcpc-tev.pend{background:#fff8e8;color:var(--warn);border-left:3px dashed var(--warn)}
+.fcpc-legend i.done,.fcpc-ev.done,.fcpc-tev.done{background:#ece8df;color:var(--mute);border-left:3px solid #b9b2a3}
+/* Année */
+.fcpc-year{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media (max-width:1300px){.fcpc-year{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.fcpc-year{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fcpc-ym{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
+.fcpc-ymt{border:0;background:transparent;font-family:'Cormorant Garamond',serif;font-size:21px;color:var(--navy);cursor:pointer;padding:0 0 8px;display:flex;gap:8px;align-items:center}
+.fcpc-ymt b{font-family:Jost;font-size:11px;font-weight:500;background:var(--gold);color:var(--navy);border-radius:9px;padding:1px 7px}
+.fcpc-ymt:hover{color:var(--gold2)}
+.fcpc-ywd,.fcpc-yg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.fcpc-ywd span{font-size:10px;color:var(--mute);padding-bottom:4px}
+.fcpc-yg button{height:30px;border:0;border-radius:4px;background:transparent;font:inherit;font-size:11px;color:var(--ink);cursor:pointer;padding:0}
+.fcpc-yg button:hover:not([disabled]){outline:1px solid var(--gold)}
+.fcpc-yg button.out{color:transparent;cursor:default}
+.fcpc-yg button.h1{background:#efe3c8}.fcpc-yg button.h2{background:#e0c48d}.fcpc-yg button.h3{background:#c6a15b;color:var(--navy)}.fcpc-yg button.h4{background:var(--navy);color:#fff}
+.fcpc-yg button.today{box-shadow:inset 0 0 0 2px var(--bad);font-weight:600}
+/* Mois */
+.fcpc-month{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fcpc-mwd{display:grid;grid-template-columns:repeat(7,1fr);background:var(--navy);color:#fff}
+.fcpc-mwd span{padding:10px 12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.fcpc-mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.fcpc-mc{min-height:118px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.fcpc-mc:nth-child(7n){border-right:0}
+.fcpc-mc.out{background:#faf7f1}.fcpc-mc.out .fcpc-mn{color:#b9b2a3}
+.fcpc-mc.today{background:#fffaf0}
+.fcpc-mtop{display:flex;justify-content:space-between;align-items:center}
+.fcpc-mn{border:0;background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--navy);cursor:pointer;width:28px;height:28px;border-radius:14px;padding:0}
+.fcpc-mn:hover{background:var(--ivory)}
+.fcpc-mc.today .fcpc-mn{background:var(--bad);color:#fff}
+.fcpc-add{border:0;background:transparent;color:var(--gold2);font-size:18px;line-height:1;width:26px;height:26px;border-radius:13px;cursor:pointer;opacity:0;transition:opacity .15s}
+.fcpc-mc:hover .fcpc-add,.fcpc-add:focus{opacity:1}
+.fcpc-add:hover{background:var(--ivory)}
+.fcpc-ev{border:0;border-radius:3px;padding:3px 6px;font:inherit;font-size:11.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;width:100%}
+.fcpc-ev:hover,.fcpc-tev:hover{filter:brightness(.95);box-shadow:0 2px 6px rgba(11,31,58,.18)}
+.fcpc-more{border:0;background:transparent;font:inherit;font-size:11px;color:var(--gold2);text-align:left;padding:2px 6px;cursor:pointer}
+/* Semaine et jour : grille horaire */
+.fcpc-tg{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fcpc-tghead{display:grid;grid-template-columns:64px repeat(var(--cols),minmax(0,1fr));background:var(--navy)}
+.fcpc-tghead button{border:0;background:transparent;color:rgba(255,255,255,.8);font:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:10px 6px;cursor:pointer}
+.fcpc-tghead button b{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:500;letter-spacing:0;margin-left:4px}
+.fcpc-tghead button.today{color:var(--gold)}
+.fcpc-tghead button:hover{color:#fff}
+.fcpc-tg-scroll{max-height:640px;overflow-y:auto}
+.fcpc-tgb{display:grid;grid-template-columns:64px repeat(var(--cols),minmax(0,1fr));position:relative;height:1152px}
+.fcpc-tghs{display:flex;flex-direction:column}
+.fcpc-tgh{height:48px;border-bottom:1px solid #f0ebe0;position:relative}
+.fcpc-tgh span{position:absolute;top:-7px;right:8px;font-size:11px;color:var(--mute);background:#fff;padding:0 2px}
+.fcpc-tgh:first-child span{display:none}
+.fcpc-tgc{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,#f0ebe0 47px,#f0ebe0 48px)}
+.fcpc-tgc.today{background-color:#fffaf0}
+.fcpc-tev{position:absolute;border:0;border-radius:4px;padding:4px 6px;font:inherit;font-size:11.5px;text-align:left;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;gap:1px;line-height:1.3}
+.fcpc-tev b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcpc-tev span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.fcpc-tev span.w{font-weight:500;opacity:1}
+.fcpc-now{position:absolute;left:0;right:0;height:2px;background:var(--bad);z-index:2}
+.fcpc-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:4px;background:var(--bad)}
+.fcpc-dayv{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:1000px){.fcpc-dayv{grid-template-columns:1fr}}
+.fcpc-dayact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}

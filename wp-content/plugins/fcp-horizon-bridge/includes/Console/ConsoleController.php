@@ -230,6 +230,11 @@ final class ConsoleController
         }
         $days = max(1, min(14, (int) ($req->get_param('days') ?: 1)));
         $to = gmdate('Y-m-d', (int) strtotime($date . ' +' . ($days - 1) . ' day'));
+        // Calendrier (semaine, mois, année) : période libre jusqu'à 400 jours.
+        $rangeTo = (string) $req->get_param('to');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rangeTo) && $rangeTo >= $date && strtotime($rangeTo) - strtotime($date) <= 400 * DAY_IN_SECONDS) {
+            $to = $rangeTo;
+        }
         try {
             $rows = $this->repo()->between($date, $to);
         } catch (\Throwable $e) {

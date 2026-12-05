@@ -27,7 +27,7 @@ final class ConsoleRepository
         $rows = $this->client->select('enquiries', [
             'select'               => self::SELECT,
             'details.service_date' => 'gte.' . $from,
-            'limit'                => '400',
+            'limit'                => '2000',
         ]);
         return array_values(array_filter(
             $this->normalize($rows),
