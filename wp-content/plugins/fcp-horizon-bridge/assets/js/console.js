@@ -138,7 +138,7 @@
       try { ws = new WebSocket(cfg.url); } catch (e) { later(); return; }
       ws.onopen = function () {
         retry = 1000; RT.on = true;
-        ws.send(JSON.stringify({ topic: 'realtime:' + cfg.ch, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: false }, access_token: cfg.key }, ref: String(++n), join_ref: String(n) }));
+        ws.send(JSON.stringify({ topic: 'realtime:' + cfg.ch, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: false } }, ref: String(++n), join_ref: String(n) }));
         clearInterval(hb); hb = setInterval(function () { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++n) })); }, 25000);
       };
       ws.onmessage = function (m) { var d; try { d = JSON.parse(m.data); } catch (e) { return; } if (d && d.event === 'broadcast' && d.payload && d.payload.event === 'refresh') ping(); };

@@ -16,8 +16,8 @@ use FCP\Horizon\Api\DriverController;
  */
 final class Live
 {
-    /** Clé publique du projet (anon) : faite pour le navigateur, elle ne donne accès à aucune donnée. */
-    private const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkaXZkdGdiZXhqaXpneGVwY250Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1NTYwNDQsImV4cCI6MjEwMDEzMjA0NH0.fRvfcuiPqWCFFVtDcvLN2rDC5vIC2J-r4wVw1nYauvI';
+    /** Clé publiable du projet : faite pour le navigateur, elle ne donne accès à aucune donnée (RLS, aucune règle pour anon). */
+    private const ANON = 'sb_publishable_l2vGw3PyHf19GE3AQBTJ_A_r5dOOwoI';
 
     private static ?Config $config = null;
     /** @var array<string,true> */
