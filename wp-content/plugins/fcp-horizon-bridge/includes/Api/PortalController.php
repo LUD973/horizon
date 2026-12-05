@@ -507,7 +507,7 @@ final class PortalController
                 'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
                 'chatUnread'  => \FCP\Horizon\Api\DriverController::lastFrom(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) === 'driver',
                 'total'       => $total,
-                'proposals'   => (string) $r['category'] === 'private' ? \FCP\Horizon\Application\ConciergeSourcing::clientView(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], is_array($r['payments'] ?? null) ? $r['payments'] : []) : null,
+                'proposals'   => \FCP\Horizon\Application\ConciergeSourcing::eligible(['category' => $r['category'], 'details' => $d]) ? \FCP\Horizon\Application\ConciergeSourcing::clientView(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], is_array($r['payments'] ?? null) ? $r['payments'] : []) : null,
                 'review'      => \FCP\Horizon\Application\Review::of(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []),
                 'reviewUrl'   => \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Review::link((string) $r['public_reference']) : '',
                 'lost'        => \FCP\Horizon\Application\LostItem::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], 'client'),

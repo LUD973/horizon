@@ -599,7 +599,7 @@
       '<span class="es-meta">' + esc([t.reference, t.passengers ? t.passengers + (t.passengers > 1 ? ' passagers' : ' passager') : '', t.flight ? 'Vol ' + t.flight : '', t.traveller ? 'Pour ' + t.traveller : '', t.total || ''].filter(Boolean).join(' · ')) + '</span>' +
       (t.chauffeur && t.upcoming ? '<span class="es-meta">Chauffeur : ' + esc([firstName(t.chauffeur.name), t.chauffeur.vehicle, t.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') + rideHtml(t.ride) +
       (chatOk(t) ? '<button type="button" class="es-btn ghost es-chatbtn" data-act="chat" data-ref="' + esc(t.reference) + '" style="height:42px">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '') +
-      (past && canBook() && t.origin && t.destination && t.origin !== 'Mise à disposition' ? '<button type="button" class="es-link" data-again="' + esc(t.reference) + '" style="align-self:flex-start;color:var(--gold-t)">Réserver à nouveau ›</button>' : '') + lostHtml(t) + '</div>';
+      (past && canBook() && t.origin && t.destination && t.origin !== 'Mise à disposition' ? '<button type="button" class="es-link" data-again="' + esc(t.reference) + '" style="align-self:flex-start;color:var(--gold-t)">Réserver à nouveau ›</button>' : '') + proposalsHtml(t) + lostHtml(t) + '</div>';
   }
   /* Objet oublié dans le véhicule : signalement, suivi, règlement de la restitution. */
   function lostHtml(t) {

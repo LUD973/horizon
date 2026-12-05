@@ -704,19 +704,26 @@
       S.list = r.items || []; S.drivers = r.drivers || S.drivers; if (S.tab === 'concierge') renderConcierge();
     });
   }
+  // Quatre vues : projets sur mesure, transport sur devis (Van VIP, Sprinter, groupes), partenaires, transporteurs.
   function renderConcierge() {
-    var all = S.list.filter(function (x) { return x.category === 'private'; });
-    var pv = S.csView === 'partners';
-    var h = '<div class="fcpc-head"><div><h2>Conciergerie</h2><div class="fcpc-sub">Les projets confiés par vos clients depuis Mon espace et le site · ' + all.length + ' demande' + (all.length > 1 ? 's' : '') + '</div></div>' +
-      '<div class="fcpc-chips"><button data-cs-view="requests"' + (pv ? '' : ' class="on"') + '>Demandes</button><button data-cs-view="partners"' + (pv ? ' class="on"' : '') + '>Partenaires' + (S.csP ? ' · ' + S.csP.length : '') + '</button></div></div>';
-    if (pv) { main().innerHTML = h + csPartnersView(); return; }
-    if (!all.length) { main().innerHTML = h + '<div class="fcpc-empty">Aucun projet pour le moment. Les demandes de voyage, d’expérience, de conciergerie, d’événement et d’hébergement arrivent ici.</div>'; return; }
+    var v = S.csView || 'requests';
+    var projects = S.list.filter(function (x) { return x.category === 'private'; });
+    var transport = S.list.filter(function (x) { return x.category !== 'private' && x.sourcing; });
+    var P = S.csP || [], isT = function (p) { return (p.kinds || []).some(function (k) { return k === 'vip' || k === 'coach'; }); };
+    var chip = function (k, l) { return '<button data-cs-view="' + k + '"' + (v === k ? ' class="on"' : '') + '>' + l + '</button>'; };
+    var h = '<div class="fcpc-head"><div><h2>Conciergerie</h2><div class="fcpc-sub">Demandes sur mesure et transports sur devis, confiés à vos partenaires sans l’identité du client</div></div>' +
+      '<div class="fcpc-chips">' + chip('requests', 'Projets · ' + projects.length) + chip('transport', 'Transport sur devis · ' + transport.length) +
+      chip('partners', 'Partenaires' + (S.csP ? ' · ' + P.filter(function (p) { return !isT(p); }).length : '')) + chip('carriers', 'Transporteurs' + (S.csP ? ' · ' + P.filter(isT).length : '')) + '</div></div>';
+    if (v === 'partners' || v === 'carriers') { main().innerHTML = h + csPartnersView(v === 'carriers'); return; }
+    var all = v === 'transport' ? transport : projects;
+    if (!all.length) { main().innerHTML = h + '<div class="fcpc-empty">' + (v === 'transport' ? 'Aucune demande de transport sur devis. Les réservations Van VIP, Sprinter VIP et groupes (minibus, autocar) arrivent ici.' : 'Aucun projet pour le moment. Les demandes de voyage, d’expérience, de conciergerie, d’événement et d’hébergement arrivent ici.') + '</div>'; return; }
     h += '<div class="fcpc-kanban">' + CSTEPS.map(function (st) {
       var col = all.filter(function (x) { return st[2].indexOf(x.status) >= 0; }).sort(function (a, b) { return (b.created || '').localeCompare(a.created || ''); });
       return '<div class="fcpc-kcol"><div class="fcpc-kh">' + st[1] + ' · ' + col.length + '</div>' + (col.length ? col.map(function (x) {
-        return '<button type="button" class="fcpc-kcard' + (x.status === 'new' ? ' new' : '') + '" data-open="' + esc(x.ref) + '"><span class="fcpc-tag gold">' + esc(KIND[x.sub] || 'Projet') + '</span>' +
-          '<b>' + esc(x.destination || 'Destination à préciser') + '</b><span>' + esc(x.client || '—') + (x.pax ? ' · ' + x.pax + ' pers.' : '') + '</span>' +
-          '<small>' + (x.date ? 'À partir du ' + esc(longDate(x.date)) : 'Dates à préciser') + '</small>' +
+        var tr = v === 'transport';
+        return '<button type="button" class="fcpc-kcard' + (x.status === 'new' ? ' new' : '') + '" data-open="' + esc(x.ref) + '"><span class="fcpc-tag gold">' + esc(tr ? (x.sourcing.label || 'Transport sur devis').replace('Transport sur devis · ', '') : (KIND[x.sub] || 'Projet')) + '</span>' +
+          '<b>' + esc(tr ? shortPlace(x.origin) + ' → ' + shortPlace(x.destination) : (x.destination || 'Destination à préciser')) + '</b><span>' + esc(x.client || '—') + (x.pax ? ' · ' + x.pax + ' pers.' : '') + '</span>' +
+          '<small>' + (x.date ? (tr ? esc(longDate(x.date)) + (x.time ? ' à ' + esc(x.time) : '') : 'À partir du ' + esc(longDate(x.date))) : 'Dates à préciser') + '</small>' +
           (x.sourcing && (x.sourcing.sent.length || x.sourcing.quotes.length) ? '<small><b>' + x.sourcing.sent.length + ' partenaire(s) sollicité(s) · ' + x.sourcing.quotes.length + ' proposition(s)</b></small>' : '') +
           (x.wishes ? '<em>' + esc(x.wishes.length > 140 ? x.wishes.slice(0, 139) + '…' : x.wishes) + '</em>' : '') +
           '<small>Reçue le ' + esc(shortDate((x.created || '').slice(0, 10))) + ' · <code>' + esc(x.ref) + '</code></small></button>';
@@ -724,6 +731,7 @@
     }).join('') + '</div>';
     main().innerHTML = h;
   }
+  function shortPlace(a) { a = String(a || '—'); var i = a.indexOf(','); return i > 0 ? a.slice(0, i) : a; }
   /* Conciergerie : brief anonyme → partenaires → propositions → offres au client, au nom de la Maison. */
   function csLoad(cb) { api('concierge/partners').then(function (j) { if (j.ok) { S.csP = j.partners; S.csKinds = j.kinds; } if (cb) cb(); }); }
   function csBlock(x) {
@@ -733,9 +741,9 @@
     var rank = function (p) { var r = 9; (p.kinds || []).forEach(function (k) { var i = sug.indexOf(k); if (i >= 0 && i < r) r = i; }); return r; };
     var list = P.slice().sort(function (a, b) { return rank(a) - rank(b) || a.name.localeCompare(b.name); });
     var sentTo = {}; (Q.sent || []).forEach(function (s) { sentTo[s.partner] = s; });
-    var ag = Q.how === 'agency';
-    var h = '<h3>Qui vend ?</h3><div class="fcpc-chips"><button data-cs-mode="maison" data-ref="' + esc(x.ref) + '"' + (ag ? '' : ' class="on"') + '>La Maison (sa marge, paiement en ligne)</button><button data-cs-mode="agency" data-ref="' + esc(x.ref) + '"' + (ag ? ' class="on"' : '') + '>L’agence partenaire (commission)</button></div>' +
-      '<p class="fcpc-note">' + (ag ? 'Voyage ou hébergement : l’agence immatriculée Atout France vend et facture le client ; la Maison perçoit sa commission.' : 'Conciergerie, table, expérience : la Maison vend en son nom, fixe son prix et encaisse en ligne.') + '</p>' +
+    var ag = Q.how === 'agency' && !Q.vehicle;
+    var h = (Q.vehicle ? '<h3>Transport sur devis · ' + esc((Q.label || '').replace('Transport sur devis · ', '')) + '</h3><p class="fcpc-note">Demande hors grille : sollicitez vos transporteurs, composez votre prix, le client choisit et règle en ligne. Vous pouvez aussi affecter un de vos chauffeurs plus bas.</p>' : '<h3>Qui vend ?</h3><div class="fcpc-chips"><button data-cs-mode="maison" data-ref="' + esc(x.ref) + '"' + (ag ? '' : ' class="on"') + '>La Maison (sa marge, paiement en ligne)</button><button data-cs-mode="agency" data-ref="' + esc(x.ref) + '"' + (ag ? ' class="on"' : '') + '>L’agence partenaire (commission)</button></div>') +
+      (Q.vehicle ? '' : '<p class="fcpc-note">' + (ag ? 'Voyage ou hébergement : l’agence immatriculée Atout France vend et facture le client ; la Maison perçoit sa commission.' : 'Conciergerie, table, expérience : la Maison vend en son nom, fixe son prix et encaisse en ligne.') + '</p>') +
       '<h3>Confier à nos partenaires</h3><p class="fcpc-note">Le partenaire reçoit ce brief et un lien pour répondre. Jamais le nom, l’e-mail ni le téléphone du client : relisez avant d’envoyer.</p>' +
       '<label class="fcpc-f"><span>Brief envoyé aux partenaires</span><textarea id="cs-brief" rows="7" style="width:100%;font:14px Jost">' + esc(Q.brief || Q.draft || '') + '</textarea></label>';
     h += !P.length ? '<p class="fcpc-note">Aucun partenaire dans l’annuaire. <button class="fcpc-btn sm" data-cs-partners="1">Ajouter des partenaires</button></p>' :
@@ -804,18 +812,20 @@
   }
   function closeDrawerIfAny() { var d = document.getElementById('fcpc-drawer'); if (d) d.classList.remove('open'); S.open = null; }
   document.addEventListener('input', function (e) { var i = e.target; if (!i.getAttribute || !i.getAttribute('data-csp2')) return; var m = document.querySelector('[data-csm="' + i.getAttribute('data-csp2') + '"]'), v = +String(i.value).replace(',', '.'), n = +i.getAttribute('data-net'); if (m && v > 0) m.textContent = 'Marge : ' + money((v - n) * 100) + ' (' + Math.round((v - n) / v * 100) + ' %)'; });
-  function csPartnersView() {
-    var P = S.csP, K = S.csKinds || {};
+  function csPartnersView(carriers) {
+    var P0 = S.csP, K = S.csKinds || {};
+    var isT = function (p) { return (p.kinds || []).some(function (k) { return k === 'vip' || k === 'coach'; }); };
+    var P = P0 ? P0.filter(function (p) { return carriers ? isT(p) : !isT(p); }) : P0;
     if (!P) { csLoad(renderConcierge); return '<div class="fcpc-loading">Chargement…</div>'; }
-    var e = S.csEdit, cur = e && e !== 'new' ? P.filter(function (p) { return p.id === e; })[0] || {} : {};
-    var h = '<div class="fcpc-acts"><button class="fcpc-btn pri" data-cs-edit="new">+ Ajouter un partenaire</button></div>';
+    var e = S.csEdit, cur = e && e !== 'new' ? P0.filter(function (p) { return p.id === e; })[0] || {} : { kinds: carriers ? ['vip', 'coach'] : [] };
+    var h = '<div class="fcpc-acts"><button class="fcpc-btn pri" data-cs-edit="new">+ Ajouter ' + (carriers ? 'un transporteur' : 'un partenaire') + '</button></div>';
     if (e) {
       var f = function (k, l, ph) { return '<label class="fcpc-f"><span>' + l + '</span><input id="csf-' + k + '" value="' + esc(cur[k] || '') + '" placeholder="' + esc(ph || '') + '"></label>'; };
-      h += '<div class="fcpc-payout" style="padding:14px"><div class="fcpc-grid">' + f('name', 'Nom du partenaire') + f('contact', 'Interlocuteur') + f('email', 'E-mail') + f('phone', 'Téléphone (WhatsApp)') + f('zone', 'Zone ou spécialité', 'Ex. Amérique du Sud, Côte d’Azur, Paris 8e') + f('atout', 'N° Atout France (agences de voyages)', 'IM075…') + f('commission', 'Commission pour la Maison (%)', 'Ex. 10') + f('notes', 'Notes internes') + '</div>' +
+      h += '<div class="fcpc-payout" style="padding:14px"><div class="fcpc-grid">' + f('name', 'Nom du partenaire') + f('contact', 'Interlocuteur') + f('email', 'E-mail') + f('phone', 'Téléphone (WhatsApp)') + f('zone', carriers ? 'Flotte et zone' : 'Zone ou spécialité', carriers ? 'Ex. 2 Sprinter VIP, minibus 19 places, autocar 53 places · Île-de-France' : 'Ex. Amérique du Sud, Côte d’Azur, Paris 8e') + (carriers ? '' : f('atout', 'N° Atout France (agences de voyages)', 'IM075…') + f('commission', 'Commission pour la Maison (%)', 'Ex. 10')) + f('notes', 'Notes internes') + '</div>' +
         '<div class="fcpc-csp">' + Object.keys(K).map(function (k) { return '<label class="fcpc-ck"><input type="checkbox" data-csk="' + k + '"' + ((cur.kinds || []).indexOf(k) >= 0 ? ' checked' : '') + '> ' + esc(K[k]) + '</label>'; }).join('') + '</div>' +
         '<div class="fcpc-acts"><button class="fcpc-btn pri" data-cs-save="1">Enregistrer</button><button class="fcpc-btn" data-cs-edit="none">Annuler</button></div></div>';
     }
-    if (!P.length) return h + '<div class="fcpc-empty">Ajoutez vos agences de voyages, conciergeries, conciergeries Airbnb, restaurants et prestataires d’événements : les demandes des clients leur seront proposées selon leur spécialité.</div>';
+    if (!P.length) return h + '<div class="fcpc-empty">' + (carriers ? 'Ajoutez vos transporteurs : sociétés de Van VIP, de Sprinter VIP, de minibus et d’autocars. Les demandes de transport sur devis leur seront envoyées selon le véhicule demandé.' : 'Ajoutez vos agences de voyages, conciergeries, conciergeries Airbnb, restaurants et prestataires d’événements : les demandes des clients leur seront proposées selon leur spécialité.') + '</div>';
     return h + '<table class="fcpc-table"><thead><tr><th>Partenaire</th><th>Spécialités</th><th>Contact</th><th></th></tr></thead><tbody>' + P.map(function (p) {
       return '<tr><td><b>' + esc(p.name) + '</b>' + (p.zone ? '<br><small>' + esc(p.zone) + '</small>' : '') + (p.atout ? '<br><small>' + esc(p.atout) + (p.commission ? ' · commission ' + p.commission + ' %' : '') + '</small>' : '') + '</td><td>' + esc((p.kinds || []).map(function (k) { return K[k] || k; }).join(', ')) + '</td><td>' + esc([p.contact, p.email, p.phone].filter(Boolean).join(' · ')) + '</td>' +
         '<td><button class="fcpc-btn sm" data-cs-edit="' + esc(p.id) + '">Modifier</button><button class="fcpc-btn sm" data-cs-del="' + esc(p.id) + '">Retirer</button></td></tr>';
@@ -849,7 +859,7 @@
       '<h3>Client</h3><dl class="fcpc-kv">' + kv('Statut', x.clientKind || '') + kv('Téléphone', x.phone) + kv('E-mail', x.email) + (x.booker ? kv('Réservé par', x.booker) : '') + '</dl>' +
       '<div class="fcpc-acts">' + (x.phone ? '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler</a><a class="fcpc-btn sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits(x.phone) + '">WhatsApp</a>' : '') +
       (x.email ? '<a class="fcpc-btn sm" href="mailto:' + esc(x.email) + '">E-mail</a>' : '') + '</div>' +
-      (x.category === 'private' ? csBlock(x) + '<div style="display:none">' : '') +
+      (x.category === 'private' ? csBlock(x) + '<div style="display:none">' : (x.sourcing ? csBlock(x) : '')) +
       '<h3>Chauffeur</h3><div class="fcpc-side">' + driverSelect(x) +
       '<div class="fcpc-steps">' + RIDE.map(function (s) { return '<button data-ride="' + esc(x.ref) + '" data-s="' + s[0] + '"' + (at[s[0]] ? ' class="on"' : '') + (CAN.dispatch ? '' : ' disabled') + '>' + s[1] + (at[s[0]] ? '<small>' + hm(at[s[0]]) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +

@@ -518,7 +518,7 @@ final class ConsoleController
     {
         $ref = (string) $req->get_param('ref');
         $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
-        if ($row === null || (string) ($row['category'] ?? '') !== 'private') {
+        if ($row === null || !\FCP\Horizon\Application\ConciergeSourcing::eligible($row)) {
             return $this->out(['ok' => false, 'message' => 'Demande introuvable.'], 404);
         }
         $ids = array_map('sanitize_key', (array) $req->get_param('ids'));
@@ -557,7 +557,7 @@ final class ConsoleController
     {
         $ref = (string) $req->get_param('ref');
         $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
-        if ($row === null || (string) ($row['category'] ?? '') !== 'private') {
+        if ($row === null || !\FCP\Horizon\Application\ConciergeSourcing::eligible($row)) {
             return $this->out(['ok' => false, 'message' => 'Demande introuvable.'], 404);
         }
         try {
@@ -883,7 +883,7 @@ final class ConsoleController
             'wishes'      => (string) ($r['category'] ?? '') === 'private' ? trim(preg_replace('/^\[[^\]]*\]\s*/u', '', $notes) ?? '') : '',
             'lost'        => \FCP\Horizon\Application\LostItem::view($flex, 'console'),
             'review'      => \FCP\Horizon\Application\Review::of($flex),
-            'sourcing'    => (string) ($r['category'] ?? '') === 'private' ? \FCP\Horizon\Application\ConciergeSourcing::view($flex) + ['how' => \FCP\Horizon\Application\ConciergeSourcing::mode($r), 'draft' => \FCP\Horizon\Application\ConciergeSourcing::defaultBrief($r), 'suggest' => \FCP\Horizon\Application\ConciergeSourcing::suggestedKinds((string) ($r['subcategory'] ?? ''))] : null,
+            'sourcing'    => \FCP\Horizon\Application\ConciergeSourcing::eligible($r) ? \FCP\Horizon\Application\ConciergeSourcing::view($flex) + ['how' => \FCP\Horizon\Application\ConciergeSourcing::mode($r), 'label' => \FCP\Horizon\Application\ConciergeSourcing::label($r), 'vehicle' => \FCP\Horizon\Application\ConciergeSourcing::vehicle($r), 'draft' => \FCP\Horizon\Application\ConciergeSourcing::defaultBrief($r), 'suggest' => \FCP\Horizon\Application\ConciergeSourcing::suggestedKinds((string) ($r['subcategory'] ?? ''), \FCP\Horizon\Application\ConciergeSourcing::vehicle($r))] : null,
             'created'     => (string) ($r['created_at'] ?? ''),
             'locale'      => (string) ($r['locale'] ?? 'fr'),
             'date'        => (string) ($d['service_date'] ?? ''),

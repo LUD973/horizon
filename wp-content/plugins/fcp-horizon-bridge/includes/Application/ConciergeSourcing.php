@@ -35,6 +35,8 @@ final class ConciergeSourcing
         'airbnb'     => 'Conciergerie Airbnb · logement',
         'restaurant' => 'Restaurant · réservation de table',
         'events'     => 'Événementiel',
+        'vip'        => 'Transport · Van VIP, Sprinter VIP',
+        'coach'      => 'Transport · minibus, autocar, groupes',
         'other'      => 'Autre prestataire',
     ];
 
@@ -136,9 +138,42 @@ final class ConciergeSourcing
     }
 
     /** @return string[] */
-    public static function suggestedKinds(string $sub): array
+    public static function suggestedKinds(string $sub, string $range = ''): array
     {
+        if ($range !== '') {
+            return ['w' => ['vip'], 'p' => ['vip', 'coach'], 'g' => ['coach', 'vip']][$range] ?? ['coach', 'vip'];
+        }
         return self::SUGGEST[$sub] ?? ['concierge'];
+    }
+
+    /** @param array<string,mixed> $row */
+    public static function label(array $row): string
+    {
+        $v = self::vehicle($row);
+        return $v !== '' ? 'Transport sur devis · ' . (['w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$v] ?? '') : (self::PROJECT[(string) ($row['subcategory'] ?? '')] ?? 'Projet sur mesure');
+    }
+
+    public const VEHICLES = ['w' => 'Van VIP (Mercedes Classe V aménagée)', 'p' => 'Sprinter VIP', 'g' => 'Groupe : sprinter, minibus ou autocar'];
+
+    /** Demande à confier aux partenaires : projet sur mesure, ou transport sur devis (Van VIP, Sprinter VIP, groupes de 8 et plus). @param array<string,mixed> $row */
+    public static function eligible(array $row): bool
+    {
+        if ((string) ($row['category'] ?? '') === 'private') {
+            return true;
+        }
+        $d = $row['details'] ?? [];
+        $range = (string) ($d['flexible_json']['range'] ?? '');
+        return (string) ($row['category'] ?? '') === 'mobility' && (isset(self::VEHICLES[$range]) || (int) ($d['passengers'] ?? 0) >= 8);
+    }
+
+    /** Véhicule demandé pour un transport sur devis ('' pour un projet). @param array<string,mixed> $row */
+    public static function vehicle(array $row): string
+    {
+        if ((string) ($row['category'] ?? '') === 'private') {
+            return '';
+        }
+        $range = (string) ($row['details']['flexible_json']['range'] ?? '');
+        return isset(self::VEHICLES[$range]) ? $range : 'g';
     }
 
     /* ---------- Brief et suivi ---------- */
@@ -147,9 +182,27 @@ final class ConciergeSourcing
     public static function defaultBrief(array $row): string
     {
         $d = $row['details'] ?? [];
+        $veh = self::vehicle($row);
+        if ($veh !== '') {
+            // Transport sur devis : le trajet et le véhicule, jamais l'identité du client ni ses coordonnées.
+            $note = trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u', '/\s*\(Demande envoyée depuis Mon espace\.\)\s*/u'], '', (string) ($d['notes'] ?? '')) ?? '');
+            $hours = (float) ($d['flexible_json']['hours'] ?? 0);
+            return implode("\n", array_filter([
+                'Demande de transport sur devis : ' . self::VEHICLES[$veh],
+                !empty($d['service_date']) ? 'Date : ' . wp_date('l j F Y', (int) strtotime($d['service_date'] . ' 12:00:00')) . (!empty($d['service_time']) ? ' à ' . substr((string) $d['service_time'], 0, 5) : '') : '',
+                $hours > 0 ? 'Mise à disposition : ' . rtrim(rtrim(number_format($hours, 1, ',', ''), '0'), ',') . ' h' : '',
+                !empty($d['origin']) ? 'Prise en charge : ' . $d['origin'] : '',
+                !empty($d['destination']) ? 'Destination : ' . $d['destination'] : '',
+                !empty($d['passengers']) ? 'Passagers : ' . (int) $d['passengers'] : '',
+                isset($d['luggage']) && $d['luggage'] !== null ? 'Bagages : ' . (int) $d['luggage'] : '',
+                !empty($d['flight_number']) ? 'Arrivée par vol (horaire suivi par la Maison)' : '',
+                $note !== '' ? 'Précisions : ' . $note : '',
+                'Clientèle haut de gamme, chauffeur en tenue, véhicule récent. Merci de nous adresser votre prix net et vos conditions.',
+            ]));
+        }
         $notes = trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*\(Demande envoyée depuis Mon espace\.\)\s*/u'], '', (string) ($d['notes'] ?? '')) ?? '');
         $lines = array_filter([
-            'Demande : ' . (self::PROJECT[(string) ($row['subcategory'] ?? '')] ?? 'Projet sur mesure'),
+            'Demande : ' . self::label($row),
             !empty($d['destination']) ? 'Destination ou lieu : ' . $d['destination'] : '',
             !empty($d['service_date']) ? 'À partir du : ' . wp_date('j F Y', (int) strtotime($d['service_date'] . ' 12:00:00')) : '',
             !empty($d['passengers']) ? 'Nombre de personnes : ' . (int) $d['passengers'] : '',
@@ -220,7 +273,7 @@ final class ConciergeSourcing
         $back = home_url('/mon-espace/');
         $session = $stripe->createCheckoutSession([
             'reference' => $ref, 'email' => $email, 'amount_cents' => $cents,
-            'name' => (self::PROJECT[(string) ($row['subcategory'] ?? '')] ?? 'Projet sur mesure') . ' · ' . mb_substr((string) $o['title'], 0, 120),
+            'name' => self::label($row) . ' · ' . mb_substr((string) $o['title'], 0, 120),
             'description' => mb_substr((string) $o['text'], 0, 300) . ' · Réf. ' . $ref,
             'success_url' => $back . '#paiement?ref=' . rawurlencode($ref) . '&etat=ok', 'cancel_url' => $back . '#paiement?ref=' . rawurlencode($ref) . '&etat=annule',
         ]);
@@ -416,7 +469,7 @@ final class ConciergeSourcing
                     . '<div style="border-left:3px solid #C6A15B;padding:6px 14px;margin:14px 0;font-size:15px;line-height:1.6;color:#0B1F3A">' . nl2br(esc_html($brief)) . '</div>'
                     . '<p style="margin:22px 0"><a href="' . esc_url($link) . '" style="display:inline-block;background:#0B1F3A;color:#F6F1E7;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:14px 24px">Déposer ma proposition</a></p>'
                     . '<p style="font-size:13px;color:#7A5C2B">Merci,<br>La Maison French Class Prestige</p></div></div>';
-                $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $p['email'], 'Demande · ' . (self::PROJECT[(string) ($row['subcategory'] ?? '')] ?? 'Projet sur mesure') . ' · ' . $ref, $html, $txt);
+                $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $p['email'], 'Demande · ' . self::label($row) . ' · ' . $ref, $html, $txt);
                 $out['sent']++;
                 $log[] = ['partner' => $p['id'], 'at' => gmdate('c'), 'channel' => 'email'];
             } catch (\Throwable $e) {
@@ -540,7 +593,7 @@ final class ConciergeSourcing
                 $mine = $q;
             }
         }
-        $h = $head . '<h1>' . esc_html(self::PROJECT[(string) ($row['subcategory'] ?? '')] ?? 'Projet sur mesure') . '</h1><div class="c">' . esc_html($v['brief'] !== '' ? $v['brief'] : self::defaultBrief($row)) . '</div>';
+        $h = $head . '<h1>' . esc_htmlself::label($row) . '</h1><div class="c">' . esc_html($v['brief'] !== '' ? $v['brief'] : self::defaultBrief($row)) . '</div>';
         if ($done) {
             return $h . '<div class="msg">Merci, votre proposition est bien reçue. La Maison revient vers vous rapidement.</div>' . $foot;
         }
