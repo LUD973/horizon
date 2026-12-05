@@ -30,7 +30,18 @@ final class EnquiryRepository
         $enquiry = $this->client->insert('enquiries', $enquiryRow);
 
         $detailsRow['enquiry_id'] = (string) $enquiry['id'];
-        $this->client->insert('enquiry_details', $detailsRow);
+        try {
+            $this->client->insert('enquiry_details', $detailsRow);
+        } catch (\Throwable $e) {
+            // Jamais de demande orpheline (sans détails, invisible dans la Console) : on retire l'en-tête et on remonte l'erreur.
+            try {
+                if ($this->client instanceof SupabaseClient) {
+                    $this->client->delete('enquiries', ['id' => 'eq.' . $enquiry['id']]);
+                }
+            } catch (\Throwable $ignored) {
+            }
+            throw $e;
+        }
 
         return [
             'id'               => (string) $enquiry['id'],

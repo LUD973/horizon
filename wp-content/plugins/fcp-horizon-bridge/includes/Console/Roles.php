@@ -20,7 +20,7 @@ final class Roles
     public const VALIDATE = 'fcp_validate';   // confirmer, refuser, clôturer sans validation du gérant
     public const DRIVERS  = 'fcp_drivers';    // fiches chauffeurs, documents, photos
     public const FINANCE  = 'fcp_finance';    // montants, finances, paiements, auto-factures
-    private const VERSION = '3';
+    private const VERSION = '4';
 
     /**
      * Ce que le gérant peut accorder à chaque membre, case par case.
@@ -33,6 +33,7 @@ final class Roles
         'fcp_view_list'     => ['Voir', 'Réservations'],
         'fcp_view_drivers'  => ['Voir', 'Chauffeurs'],
         'fcp_view_clients'  => ['Voir', 'Clients'],
+        'fcp_view_concierge' => ['Voir', 'Conciergerie (projets sur mesure des clients)'],
         self::CREATE        => ['Agir', 'Créer des courses et des comptes clients'],
         self::DISPATCH      => ['Agir', 'Affecter les chauffeurs et suivre le jour J'],
         self::VALIDATE      => ['Agir', 'Confirmer et refuser les courses sans votre validation'],
@@ -42,13 +43,13 @@ final class Roles
 
     /** Onglets de la Console et la case qui les ouvre. */
     public const TABS = [
-        'today' => 'fcp_view_today', 'week' => 'fcp_view_planning', 'map' => 'fcp_view_map', 'list' => 'fcp_view_list', 'drivers' => 'fcp_view_drivers', 'clients' => 'fcp_view_clients',
+        'today' => 'fcp_view_today', 'week' => 'fcp_view_planning', 'map' => 'fcp_view_map', 'list' => 'fcp_view_list', 'drivers' => 'fcp_view_drivers', 'clients' => 'fcp_view_clients', 'concierge' => 'fcp_view_concierge',
         'finance' => self::FINANCE, 'selfbill' => self::FINANCE, 'pay' => self::FINANCE,
     ];
 
     /** Rôles proposés au départ (le gérant peut les modifier et en créer d'autres). */
     public const DEFAULT_PROFILES = [
-        ['id' => 'assistante', 'name' => 'Assistante', 'perms' => ['fcp_view_today', 'fcp_view_planning', 'fcp_view_list', 'fcp_view_drivers', 'fcp_view_clients', self::CREATE]],
+        ['id' => 'assistante', 'name' => 'Assistante', 'perms' => ['fcp_view_today', 'fcp_view_planning', 'fcp_view_list', 'fcp_view_drivers', 'fcp_view_clients', 'fcp_view_concierge', self::CREATE]],
         ['id' => 'dispatcher', 'name' => 'Dispatcher', 'perms' => ['fcp_view_today', 'fcp_view_planning', 'fcp_view_map', 'fcp_view_list', 'fcp_view_drivers', 'fcp_view_clients', self::CREATE, self::DISPATCH]],
     ];
 
@@ -75,7 +76,7 @@ final class Roles
         remove_role('fcp_dispatcher');
         remove_role('fcp_assistant');
         remove_role('fcp_team');
-        $views = array_fill_keys(['fcp_view_today', 'fcp_view_planning', 'fcp_view_map', 'fcp_view_list', 'fcp_view_drivers', 'fcp_view_clients'], true);
+        $views = array_fill_keys(['fcp_view_today', 'fcp_view_planning', 'fcp_view_map', 'fcp_view_list', 'fcp_view_drivers', 'fcp_view_clients', 'fcp_view_concierge'], true);
         add_role('fcp_dispatcher', 'Dispatcher FCP', ['read' => true, BackOffice::CAP => true, self::DISPATCH => true, self::CREATE => true] + $views);
         add_role('fcp_assistant', 'Assistante FCP', ['read' => true, BackOffice::CAP => true, self::CREATE => true] + $views);
         // Membres dont le gérant choisit les droits case par case (droits posés sur la personne).

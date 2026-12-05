@@ -75,8 +75,9 @@ final class EnquiryInput
     public function detailsRow(): array
     {
         return [
-            'service_date'  => $this->data['service_date'],
-            'service_time'  => $this->data['service_time'],
+            // Champ vide → NULL : une chaîne vide est refusée par les colonnes date et heure (projets sur mesure sans heure).
+            'service_date'  => $this->data['service_date'] !== '' ? $this->data['service_date'] : null,
+            'service_time'  => $this->data['service_time'] !== '' ? $this->data['service_time'] : null,
             'origin'        => $this->data['origin'],
             'destination'   => $this->data['destination'],
             'passengers'    => $this->data['passengers'],

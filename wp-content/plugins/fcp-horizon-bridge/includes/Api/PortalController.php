@@ -102,6 +102,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/quote', ['methods' => 'POST', 'callback' => [$this, 'quote'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/lost', ['methods' => 'POST', 'callback' => [$this, 'lost'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
@@ -306,6 +307,64 @@ final class PortalController
         ], 200));
     }
 
+    /**
+     * Objet oublié : POST { ref, account, action: report | pay, object, address, when }.
+     * report → le chauffeur est prévenu ; pay → page de paiement Stripe (une fois l'objet retrouvé).
+     */
+    public function lost(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(10))->allow('lost_' . $contactId)) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429));
+        }
+        $ref = (string) $request->get_param('ref');
+        $account = (string) $request->get_param('account');
+        if ($account !== 'perso' && !preg_match('/^[0-9a-f-]{36}$/', $account)) {
+            $account = 'perso';
+        }
+        $res = $this->repo()->trips($contactId, $account);
+        $mine = false;
+        foreach ($res['rows'] ?? [] as $r) {
+            $mine = $mine || (string) $r['public_reference'] === $ref;
+        }
+        $contact = $this->repo()->findContact($contactId);
+        if (!$mine || $contact === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Course introuvable.'], 403));
+        }
+        $lost = new \FCP\Horizon\Application\LostItem($this->config);
+        try {
+            $row = (new \FCP\Horizon\Console\ConsoleRepository(new \FCP\Horizon\Data\SupabaseClient($this->config)))->byReference($ref);
+            $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+            if ($row === null) {
+                return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Course introuvable.'], 404));
+            }
+            if ((string) $request->get_param('action') === 'pay') {
+                if (!(new StripeClient($this->config))->isConfigured()) {
+                    return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Le paiement en ligne n’est pas encore ouvert : la Maison vous contacte pour la restitution.'], 409));
+                }
+                $url = $lost->checkout($row, (string) $contact['email']);
+                return $this->noStore(new WP_REST_Response(['ok' => true, 'checkout_url' => $url], 200));
+            }
+            if (!\FCP\Horizon\Application\LostItem::canReport($flex, (string) ($row['details']['service_date'] ?? ''))) {
+                return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Un objet est déjà signalé pour cette course, ou elle date de plus de 30 jours : écrivez à la Maison.'], 409));
+            }
+            $object = trim(mb_substr(sanitize_textarea_field((string) $request->get_param('object')), 0, 300));
+            $address = trim(mb_substr(sanitize_text_field((string) $request->get_param('address')), 0, 200));
+            $when = trim(mb_substr(sanitize_text_field((string) $request->get_param('when')), 0, 120));
+            if (mb_strlen($object) < 3 || mb_strlen($address) < 5) {
+                return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Décrivez l’objet et indiquez l’adresse où vous le rapporter.'], 422));
+            }
+            $lost->report($row, $object, $address, $when);
+        } catch (\Throwable $e) {
+            Logger::error('Objet oublié : demande impossible', ['ref' => $ref, 'error' => $e->getMessage()]);
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'La demande n’a pas abouti. Réessayez, ou écrivez à la Maison sur WhatsApp.'], 503));
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true], 200));
+    }
+
     /** Facturation : le client reçoit par e-mail le justificatif d'une course terminée (note de frais). */
     public function receiptMail(WP_REST_Request $request): WP_REST_Response
     {
@@ -399,6 +458,10 @@ final class PortalController
                 'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
                 'chatUnread'  => \FCP\Horizon\Api\DriverController::lastFrom(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) === 'driver',
                 'total'       => $total,
+                'review'      => \FCP\Horizon\Application\Review::of(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []),
+                'reviewUrl'   => \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Review::link((string) $r['public_reference']) : '',
+                'lost'        => \FCP\Horizon\Application\LostItem::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], 'client'),
+                'canLost'     => (string) $r['category'] !== 'private' && \FCP\Horizon\Application\LostItem::canReport(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], $date),
                 'receipt'     => $res['can_see_prices'] && \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Receipt::link((string) $r['public_reference']) : '',
                 'upcoming'    => $date === '' || $date >= $today,
                 'kind'        => (string) $r['category'] === 'private' ? 'project' : 'trip',
@@ -406,7 +469,7 @@ final class PortalController
                 'wishes'      => (string) $r['category'] === 'private' ? mb_substr(preg_replace('/^\[[^\]]*\]\s*/u', '', $notes) ?? '', 0, 400) : '',
             ];
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'role' => $res['role'], 'trips' => $out], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'role' => $res['role'], 'trips' => $out, 'lostPrice' => \FCP\Horizon\Application\LostItem::settings()['price']], 200));
     }
 
     public function preferences(WP_REST_Request $request): WP_REST_Response

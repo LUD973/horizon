@@ -128,6 +128,8 @@ final class Plugin
         }
         // Reçu de course : page à la marque de la Maison, lien signé envoyé au client en fin de course.
         (new \FCP\Horizon\Application\Receipt($this->config))->register();
+        // Avis du client après la course (note, commentaire, avis Google).
+        (new \FCP\Horizon\Application\Review($this->config))->register();
 
         // Notifications sur le téléphone (chauffeur : nouvelle course ; client : chaque étape, s'il l'a activé).
         (new \FCP\Horizon\Application\PushNotifier($this->config))->register();

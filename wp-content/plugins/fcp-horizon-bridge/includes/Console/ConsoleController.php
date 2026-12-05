@@ -44,6 +44,9 @@ final class ConsoleController
             ]);
         };
         $r('board', 'GET', 'board', BackOffice::CAP);
+        $r('lost', 'POST', 'lostStep', Roles::DISPATCH);
+        $r('lost-settings', 'GET', 'lostSettings', Roles::FINANCE);
+        $r('lost-settings', 'POST', 'saveLostSettings', Roles::MANAGE);
         $r('enquiries', 'GET', 'enquiries', BackOffice::CAP);
         $r('create', 'POST', 'create', Roles::CREATE);
         $r('assign', 'POST', 'assign', Roles::DISPATCH);
@@ -489,6 +492,37 @@ final class ConsoleController
         return $this->out(['ok' => $ok, 'message' => $ok ? '' : 'Bon non envoyé : vérifiez l’e-mail du chauffeur (onglet Chauffeurs).']);
     }
 
+    /** Objet oublié, suivi par la Maison : trouvé, pas trouvé, rendu. */
+    public function lostStep(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        $step = (string) $req->get_param('step');
+        $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
+        $state = (string) ($row['details']['flexible_json']['lost']['state'] ?? '');
+        $allowed = ['found' => ['requested'], 'not_found' => ['requested', 'found'], 'returned' => ['paid']];
+        if ($row === null || !isset($allowed[$step]) || !in_array($state, $allowed[$step], true)) {
+            return $this->out(['ok' => false, 'message' => 'Cette étape n’est plus possible.'], 409);
+        }
+        $lost = new \FCP\Horizon\Application\LostItem($this->config);
+        if ($step === 'returned') {
+            $lost->returned($row);
+        } else {
+            $lost->answer($row, $step === 'found');
+        }
+        $this->audit('lost.' . $step, (string) $row['id'], ['ref' => $ref]);
+        return $this->out(['ok' => true]);
+    }
+
+    public function lostSettings(): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'lost' => \FCP\Horizon\Application\LostItem::settings()]);
+    }
+
+    public function saveLostSettings(WP_REST_Request $req): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'lost' => \FCP\Horizon\Application\LostItem::saveSettings((array) $req->get_json_params())]);
+    }
+
     public function legal(): WP_REST_Response
     {
         return $this->out(['ok' => true, 'legal' => \FCP\Horizon\Application\MissionOrder::legal()]);
@@ -768,6 +802,10 @@ final class ConsoleController
             'next'        => EnquiryStatus::nextStatuses((string) $r['status']),
             'category'    => (string) ($r['category'] ?? ''),
             'sub'         => (string) ($r['subcategory'] ?? ''),
+            // Projet sur mesure (conciergerie) : les envies du client, sans les préférences de bord.
+            'wishes'      => (string) ($r['category'] ?? '') === 'private' ? trim(preg_replace('/^\[[^\]]*\]\s*/u', '', $notes) ?? '') : '',
+            'lost'        => \FCP\Horizon\Application\LostItem::view($flex, 'console'),
+            'review'      => \FCP\Horizon\Application\Review::of($flex),
             'created'     => (string) ($r['created_at'] ?? ''),
             'locale'      => (string) ($r['locale'] ?? 'fr'),
             'date'        => (string) ($d['service_date'] ?? ''),

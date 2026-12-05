@@ -102,6 +102,7 @@
       api('finance/course', { ref: ref, bonus: a === '0' ? '' : a, relaunch: a !== '0' }).then(function (r) { after(r); if (r.ok) toast(a === '0' ? 'Prime retirée.' : 'Prime de ' + a + ' € ajoutée : la recherche est relancée, les chauffeurs voient le nouveau montant.'); });
       return true;
     }
+    if ((a = t.getAttribute('data-lost'))) { t.disabled = true; api('lost', { ref: a, step: t.getAttribute('data-step') }).then(function (r) { t.disabled = false; toast(r.ok ? 'C’est noté : le client est prévenu.' : (r.message || 'Action impossible.')); if (r.ok) { if (S.tab === 'concierge') loadConcierge(true); else if (S.tab === 'list') loadList(); else loadBoard(true); } }); return true; }
     if ((a = t.getAttribute('data-bon'))) { t.disabled = true; api('mission-order', { ref: a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Bon de mission renvoyé au chauffeur.' : (r.message || 'Envoi impossible.')); }); return true; }
     return false;
   }
@@ -111,7 +112,7 @@
 
   // ---------- Shell ----------
   function shell() {
-    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['finance', 'Finances'], ['selfbill', 'Auto-factures'], ['pay', 'Paiements']];
+    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['finance', 'Finances'], ['selfbill', 'Auto-factures'], ['pay', 'Paiements']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
     if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
@@ -148,7 +149,7 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden && (!ws || ws.readyState > 1)) { retry = 1000; open(); } });
     open();
   }
-  function liveRefresh() { if (document.hidden) return; if (S.tab === 'today' || S.tab === 'week') loadBoard(true); else if (S.tab === 'map') { S.mapSilent = true; loadMap(); } }
+  function liveRefresh() { if (document.hidden) return; if (S.tab === 'today' || S.tab === 'week') loadBoard(true); else if (S.tab === 'map') { S.mapSilent = true; loadMap(); } else if (S.tab === 'concierge') loadConcierge(true); }
   document.addEventListener('visibilitychange', liveRefresh);
   rtConnect(C.live, liveRefresh);
   function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay'].indexOf(tab) < 0; }
@@ -164,6 +165,7 @@
     if (tab === 'today' || tab === 'week') { loadBoard(); S.timer = setInterval(function () { if (!document.hidden) loadBoard(true); }, tab === 'today' ? 15000 : 30000); }
     else if (tab === 'map') { loadMap(); S.timer = setInterval(function () { if (!document.hidden) { S.mapSilent = true; loadMap(); } }, 15000); }
     else if (tab === 'list') loadList();
+    else if (tab === 'concierge') loadConcierge();
     else if (tab === 'drivers') loadDrivers();
     else if (tab === 'pay') loadPay();
     else if (tab === 'finance') loadFinance();
@@ -565,6 +567,8 @@
     meta.push(tag(x.status));
     if (x.sub) meta.push('<span class="fcpc-tag">' + esc(SUB[x.sub] || x.sub) + '</span>');
     if (x.dispatch && !x.dispatch.accepted_at && cardClass(x) !== 'done') meta.unshift('<span class="fcpc-tag warn">Réponse du chauffeur attendue</span>');
+    if (x.review && x.review.n <= 3) meta.unshift('<span class="fcpc-tag bad">Avis ' + x.review.n + '/5</span>');
+    if (x.lost && ['requested', 'found', 'paid'].indexOf(x.lost.state) >= 0) meta.unshift('<span class="fcpc-tag gold">Objet oublié · ' + esc(x.lost.label) + '</span>');
     if (x.tier && x.tier !== 'standard') meta.unshift('<span class="fcpc-tag gold">' + esc((x.clientKind || '').split(' · ').pop()) + '</span>');
     else if (x.clientType === 'company') meta.unshift('<span class="fcpc-tag">Entreprise</span>');
     if (x.pending) meta.unshift('<span class="fcpc-tag bad">À valider' + (x.by ? ' · saisie ' + esc(x.by) : '') + '</span>');
@@ -653,6 +657,7 @@
   }
   var FILTERS = [['pending', 'À valider'], ['open', 'À traiter'], ['upcoming', 'À venir'], ['confirmed', 'Confirmées'], ['past', 'Passées'], ['all', 'Toutes']];
   function matches(x) {
+    if (x.category === 'private') return false; // projets sur mesure : onglet Conciergerie
     var f = S.filter, today = C.today, closed = ['closed', 'rejected', 'expired'].indexOf(x.status) >= 0;
     if (f === 'pending' && !x.pending) return false;
     if (f === 'open' && (closed || ['accepted', 'mission'].indexOf(x.status) >= 0)) return false;
@@ -688,6 +693,40 @@
     main().innerHTML = h + '</tbody></table>';
   }
 
+  /* ---------- Conciergerie : projets sur mesure des clients (voyage, expérience, conciergerie, événement, hébergement) ---------- */
+  var KIND = { voyage: 'Voyage sur mesure', experience: 'Expérience privée', conciergerie: 'Conciergerie', evenement: 'Événement', hebergement: 'Hébergement' };
+  var CSTEPS = [['new', 'Nouvelles demandes', ['new']], ['work', 'En préparation', ['qualified', 'quote_draft']], ['sent', 'Proposition envoyée', ['quote_sent']], ['ok', 'Confirmées', ['accepted', 'mission']], ['end', 'Terminées', ['closed', 'rejected', 'expired']]];
+  function loadConcierge(silent) {
+    if (!silent) main().innerHTML = '<div class="fcpc-loading">Chargement des demandes…</div>';
+    api('enquiries').then(function (r) {
+      if (!r.ok) { main().innerHTML = '<div class="fcpc-empty">' + esc(r.message || 'Lecture impossible.') + '</div>'; return; }
+      S.list = r.items || []; S.drivers = r.drivers || S.drivers; if (S.tab === 'concierge') renderConcierge();
+    });
+  }
+  function renderConcierge() {
+    var all = S.list.filter(function (x) { return x.category === 'private'; });
+    var h = '<div class="fcpc-head"><div><h2>Conciergerie</h2><div class="fcpc-sub">Les projets confiés par vos clients depuis Mon espace et le site · ' + all.length + ' demande' + (all.length > 1 ? 's' : '') + '</div></div></div>';
+    if (!all.length) { main().innerHTML = h + '<div class="fcpc-empty">Aucun projet pour le moment. Les demandes de voyage, d’expérience, de conciergerie, d’événement et d’hébergement arrivent ici.</div>'; return; }
+    h += '<div class="fcpc-kanban">' + CSTEPS.map(function (st) {
+      var col = all.filter(function (x) { return st[2].indexOf(x.status) >= 0; }).sort(function (a, b) { return (b.created || '').localeCompare(a.created || ''); });
+      return '<div class="fcpc-kcol"><div class="fcpc-kh">' + st[1] + ' · ' + col.length + '</div>' + (col.length ? col.map(function (x) {
+        return '<button type="button" class="fcpc-kcard' + (x.status === 'new' ? ' new' : '') + '" data-open="' + esc(x.ref) + '"><span class="fcpc-tag gold">' + esc(KIND[x.sub] || 'Projet') + '</span>' +
+          '<b>' + esc(x.destination || 'Destination à préciser') + '</b><span>' + esc(x.client || '—') + (x.pax ? ' · ' + x.pax + ' pers.' : '') + '</span>' +
+          '<small>' + (x.date ? 'À partir du ' + esc(longDate(x.date)) : 'Dates à préciser') + '</small>' +
+          (x.wishes ? '<em>' + esc(x.wishes.length > 140 ? x.wishes.slice(0, 139) + '…' : x.wishes) + '</em>' : '') +
+          '<small>Reçue le ' + esc(shortDate((x.created || '').slice(0, 10))) + ' · <code>' + esc(x.ref) + '</code></small></button>';
+      }).join('') : '<p class="fcpc-note">—</p>') + '</div>';
+    }).join('') + '</div>';
+    main().innerHTML = h;
+  }
+  /* Objet oublié : suivi dans la fiche de la course. */
+  function lostBlock(x) {
+    var L = x.lost; if (!L) return '';
+    var act = function (step, label, pri) { return '<button class="fcpc-btn sm' + (pri ? ' pri' : '') + '" data-lost="' + esc(x.ref) + '" data-step="' + step + '">' + label + '</button>'; };
+    return '<h3>Objet oublié</h3><dl class="fcpc-kv">' + kv('Objet', L.object) + kv('Suivi', L.label) + kv('Restitution', L.address + (L.when ? ' · ' + L.when : '')) +
+      (CAN.finance ? kv('Montants', money(L.price * 100) + ' payés par le client · ' + money(L.pay * 100) + ' pour le chauffeur') : '') + '</dl>' +
+      (CAN.dispatch ? '<div class="fcpc-acts">' + (L.state === 'requested' ? act('found', 'Le chauffeur l’a trouvé', true) + act('not_found', 'Pas trouvé') : '') + (L.state === 'found' ? act('not_found', 'Finalement pas trouvé') : '') + (L.state === 'paid' ? act('returned', 'Objet rendu', true) : '') + '</div>' : '');
+  }
   function openDrawer(ref) {
     var x = findItem(ref); if (!x) return;
     S.open = ref;
@@ -713,7 +752,8 @@
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
       (x.dispatch ? '<span class="fcpc-note" style="margin:0 8px 0 0">' + (x.dispatch.accepted_at ? '✓ Acceptée par ' + esc(x.dispatch.name.split(' ')[0]) : 'En attente de l’acceptation de ' + esc(x.dispatch.name.split(' ')[0])) + '</span>' : '') +
       '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>' + (x.dispatch && CAN.dispatch ? '<button class="fcpc-btn sm" data-bon="' + esc(x.ref) + '">Renvoyer le bon de mission</button>' : '') + '</div></div>' +
-      findBlock(x) +
+      findBlock(x) + lostBlock(x) +
+      (x.review ? '<h3>Avis du client</h3><dl class="fcpc-kv">' + kv('Note', '★★★★★'.slice(0, x.review.n) + '☆☆☆☆☆'.slice(0, 5 - x.review.n) + ' · ' + x.review.n + '/5') + (x.review.comment ? kv('Commentaire', x.review.comment) : '') + '</dl>' : '') +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
       (x.arrival ? '<h3>Arrivée du chauffeur</h3><a href="' + esc(C.api + 'arrival?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '" target="_blank" rel="noopener"><img alt="Véhicule sur place" style="width:100%;max-height:260px;object-fit:cover;border-radius:6px;display:block" src="' + esc(C.api + 'arrival?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '"></a><dl class="fcpc-kv">' +
         kv('Photo prise à', x.arrival.time) + kv('Position', x.arrival.gps ? x.arrival.lat.toFixed(5) + ', ' + x.arrival.lng.toFixed(5) + (x.arrival.acc ? ' (± ' + x.arrival.acc + ' m)' : '') : 'Refusée ou indisponible') + '</dl>' +
@@ -975,7 +1015,7 @@
     var f = function (k, l, ph) { return '<label class="fcpc-f"><span>' + l + '</span><input id="lg-' + k + '" value="' + esc(G[k] || '') + '" placeholder="' + esc(ph || '') + '"></label>'; };
     return '<details class="fcpc-payout"><summary><b>Bon de mission</b> · ' + (G.evtc ? 'registre VTC ' + esc(G.evtc) : '<span style="color:#8c2f2f">numéro d’inscription au registre VTC à compléter</span>') + '</summary>' +
       '<p class="fcpc-note">Envoyé par e-mail au chauffeur dès qu’une course lui est confiée. Il vaut justificatif de réservation préalable : exploitant et numéro au registre VTC, nom et téléphone du client, date et heure de la réservation, date, heure et lieu de prise en charge.</p>' +
-      '<div class="fcpc-grid">' + f('evtc', 'N° d’inscription au registre VTC', 'EVTC…') + f('company', 'Exploitant') + f('address', 'Adresse') + f('siret', 'SIRET') + f('phone', 'Téléphone de la Maison') + '</div>' +
+      '<div class="fcpc-grid">' + f('evtc', 'N° d’inscription au registre VTC', 'EVTC…') + f('company', 'Exploitant') + f('address', 'Adresse') + f('siret', 'SIRET') + f('review', 'Lien « Laisser un avis » Google', 'https://g.page/r/…/review') + f('phone', 'Téléphone de la Maison') + '</div>' +
       '<div class="fcpc-acts"><button class="fcpc-btn pri" data-act="lg-save">Enregistrer</button></div></details>';
   }
   function pricingBlock() {
@@ -1050,6 +1090,19 @@
       '<label class="fcpc-f" style="max-width:260px"><span>Mise à disposition : heures minimum payées</span><input type="text" inputmode="numeric" id="sg-minh" value="' + SG.minh + '"></label>' +
       '<p class="fcpc-note">S’applique aux courses Business, Signature et Van dans Paris, vers ou depuis CDG, Orly et Le Bourget, entre CDG et Orly, et aux mises à disposition. Les autres courses (banlieue, Beauvais, Disneyland, Confort) suivent le pourcentage.</p></div>';
   }
+  // Objet oublié : part du chauffeur et frais Stripe → prix payé par le client (arrondi à l'euro supérieur).
+  function lostSetBlock() {
+    var L = S.lostSet;
+    if (!L) { api('lost-settings').then(function (j) { if (j.ok) { S.lostSet = j.lost; if (S.tab === 'finance') renderFinance(); } }); return ''; }
+    var f = function (v) { return String(v).replace('.', ','); };
+    return '<details class="fcpc-payout"><summary><b>Objet oublié</b> · le client paie ' + L.price + ' € · ' + f(L.pay) + ' € pour le chauffeur</summary>' +
+      '<p class="fcpc-note">Quand un client signale un objet oublié et que le chauffeur le retrouve, le client règle la restitution en ligne. Le prix couvre la part du chauffeur et les frais Stripe : le chauffeur touche sa part en entier, ajoutée à sa rémunération de la course.</p>' +
+      '<div class="fcpc-pay"><label class="fcpc-f"><span>Part du chauffeur (€)</span><input id="lo-pay" inputmode="decimal" value="' + f(L.pay) + '"' + (CAN.manage ? '' : ' disabled') + '></label>' +
+      '<label class="fcpc-f"><span>Frais Stripe (%)</span><input id="lo-pct" inputmode="decimal" value="' + f(L.pct) + '"' + (CAN.manage ? '' : ' disabled') + '></label>' +
+      '<label class="fcpc-f"><span>Frais Stripe fixes (€)</span><input id="lo-fixed" inputmode="decimal" value="' + f(L.fixed) + '"' + (CAN.manage ? '' : ' disabled') + '></label></div>' +
+      '<p class="fcpc-note">Cartes européennes standard : 1,5 % + 0,25 €. Hors Europe, Stripe prend davantage : l’arrondi à l’euro supérieur couvre la différence.</p>' +
+      (CAN.manage ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-act="lo-save">Enregistrer</button></div>' : '') + '</details>';
+  }
   function savePayout(btn) {
     var n = function (v) { v = String(v || '').replace(',', '.').trim(); return v === '' ? null : +v; };
     var b = { on: document.getElementById('po-on').checked, pct: n(document.getElementById('po-pct').value), base: document.getElementById('po-base').value, round: +document.getElementById('po-round').value, drivers: {}, ranges: {} };
@@ -1092,6 +1145,7 @@
     h += gridBlock();
     h += pricingBlock();
     h += payoutBlock();
+    h += lostSetBlock();
     h += legalBlock();
     h += '<h3>À surveiller · ' + A.length + '</h3>';
     if (!A.length) h += '<p class="fcpc-note">Rien à signaler sur la période.</p>';
@@ -1399,9 +1453,10 @@
       case 'reload': return loadBoard();
       case 'po-save': return savePayout(t);
       case 'pr-save': return savePricing(t);
+      case 'lo-save': { var n = function (id) { return +String(document.getElementById(id).value).replace(',', '.'); }; t.disabled = true; return api('lost-settings', { pay: n('lo-pay'), pct: n('lo-pct'), fixed: n('lo-fixed') }).then(function (j) { t.disabled = false; if (j.ok) { S.lostSet = j.lost; renderFinance(); toast('Enregistré : le client paiera ' + j.lost.price + ' €.'); } else toast(j.message || 'Enregistrement impossible.'); }); }
       case 'grid-save': return saveGrid(t, false);
       case 'grid-reset': return saveGrid(t, true);
-      case 'lg-save': var lg = {}; ['evtc', 'company', 'address', 'siret', 'phone'].forEach(function (k) { lg[k] = document.getElementById('lg-' + k).value; }); t.disabled = true; return api('legal', lg).then(function (j) { t.disabled = false; if (j.ok) { S.legal = j.legal; renderFinance(); toast('Mentions du bon de mission enregistrées.'); } else toast(j.message || 'Enregistrement impossible.'); });
+      case 'lg-save': var lg = {}; ['evtc', 'company', 'address', 'siret', 'phone', 'review'].forEach(function (k) { lg[k] = document.getElementById('lg-' + k).value; }); t.disabled = true; return api('legal', lg).then(function (j) { t.disabled = false; if (j.ok) { S.legal = j.legal; renderFinance(); toast('Mentions du bon de mission enregistrées.'); } else toast(j.message || 'Enregistrement impossible.'); });
       case 'per-add': readPeriods(); S.perDraft.push({ name: '', from: C.today, to: C.today, pct: 20 }); S.pricingOpen = true; return renderFinance();
       case 'cal-prev': calShift(-1); return loadCal();
       case 'cal-next': calShift(1); return loadCal();

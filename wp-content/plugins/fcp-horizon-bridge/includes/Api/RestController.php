@@ -555,7 +555,9 @@ final class RestController
                     'provider_payment_id' => is_string($obj['payment_intent'] ?? null) ? $obj['payment_intent'] : null,
                     'livemode'            => !empty($event['livemode']),
                 ]);
-                if ($row !== null) {
+                if ($row !== null && str_ends_with((string) ($row['public_reference'] ?? ''), \FCP\Horizon\Application\LostItem::SUFFIX)) {
+                    (new \FCP\Horizon\Application\LostItem($this->config))->paid((string) $row['public_reference']);
+                } elseif ($row !== null) {
                     $pricing = is_array($row['pricing'] ?? null) ? $row['pricing'] : [];
                     (new NotificationService(new MessageRepository($client), $this->config->get('FCP_MAIL_INTERNAL')))
                         ->enqueuePaymentConfirmation(
@@ -566,6 +568,12 @@ final class RestController
                         );
                     $this->triggerOutbox();
                 }
+            } elseif ($type === 'charge.refunded' && is_string($obj['payment_intent'] ?? null)) {
+                // Remboursement fait depuis Stripe : la Console, les finances et le reçu le reflètent.
+                $full = (int) ($obj['amount_refunded'] ?? 0) >= (int) ($obj['amount'] ?? 1);
+                $client->update('payments', ['provider_payment_id' => 'eq.' . $obj['payment_intent'], 'status' => 'in.(paid,partially_refunded)'], [
+                    'status' => $full ? 'refunded' : 'partially_refunded', 'updated_at' => gmdate('c'),
+                ]);
             } elseif (in_array($type, ['checkout.session.expired', 'checkout.session.async_payment_failed'], true)) {
                 $payments->transition($sessionId, $type === 'checkout.session.expired' ? 'expired' : 'failed');
             }

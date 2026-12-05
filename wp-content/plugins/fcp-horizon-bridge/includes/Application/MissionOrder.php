@@ -51,6 +51,7 @@ final class MissionOrder
             'address' => (string) ($l['address'] ?? '60 rue François 1er, 75008 Paris'),
             'siret'   => (string) ($l['siret'] ?? '930 486 451 00014'),
             'phone'   => (string) ($l['phone'] ?? '+33 6 56 89 86 11'),
+            'review'  => (string) ($l['review'] ?? ''), // lien « laisser un avis Google » de la Maison
         ];
     }
 
@@ -65,6 +66,7 @@ final class MissionOrder
             'address' => $t($in['address'] ?? $cur['address'], 200) ?: $cur['address'],
             'siret'   => $t($in['siret'] ?? $cur['siret'], 20) ?: $cur['siret'],
             'phone'   => $t($in['phone'] ?? $cur['phone'], 24) ?: $cur['phone'],
+            'review'  => esc_url_raw(trim((string) ($in['review'] ?? $cur['review']))),
         ], false);
         return self::legal();
     }

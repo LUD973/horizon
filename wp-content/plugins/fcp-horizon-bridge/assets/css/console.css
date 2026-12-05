@@ -265,3 +265,10 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-sgbox{margin:14px 0;padding:14px;border:1px solid var(--line);background:#fffdf8}
 .fcpc-sgm{display:block;font-size:11px;color:#6b7280;margin-top:3px}
 .fcpc-sgm.low{color:#b45309}
+.fcpc-kanban{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:14px;overflow-x:auto;padding-bottom:12px}
+.fcpc-kcol{background:#fbf8f1;border:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.fcpc-kh{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}
+.fcpc-kcard{all:unset;box-sizing:border-box;background:#fff;border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:5px;cursor:pointer;font:14px Jost;color:#0B1F3A}
+.fcpc-kcard:hover{border-color:#C6A15B}.fcpc-kcard.new{border-left:3px solid #C6A15B}
+.fcpc-kcard b{font:500 19px "Cormorant Garamond",serif}.fcpc-kcard small{color:#6b7280;font-size:12px}.fcpc-kcard em{font-size:13px;color:#374151}
+.fcpc-kcard .fcpc-tag{align-self:flex-start}

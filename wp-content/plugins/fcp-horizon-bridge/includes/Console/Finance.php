@@ -199,6 +199,16 @@ final class Finance
         if ($cost === null) {
             [$cost, $costSource] = self::ruleCost($price, (string) ($flex['dispatch']['driver_id'] ?? ''), is_string($flex['range'] ?? null) ? $flex['range'] : '');
         }
+        // Objet oublié rendu : le prix réglé par le client et la part du chauffeur s'ajoutent à la course.
+        [$lostPrice, $lostPay] = \FCP\Horizon\Application\LostItem::finance($flex);
+        if ($lostPrice > 0 && $price !== null) {
+            $price = round($price + $lostPrice, 2);
+            $source .= ' + objet oublié';
+        }
+        if ($lostPay > 0 && $cost !== null) {
+            $cost = round($cost + $lostPay, 2);
+            $costSource = trim($costSource . ' + objet oublié ' . rtrim(rtrim(number_format($lostPay, 2, ',', ''), '0'), ',') . ' €');
+        }
         // Prime de la Maison sur une course difficile à pourvoir : s'ajoute à la part du chauffeur.
         $bonus = isset($f['bonus']) && is_numeric($f['bonus']) && (float) $f['bonus'] > 0 ? round((float) $f['bonus'], 2) : 0.0;
         if ($bonus > 0 && $cost !== null) {

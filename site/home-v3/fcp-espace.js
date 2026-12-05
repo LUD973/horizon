@@ -156,6 +156,9 @@
     '#fcp-espace .es-th .es-cdot{top:50%;right:16px;margin-top:-5px}',
     '#fcp-espace .es-k8{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold-t);margin:0 8px}',
     '#fcp-espace .es-tabs{position:fixed;left:0;right:0;bottom:0;z-index:99990;height:calc(82px + env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center}',
+    '#fcp-espace .es-lost{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--line);background:#fbf8f1;border-radius:8px}',
+    '#fcp-espace .es-lost label{display:flex;flex-direction:column;gap:4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-t)}',
+    '#fcp-espace .es-lost textarea,#fcp-espace .es-lost input{font:16px Jost,sans-serif;padding:10px;border:1px solid var(--line);border-radius:6px;text-transform:none;letter-spacing:0;color:var(--navy);background:#fff}',
     '#fcp-espace .es-tabs div{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}',
     '#fcp-espace .es-tabs button{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-size:10px;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;color:rgba(11,31,58,.45);cursor:pointer;position:relative}',
     '#fcp-espace .es-tabs button[aria-current="page"]{color:var(--navy)}',
@@ -370,7 +373,8 @@
   /* Reçu de course : prêt dès que le chauffeur termine le trajet. */
   function receiptBtn(t, cls) {
     if (!t.receipt) return '';
-    return '<div class="es-row" style="justify-content:flex-start;margin-top:8px"><a class="' + cls + '" href="' + esc(t.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a></div>';
+    var rv = t.reviewUrl && !t.review ? '<a class="es-link" style="color:var(--gold-t);text-decoration:underline;margin-left:14px" href="' + esc(t.reviewUrl) + '" target="_blank" rel="noopener">Noter mon trajet</a>' : (t.review ? '<span class="es-meta" style="margin-left:14px">Votre note : ' + '★★★★★'.slice(0, t.review.n) + '</span>' : '');
+    return '<div class="es-row" style="justify-content:flex-start;margin-top:8px"><a class="' + cls + '" href="' + esc(t.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a>' + rv + '</div>';
   }
   function projectCard(p) {
     var n = step(p.status), labels = ['Envies reçues', 'Proposition', 'Accompagnement'];
@@ -581,7 +585,25 @@
       '<span class="es-meta">' + esc([t.reference, t.passengers ? t.passengers + (t.passengers > 1 ? ' passagers' : ' passager') : '', t.flight ? 'Vol ' + t.flight : '', t.traveller ? 'Pour ' + t.traveller : '', t.total || ''].filter(Boolean).join(' · ')) + '</span>' +
       (t.chauffeur && t.upcoming ? '<span class="es-meta">Chauffeur : ' + esc([firstName(t.chauffeur.name), t.chauffeur.vehicle, t.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') + rideHtml(t.ride) +
       (chatOk(t) ? '<button type="button" class="es-btn ghost es-chatbtn" data-act="chat" data-ref="' + esc(t.reference) + '" style="height:42px">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '') +
-      (past && canBook() && t.origin && t.destination && t.origin !== 'Mise à disposition' ? '<button type="button" class="es-link" data-again="' + esc(t.reference) + '" style="align-self:flex-start;color:var(--gold-t)">Réserver à nouveau ›</button>' : '') + '</div>';
+      (past && canBook() && t.origin && t.destination && t.origin !== 'Mise à disposition' ? '<button type="button" class="es-link" data-again="' + esc(t.reference) + '" style="align-self:flex-start;color:var(--gold-t)">Réserver à nouveau ›</button>' : '') + lostHtml(t) + '</div>';
+  }
+  /* Objet oublié dans le véhicule : signalement, suivi, règlement de la restitution. */
+  function lostHtml(t) {
+    var L = t.lost;
+    if (L) {
+      return '<div class="es-lost"><span class="es-k">Objet oublié</span><span>' + esc(L.object) + '</span><span class="es-meta">' + esc(L.label) + '</span>' +
+        (L.state === 'found' ? '<button type="button" class="es-main-btn" data-act="lostpay" data-ref="' + esc(t.reference) + '">Régler la restitution · ' + L.price + ' €</button><span class="es-meta" style="font-size:12px">Votre chauffeur vous le rapporte : ' + esc(L.address) + '</span>' : '') + '</div>';
+    }
+    if (!t.canLost) return '';
+    if (S.lostOpen !== t.reference) return '<button type="button" class="es-link" data-act="lostopen" data-ref="' + esc(t.reference) + '" style="align-self:flex-start;color:var(--gold-t)">J’ai oublié un objet ›</button>';
+    var F = S.lostF || {};
+    return '<div class="es-lost"><span class="es-k">Objet oublié</span>' +
+      '<label>Quel objet ?<textarea data-lost="object" maxlength="300" placeholder="Ex. écharpe en cachemire beige, sur la banquette arrière">' + esc(F.object || '') + '</textarea></label>' +
+      '<label>Où vous le rapporter ?<input data-lost="address" maxlength="200" value="' + esc(F.address || '') + '" placeholder="Adresse à Paris ou en Île-de-France"></label>' +
+      '<label>Quand (facultatif)<input data-lost="when" maxlength="120" value="' + esc(F.when || '') + '" placeholder="Ex. demain après 18 h"></label>' +
+      '<p class="es-note" style="margin:0">Votre chauffeur est prévenu tout de suite et vérifie son véhicule. S’il retrouve l’objet, la restitution vous est proposée en ligne (' + (S.lostPrice || 52) + ' € TTC). Rien à payer s’il n’est pas retrouvé.</p>' +
+      (S.lostMsg ? '<p class="es-err" role="alert">' + esc(S.lostMsg) + '</p>' : '') +
+      '<div class="es-row" style="justify-content:flex-start;gap:10px"><button type="button" class="es-btn" data-act="lostsend" data-ref="' + esc(t.reference) + '">Prévenir mon chauffeur</button><button type="button" class="es-link" data-act="lostclose">Annuler</button></div></div>';
   }
   function secTrips() {
     var a = acc(), list0 = trips();
@@ -1115,7 +1137,7 @@
     S.trips = null; render();
     api('trips?account=' + encodeURIComponent(S.account)).then(function (j) {
       if (j.__status === 401) { set({ view: 'login', me: null }); return; }
-      set({ trips: j.trips || [], role: j.role || '' });
+      set({ trips: j.trips || [], role: j.role || '', lostPrice: j.lostPrice || 52 });
       watchRide();
     }).catch(function () { set({ trips: [] }); });
   }
@@ -1136,7 +1158,7 @@
   }
   /* Mise à jour discrète (sans écran de chargement) : retour dans l'application, notification reçue. */
   function refreshTrips() {
-    if (S.view !== 'dash') return;
+    if (S.view !== 'dash' || S.lostOpen) return; // ne jamais effacer un formulaire en cours de saisie
     api('trips?account=' + encodeURIComponent(S.account)).then(function (j) { if (j && j.ok) { set({ trips: j.trips || [] }); watchRide(); } }).catch(function () {});
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshTrips(); });
@@ -1301,6 +1323,25 @@
     if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     var act = t.dataset.act;
     if (act === 'chat') { openChat(t.dataset.ref); return; }
+    if (act === 'lostopen') { set({ lostOpen: t.dataset.ref, lostF: {}, lostMsg: '' }); return; }
+    if (act === 'lostclose') { set({ lostOpen: '', lostMsg: '' }); return; }
+    if (act === 'lostsend') {
+      var lf = {}; root.querySelectorAll('[data-lost]').forEach(function (i) { lf[i.dataset.lost] = i.value; });
+      S.lostF = lf; t.disabled = true;
+      api('lost', { method: 'POST', body: { ref: t.dataset.ref, account: S.account, object: lf.object, address: lf.address, when: lf.when } }).then(function (j) {
+        t.disabled = false;
+        if (j && j.ok) { set({ lostOpen: '', lostF: {}, lostMsg: '' }); refreshTrips(); } else set({ lostMsg: (j && j.message) || 'Envoi impossible. Réessayez.' });
+      }).catch(function () { t.disabled = false; set({ lostMsg: 'Envoi impossible. Réessayez.' }); });
+      return;
+    }
+    if (act === 'lostpay') {
+      t.disabled = true; t.textContent = 'Ouverture du paiement…';
+      api('lost', { method: 'POST', body: { ref: t.dataset.ref, account: S.account, action: 'pay' } }).then(function (j) {
+        if (j && j.ok && j.checkout_url) { location.href = j.checkout_url; return; }
+        t.disabled = false; t.textContent = (j && j.message) || 'Paiement indisponible';
+      }).catch(function () { t.disabled = false; t.textContent = 'Paiement indisponible'; });
+      return;
+    }
     if (act === 'rcptmail') {
       var rf = t.dataset.ref; t.disabled = true; t.textContent = 'Envoi…';
       api('receipt', { method: 'POST', body: { ref: rf, account: S.account } }).then(function (j) { t.disabled = false; if (j && j.ok) set({ rcptSent: rf }); else { t.textContent = (j && j.message) || 'Envoi impossible'; } }).catch(function () { t.disabled = false; t.textContent = 'Envoi impossible'; });

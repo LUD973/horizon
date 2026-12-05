@@ -138,6 +138,17 @@ final class ClientJourney
         }
     }
 
+    /** Message ponctuel au client (objet oublié…), à la marque de la Maison. @param array<string,mixed> $row @param array<int,string> $lines */
+    public function notice(array $row, string $subject, array $lines, string $cta): void
+    {
+        $en = str_starts_with(strtolower((string) ($row['locale'] ?? 'fr')), 'en');
+        $lines[] = '';
+        $lines[] = 'Référence : ' . (string) $row['public_reference'];
+        foreach ($this->recipients($row) as $email => $first) {
+            $this->mail($email, $subject, $this->greet($first, $en), $lines, $cta, $en);
+        }
+    }
+
     /** Justificatif demandé depuis l'onglet Factures de Mon espace. @param array<string,mixed> $row */
     public function receiptTo(array $row, string $email, string $first): void
     {
@@ -205,6 +216,7 @@ final class ClientJourney
                 array_merge(
                     [$en ? 'Thank you for travelling with the Maison. Your receipt is ready: you can view it, print it or save it as a PDF.' : 'Merci d’avoir voyagé avec la Maison. Votre reçu est prêt : vous pouvez le consulter, l’imprimer ou l’enregistrer en PDF.', ''],
                     $trip,
+                    ['', $en ? 'How was your journey? Tap a star:' : 'Comment s’est passé votre trajet ? Touchez une étoile :', Review::starsHtml($ref)],
                     ['', $en ? 'It is also kept in your personal space. An invoice in your name or your company’s name is available on request.' : 'Il reste disponible dans votre espace. Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande.']
                 ),
                 $en ? 'View my receipt' : 'Voir mon reçu',

@@ -122,7 +122,7 @@ final class Receipt
             $h .= '<p class="sub" style="margin-top:18px">Le montant de cette course vous est communiqué par la Maison.</p>';
         }
         $pdfUrl = esc_url(add_query_arg('pdf', '1', self::link($ref)));
-        $h .= '<div class="acts"><a class="btn" href="' . $pdfUrl . '" download>Télécharger le reçu (PDF)</a><button class="btn g" onclick="try{window.print()}catch(e){}">Imprimer</button><a class="btn g" href="' . $espace . '">Mon espace</a></div>'
+        $h .= '<div class="acts"><a class="btn" href="' . $pdfUrl . '" download>Télécharger le reçu (PDF)</a><button class="btn g" onclick="try{window.print()}catch(e){}">Imprimer</button><a class="btn g" href="' . esc_url(Review::link($ref)) . '">Noter ce trajet</a></div>'
             . '<p class="legal">' . esc_html($L['company']) . ' · ' . esc_html($L['address']) . ' · SIRET ' . esc_html($L['siret'])
             . ($L['evtc'] !== '' ? ' · Registre VTC ' . esc_html($L['evtc']) : '') . '<br>Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : '
             . esc_html($L['phone']) . '.</p>';
@@ -148,7 +148,7 @@ final class Receipt
         $driver = mb_convert_case(trim((string) strtok((string) ($flex['dispatch']['name'] ?? ''), ' ')), MB_CASE_TITLE, 'UTF-8');
         $paid = null;
         foreach (is_array($row['payments'] ?? null) ? $row['payments'] : [] as $p) {
-            if (($p['status'] ?? '') === 'paid') {
+            if (in_array($p['status'] ?? '', ['paid', 'refunded', 'partially_refunded'], true)) {
                 $paid = $p;
             }
         }
@@ -169,6 +169,9 @@ final class Receipt
     /** Texte du règlement. @param array<string,mixed>|null $paid */
     private static function paidText(?array $paid): string
     {
+        if ($paid !== null && ($paid['status'] ?? '') !== 'paid') {
+            return ($paid['status'] === 'refunded' ? 'Réglé par carte, puis remboursé' : 'Réglé par carte, puis remboursé en partie') . '.';
+        }
         return $paid !== null ? 'Réglé par carte' . (!empty($paid['paid_at']) ? ' le ' . wp_date('j F Y', (int) strtotime((string) $paid['paid_at'])) : '') . '.' : 'Règlement selon les conditions convenues avec la Maison.';
     }
 

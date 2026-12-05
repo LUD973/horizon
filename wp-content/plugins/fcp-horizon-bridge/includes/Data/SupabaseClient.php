@@ -101,6 +101,13 @@ final class SupabaseClient implements SupabaseGateway
         return $out;
     }
 
+    /** DELETE ciblé (réservé au nettoyage d'une écriture incomplète). @param array<string,string> $filters */
+    public function delete(string $table, array $filters): void
+    {
+        $url = add_query_arg(self::encodeQuery($filters), $this->restUrl($table));
+        $this->request('DELETE', $url, null, ['Prefer' => 'return=minimal']);
+    }
+
     public function updateReturning(string $table, array $filters, array $patch): array
     {
         if (isset(self::LIVE_TABLES[$table])) {

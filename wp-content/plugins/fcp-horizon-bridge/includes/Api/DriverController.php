@@ -84,6 +84,7 @@ final class DriverController
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/live', ['methods' => 'POST', 'callback' => [$this, 'live'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/confirm', ['methods' => 'POST', 'callback' => [$this, 'confirm'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/lost', ['methods' => 'POST', 'callback' => [$this, 'lost'], 'permission_callback' => '__return_true']);
         register_rest_route(self::NS, '/driver/offer', ['methods' => 'POST', 'callback' => [$this, 'offer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
@@ -268,6 +269,7 @@ final class DriverController
         $notes = (string) ($d['notes'] ?? '');
         $prefs = ClientPreferences::lines(ClientPreferences::normalize($ct['portal_preferences'] ?? []));
         $m = [
+            'lost'        => \FCP\Horizon\Application\LostItem::view($flex, 'driver'),
             'reference'   => $ref,
             'sig'         => RideStatus::sign($ref, self::secret()),
             'date'        => (string) ($d['service_date'] ?? ''),
@@ -340,7 +342,7 @@ final class DriverController
         }
         try {
             $rows = (new ConsoleRepository(new SupabaseClient($this->config)))->between(
-                wp_date('Y-m-d', time() - DAY_IN_SECONDS),
+                wp_date('Y-m-d', time() - 31 * DAY_IN_SECONDS), // objets oubliés : les courses passées restent visibles tant que ce n'est pas réglé
                 wp_date('Y-m-d', time() + 30 * DAY_IN_SECONDS)
             );
         } catch (\Throwable $e) {
@@ -351,6 +353,10 @@ final class DriverController
         foreach ($rows as $r) {
             $flex = is_array($r['details']['flexible_json'] ?? null) ? $r['details']['flexible_json'] : [];
             if (($flex['dispatch']['driver_id'] ?? '') !== $c['id'] || in_array((string) $r['status'], ['rejected', 'expired'], true)) {
+                continue;
+            }
+            $old = (string) ($r['details']['service_date'] ?? '') < wp_date('Y-m-d', time() - DAY_IN_SECONDS);
+            if ($old && !in_array($flex['lost']['state'] ?? '', ['requested', 'paid'], true)) {
                 continue;
             }
             $items[] = self::mission($r);
@@ -661,6 +667,34 @@ final class DriverController
         }
         do_action('fcp_ride_status', $ref, $status);
         return $this->out(['ok' => true, 'ride' => $ride], 200);
+    }
+
+    /** Objet oublié : POST { r, s, step: found | not_found | returned }. */
+    public function lost(WP_REST_Request $request): WP_REST_Response
+    {
+        $ref = (string) $request->get_param('r');
+        $step = (string) $request->get_param('step');
+        if (!$this->authorized($ref, (string) $request->get_param('s')) || !in_array($step, ['found', 'not_found', 'returned'], true)) {
+            return $this->out(['ok' => false, 'message' => 'Action refusée.'], 403);
+        }
+        try {
+            $row = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference($ref);
+            $state = (string) ($row['details']['flexible_json']['lost']['state'] ?? '');
+            $ok = $row !== null && (($step !== 'returned' && $state === 'requested') || ($step === 'returned' && $state === 'paid'));
+            if (!$ok) {
+                return $this->out(['ok' => false, 'message' => 'Cette demande a déjà été traitée.'], 409);
+            }
+            $lost = new \FCP\Horizon\Application\LostItem($this->config);
+            if ($step === 'returned') {
+                $lost->returned($row);
+            } else {
+                $lost->answer($row, $step === 'found');
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Objet oublié : réponse du chauffeur impossible', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Service momentanément indisponible. Réessayez.'], 503);
+        }
+        return $this->out(['ok' => true], 200);
     }
 
     /** @param array<string,mixed> $data */

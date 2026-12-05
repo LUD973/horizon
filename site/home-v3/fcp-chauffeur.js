@@ -456,6 +456,22 @@
       '<button type="button" class="wide" data-confirm="1" data-ref="' + esc(m.reference) + '" style="background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A"' + (S.busy ? ' disabled' : '') + '>J’accepte la mission</button>' +
       '<button type="button" class="ghost" data-confirm="0" data-ref="' + esc(m.reference) + '"' + (S.busy ? ' disabled' : '') + '>' + (no ? 'Confirmer : je ne peux pas la faire' : 'Je ne peux pas') + '</button></div>';
   }
+  /* Objet oublié par un client : le chauffeur vérifie son véhicule, puis rapporte l'objet une fois la restitution réglée. */
+  function lostBlock(m) {
+    var L = m.lost; if (!L || L.state === 'returned' || L.state === 'not_found') return '';
+    var b = function (step, label, dark) { return '<button type="button" class="wide' + (dark ? '' : ' ghost') + '" data-lost="' + step + '" data-ref="' + esc(m.reference) + '" data-sig="' + esc(m.sig) + '"' + (dark ? ' style="background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A"' : '') + (S.busy ? ' disabled' : '') + '>' + label + '</button>'; };
+    return '<div class="white" style="border-left:3px solid #C9A867;gap:10px"><span class="kd">Objet oublié par le client</span><span style="font-size:16px">' + esc(L.object) + '</span>' +
+      (L.state === 'requested' ? '<span style="font-size:13px;opacity:.8">Regardez dans votre véhicule. Si vous le retrouvez, la restitution vous rapporte ' + String(L.pay).replace('.', ',') + ' €.</span>' + b('found', 'Je l’ai retrouvé', true) + b('not_found', 'Il n’est pas dans mon véhicule') : '') +
+      (L.state === 'found' ? '<span style="font-size:13px;opacity:.8">Merci. Le client règle la restitution : vous recevez l’adresse dès que c’est fait. Gardez l’objet en lieu sûr.</span>' : '') +
+      (L.state === 'paid' ? '<span style="font-size:13px;opacity:.8">Restitution réglée : ' + String(L.pay).replace('.', ',') + ' € pour vous. Rapportez l’objet à : <b>' + esc(L.address) + '</b>' + (L.when ? ' (' + esc(L.when) + ')' : '') + '.</span>' + b('returned', 'Objet rendu', true) : '') + '</div>';
+  }
+  function lostStep(ref, sig, step) {
+    S.busy = true; render();
+    fetch(API + 'driver/lost', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: ref, s: sig, step: step }) }).then(function (r) { return r.json(); }).then(function (j) {
+      S.busy = false; S.msg = j && j.ok ? (step === 'found' ? 'Merci : le client est prévenu.' : step === 'returned' ? 'Merci, c’est noté.' : 'C’est noté : le client est prévenu.') : ((j && j.message) || 'Action impossible.');
+      setTimeout(function () { S.msg = ''; render(); }, 4000); loadApp(true);
+    }).catch(function () { S.busy = false; S.msg = 'Pas de connexion. Réessayez.'; render(); });
+  }
   function confirmMission(ref, yes) {
     if (!yes && S.declineAsk !== ref) { S.declineAsk = ref; render(); return; }
     S.busy = true; S.declineAsk = ''; render();
@@ -557,7 +573,7 @@
       (m.pay != null && !m.cancelled ? '<span style="font-size:14px;color:#F6F1E7">Pour vous : <b style="color:#C9A867;font-weight:500">' + esc(eur(m.pay)) + '</b>' + (m.bonus > 0 ? ' · dont prime ' + esc(eur(m.bonus)) : '') + '</span>' : '') +
       '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
       '<div class="sb">';
-    h += confirmBlock(m);
+    h += confirmBlock(m) + lostBlock(m);
     if (m.tierHint) h += '<div class="white" style="border-left:3px solid #C9A867"><span class="kd">Attention</span><span>' + esc(m.tierHint) + '</span></div>';
     h += '<div class="white"><span class="kd">Préférences du passager</span>' + (m.prefs && m.prefs.length ? m.prefs.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<span>Aucune préférence enregistrée.</span>') + '</div>';
     if (m.note) h += '<div class="navy"><span class="k">À savoir</span><span>' + esc(m.note) + '</span><span style="font-size:11px;color:rgba(246,241,231,.6)">Pour votre attention, jamais à mentionner au passager.</span></div>';
@@ -813,6 +829,7 @@
     var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
     var a;
     if (t.hasAttribute('data-copylink')) { copyLink(t); return; }
+    if ((a = t.getAttribute('data-lost'))) { lostStep(t.getAttribute('data-ref'), t.getAttribute('data-sig'), a); return; }
     if ((a = t.getAttribute('data-confirm'))) { confirmMission(t.getAttribute('data-ref'), a === '1'); return; }
     if ((a = t.getAttribute('data-duty'))) { setDuty(a === 'on'); return; }
     if ((a = t.getAttribute('data-offer'))) { answerOffer(t.getAttribute('data-ref'), a === '1'); return; }
