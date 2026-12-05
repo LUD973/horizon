@@ -129,7 +129,8 @@ final class PortalRepository
     {
         $select = 'id,public_reference,status,category,subcategory,summary,created_at,contact_id,booked_by_contact_id,'
             . 'contact:contacts!enquiries_contact_id_fkey(first_name,last_name),'
-            . 'details:enquiry_details(service_date,service_time,origin,destination,passengers,luggage,flight_number,train_number,notes,flexible_json)';
+            . 'details:enquiry_details(service_date,service_time,origin,destination,passengers,luggage,flight_number,train_number,notes,flexible_json),'
+            . 'payments(status)';
 
         if ($account === 'perso') {
             $rows = $this->client->select('enquiries', [

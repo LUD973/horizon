@@ -380,7 +380,8 @@
   function proposalsHtml(p) {
     var P = p.proposals; if (!P || !P.offers || !P.offers.length) return '';
     var eur = function (v) { return (Math.round(v * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: v % 1 ? 2 : 0 }) + ' €'; };
-    if (P.pick != null && P.offers[P.pick]) return '<div class="es-lost"><span class="es-k">Votre choix</span><b>' + esc(P.offers[P.pick].title) + '</b><span class="es-meta">' + eur(P.offers[P.pick].price) + ' TTC · la Maison s’occupe de tout et revient vers vous.</span></div>';
+    if (P.pick != null && P.offers[P.pick]) return '<div class="es-lost"><span class="es-k">Votre choix</span><b>' + esc(P.offers[P.pick].title) + '</b>' +
+      (P.paid ? '<span class="es-meta">' + eur(P.offers[P.pick].price) + ' TTC · réglé. La Maison s’occupe de tout et revient vers vous.</span>' : '<span class="es-meta">' + eur(P.offers[P.pick].price) + ' TTC · paiement intégral en ligne, sécurisé.</span><button type="button" class="es-main-btn" data-act="payoffer" data-ref="' + esc(p.reference) + '">Régler ' + eur(P.offers[P.pick].price) + '</button>') + '</div>';
     return '<span class="es-k" style="margin-top:6px">' + (P.offers.length > 1 ? P.offers.length + ' propositions pour vous' : 'Votre proposition') + '</span>' + P.offers.map(function (o, i) {
       return '<div class="es-lost"><div class="es-row"><b>' + esc(o.title) + '</b><span>' + eur(o.price) + ' TTC</span></div><span class="es-meta" style="white-space:pre-line">' + esc(o.text) + '</span>' +
         '<button type="button" class="es-main-btn" data-act="pickoffer" data-ref="' + esc(p.reference) + '" data-i="' + i + '">Choisir cette proposition</button></div>';
@@ -1335,9 +1336,14 @@
     var act = t.dataset.act;
     if (act === 'chat') { openChat(t.dataset.ref); return; }
     if (act === 'pickoffer') {
-      if (!confirm('Confirmer ce choix ? La Maison organise tout et revient vers vous.')) return;
+      if (!confirm('Confirmer ce choix ? Vous serez dirigé vers le paiement sécurisé.')) return;
       t.disabled = true; t.textContent = 'Enregistrement…';
-      api('offer', { method: 'POST', body: { ref: t.dataset.ref, account: S.account, i: +t.dataset.i } }).then(function (j) { if (j && j.ok) refreshTrips(); else { t.disabled = false; t.textContent = (j && j.message) || 'Choix impossible'; } }).catch(function () { t.disabled = false; t.textContent = 'Choix impossible'; });
+      api('offer', { method: 'POST', body: { ref: t.dataset.ref, account: S.account, i: +t.dataset.i } }).then(function (j) { if (j && j.checkout_url) { location.href = j.checkout_url; return; } if (j && j.ok) refreshTrips(); else { t.disabled = false; t.textContent = (j && j.message) || 'Choix impossible'; } }).catch(function () { t.disabled = false; t.textContent = 'Choix impossible'; });
+      return;
+    }
+    if (act === 'payoffer') {
+      t.disabled = true; t.textContent = 'Ouverture du paiement…';
+      api('offer', { method: 'POST', body: { ref: t.dataset.ref, account: S.account, action: 'pay' } }).then(function (j) { if (j && j.checkout_url) { location.href = j.checkout_url; return; } t.disabled = false; t.textContent = (j && j.message) || 'Paiement indisponible : écrivez à la Maison'; }).catch(function () { t.disabled = false; t.textContent = 'Paiement indisponible'; });
       return;
     }
     if (act === 'lostopen') { set({ lostOpen: t.dataset.ref, lostF: {}, lostMsg: '' }); return; }

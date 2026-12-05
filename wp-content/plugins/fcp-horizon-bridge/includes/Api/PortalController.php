@@ -333,7 +333,20 @@ final class PortalController
             if ($row === null) {
                 return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Projet introuvable.'], 404));
             }
-            (new \FCP\Horizon\Application\ConciergeSourcing($this->config))->pick($row, (int) $request->get_param('i'));
+            $cs = new \FCP\Horizon\Application\ConciergeSourcing($this->config);
+            if ((string) $request->get_param('action') !== 'pay') {
+                $cs->pick($row, (int) $request->get_param('i'));
+            }
+            // Paiement intégral en ligne de la proposition choisie, dès le choix.
+            $contact = $this->repo()->findContact($contactId);
+            if ((new StripeClient($this->config))->isConfigured() && $contact !== null && is_email((string) ($contact['email'] ?? ''))) {
+                try {
+                    return $this->noStore(new WP_REST_Response(['ok' => true, 'checkout_url' => $cs->checkout($row, (string) $contact['email'])], 200));
+                } catch (\Throwable $e) {
+                    Logger::error('Paiement du projet impossible', ['ref' => $ref, 'error' => $e->getMessage()]);
+                    return $this->noStore(new WP_REST_Response(['ok' => true, 'pay_error' => true], 200));
+                }
+            }
         } catch (\InvalidArgumentException $e) {
             return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $e->getMessage()], 409));
         } catch (\Throwable $e) {
@@ -494,7 +507,7 @@ final class PortalController
                 'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
                 'chatUnread'  => \FCP\Horizon\Api\DriverController::lastFrom(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) === 'driver',
                 'total'       => $total,
-                'proposals'   => (string) $r['category'] === 'private' ? \FCP\Horizon\Application\ConciergeSourcing::clientView(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) : null,
+                'proposals'   => (string) $r['category'] === 'private' ? \FCP\Horizon\Application\ConciergeSourcing::clientView(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], is_array($r['payments'] ?? null) ? $r['payments'] : []) : null,
                 'review'      => \FCP\Horizon\Application\Review::of(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []),
                 'reviewUrl'   => \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Review::link((string) $r['public_reference']) : '',
                 'lost'        => \FCP\Horizon\Application\LostItem::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], 'client'),

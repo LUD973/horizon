@@ -141,15 +141,55 @@ final class ConciergeSourcing
         return ['brief' => (string) ($s['brief'] ?? ''), 'sent' => $sent, 'quotes' => $quotes, 'offers' => is_array($s['offers'] ?? null) ? $s['offers'] : [], 'pick' => isset($s['pick']) ? (int) $s['pick'] : null];
     }
 
-    /** Ce que voit le client : les propositions de la Maison, sans aucun nom de partenaire. @param array<string,mixed> $flex @return array<string,mixed>|null */
-    public static function clientView(array $flex): ?array
+    /** Ce que voit le client : les propositions de la Maison, sans aucun nom de partenaire. @param array<string,mixed> $flex @param array<int,array<string,mixed>> $payments @return array<string,mixed>|null */
+    public static function clientView(array $flex, array $payments = []): ?array
     {
         $s = is_array($flex['sourcing'] ?? null) ? $flex['sourcing'] : [];
         $offers = is_array($s['offers'] ?? null) ? $s['offers'] : [];
         if ($offers === []) {
             return null;
         }
-        return ['offers' => array_map(static fn ($o) => ['title' => (string) $o['title'], 'text' => (string) $o['text'], 'price' => (float) $o['price']], $offers), 'pick' => isset($s['pick']) ? (int) $s['pick'] : null];
+        $paid = false;
+        foreach ($payments as $p) {
+            $paid = $paid || ($p['status'] ?? '') === 'paid';
+        }
+        return ['offers' => array_map(static fn ($o) => ['title' => (string) $o['title'], 'text' => (string) $o['text'], 'price' => (float) $o['price']], $offers), 'pick' => isset($s['pick']) ? (int) $s['pick'] : null, 'paid' => $paid];
+    }
+
+    /** Paiement intégral de la proposition choisie (Stripe Checkout). @param array<string,mixed> $row */
+    public function checkout(array $row, string $email): string
+    {
+        $fresh = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference((string) $row['public_reference']) ?? $row;
+        $s = self::view(is_array($fresh['details']['flexible_json'] ?? null) ? $fresh['details']['flexible_json'] : []);
+        $o = $s['pick'] !== null ? ($s['offers'][$s['pick']] ?? null) : null;
+        if ($o === null) {
+            throw new \InvalidArgumentException('Choisissez d’abord une proposition.');
+        }
+        foreach (is_array($fresh['payments'] ?? null) ? $fresh['payments'] : [] as $p) {
+            if (($p['status'] ?? '') === 'paid') {
+                throw new \InvalidArgumentException('Ce projet est déjà réglé.');
+            }
+        }
+        $stripe = new \FCP\Horizon\Data\Providers\Stripe\StripeClient($this->config);
+        if (!$stripe->isConfigured()) {
+            throw new \RuntimeException('stripe_off');
+        }
+        $ref = (string) $row['public_reference'];
+        $cents = (int) round((float) $o['price'] * 100);
+        $payments = new \FCP\Horizon\Data\PaymentRepository(new SupabaseClient($this->config));
+        $id = $payments->create([
+            'enquiry_id' => (string) $fresh['id'], 'public_reference' => $ref, 'amount_cents' => $cents, 'currency' => 'eur', 'status' => 'pending',
+            'customer_email' => $email, 'description' => mb_substr((string) $o['title'], 0, 200), 'pricing' => ['project' => $ref], 'livemode' => $stripe->isLive(),
+        ]);
+        $back = home_url('/mon-espace/');
+        $session = $stripe->createCheckoutSession([
+            'reference' => $ref, 'email' => $email, 'amount_cents' => $cents,
+            'name' => (self::PROJECT[(string) ($row['subcategory'] ?? '')] ?? 'Projet sur mesure') . ' · ' . mb_substr((string) $o['title'], 0, 120),
+            'description' => mb_substr((string) $o['text'], 0, 300) . ' · Réf. ' . $ref,
+            'success_url' => $back . '#paiement?ref=' . rawurlencode($ref) . '&etat=ok', 'cancel_url' => $back . '#paiement?ref=' . rawurlencode($ref) . '&etat=annule',
+        ]);
+        $payments->attachSession($id, $session['id'], $stripe->isLive());
+        return (string) $session['url'];
     }
 
     /**
