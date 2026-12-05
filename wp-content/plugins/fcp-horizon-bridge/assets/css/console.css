@@ -251,3 +251,8 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-claim{background:#fff8e8;border-left:3px solid var(--warn);padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
 .fcpc-claim b{font-weight:500;color:var(--navy)}
 .fcpc-claim span,.fcpc-claim small{font-size:12px;color:var(--mute)}
+/* Barre d'onglets : tous les onglets visibles sur un écran d'ordinateur portable */
+.fcpc-tabs{gap:0;scrollbar-width:none}
+.fcpc-tabs::-webkit-scrollbar{display:none}
+.fcpc-tabs button{padding:22px 11px;letter-spacing:.03em}
+@media (max-width:1500px){.fcpc-tabs button{padding:22px 8px;font-size:12.5px}}

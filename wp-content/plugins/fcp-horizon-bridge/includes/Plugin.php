@@ -102,6 +102,8 @@ final class Plugin
         (new \FCP\Horizon\Console\TeamAccess($this->config))->register();
         // L'Atelier : demandes du gérant mises en forme par l'IA, suivies jusqu'à la mise en ligne.
         (new \FCP\Horizon\Console\Atelier())->register();
+        // Onglet Clients : comptes créés par l'équipe, invitation à Mon espace.
+        (new \FCP\Horizon\Console\ClientAccounts($this->config))->register();
         $console = new \FCP\Horizon\Console\ConsoleController($this->config);
         add_action('rest_api_init', [$console, 'registerRoutes']);
 
