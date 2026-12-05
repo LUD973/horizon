@@ -253,6 +253,7 @@
     '#fcp-espace .es-cg summary{font-size:13px;cursor:pointer}',
     '#fcp-espace .es-cg div{display:flex;flex-direction:column;gap:6px;padding-top:10px;font-size:12px;color:rgba(11,31,58,.8)}',
     '#fcp-espace .es-inst{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid #C6A15B;border-radius:8px;background:#fff}',
+    '#fcp-espace .es-note .es-link{color:var(--gold-t);text-decoration:underline;text-underline-offset:3px;padding:0;font-size:inherit;letter-spacing:0;cursor:pointer}',
     '#fcp-espace .es-sw{flex:0 0 auto;width:46px;height:28px;border-radius:14px;border:1px solid #C6A15B;background:#efe9dc;position:relative;cursor:pointer;padding:0;transition:background .2s}',
     '#fcp-espace .es-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}',
     '#fcp-espace .es-sw[aria-checked="true"]{background:#0B1F3A;border-color:#0B1F3A}',
@@ -309,7 +310,7 @@
   function viewLogin() {
     if (S.view === 'sent') {
       return '<form class="es-card es-login" data-form="code" novalidate><span class="es-serif">Votre code est parti.</span>' +
-        '<p style="margin:0">Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail avec un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.</p>' +
+        '<p style="margin:0">' + (S.welcome ? 'Bienvenue à la Maison. Pour confirmer votre adresse <strong>' + esc(S.email) + '</strong>, nous venons de vous envoyer un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.' : 'Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail avec un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.') + '</p>' +
         '<label>Code reçu par e-mail<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" placeholder="123456" style="font-size:24px;letter-spacing:8px"></label>' +
         (S.err ? '<p class="es-err" role="alert">' + esc(S.err) + '</p>' : '') +
         '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Vérification…' : 'Me connecter') + '</button>' +
@@ -317,13 +318,30 @@
         '<p class="es-note">Rien reçu ? Regardez dans les indésirables, ou écrivez-nous sur WhatsApp.</p>' +
         '<div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn ghost" data-act="again">Utiliser une autre adresse</button><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">WhatsApp</a></div></form>';
     }
+    if (S.view === 'signup') {
+      var SU = S.su || {}, fe = S.suErr || {};
+      var fld = function (n, l, type, ac, ph) { return '<label>' + l + '<input name="' + n + '" type="' + (type || 'text') + '" autocomplete="' + ac + '" value="' + esc(SU[n] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (fe[n] ? ' aria-invalid="true"' : '') + '>' + (fe[n] ? '<span class="es-err">' + esc(fe[n]) + '</span>' : '') + '</label>'; };
+      return '<form class="es-card es-login" data-form="signup" novalidate>' +
+        '<span class="es-serif">Créer mon compte</span>' +
+        '<p style="margin:0">Quelques informations, et votre espace est prêt : réservations, suivi de votre chauffeur, reçus et préférences à bord. Sans mot de passe : vous vous connectez avec un code reçu par e-mail.</p>' +
+        '<div class="es-row" style="gap:12px;align-items:flex-start">' + '<div style="flex:1">' + fld('first_name', 'Prénom', 'text', 'given-name') + '</div><div style="flex:1">' + fld('last_name', 'Nom', 'text', 'family-name') + '</div></div>' +
+        fld('email', 'Adresse e-mail', 'email', 'email', 'vous@exemple.com') +
+        fld('phone', 'Téléphone (WhatsApp de préférence)', 'tel', 'tel', '+33 6 12 34 56 78') +
+        '<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">' +
+        '<label class="es-check" style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><input type="checkbox" name="terms"' + (SU.terms ? ' checked' : '') + ' style="width:auto;margin-top:3px"> <span>J’accepte les <a href="/conditions-de-reservation/" target="_blank" rel="noopener">conditions de réservation</a> et la politique de confidentialité de la Maison.</span></label>' +
+        (fe.terms ? '<span class="es-err">' + esc(fe.terms) + '</span>' : '') +
+        '<label class="es-check" style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><input type="checkbox" name="news"' + (SU.news ? ' checked' : '') + ' style="width:auto;margin-top:3px"> <span>Recevoir, de temps en temps, les nouvelles de la Maison (facultatif).</span></label>' +
+        (S.err ? '<p class="es-err" role="alert">' + esc(S.err) + '</p>' : '') +
+        '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Création…' : 'Créer mon compte') + '</button>' +
+        '<p class="es-note">Déjà client ? <button type="button" class="es-link" data-act="again">Me connecter</button>. Entreprises : votre accès peut aussi être créé par la Maison.</p></form>';
+    }
     return '<form class="es-card es-login" data-form="login" novalidate>' +
       '<span class="es-serif">Accédez à votre espace</span>' +
       '<p style="margin:0">Indiquez l’adresse e-mail utilisée pour vos demandes. Nous vous envoyons un code de connexion, sans mot de passe.</p>' +
       '<label>Adresse e-mail<input type="email" name="email" autocomplete="email" required value="' + esc(S.email) + '" placeholder="vous@exemple.com"></label>' +
       (S.err ? '<p class="es-err" role="alert">' + esc(S.err) + '</p>' : '') +
       '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Recevoir mon code') + '</button>' +
-      '<p class="es-note">Votre espace s’ouvre dès votre première demande. Entreprises et partenaires : votre accès est créé par la Maison.</p>' +
+      '<p class="es-note">Première fois ? <button type="button" class="es-link" data-act="signup">Créer mon compte</button> en une minute. Votre espace s’ouvre aussi dès votre première demande.</p>' +
       '</form>';
   }
 
@@ -1196,7 +1214,8 @@
     if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     var act = t.dataset.act;
     if (act === 'chat') { openChat(t.dataset.ref); return; }
-    if (act === 'again') { set({ view: 'login', err: '' }); return; }
+    if (act === 'again') { set({ view: 'login', err: '', welcome: false }); return; }
+    if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }
     if (act === 'pjcancel') { set({ pj: null, pjErr: {}, pjMsg: '' }); return; }
@@ -1245,6 +1264,23 @@
       set({ busy: true, err: '' });
       api('code', { method: 'POST', body: { email: S.email, code: code } }).then(function (j) {
         if (j.ok) { S.busy = false; S.err = ''; loadMe(); } else set({ busy: false, err: j.message || 'Code incorrect.' });
+      }).catch(function () { set({ busy: false, err: 'Connexion interrompue. Réessayez.' }); });
+      return;
+    }
+    if (f.dataset.form === 'signup') {
+      var su = {}; ['first_name', 'last_name', 'email', 'phone', 'website'].forEach(function (n) { su[n] = (f.querySelector('[name="' + n + '"]').value || '').trim(); });
+      su.terms = f.querySelector('[name="terms"]').checked; su.news = f.querySelector('[name="news"]').checked; su.locale = CL.en ? 'en' : 'fr';
+      var er = {};
+      if (su.first_name.length < 2) er.first_name = 'Indiquez votre prénom.';
+      if (!su.last_name) er.last_name = 'Indiquez votre nom.';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(su.email)) er.email = 'Indiquez une adresse e-mail valide.';
+      if (su.phone.replace(/\D/g, '').length < 9) er.phone = 'Indiquez un numéro joignable.';
+      if (!su.terms) er.terms = 'Acceptez les conditions de réservation pour continuer.';
+      if (Object.keys(er).length) { set({ su: su, suErr: er, err: '' }); return; }
+      set({ su: su, suErr: {}, busy: true, err: '', email: su.email });
+      api('signup', { method: 'POST', body: su }).then(function (j) {
+        if (j.ok) set({ busy: false, view: 'sent', welcome: true });
+        else set({ busy: false, suErr: j.errors || {}, err: j.errors ? '' : (j.message || 'La création n’a pas abouti. Réessayez.') });
       }).catch(function () { set({ busy: false, err: 'Connexion interrompue. Réessayez.' }); });
       return;
     }

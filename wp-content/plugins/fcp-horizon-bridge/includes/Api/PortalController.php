@@ -86,6 +86,7 @@ final class PortalController
     {
         $open = '__return_true';
         register_rest_route(self::NS, '/portal/login', ['methods' => 'POST', 'callback' => [$this, 'login'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/signup', ['methods' => 'POST', 'callback' => [$this, 'signup'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/verify', ['methods' => 'POST', 'callback' => [$this, 'verify'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/code', ['methods' => 'POST', 'callback' => [$this, 'code'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/me', ['methods' => 'GET', 'callback' => [$this, 'me'], 'permission_callback' => $open]);
@@ -122,18 +123,86 @@ final class PortalController
             if ($contact === null) {
                 return $done; // Même réponse : on ne révèle pas si un compte existe.
             }
-            $token = bin2hex(random_bytes(32));
-            $repo->createLoginToken((string) $contact['id'], hash('sha256', $token), self::TOKEN_TTL);
-            // Code à 6 chiffres : se connecter dans le navigateur où l'on a commencé (Safari),
-            // même si la messagerie ouvre le lien ailleurs.
-            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            set_transient(self::codeKey($email), ['h' => hash('sha256', $code), 't' => $token, 'n' => 0], self::TOKEN_TTL);
-            $this->sendLoginEmail((string) $contact['email'], (string) ($contact['first_name'] ?? ''), $token, $code);
+            $this->sendCode($contact, $email);
         } catch (\Throwable $e) {
             Logger::error('Portal login failed', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false, 'message' => 'Le lien n’a pas pu être envoyé. Réessayez ou écrivez-nous sur WhatsApp.'], 503);
         }
         return $done;
+    }
+
+    /** Lien et code à 6 chiffres (le code permet de se connecter dans le navigateur où l'on a commencé, Safari compris). */
+    private function sendCode(array $contact, string $email): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $this->repo()->createLoginToken((string) $contact['id'], hash('sha256', $token), self::TOKEN_TTL);
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        set_transient(self::codeKey($email), ['h' => hash('sha256', $code), 't' => $token, 'n' => 0], self::TOKEN_TTL);
+        $this->sendLoginEmail((string) $contact['email'], (string) ($contact['first_name'] ?? ''), $token, $code);
+    }
+
+    /**
+     * Création de compte client depuis Mon espace (sans mot de passe).
+     * Adresse déjà connue : même réponse, et un code de connexion part simplement (rien n'est révélé, rien n'est écrasé).
+     */
+    public function signup(WP_REST_Request $request): WP_REST_Response
+    {
+        $t = static fn (string $k, int $n): string => trim(mb_substr(sanitize_text_field((string) $request->get_param($k)), 0, $n));
+        $first = $t('first_name', 60);
+        $last = $t('last_name', 60);
+        $email = sanitize_email((string) $request->get_param('email'));
+        $rawPhone = $t('phone', 24);
+        $phone = (str_starts_with($rawPhone, '+') ? '+' : '') . (preg_replace('/\D/', '', $rawPhone) ?? '');
+        $locale = (string) $request->get_param('locale') === 'en' ? 'en' : 'fr';
+        $errors = [];
+        if (mb_strlen($first) < 2) {
+            $errors['first_name'] = 'Indiquez votre prénom.';
+        }
+        if (mb_strlen($last) < 1) {
+            $errors['last_name'] = 'Indiquez votre nom.';
+        }
+        if (!is_email($email)) {
+            $errors['email'] = 'Indiquez une adresse e-mail valide.';
+        }
+        if (strlen(preg_replace('/\D/', '', $phone) ?? '') < 9) {
+            $errors['phone'] = 'Indiquez un numéro de téléphone joignable (WhatsApp de préférence).';
+        }
+        if (!$request->get_param('terms')) {
+            $errors['terms'] = 'Acceptez les conditions de réservation pour créer votre compte.';
+        }
+        if ($errors !== []) {
+            return new WP_REST_Response(['ok' => false, 'errors' => $errors, 'message' => (string) reset($errors)], 422);
+        }
+        // Champ piège invisible : les robots le remplissent, pas les personnes.
+        if ((string) $request->get_param('website') !== '') {
+            return new WP_REST_Response(['ok' => true], 200);
+        }
+        $limiter = new RateLimiter(4);
+        if (!$limiter->allow('portal_signup_' . $this->clientIp()) || !$limiter->allow('portal_login_' . strtolower($email))) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        try {
+            $repo = $this->repo();
+            $contact = $repo->findContactByEmail($email);
+            if ($contact === null) {
+                $id = (new \FCP\Horizon\Data\ContactRepository(new \FCP\Horizon\Data\SupabaseClient($this->config)))->matchOrCreate([
+                    'type'               => 'individual',
+                    'first_name'         => $first,
+                    'last_name'          => $last,
+                    'email'              => $email,
+                    'phone'              => $phone,
+                    'preferred_language' => $locale,
+                    'preferred_channel'  => 'whatsapp',
+                ], (bool) $request->get_param('news'));
+                $contact = $repo->findContact($id) ?? ['id' => $id, 'email' => $email, 'first_name' => $first];
+                Logger::info('Compte client créé depuis Mon espace', ['contact' => $id]);
+            }
+            $this->sendCode($contact, $email);
+        } catch (\Throwable $e) {
+            Logger::error('Portal signup failed', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'Le compte n’a pas pu être créé. Réessayez ou écrivez-nous sur WhatsApp.'], 503);
+        }
+        return new WP_REST_Response(['ok' => true], 200);
     }
 
     /** Connexion par le code à 6 chiffres reçu par e-mail (même session que le lien). */
