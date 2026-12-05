@@ -238,3 +238,16 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-pr span{flex:1}
 .fcpc-pr input{width:70px;border:1px solid var(--line);padding:5px 8px;font:14px Jost;text-align:right}
 @media (max-width:900px){.fcpc-pay2{grid-template-columns:1fr}}
+.fcpc-per input{border:1px solid var(--line);padding:6px 8px;font:14px Jost;background:#fff}
+.fcpc-per td:first-child input{width:100%}
+.fcpc-per tr.cur td{background:#fffaf0}
+.fcpc-payout+.fcpc-payout{margin-top:-6px}
+/* ---------- Chauffeurs en service et recherche ---------- */
+.fcpc-livebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.fcpc-livebar b{font-weight:500;color:var(--navy);margin-right:6px}
+.fcpc-car{width:34px;height:34px;border-radius:17px;background:var(--navy);color:var(--gold);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font:600 12px Jost;box-shadow:0 2px 8px rgba(11,31,58,.35)}
+.fcpc-car.old{opacity:.5}
+.fcpc-find{background:#fdfbf7;border:1px solid var(--line);padding:12px 14px}
+.fcpc-claim{background:#fff8e8;border-left:3px solid var(--warn);padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+.fcpc-claim b{font-weight:500;color:var(--navy)}
+.fcpc-claim span,.fcpc-claim small{font-size:12px;color:var(--mute)}

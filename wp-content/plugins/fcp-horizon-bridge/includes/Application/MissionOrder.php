@@ -1,0 +1,174 @@
+<?php
+declare(strict_types=1);
+
+namespace FCP\Horizon\Application;
+
+use FCP\Horizon\Api\DriverController;
+use FCP\Horizon\Console\ConsoleRepository;
+use FCP\Horizon\Console\Finance;
+use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
+use FCP\Horizon\Data\SupabaseClient;
+use FCP\Horizon\Domain\Chauffeurs;
+use FCP\Horizon\Support\Config;
+use FCP\Horizon\Support\Logger;
+
+/**
+ * Bon de mission envoyé par e-mail au chauffeur dès qu'une course lui est confiée
+ * (acceptation dans l'application, affectation par la Maison, partenaire confirmé).
+ *
+ * Il vaut justificatif de réservation préalable (code des transports, VTC) : exploitant et son numéro
+ * d'inscription au registre, nom et téléphone du client, date et heure de la réservation,
+ * date, heure et lieu de prise en charge ; plus tout ce qu'il faut pour exécuter la course.
+ * Un nouveau bon part si l'heure, le lieu ou le chauffeur changent.
+ */
+final class MissionOrder
+{
+    private const LEGAL = 'fcp_legal';
+
+    public function __construct(private Config $config)
+    {
+    }
+
+    public function register(): void
+    {
+        add_action('fcp_dispatch', function (string $ref): void {
+            $this->send($ref);
+        }, 25, 1);
+    }
+
+    /** @return array{evtc:string,company:string,address:string,siret:string,phone:string} */
+    public static function legal(): array
+    {
+        $l = get_option(self::LEGAL);
+        $l = is_array($l) ? $l : [];
+        return [
+            'evtc'    => (string) ($l['evtc'] ?? ''),
+            'company' => (string) ($l['company'] ?? 'French Class Prestige (EURL)'),
+            'address' => (string) ($l['address'] ?? '60 rue François 1er, 75008 Paris'),
+            'siret'   => (string) ($l['siret'] ?? '930 486 451 00014'),
+            'phone'   => (string) ($l['phone'] ?? '+33 6 56 89 86 11'),
+        ];
+    }
+
+    /** @param array<string,mixed> $in */
+    public static function saveLegal(array $in): array
+    {
+        $t = static fn ($v, int $n) => trim(mb_substr(sanitize_text_field((string) $v), 0, $n));
+        $cur = self::legal();
+        update_option(self::LEGAL, [
+            'evtc'    => $t($in['evtc'] ?? $cur['evtc'], 40),
+            'company' => $t($in['company'] ?? $cur['company'], 120) ?: $cur['company'],
+            'address' => $t($in['address'] ?? $cur['address'], 200) ?: $cur['address'],
+            'siret'   => $t($in['siret'] ?? $cur['siret'], 20) ?: $cur['siret'],
+            'phone'   => $t($in['phone'] ?? $cur['phone'], 24) ?: $cur['phone'],
+        ], false);
+        return self::legal();
+    }
+
+    public function send(string $ref, bool $force = false): bool
+    {
+        try {
+            $row = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference($ref);
+            if ($row === null || in_array((string) $row['status'], ['rejected', 'expired'], true)) {
+                return false;
+            }
+            $d = $row['details'] ?? [];
+            $flex = is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [];
+            $disp = is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null;
+            $c = $disp ? Chauffeurs::find((string) ($disp['driver_id'] ?? '')) : null;
+            if ($c === null || !is_email($c['email'] ?? '')) {
+                return false;
+            }
+            $sig = md5($ref . '|' . $c['id'] . '|' . ($d['service_date'] ?? '') . ($d['service_time'] ?? '') . '|' . ($d['origin'] ?? '') . '|' . ($d['destination'] ?? ''));
+            if (!$force && get_transient('fcp_bon_' . $sig)) {
+                return false;
+            }
+            [$subject, $html, $text] = $this->render($row, $flex, $c);
+            $brevo = new BrevoClient($this->config);
+            if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
+                return false;
+            }
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), 'French Class Prestige · Dispatch', (string) $c['email'], $subject, $html, $text);
+            set_transient('fcp_bon_' . $sig, 1, 60 * DAY_IN_SECONDS);
+            return true;
+        } catch (\Throwable $e) {
+            Logger::error('Bon de mission non envoyé', ['ref' => $ref, 'error' => $e->getMessage()]);
+            return false;
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @param array<string,mixed> $flex
+     * @param array<string,mixed> $c chauffeur
+     * @return array{0:string,1:string,2:string}
+     */
+    public function render(array $row, array $flex, array $c): array
+    {
+        $L = self::legal();
+        $d = $row['details'] ?? [];
+        $ref = (string) $row['public_reference'];
+        $ct = is_array($row['contact'] ?? null) ? $row['contact'] : [];
+        $pax = is_array($flex['passenger'] ?? null) ? $flex['passenger'] : null;
+        $client = $pax !== null ? (string) ($pax['name'] ?? '') : trim((string) ($ct['first_name'] ?? '') . ' ' . (string) ($ct['last_name'] ?? ''));
+        $phone = $pax !== null && !empty($pax['phone']) ? (string) $pax['phone'] : (string) ($ct['phone'] ?? '');
+        $date = (string) ($d['service_date'] ?? '');
+        $ts = (int) strtotime($date . ' 12:00:00');
+        $when = $date !== '' ? wp_date('l j F Y', $ts) : '';
+        $time = substr((string) ($d['service_time'] ?? ''), 0, 5);
+        $booked = !empty($row['created_at']) ? wp_date('j F Y à H\hi', (int) strtotime((string) $row['created_at'])) : '';
+        $fin = Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($d['notes'] ?? ''));
+        $range = ['c' => 'Confort', 'e' => 'Business', 's' => 'Signature', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$flex['range'] ?? ''] ?? '';
+        $notes = (string) ($d['notes'] ?? '');
+        $notes = trim((string) preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes));
+        $app = DriverController::appLink($c);
+
+        $legal = [
+            ['Exploitant', $L['company'] . ' · ' . $L['address'] . ' · SIRET ' . $L['siret']],
+            ['Inscription au registre VTC', $L['evtc'] !== '' ? $L['evtc'] : 'à compléter par la Maison'],
+            ['Téléphone de la Maison', $L['phone']],
+            ['Client', $client !== '' ? $client : '—'],
+            ['Téléphone du client', $phone !== '' ? $phone : '—'],
+            ['Réservation effectuée le', $booked],
+            ['Prise en charge', $when . ($time !== '' ? ' à ' . str_replace(':', ' h ', $time) : '')],
+            ['Lieu de prise en charge', (string) ($d['origin'] ?? '')],
+        ];
+        $mission = array_values(array_filter([
+            ['Destination', (string) ($d['destination'] ?? '')],
+            ['Prestation', trim(($range !== '' ? $range : '') . (!empty($flex['hours']) ? ' · ' . $flex['hours'] . ' h' : ''), ' ·')],
+            ['Passagers', (string) (int) ($d['passengers'] ?? 0)],
+            ['Bagages', (string) (int) ($d['luggage'] ?? 0)],
+            !empty($d['flight_number']) ? ['Vol', (string) $d['flight_number'] . ' (le chauffeur suit l’heure réelle d’arrivée)'] : null,
+            !empty($d['train_number']) ? ['Train', (string) $d['train_number']] : null,
+            $notes !== '' ? ['Consignes', $notes] : null,
+            ['Chauffeur', $c['name'] . ($c['phone'] ? ' · ' . $c['phone'] : '')],
+            ['Véhicule', trim($c['vehicle'] . ($c['plate'] ? ' · ' . $c['plate'] : ''))],
+            $fin['cost'] !== null ? ['Votre rémunération', number_format((float) $fin['cost'], 2, ',', ' ') . ' €'] : null,
+        ], static fn ($x) => $x !== null && $x[1] !== ''));
+
+        $tbl = static function (array $rows): string {
+            $h = '<table style="width:100%;border-collapse:collapse;font-family:Helvetica,Arial,sans-serif;font-size:14px">';
+            foreach ($rows as [$k, $v]) {
+                $h .= '<tr><td style="padding:7px 10px 7px 0;color:#7A5C2B;width:42%;vertical-align:top;border-bottom:1px solid #efe7d6">' . esc_html($k) . '</td><td style="padding:7px 0;color:#0B1F3A;vertical-align:top;border-bottom:1px solid #efe7d6">' . esc_html($v) . '</td></tr>';
+            }
+            return $h . '</table>';
+        };
+        $subject = 'Bon de mission ' . $ref . ' · ' . ($when !== '' ? $when : '') . ($time !== '' ? ' ' . $time : '');
+        $html = '<div style="font-family:Georgia,serif;background:#F6F1E7;padding:28px 14px"><div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e5dcc8;padding:30px">'
+            . '<p style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 6px">French Class Prestige · Bon de mission</p>'
+            . '<p style="font-size:24px;color:#0B1F3A;margin:0 0 4px">' . esc_html($ref) . '</p>'
+            . '<p style="font-size:15px;color:#0B1F3A;margin:0 0 20px">Bonjour ' . esc_html((string) strtok($c['name'], ' ')) . ', voici votre mission. Ce bon vaut justificatif de réservation préalable : gardez-le sur votre téléphone pendant la course.</p>'
+            . '<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B;margin:0 0 6px">Réservation préalable</p>' . $tbl($legal)
+            . '<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B;margin:22px 0 6px">Mission</p>' . $tbl($mission)
+            . '<p style="font-size:14px;color:#0B1F3A;line-height:1.6;margin:20px 0 0">Présentez-vous 10 minutes en avance, en tenue, avec le panneau au nom du client si prévu. Le jour J, indiquez chaque étape dans l’application (en route, sur place avec photo, à bord, terminée) : le client est prévenu automatiquement.</p>'
+            . '<p style="margin:22px 0 6px"><a href="' . esc_url($app) . '" style="display:inline-block;background:#0B1F3A;color:#F6F1E7;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:13px 24px">Ouvrir la mission</a></p>'
+            . '<p style="font-size:12px;color:#777;line-height:1.5;margin:18px 0 0">Données du client confidentielles : à utiliser uniquement pour cette course. Un empêchement ? Prévenez immédiatement la Maison au ' . esc_html($L['phone']) . '.</p>'
+            . '</div></div>';
+        $text = "Bon de mission $ref\n\n";
+        foreach (array_merge($legal, $mission) as [$k, $v]) {
+            $text .= $k . ' : ' . $v . "\n";
+        }
+        $text .= "\nOuvrir la mission : " . $app;
+        return [$subject, $html, $text];
+    }
+}

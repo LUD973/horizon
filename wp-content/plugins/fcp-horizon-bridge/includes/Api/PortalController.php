@@ -9,6 +9,7 @@ use FCP\Horizon\Support\WebPush;
 use FCP\Horizon\Application\EnquiryServiceFactory;
 use FCP\Horizon\Data\Providers\Stripe\StripeClient;
 use FCP\Horizon\Domain\Pricing\PriceCalculator;
+use FCP\Horizon\Domain\Pricing\PriceModifiers;
 use FCP\Horizon\Data\PortalRepository;
 use FCP\Horizon\Domain\ClientPreferences;
 use FCP\Horizon\Domain\EnquiryValidator;
@@ -504,6 +505,10 @@ final class PortalController
             'pax_email'          => $other ? sanitize_email($p('pax_email')) : '',
         ];
         $result = (new EnquiryValidator())->validate($params);
+        $mod = PriceModifiers::for($params['service_date'], $params['service_time'], null, $params['locale'] === 'en');
+        if ($mod['refused']) {
+            $errors['time'] = PriceModifiers::leadMessage($params['locale'] === 'en');
+        }
         if (!$result->isValid() || $errors !== []) {
             $map = ['service_date' => 'date', 'origin' => 'origin', 'destination' => 'destination', 'passengers' => 'passengers', 'phone' => 'phone', 'email' => 'email'];
             foreach ($result->isValid() ? [] : $result->errors() as $k => $v) {
@@ -521,7 +526,7 @@ final class PortalController
         $quote = null;
         $stripe = new StripeClient($this->config);
         if ($pricing !== null && $this->payOn($request, $stripe)) {
-            $quote = $this->calc()->quote($pricing, $params['origin'], $params['destination']);
+            $quote = PriceModifiers::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $mod);
             $expected = (int) ($request->get_param('expected_total') ?? 0);
             if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
                 $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
@@ -585,17 +590,18 @@ final class PortalController
         $tiers = [];
         $totals = [];
         $label = '';
+        $mod = PriceModifiers::for((string) $request->get_param('date'), (string) $request->get_param('time'));
         foreach (array_keys(PriceCalculator::TIERS) as $t) {
-            // Prix de la gamme seule (comme sur la page d'accueil) et total avec retour et Greeter.
-            $base = $calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest);
-            $full = $calc->quote(['tier' => $t] + $pricing, $origin, $dest);
+            // Prix de la gamme seule (comme sur la page d'accueil) et total avec retour et Greeter, ajustements compris.
+            $base = PriceModifiers::apply($calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $mod);
+            $full = PriceModifiers::apply($calc->quote(['tier' => $t] + $pricing, $origin, $dest), $mod);
             $tiers[$t] = $base !== null && $base['tier'] === $t ? $base['amount'] : null;
             $totals[$t] = $full !== null && $full['tier'] === $t ? $full['amount'] : null;
             if ($base !== null && $label === '') {
                 $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
             }
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'label' => $label], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
     }
 
     /** Manifeste : Mon espace s'installe sur l'écran d'accueil comme une application. */

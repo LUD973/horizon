@@ -91,6 +91,11 @@ final class Plugin
         // Client tenu informé : confirmation, chauffeur la veille, chauffeur sur place.
         (new \FCP\Horizon\Application\ClientJourney($this->config))->register();
 
+        // Chauffeurs en service, dispatch automatique, bon de mission, courses partagées aux partenaires WhatsApp.
+        (new \FCP\Horizon\Application\AutoDispatch($this->config))->register();
+        (new \FCP\Horizon\Application\MissionOrder($this->config))->register();
+        (new \FCP\Horizon\Application\PartnerOffer($this->config))->register();
+
         // Notifications sur le téléphone (chauffeur : nouvelle course ; client : chaque étape, s'il l'a activé).
         (new \FCP\Horizon\Application\PushNotifier($this->config))->register();
         // Équipe (dispatcher, assistante) : Console sur /console/, connexion par lien, WordPress fermé.

@@ -60,6 +60,12 @@ final class ConsoleController
         $r('payments', 'GET', 'payments', Roles::FINANCE);
         $r('finance', 'GET', 'finance', Roles::FINANCE);
         $r('finance/course', 'POST', 'courseFinance', Roles::FINANCE);
+        $r('autodispatch', 'POST', 'autoDispatch', Roles::DISPATCH);
+        $r('mission-order', 'POST', 'missionOrder', Roles::DISPATCH);
+        $r('legal', 'GET', 'legal', Roles::MANAGE);
+        $r('legal', 'POST', 'saveLegal', Roles::MANAGE);
+        $r('pricing', 'GET', 'pricingRules', Roles::FINANCE);
+        $r('pricing', 'POST', 'savePricingRules', Roles::FINANCE);
         $r('payout', 'GET', 'payoutRules', Roles::FINANCE);
         $r('payout', 'POST', 'savePayoutRules', Roles::FINANCE);
         $r('dossier', 'POST', 'saveDossier', Roles::DRIVERS);
@@ -245,7 +251,8 @@ final class ConsoleController
         $items = array_map([$this, 'present'], $rows);
         $items = array_values(array_filter($items, static fn ($i) => !in_array($i['status'], ['rejected', 'expired'], true)));
         usort($items, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
-        return $this->out(['ok' => true, 'date' => $date, 'to' => $to, 'items' => $items, 'drivers' => self::publicDrivers(Chauffeurs::all())]);
+        (new \FCP\Horizon\Application\AutoDispatch($this->config))->tick(); // la Console ouverte fait aussi avancer le dispatch (au plus toutes les 25 s)
+        return $this->out(['ok' => true, 'date' => $date, 'to' => $to, 'items' => $items, 'drivers' => self::publicDrivers(Chauffeurs::all()), 'live' => \FCP\Horizon\Application\AutoDispatch::liveForConsole()]);
     }
 
     public function enquiries(WP_REST_Request $req): WP_REST_Response
@@ -452,6 +459,50 @@ final class ConsoleController
             return $this->fail($e);
         }
         return $this->out(['ok' => true, 'item' => $row ? $this->present($row) : null]);
+    }
+
+    /** Lancer ou arrêter la recherche automatique d'un chauffeur en service. */
+    public function autoDispatch(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        if (!PublicReference::isValid($ref)) {
+            return $this->out(['ok' => false, 'message' => 'Référence invalide.'], 400);
+        }
+        try {
+            $row = (new \FCP\Horizon\Application\AutoDispatch($this->config))->control($ref, (bool) $req->get_param('start'));
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        return $this->out(['ok' => $row !== null, 'item' => $row ? $this->present($row) : null]);
+    }
+
+    /** Renvoyer le bon de mission au chauffeur affecté. */
+    public function missionOrder(WP_REST_Request $req): WP_REST_Response
+    {
+        $ok = (new \FCP\Horizon\Application\MissionOrder($this->config))->send((string) $req->get_param('ref'), true);
+        return $this->out(['ok' => $ok, 'message' => $ok ? '' : 'Bon non envoyé : vérifiez l’e-mail du chauffeur (onglet Chauffeurs).']);
+    }
+
+    public function legal(): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'legal' => \FCP\Horizon\Application\MissionOrder::legal()]);
+    }
+
+    public function saveLegal(WP_REST_Request $req): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'legal' => \FCP\Horizon\Application\MissionOrder::saveLegal((array) $req->get_json_params())]);
+    }
+
+    /** Délai de réservation, dernière minute et hautes périodes. */
+    public function pricingRules(): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'rules' => \FCP\Horizon\Domain\Pricing\PriceModifiers::rules()]);
+    }
+
+    public function savePricingRules(WP_REST_Request $req): WP_REST_Response
+    {
+        $rules = \FCP\Horizon\Domain\Pricing\PriceModifiers::save((array) $req->get_json_params());
+        return $this->out(['ok' => true, 'rules' => $rules]);
     }
 
     /** Règle de sous-traitance (rémunération chauffeur calculée à partir du prix). */
@@ -681,7 +732,9 @@ final class ConsoleController
             'arrival'     => \FCP\Horizon\Application\ArrivalPhoto::present($flex),
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
             'pending'     => !empty($flex['console']['pending']),
-            'finance'     => Finance::course($flex, $r['payments'] ?? [], $notes),
+            'finance'     => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE) ? Finance::course($flex, $r['payments'] ?? [], $notes) : null,
+            'auto'        => \FCP\Horizon\Application\AutoDispatch::present($flex),
+            'open'        => \FCP\Horizon\Application\PartnerOffer::present($flex),
             'chatCount'   => is_array($flex['chat']['msgs'] ?? null) ? count($flex['chat']['msgs']) : 0,
             'by'          => (string) ($flex['console']['by'] ?? ''),
             'source'      => (string) ($r['source'] ?? ''),

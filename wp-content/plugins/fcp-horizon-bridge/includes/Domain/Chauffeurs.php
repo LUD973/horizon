@@ -54,6 +54,9 @@ final class Chauffeurs
             if ($id !== '' && isset($olds[$id]) && !isset($c['dossier'])) {
                 $c['dossier'] = $olds[$id]['dossier'];
             }
+            if ($id !== '' && isset($olds[$id]) && !isset($c['source'])) {
+                $c['source'] = $olds[$id]['source'];
+            }
             // Les photos de profil ne passent jamais par le tableau : on garde celles enregistrées.
             $c['photo'] = $id !== '' && isset($olds[$id]) ? $olds[$id]['photo'] : '';
             $c['photo_pending'] = $id !== '' && isset($olds[$id]) ? $olds[$id]['photo_pending'] : '';
@@ -69,6 +72,21 @@ final class Chauffeurs
         return $out;
     }
 
+    /** Ajoute un chauffeur (partenaire confirmé par la Maison). @param array<string,mixed> $c @return array<string,mixed>|null */
+    public static function add(array $c): ?array
+    {
+        $c['id'] = '';
+        $c['key'] = '';
+        $new = self::clean($c);
+        if ($new === null) {
+            return null;
+        }
+        $all = self::all();
+        $all[] = $new;
+        update_option(self::OPTION, array_slice($all, 0, 200), false);
+        return $new;
+    }
+
     /** @param array<string,mixed> $c */
     public static function clean(array $c): ?array
     {
@@ -81,6 +99,8 @@ final class Chauffeurs
             'id'      => substr($id, 0, 16),
             'name'    => $name,
             'phone'   => trim(mb_substr(preg_replace('/[^0-9+ ]/', '', (string) ($c['phone'] ?? '')) ?? '', 0, 24)),
+            'email'   => is_email(trim((string) ($c['email'] ?? ''))) ? strtolower(trim((string) $c['email'])) : '',
+            'source'  => in_array($c['source'] ?? '', ['team', 'partner'], true) ? (string) $c['source'] : 'team',
             'vehicle' => trim(mb_substr(wp_strip_all_tags((string) ($c['vehicle'] ?? '')), 0, 60)),
             'plate'   => strtoupper(trim(mb_substr(preg_replace('/[^A-Za-z0-9\- ]/', '', (string) ($c['plate'] ?? '')) ?? '', 0, 16))),
             'lang'    => \FCP\Horizon\Application\Translator::lang((string) ($c['lang'] ?? 'fr')),

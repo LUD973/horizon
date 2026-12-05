@@ -13,6 +13,7 @@ use FCP\Horizon\Data\MessageRepository;
 use FCP\Horizon\Data\PaymentRepository;
 use FCP\Horizon\Data\Providers\Stripe\StripeClient;
 use FCP\Horizon\Domain\Pricing\PriceCalculator;
+use FCP\Horizon\Domain\Pricing\PriceModifiers;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Data\SupabaseException;
 use FCP\Horizon\Data\Providers\AeroDataBox\AeroDataBoxClient;
@@ -188,6 +189,18 @@ final class RestController
             ], 422);
         }
 
+        // 5a. La Maison travaille sur réservation : délai minimum avant la prise en charge (réglé dans la Console).
+        $en = str_starts_with(strtolower((string) ($params['locale'] ?? 'fr')), 'en');
+        $mod = PriceModifiers::for((string) ($params['service_date'] ?? ''), (string) ($params['service_time'] ?? ''), null, $en);
+        if ($mod['refused'] && ($params['category'] ?? 'mobility') === 'mobility') {
+            return new WP_REST_Response([
+                'success' => false,
+                'code'    => 'too_late',
+                'errors'  => ['service_time' => PriceModifiers::leadMessage($en)],
+                'message' => PriceModifiers::leadMessage($en),
+            ], 422);
+        }
+
         // 5b. Idempotency-Key : si la même clé a déjà abouti, on renvoie la
         // réponse précédente sans recréer de demande (retries réseau).
         $idempotencyStore = $this->idempotencyStoreKey($request);
@@ -205,12 +218,29 @@ final class RestController
         $stripe = new StripeClient($this->config);
         $pricing = $params['pricing'] ?? null;
         if (is_array($pricing) && $stripe->isConfigured()) {
-            $quote = (new PriceCalculator([$this, 'roadKm']))->quote(
+            $quote = PriceModifiers::apply((new PriceCalculator([$this, 'roadKm']))->quote(
                 $pricing,
                 (string) ($params['origin'] ?? ''),
                 (string) ($params['destination'] ?? '')
-            );
+            ), $mod);
             $expected = (int) ($pricing['expected_total'] ?? 0);
+            // Haute période ou dernière minute : la page affiche le prix de la grille. Le client est prévenu une fois
+            // du tarif majoré ; s'il valide de nouveau, il est encaissé à ce tarif (affiché aussi par Stripe).
+            $warnKey = 'fcp_sur_' . md5($ip . '|' . ($params['service_date'] ?? '') . ($params['service_time'] ?? '') . '|' . ($params['origin'] ?? '') . '|' . ($params['destination'] ?? '') . '|' . ($quote['amount'] ?? 0));
+            if ($quote !== null && isset($quote['base_amount']) && $expected === (int) $quote['base_amount']) {
+                if (get_transient($warnKey)) {
+                    $expected = $quote['amount'];
+                } else {
+                    set_transient($warnKey, 1, 20 * MINUTE_IN_SECONDS);
+                    $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
+                    return new WP_REST_Response([
+                        'success' => false,
+                        'code'    => 'price_changed',
+                        'amount'  => $quote['amount'],
+                        'message' => ($en ? 'For this date the fare is ' . $fmt . ' incl. VAT (' : 'À cette date, le tarif est de ' . $fmt . ' TTC (') . implode(', ', $quote['surcharge']) . ($en ? '). Press Book again to confirm at this fare.' : '). Cliquez de nouveau sur Réserver pour confirmer à ce tarif.'),
+                    ], 409);
+                }
+            }
             if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
                 Logger::info('Écart de prix navigateur/serveur', ['client' => $expected, 'server' => $quote['amount']]);
                 $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";

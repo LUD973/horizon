@@ -679,13 +679,13 @@
     var B = S.bk; if (!B) return;
     clearTimeout(qTimer);
     qTimer = setTimeout(function () {
-      var d = bkDerived(B), body = { pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination };
+      var d = bkDerived(B), body = { pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination, date: B.date || '', time: B.time || '' };
       if (d.big || (B.mode === 'transfer' && (B.origin.trim().length < 3 || B.destination.trim().length < 3))) { S.bkQ = { tiers: {}, totals: {}, label: '' }; render(); return; }
       var key = JSON.stringify(body); if (S.bkQ && S.bkQ.key === key) return;
       S.bkQ = { key: key, tiers: (S.bkQ && S.bkQ.tiers) || {}, totals: (S.bkQ && S.bkQ.totals) || {}, loading: true }; render();
       api('quote', { method: 'POST', body: body }).then(function (j) {
         if (!S.bkQ || S.bkQ.key !== key) return;
-        S.bkQ = j.ok ? { key: key, tiers: j.tiers || {}, totals: j.totals || j.tiers || {}, label: j.label || '' } : { key: key, tiers: {}, totals: {} }; render();
+        S.bkQ = j.ok ? { key: key, tiers: j.tiers || {}, totals: j.totals || j.tiers || {}, label: j.label || '', surcharge: j.surcharge || [], tooLate: j.tooLate || '' } : { key: key, tiers: {}, totals: {} }; render();
       }).catch(function () { if (S.bkQ && S.bkQ.key === key) { S.bkQ = { key: key, tiers: {} }; render(); } });
     }, 350);
   }
@@ -820,6 +820,8 @@
       '<label class="full">Prise en charge<input name="origin" value="' + esc(B.origin) + '" placeholder="' + (tr ? 'Adresse, hôtel, aéroport ou gare' : 'Adresse ou hôtel à Paris') + '" autocomplete="off" data-addr-in="origin"><div class="es-sug" data-sug="origin">' + sugHtml('origin') + '</div>' + addrChips('origin') + favBtn('origin') + err('origin') + '</label>' +
       (tr ? '<label class="full">Destination<input name="destination" value="' + esc(B.destination) + '" placeholder="Adresse, hôtel, aéroport ou gare" autocomplete="off" data-addr-in="destination"><div class="es-sug" data-sug="destination">' + sugHtml('destination') + '</div>' + addrChips('destination') + favBtn('destination') + err('destination') + '</label>' +
         (S.bkQ && S.bkQ.label && B.origin && B.destination ? '<span class="es-note full" style="font-size:12px;color:var(--gold-t)">✓ ' + esc(S.bkQ.label) + ' · tarif calculé automatiquement</span>' : '') +
+        (S.bkQ && S.bkQ.surcharge && S.bkQ.surcharge.length ? '<span class="es-note full" style="font-size:12px">Tarif ajusté pour cette date : ' + esc(S.bkQ.surcharge.join(', ')) + '</span>' : '') +
+        (S.bkQ && S.bkQ.tooLate ? '<span class="es-err full" role="alert">' + esc(S.bkQ.tooLate) + '</span>' : '') +
         (B.origin || B.destination ? '<button type="button" class="es-link full" data-bkact="swap" style="font-size:12px;color:var(--gold-t);align-self:flex-start;padding:0">⇅ Inverser le départ et l’arrivée</button>' : '') : '') +
       (d.air ? '<label class="full">Numéro de vol<input name="flight" value="' + esc(B.flight) + '" placeholder="Ex. AF 007"><span class="es-note" style="font-size:12px;letter-spacing:0;text-transform:none">Votre chauffeur suit votre vol et s’adapte à l’heure réelle d’arrivée.</span></label>' : '') +
       (d.gare ? '<label class="full">Numéro de train (facultatif)<input name="train" value="' + esc(B.train) + '" placeholder="Ex. TGV 6201"></label>' : '') +
@@ -1242,6 +1244,7 @@
       var n = e.target.name;
       if (S.bk && (n === 'origin' || n === 'destination')) { readBk(); geocode(n); setTimeout(function () { if (S.sugItems && S.sugItems[n] && S.sugItems[n].length && document.activeElement && document.activeElement.name !== n && !(document.activeElement.dataset && document.activeElement.dataset.pick)) { S.sugItems[n] = []; var bx = root.querySelector('[data-sug="' + n + '"]'); if (bx) bx.innerHTML = ''; } }, 250); }
       else if (S.bk && e.target.hasAttribute('data-kid')) { readBk(); render(); }
+      else if (S.bk && (n === 'date' || n === 'time')) { readBk(); requote(); }
     });
     pwaSetup();
     pushInit();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace FCP\Horizon\Api;
 
 use FCP\Horizon\Application\ArrivalPhoto;
+use FCP\Horizon\Application\AutoDispatch;
 use FCP\Horizon\Application\PushNotifier;
 use FCP\Horizon\Application\RideChat;
 use FCP\Horizon\Support\WebPush;
@@ -81,6 +82,8 @@ final class DriverController
         register_rest_route(self::NS, '/driver/arrival/photo', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/close', ['methods' => 'POST', 'callback' => [$this, 'close'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/live', ['methods' => 'POST', 'callback' => [$this, 'live'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/offer', ['methods' => 'POST', 'callback' => [$this, 'offer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver', ['methods' => 'GET', 'callback' => [$this, 'show'], 'permission_callback' => $open]);
@@ -119,6 +122,47 @@ final class DriverController
             $sent = (new PushNotifier($this->config))->notify($key, ['title' => 'Nouvelle course · essai', 'body' => 'Voici le signal que vous recevrez pour chaque nouvelle course.', 'url' => self::appLink($c), 'tag' => 'fcp-test', 'ring' => true], 600, (string) $sub['endpoint']);
         }
         return $this->out(['ok' => $sent > 0, 'on' => true, 'message' => $sent > 0 ? '' : 'La notification d’essai n’a pas pu partir. Réessayez.'], 200);
+    }
+
+    /** En service / hors service, et position (application ouverte). */
+    public function live(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide ou désactivé.'], 403);
+        }
+        if (!(new RateLimiter(30))->allow('driverlive_' . $c['id'])) {
+            return $this->out(['ok' => false, 'message' => 'Trop de requêtes.'], 429);
+        }
+        $on = $request->has_param('on') ? (bool) $request->get_param('on') : null;
+        $lat = is_numeric($request->get_param('lat')) ? (float) $request->get_param('lat') : null;
+        $lng = is_numeric($request->get_param('lng')) ? (float) $request->get_param('lng') : null;
+        $acc = is_numeric($request->get_param('acc')) ? (int) $request->get_param('acc') : null;
+        $s = AutoDispatch::setLive($c['id'], $on, $lat, $lng, $acc);
+        if ($on === true) {
+            (new AutoDispatch($this->config))->tick(true);
+        }
+        return $this->out(['ok' => true, 'live' => ['on' => (bool) $s['on'], 'since' => (int) $s['since']]], 200);
+    }
+
+    /** Réponse à une course proposée : { ref, accept: true|false }. */
+    public function offer(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide ou désactivé.'], 403);
+        }
+        $ref = (string) $request->get_param('ref');
+        if (!PublicReference::isValid($ref)) {
+            return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+        }
+        try {
+            $r = (new AutoDispatch($this->config))->answer($ref, $c['id'], (bool) $request->get_param('accept'));
+        } catch (\Throwable $e) {
+            Logger::error('Réponse à la proposition impossible', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Service momentanément indisponible. Réessayez.'], 503);
+        }
+        return $this->out($r, $r['ok'] ? 200 : 409);
     }
 
     private function authorized(string $ref, string $sig): bool
@@ -216,8 +260,13 @@ final class DriverController
             $items[] = self::mission($r);
         }
         usort($items, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
+        $ad = new AutoDispatch($this->config);
+        $ad->tick(); // l'application ouverte fait avancer le dispatch automatique (au plus toutes les 25 s)
+        $live = AutoDispatch::live()[$c['id']] ?? null;
         return $this->out([
             'ok'     => true,
+            'live'   => ['on' => !empty($live['on']), 'since' => (int) ($live['since'] ?? 0)],
+            'offers' => !empty($live['on']) ? $ad->offersFor($c['id']) : [],
             'driver' => self::profile($c),
             'maison' => self::MAISON_PHONE,
             'statements' => array_values(array_filter(SelfBilling::history(200), static fn ($x) => $x['driverId'] === $c['id'])),
