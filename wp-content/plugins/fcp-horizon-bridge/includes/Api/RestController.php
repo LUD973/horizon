@@ -241,14 +241,21 @@ final class RestController
                     ], 409);
                 }
             }
+            // Écart restant (grille modifiée dans la Console, page encore affichée avec l'ancien prix) :
+            // le client est prévenu du tarif exact une fois ; s'il valide de nouveau, il est encaissé à ce tarif.
+            $gapKey = 'fcp_gap_' . md5($ip . '|' . ($params['service_date'] ?? '') . '|' . ($params['origin'] ?? '') . '|' . ($params['destination'] ?? '') . '|' . $expected . '|' . ($quote['amount'] ?? 0));
+            if ($quote !== null && $expected > 0 && $expected !== $quote['amount'] && get_transient($gapKey)) {
+                $expected = $quote['amount'];
+            }
             if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
+                set_transient($gapKey, 1, 20 * MINUTE_IN_SECONDS);
                 Logger::info('Écart de prix navigateur/serveur', ['client' => $expected, 'server' => $quote['amount']]);
                 $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
                 return new WP_REST_Response([
                     'success' => false,
                     'code'    => 'price_changed',
                     'amount'  => $quote['amount'],
-                    'message' => 'Le tarif exact de cette prestation est de ' . $fmt . ' TTC. Vérifiez votre adresse puis validez de nouveau.',
+                    'message' => ($en ? 'The exact fare for this journey is ' . $fmt . ' incl. VAT. Press Book again to confirm at this fare.' : 'Le tarif exact de cette prestation est de ' . $fmt . ' TTC. Cliquez de nouveau sur Réserver pour confirmer à ce tarif.'),
                 ], 409);
             }
         }

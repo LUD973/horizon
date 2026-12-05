@@ -91,6 +91,14 @@ final class Plugin
         // Client tenu informé : confirmation, chauffeur la veille, chauffeur sur place.
         (new \FCP\Horizon\Application\ClientJourney($this->config))->register();
 
+        // Grille tarifaire modifiée dans la Console : transmise aux pages du site, qui affichent alors les nouveaux prix.
+        add_action('wp_head', static function (): void {
+            $o = get_option(\FCP\Horizon\Domain\Pricing\PriceCalculator::GRID_OPTION);
+            if (is_array($o) && $o !== []) {
+                echo '<script>window.FCP_GRID=' . wp_json_encode(\FCP\Horizon\Domain\Pricing\PriceCalculator::grid()) . ';</script>' . "\n";
+            }
+        }, 1);
+
         // Chauffeurs en service, dispatch automatique, bon de mission, courses partagées aux partenaires WhatsApp.
         (new \FCP\Horizon\Application\AutoDispatch($this->config))->register();
         (new \FCP\Horizon\Application\MissionOrder($this->config))->register();

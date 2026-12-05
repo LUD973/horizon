@@ -64,6 +64,8 @@ final class ConsoleController
         $r('mission-order', 'POST', 'missionOrder', Roles::DISPATCH);
         $r('legal', 'GET', 'legal', Roles::MANAGE);
         $r('legal', 'POST', 'saveLegal', Roles::MANAGE);
+        $r('grid', 'GET', 'grid', Roles::FINANCE);
+        $r('grid', 'POST', 'saveGrid', Roles::MANAGE);
         $r('pricing', 'GET', 'pricingRules', Roles::FINANCE);
         $r('pricing', 'POST', 'savePricingRules', Roles::FINANCE);
         $r('payout', 'GET', 'payoutRules', Roles::FINANCE);
@@ -495,6 +497,57 @@ final class ConsoleController
     public function saveLegal(WP_REST_Request $req): WP_REST_Response
     {
         return $this->out(['ok' => true, 'legal' => \FCP\Horizon\Application\MissionOrder::saveLegal((array) $req->get_json_params())]);
+    }
+
+    /** Grille des prix clients (TTC) : trajets, zones, mise à disposition, prix au km, Greeter. */
+    public function grid(): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'grid' => \FCP\Horizon\Domain\Pricing\PriceCalculator::grid(), 'default' => \FCP\Horizon\Domain\Pricing\PriceCalculator::defaultGrid(), 'rows' => \FCP\Horizon\Domain\Pricing\PriceCalculator::GRID_ROWS, 'changed' => is_array(get_option(\FCP\Horizon\Domain\Pricing\PriceCalculator::GRID_OPTION))]);
+    }
+
+    public function saveGrid(WP_REST_Request $req): WP_REST_Response
+    {
+        $PC = \FCP\Horizon\Domain\Pricing\PriceCalculator::class;
+        $in = (array) $req->get_json_params();
+        if (!empty($in['reset'])) {
+            delete_option($PC::GRID_OPTION);
+        } else {
+            $def = $PC::defaultGrid();
+            $num = static fn ($v, float $max): ?float => is_numeric($v) && (float) $v > 0 && (float) $v <= $max ? round((float) $v, 2) : null;
+            $out = [];
+            foreach (['prices', 'zones'] as $sec) {
+                foreach ($def[$sec] as $row => $vals) {
+                    foreach ($vals as $t => $v) {
+                        $n = $num($in[$sec][$row][$t] ?? null, 20000);
+                        if ($n !== null && $n != $v) {
+                            $out[$sec][$row][$t] = $n;
+                        }
+                    }
+                }
+            }
+            foreach (['hourly' => 2000, 'rates' => 100] as $sec => $max) {
+                foreach ($def[$sec] as $t => $v) {
+                    $n = $num($in[$sec][$t] ?? null, $max);
+                    if ($n !== null && $n != $v) {
+                        $out[$sec][$t] = $n;
+                    }
+                }
+            }
+            if (isset($in['greeter']) && is_numeric($in['greeter']) && (float) $in['greeter'] >= 0 && (float) $in['greeter'] != $def['greeter']) {
+                $out['greeter'] = round((float) $in['greeter'], 2);
+            }
+            if ($out === []) {
+                delete_option($PC::GRID_OPTION);
+            } else {
+                update_option($PC::GRID_OPTION, $out, false);
+            }
+        }
+        $PC::resetCache();
+        if (function_exists('wp_cache_clear_cache')) {
+            wp_cache_clear_cache(); // les pages du site affichent la nouvelle grille tout de suite
+        }
+        $this->audit('finance.grid', '', ['reset' => !empty($in['reset'])]);
+        return $this->grid();
     }
 
     /** Délai de réservation, dernière minute et hautes périodes. */

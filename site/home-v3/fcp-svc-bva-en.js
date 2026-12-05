@@ -8,7 +8,7 @@ class Component extends DCLogic {
   constructor(p) { super(p); this.state = { dir: 'arr', tier: 'e', bk: false }; }
   renderVals() {
     const S = this.state;
-    const P = { c: 190, e: 260, s: 410, v: 310 };
+    const P = (window.FCP_GRID && FCP_GRID.prices.beauvais) || { c: 190, e: 260, s: 410, v: 310 };
     const N = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
     const fmt = n => n + ' €';
     const on = (a) => ({ bg: a ? '#0B1F3A' : '#FFFFFF', fg: a ? '#F6F1E7' : '#0B1F3A', border: a ? '#0B1F3A' : 'rgba(11,31,58,.18)', sel: a ? 'true' : 'false' });
@@ -608,7 +608,7 @@ function kindOf(t) {
   if (/^gare\b/.test(n)) return 'gare';
   return null;
 }
-var RATES = { c: 2.50, e: 3.13, s: 5.63, v: 3.50 }, DIST = {}, KM = { km: 0 };
+var RATES = (window.FCP_GRID && FCP_GRID.rates) || { c: 2.50, e: 3.13, s: 5.63, v: 3.50 }, DIST = {}, KM = { km: 0 };
 function hav(a, b) { var R = 6371, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r; var x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); }
 var kmComp = null;
 API.kmGrid = function (base) {

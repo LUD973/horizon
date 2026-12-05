@@ -50,6 +50,69 @@ final class PriceCalculator
     ];
     public const GREETER = 250;
 
+    public const GRID_OPTION = 'fcp_price_grid';
+    /** Libellés de la grille modifiable dans la Console (onglet Finances). */
+    public const GRID_ROWS = [
+        'prices' => ['ville' => 'Trajet dans Paris', 'airport' => 'Paris ↔ CDG, Orly, Le Bourget', 'cdgorly' => 'CDG ↔ Orly', 'beauvais' => 'Paris ↔ Beauvais', 'disney' => 'Paris ↔ Disneyland', 'gare' => 'Gare (dans Paris)', 'half' => 'Demi-journée (4 h)', 'day' => 'Journée (8 h)'],
+        'zones'  => ['paris' => 'Zone Paris', 'petite' => 'Zone petite couronne', 'grande' => 'Zone grande couronne'],
+    ];
+
+    /** @var array<string,mixed>|null */
+    private static ?array $grid = null;
+
+    /**
+     * Grille en vigueur : celle du code, remplacée case par case par les montants enregistrés dans la Console.
+     *
+     * @return array{prices:array<string,array<string,float>>,zones:array<string,array<string,float>>,hourly:array<string,float>,rates:array<string,float>,greeter:float}
+     */
+    public static function grid(): array
+    {
+        if (self::$grid !== null) {
+            return self::$grid;
+        }
+        $g = ['prices' => self::PRICES, 'zones' => self::ZONES, 'hourly' => self::HOURLY, 'rates' => self::RATES, 'greeter' => self::GREETER];
+        $o = function_exists('get_option') ? get_option(self::GRID_OPTION) : null;
+        if (is_array($o)) {
+            foreach (['prices', 'zones'] as $sec) {
+                foreach ($g[$sec] as $row => $vals) {
+                    foreach ($vals as $t => $v) {
+                        if (isset($o[$sec][$row][$t]) && is_numeric($o[$sec][$row][$t]) && (float) $o[$sec][$row][$t] > 0) {
+                            $g[$sec][$row][$t] = (float) $o[$sec][$row][$t];
+                        }
+                    }
+                }
+            }
+            foreach (['hourly', 'rates'] as $sec) {
+                foreach ($g[$sec] as $t => $v) {
+                    if (isset($o[$sec][$t]) && is_numeric($o[$sec][$t]) && (float) $o[$sec][$t] > 0) {
+                        $g[$sec][$t] = (float) $o[$sec][$t];
+                    }
+                }
+            }
+            if (isset($o['greeter']) && is_numeric($o['greeter']) && (float) $o['greeter'] >= 0) {
+                $g['greeter'] = (float) $o['greeter'];
+            }
+        }
+        return self::$grid = $g;
+    }
+
+    /** Grille d'origine (pour « revenir aux tarifs d'origine »). */
+    public static function defaultGrid(): array
+    {
+        return ['prices' => self::PRICES, 'zones' => self::ZONES, 'hourly' => self::HOURLY, 'rates' => self::RATES, 'greeter' => self::GREETER];
+    }
+
+    public static function resetCache(): void
+    {
+        self::$grid = null;
+    }
+
+    /** @return mixed */
+    private static function g(string $k)
+    {
+        return self::grid()[$k];
+    }
+
     /** @var callable|null fn(array $a, array $b): ?int  distance routière en km */
     private $router;
 
@@ -98,7 +161,7 @@ final class PriceCalculator
                     $lines[] = 'Aller et retour';
                 }
                 if (!empty($p['greeter']) && in_array($t[3], ['airport', 'cdgorly'], true)) {
-                    $amount += self::GREETER;
+                    $amount += self::g('greeter');
                     $lines[] = 'Service Greeter';
                 }
                 break;
@@ -110,17 +173,17 @@ final class PriceCalculator
                     if ($h < 1 || $h > 24) {
                         return null;
                     }
-                    $amount = self::HOURLY[$tier] * $h;
+                    $amount = self::g('hourly')[$tier] * $h;
                     $label = 'Mise à disposition · ' . $h . ' h';
                 } elseif ($dur === 'days') {
                     $d = (int) ($p['mad_d'] ?? 0);
                     if ($d < 1 || $d > 30) {
                         return null;
                     }
-                    $amount = self::PRICES['day'][$tier] * $d;
+                    $amount = self::g('prices')['day'][$tier] * $d;
                     $label = 'Mise à disposition · ' . $d . ' jours';
                 } elseif ($dur === 'half' || $dur === 'day') {
-                    $amount = self::PRICES[$dur][$tier];
+                    $amount = self::g('prices')[$dur][$tier];
                     $label = 'Mise à disposition · ' . ($dur === 'half' ? 'demi-journée (4 h)' : 'journée (8 h)');
                 } else {
                     return null;
@@ -202,27 +265,27 @@ final class PriceCalculator
 
         if ($route === 'ville') {
             if ($zone === 'paris') {
-                return [self::ZONES['paris'], 0, $label . ' · Paris', $route];
+                return [self::g('zones')['paris'], 0, $label . ' · Paris', $route];
             }
-            $base = $zone === 'hors' ? self::ZONES['grande'] : self::ZONES[$zone];
+            $base = $zone === 'hors' ? self::g('zones')['grande'] : self::g('zones')[$zone];
             $g = $this->kmGrid($base, $p, $origin, $destination, $km);
             if ($g === null) {
                 if ($zone === 'hors') {
                     return null;
                 }
-                return [self::ZONES[$zone], 0, $label, $route];
+                return [self::g('zones')[$zone], 0, $label, $route];
             }
             return [$g, $km, $label . ' · ' . $km . ' km', $route];
         }
 
         if ($route !== 'cdgorly' && $this->outsideParis($p, $origin, $destination, $ka, $kb)) {
-            $g = $this->kmGrid(self::PRICES[$route], $p, $origin, $destination, $km);
+            $g = $this->kmGrid(self::g('prices')[$route], $p, $origin, $destination, $km);
             if ($g === null) {
                 return null; // adresse hors Paris non localisée : sur devis
             }
             return [$g, $km, $label . ' · ' . $km . ' km', $route];
         }
-        return [self::PRICES[$route], 0, $label, $route];
+        return [self::g('prices')[$route], 0, $label, $route];
     }
 
     private function outsideParis(array $p, string $origin, string $destination, ?string $ka, ?string $kb): bool
@@ -258,7 +321,7 @@ final class PriceCalculator
         }
         $km = (int) ($d ?? round(self::hav($a, $b) * 1.3));
         $g = [];
-        foreach (self::RATES as $k => $rate) {
+        foreach (self::g('rates') as $k => $rate) {
             $g[$k] = (int) max($base[$k], ceil($km * $rate / 5) * 5);
         }
         return $g;

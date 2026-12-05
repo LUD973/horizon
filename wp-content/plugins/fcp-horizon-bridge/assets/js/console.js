@@ -908,6 +908,36 @@
     if (p === 'custom') { var f = document.getElementById('fin-from'), to = document.getElementById('fin-to'); if (f && to && f.value && to.value) return [f.value, to.value]; }
     return [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))];
   }
+  // Grille des prix clients TTC, modifiable par le gérant.
+  function gridBlock() {
+    var G = S.grid;
+    if (!G) { api('grid').then(function (j) { if (j.ok) { S.grid = j; if (S.tab === 'finance') renderFinance(); } }); return ''; }
+    var g = G.grid, d = G.default, ed = CAN.manage, T = [['c', 'Confort'], ['e', 'Business'], ['s', 'Signature'], ['v', 'Van']];
+    var cell = function (sec, row, t, v, dv) { var key = sec + '|' + row + '|' + t; return '<td' + (v != dv ? ' class="chg" title="Tarif d’origine : ' + String(dv).replace('.', ',') + '"' : '') + '>' + (ed ? '<input data-grid="' + key + '" inputmode="decimal" value="' + String(v).replace('.', ',') + '">' : eur(v)) + '</td>'; };
+    var row = function (sec, k, label) { return '<tr><th>' + esc(label) + '</th>' + T.map(function (t) { return cell(sec, k, t[0], g[sec][k][t[0]], d[sec][k][t[0]]); }).join('') + '</tr>'; };
+    var h = '<details class="fcpc-payout"' + (S.gridOpen ? ' open' : '') + '><summary><b>Grille des prix clients</b> · ' + (G.changed ? 'modifiée' : 'tarifs d’origine') + ' · prix TTC par gamme</summary>' +
+      '<p class="fcpc-note">Les prix que paient vos clients, avant majorations (haute période, dernière minute). Ils s’appliquent à la réservation en ligne, à Mon espace et au paiement dès l’enregistrement. Une case modifiée est surlignée ; survolez-la pour voir le tarif d’origine.</p>' +
+      '<table class="fcpc-table fcpc-grid2"><thead><tr><th>Trajet</th>' + T.map(function (t) { return '<th>' + t[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      Object.keys(G.rows.prices).map(function (k) { return row('prices', k, G.rows.prices[k]); }).join('') +
+      '<tr class="sep"><th colspan="5">Trajets dans Paris et autour, selon la zone</th></tr>' + Object.keys(G.rows.zones).map(function (k) { return row('zones', k, G.rows.zones[k]); }).join('') +
+      '<tr class="sep"><th colspan="5">Mise à disposition et longues distances</th></tr>' +
+      '<tr><th>Mise à disposition, par heure</th>' + T.map(function (t) { return cell('hourly', '', t[0], g.hourly[t[0]], d.hourly[t[0]]); }).join('') + '</tr>' +
+      '<tr><th>Prix au kilomètre (hors Paris)</th>' + T.map(function (t) { return cell('rates', '', t[0], g.rates[t[0]], d.rates[t[0]]); }).join('') + '</tr></tbody></table>' +
+      (ed ? '<div class="fcpc-acts" style="margin-top:10px"><button class="fcpc-btn pri" data-act="grid-save">Enregistrer la grille</button>' + (G.changed ? '<button class="fcpc-btn" data-act="grid-reset">Revenir aux tarifs d’origine</button>' : '') + '</div>' : '<p class="fcpc-note">Seul le gérant peut modifier la grille.</p>') +
+      '<p class="fcpc-note">Les prix écrits dans le texte des pages (« à partir de 110 € ») ne changent pas d’eux-mêmes : demandez-moi de les mettre à jour après un changement de grille.</p></details>';
+    return h;
+  }
+  function saveGrid(btn, reset) {
+    var b = { prices: {}, zones: {}, hourly: {}, rates: {} };
+    if (reset) { if (!confirm('Revenir aux tarifs d’origine pour toute la grille ?')) return; b = { reset: 1 }; }
+    else main().querySelectorAll('[data-grid]').forEach(function (i) {
+      var p = i.getAttribute('data-grid').split('|'), v = +String(i.value).replace(',', '.').replace(/\s|€/g, '');
+      if (!(v > 0)) return;
+      if (p[0] === 'hourly' || p[0] === 'rates') b[p[0]][p[2]] = v; else { b[p[0]][p[1]] = b[p[0]][p[1]] || {}; b[p[0]][p[1]][p[2]] = v; }
+    });
+    btn.disabled = true;
+    api('grid', b).then(function (j) { btn.disabled = false; if (!j.ok) { toast(j.message || 'Enregistrement impossible.'); return; } S.grid = j; S.gridOpen = true; renderFinance(); toast(reset ? 'Grille d’origine rétablie.' : 'Grille enregistrée : les nouveaux prix s’appliquent dès maintenant.'); });
+  }
   function legalBlock() {
     if (!CAN.manage) return '';
     var G = S.legal;
@@ -1007,6 +1037,7 @@
     h += '<div class="fcpc-kpis">' + kpi(T.courses, 'Courses') + kpi(eur(T.ttc), 'Chiffre d’affaires TTC') + kpi(eur(T.ht), 'Chiffre d’affaires HT') +
       kpi(eur(T.margin), 'Marge mesurée') + kpi(T.pct == null ? '—' : T.pct + ' %', 'Taux de marge', T.pct != null && T.pct < 20) + '</div>';
     h += '<p class="fcpc-note" style="margin-top:-10px">' + T.priced + ' course(s) avec prix, ' + T.costed + ' avec rémunération chauffeur. La marge n’est mesurée que lorsque les deux sont connus.</p>';
+    h += gridBlock();
     h += pricingBlock();
     h += payoutBlock();
     h += legalBlock();
@@ -1316,6 +1347,8 @@
       case 'reload': return loadBoard();
       case 'po-save': return savePayout(t);
       case 'pr-save': return savePricing(t);
+      case 'grid-save': return saveGrid(t, false);
+      case 'grid-reset': return saveGrid(t, true);
       case 'lg-save': var lg = {}; ['evtc', 'company', 'address', 'siret', 'phone'].forEach(function (k) { lg[k] = document.getElementById('lg-' + k).value; }); t.disabled = true; return api('legal', lg).then(function (j) { t.disabled = false; if (j.ok) { S.legal = j.legal; renderFinance(); toast('Mentions du bon de mission enregistrées.'); } else toast(j.message || 'Enregistrement impossible.'); });
       case 'per-add': readPeriods(); S.perDraft.push({ name: '', from: C.today, to: C.today, pct: 20 }); S.pricingOpen = true; return renderFinance();
       case 'cal-prev': calShift(-1); return loadCal();

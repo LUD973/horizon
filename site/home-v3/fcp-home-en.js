@@ -75,12 +75,12 @@ class Component extends DCLogic {
     const bModesLight = modeDefs.map(m => ({ label: m.label, sel: S.bMode === m.k ? 'true' : 'false', ...chip(S.bMode === m.k, false), pick: () => this.setState({ bMode: m.k }) }));
     const ROUTE_DEF = [{ k: 'ville', l: 'Trajet en ville · A → B' }, { k: 'airport', l: 'Paris ↔ CDG · Orly · Le Bourget' }, { k: 'cdgorly', l: 'CDG ↔ Orly' }, { k: 'beauvais', l: 'Paris ↔ Beauvais' }, { k: 'disney', l: 'Paris ↔ Disneyland' }, { k: 'gare', l: 'Paris ↔ Gare' }, { k: 'other', l: 'Autre trajet' }];
     const routes = ROUTE_DEF.map(r => ({ label: r.l, ...chip(S.bRoute === r.k, false), pick: () => { this.setState({ bRoute: r.k, routeManual: false, routeAuto: false }); setTimeout(() => FCP_API.detectRoute(this), 0); } }));
-    const PRICES = { ville: { c: 65, e: 85, s: 140, v: 90 }, airport: { c: 110, e: 135, s: 220, v: 150 }, cdgorly: { c: 125, e: 170, s: 250, v: 175 }, beauvais: { c: 190, e: 260, s: 410, v: 310 }, disney: { c: 125, e: 170, s: 280, v: 175 }, gare: { c: 65, e: 85, s: 140, v: 90 }, 'Demi-journée': { c: 280, e: 340, s: 540, v: 380 }, 'Journée': { c: 540, e: 680, s: 1050, v: 740 } };
+    const PRICES = (window.FCP_GRID && FCP_GRID.prices) || { ville: { c: 65, e: 85, s: 140, v: 90 }, airport: { c: 110, e: 135, s: 220, v: 150 }, cdgorly: { c: 125, e: 170, s: 250, v: 175 }, beauvais: { c: 190, e: 260, s: 410, v: 310 }, disney: { c: 125, e: 170, s: 280, v: 175 }, gare: { c: 65, e: 85, s: 140, v: 90 }, 'Demi-journée': { c: 280, e: 340, s: 540, v: 380 }, 'Journée': { c: 540, e: 680, s: 1050, v: 740 } };
     const isTr = S.bMode === 'transfer';
     const zone = S.bZone || 'paris';
-    const ZONES = { paris: { c: 65, e: 85, s: 140, v: 90 }, petite: { c: 85, e: 100, s: 175, v: 115 }, grande: { c: 120, e: 140, s: 230, v: 160 } };
+    const ZONES = (window.FCP_GRID && FCP_GRID.zones) || { paris: { c: 65, e: 85, s: 140, v: 90 }, petite: { c: 85, e: 100, s: 175, v: 115 }, grande: { c: 120, e: 140, s: 230, v: 160 } };
     const zones = [['paris', 'Paris'], ['petite', 'Petite couronne'], ['grande', 'Grande couronne'], ['hors', 'Hors Île-de-France']].map(z => ({ label: z[1], ...chip(zone === z[0], false), pick: () => { this.setState({ bZone: z[0], routeManual: false, routeAuto: false }); setTimeout(() => FCP_API.detectRoute(this), 0); } }));
-    const HOURLY = { c: 75, e: 90, s: 140, v: 100 };
+    const HOURLY = (window.FCP_GRID && FCP_GRID.hourly) || { c: 75, e: 90, s: 140, v: 100 };
     const madH = S.madH || 3, madD = S.madD || 2;
     const scale = (g, n) => ({ c: g.c * n, e: g.e * n, s: g.s * n, v: g.v * n });
     const offParis = isTr && S.bRoute !== 'ville' && S.bRoute !== 'cdgorly' && FCP_API.outsideParis();
@@ -463,12 +463,12 @@ class Component extends DCLogic {
     const bModesLight = modeDefs.map(m => ({ label: m.label, sel: S.bMode === m.k ? 'true' : 'false', ...chip(S.bMode === m.k, false), pick: () => this.setState({ bMode: m.k }) }));
     const ROUTE_DEF = [{ k: 'ville', l: 'Trajet en ville · A → B' }, { k: 'airport', l: 'Paris ↔ CDG · Orly · Le Bourget' }, { k: 'cdgorly', l: 'CDG ↔ Orly' }, { k: 'beauvais', l: 'Paris ↔ Beauvais' }, { k: 'disney', l: 'Paris ↔ Disneyland' }, { k: 'gare', l: 'Paris ↔ Gare' }, { k: 'other', l: 'Autre trajet' }];
     const routes = ROUTE_DEF.map(r => ({ label: r.l, ...chip(S.bRoute === r.k, false), pick: () => { this.setState({ bRoute: r.k, routeManual: false, routeAuto: false }); setTimeout(() => FCP_API.detectRoute(this), 0); } }));
-    const PRICES = { ville: { c: 65, e: 85, s: 140, v: 90 }, airport: { c: 110, e: 135, s: 220, v: 150 }, cdgorly: { c: 125, e: 170, s: 250, v: 175 }, beauvais: { c: 190, e: 260, s: 410, v: 310 }, disney: { c: 125, e: 170, s: 280, v: 175 }, gare: { c: 65, e: 85, s: 140, v: 90 }, 'Demi-journée': { c: 280, e: 340, s: 540, v: 380 }, 'Journée': { c: 540, e: 680, s: 1050, v: 740 } };
+    const PRICES = (window.FCP_GRID && FCP_GRID.prices) || { ville: { c: 65, e: 85, s: 140, v: 90 }, airport: { c: 110, e: 135, s: 220, v: 150 }, cdgorly: { c: 125, e: 170, s: 250, v: 175 }, beauvais: { c: 190, e: 260, s: 410, v: 310 }, disney: { c: 125, e: 170, s: 280, v: 175 }, gare: { c: 65, e: 85, s: 140, v: 90 }, 'Demi-journée': { c: 280, e: 340, s: 540, v: 380 }, 'Journée': { c: 540, e: 680, s: 1050, v: 740 } };
     const isTr = S.bMode === 'transfer';
     const zone = S.bZone || 'paris';
-    const ZONES = { paris: { c: 65, e: 85, s: 140, v: 90 }, petite: { c: 85, e: 100, s: 175, v: 115 }, grande: { c: 120, e: 140, s: 230, v: 160 } };
+    const ZONES = (window.FCP_GRID && FCP_GRID.zones) || { paris: { c: 65, e: 85, s: 140, v: 90 }, petite: { c: 85, e: 100, s: 175, v: 115 }, grande: { c: 120, e: 140, s: 230, v: 160 } };
     const zones = [['paris', 'Paris'], ['petite', 'Petite couronne'], ['grande', 'Grande couronne'], ['hors', 'Hors Île-de-France']].map(z => ({ label: z[1], ...chip(zone === z[0], false), pick: () => { this.setState({ bZone: z[0], routeManual: false, routeAuto: false }); setTimeout(() => FCP_API.detectRoute(this), 0); } }));
-    const HOURLY = { c: 75, e: 90, s: 140, v: 100 };
+    const HOURLY = (window.FCP_GRID && FCP_GRID.hourly) || { c: 75, e: 90, s: 140, v: 100 };
     const madH = S.madH || 3, madD = S.madD || 2;
     const scale = (g, n) => ({ c: g.c * n, e: g.e * n, s: g.s * n, v: g.v * n });
     const offParis = isTr && S.bRoute !== 'ville' && S.bRoute !== 'cdgorly' && FCP_API.outsideParis();
@@ -1460,7 +1460,7 @@ function kindOf(t) {
   if (/^gare\b/.test(n)) return 'gare';
   return null;
 }
-var RATES = { c: 2.50, e: 3.13, s: 5.63, v: 3.50 }, DIST = {}, KM = { km: 0 };
+var RATES = (window.FCP_GRID && FCP_GRID.rates) || { c: 2.50, e: 3.13, s: 5.63, v: 3.50 }, DIST = {}, KM = { km: 0 };
 function hav(a, b) { var R = 6371, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r; var x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); }
 var kmComp = null;
 API.kmGrid = function (base) {
