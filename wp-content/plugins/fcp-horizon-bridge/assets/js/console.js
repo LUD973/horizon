@@ -304,7 +304,94 @@
       S.acc = r; renderAccounts();
     });
   }
+  /* ---------- Marque blanche et programmes (événements, services dédiés) ---------- */
+  function orgOf(id) { return ((S.acc && S.acc.items) || []).filter(function (o) { return o.id === id; })[0] || { name: '', members: [] }; }
+  function loadProgs(org) { S.pg = { view: 'list', org: org }; api('programs?org=' + encodeURIComponent(org)).then(function (r) { if (!r.ok) { toast(r.message || 'Indisponible.'); return; } S.pg.data = r; renderPg(); }); }
+  function loadProg(id) { S.pg = { view: 'one', id: id, org: (S.pg && S.pg.org) || '' }; api('program?id=' + encodeURIComponent(id)).then(function (r) { if (!r.ok) { toast(r.message || 'Indisponible.'); return; } S.pg.data = r; S.pg.org = r.program.org; renderPg(); }); }
+  var ST_PG = { planned: ['En préparation', ''], assigned: ['Chauffeur confirmé', 'g'], en_route: ['En route', 'warn'], on_site: ['Sur place', 'warn'], on_board: ['À bord', 'ok'], done: ['Terminée', 'ok'] };
+  function brandPreview(b) { return '<div style="display:inline-flex;align-items:center;gap:14px;padding:14px 20px;border-radius:10px;background:' + esc(b.primary) + ';color:#fff;min-width:260px">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="" style="max-height:38px;max-width:140px;object-fit:contain">' : '<span style="font-family:Georgia,serif;font-size:20px">' + esc(b.name || 'Nom affiché') + '</span>') + '<span style="margin-left:auto;padding:4px 10px;border-radius:14px;background:' + esc(b.accent) + ';color:#111;font-size:11px">Statut</span></div>'; }
+  function renderPg() {
+    var P = S.pg, canEdit = CAN.manage || CAN.create, o = orgOf(P.org), h = '';
+    if (P.view === 'list') {
+      var r = P.data, b = r.brand;
+      h += '<div style="margin-bottom:14px"><button class="fcpc-btn sm" data-pgback="acc">‹ Comptes</button></div><div class="fcpc-head"><div><h2>' + esc(o.name) + ' · marque blanche</h2><div class="fcpc-sub">L’application des invités et des collaborateurs s’affiche au nom et aux couleurs du client. Une mention discrète « Service opéré par French Class Prestige » reste en bas de page.</div></div></div>';
+      h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
+        '<label class="fcpc-f"><span>Nom affiché</span><input id="br-name" value="' + esc(b.name) + '" placeholder="' + esc(o.name) + '"></label>' +
+        '<label class="fcpc-f"><span>Couleur principale</span><input type="color" id="br-primary" value="' + esc(b.primary) + '"></label>' +
+        '<label class="fcpc-f"><span>Couleur d’accent</span><input type="color" id="br-accent" value="' + esc(b.accent) + '"></label>' +
+        '<label class="fcpc-f"><span>Logo (PNG, JPEG ou WebP, fond transparent idéal)</span><input type="file" id="br-logo" accept="image/png,image/jpeg,image/webp"></label></div>' +
+        '<label class="fcpc-ck" style="margin:6px 0 12px"><input type="checkbox" id="br-on"' + (b.on ? ' checked' : '') + '> Activer la marque blanche pour ce compte</label>' +
+        '<div style="margin-bottom:12px">' + brandPreview({ name: b.name || o.name, logo: b.logo, primary: b.primary, accent: b.accent }) + '</div>' +
+        (canEdit ? '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-brsave="' + esc(P.org) + '">Enregistrer la marque</button></div>' : '') + '</div>';
+      h += '<div class="fcpc-head"><div><h2 style="font-size:24px">Programmes</h2><div class="fcpc-sub">Un événement (Fashion Week, séminaire, mariage) ou un service permanent (les clients d’un hôtel, les dirigeants d’une société). Chaque invité reçoit son lien personnel.</div></div></div>';
+      if (canEdit) h += '<div class="fcpc-atnew" style="margin-bottom:14px"><div class="fcpc-grid">' +
+        '<label class="fcpc-f"><span>Nom du programme</span><input id="pg-name" placeholder="Ex. Paris Fashion Week · mars 2027"></label>' +
+        '<label class="fcpc-f"><span>Du (facultatif)</span><input type="date" id="pg-start"></label><label class="fcpc-f"><span>Au (facultatif : vide = permanent)</span><input type="date" id="pg-end"></label>' +
+        '<label class="fcpc-f"><span>Coordinateur côté client</span><select id="pg-coord"><option value="">—</option>' + o.members.filter(function (m) { return m.status === 'active'; }).map(function (m) { return '<option value="' + esc(m.contact) + '">' + esc((m.first + ' ' + m.last).trim()) + '</option>'; }).join('') + '</select></label></div>' +
+        '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-pgnew="' + esc(P.org) + '">Créer le programme</button></div></div>';
+      h += r.items.length ? '<table class="fcpc-table"><thead><tr><th>Programme</th><th>Dates</th><th>Invités</th><th></th></tr></thead><tbody>' + r.items.map(function (p) {
+        return '<tr><td><b>' + esc(p.name) + '</b></td><td>' + (p.start ? esc(p.start) + (p.end ? ' → ' + esc(p.end) : '') : 'Permanent') + '</td><td>' + p.guests + '</td><td><button class="fcpc-btn sm" data-pgopen="' + esc(p.id) + '">Ouvrir</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="fcpc-empty">Aucun programme pour ce compte.</div>';
+    } else {
+      var d = P.data, pr = d.program, rides = d.rides || [], byG = {};
+      rides.forEach(function (x) { (byG[x.guest] = byG[x.guest] || []).push(x); });
+      h += '<div style="margin-bottom:14px"><button class="fcpc-btn sm" data-pgback="list">‹ ' + esc(o.name || 'Programmes') + '</button></div>';
+      h += '<div class="fcpc-head"><div><h2>' + esc(pr.name) + '</h2><div class="fcpc-sub">' + (pr.start ? 'Du ' + esc(pr.start) + (pr.end ? ' au ' + esc(pr.end) : '') : 'Programme permanent') + ' · ' + pr.guests.length + ' invité' + (pr.guests.length > 1 ? 's' : '') + ' · ' + rides.length + ' course' + (rides.length > 1 ? 's' : '') + '</div></div><div>' + brandPreview(d.applied) + '</div></div>';
+      h += '<div class="fcpc-kpis">' + kpi(rides.filter(function (x) { return x.state === 'planned'; }).length, 'Sans chauffeur', rides.some(function (x) { return x.state === 'planned'; })) + kpi(rides.filter(function (x) { return ['en_route', 'on_site', 'on_board'].indexOf(x.state) >= 0; }).length, 'En cours') + kpi(rides.filter(function (x) { return x.state === 'done'; }).length, 'Terminées') + '</div>';
+      h += '<h3>Invités</h3>' + (pr.guests.length ? '<table class="fcpc-table"><thead><tr><th>Invité</th><th>Contact</th><th>Langue</th><th>Courses</th><th>Son application</th><th></th></tr></thead><tbody>' + pr.guests.map(function (g) {
+        var wa = g.phone ? 'https://wa.me/' + g.phone.replace(/\D/g, '') + '?text=' + encodeURIComponent((g.lang === 'fr' ? 'Bonjour ' + g.first + ', voici votre programme et votre chauffeur pour ' : 'Hello ' + g.first + ', here are your programme and chauffeur for ') + pr.name + ' : ' + g.link) : '';
+        return '<tr><td><b>' + esc((g.first + ' ' + g.last).trim()) + '</b></td><td>' + esc(g.phone || '—') + '<br><span class="fcpc-note" style="margin:0">' + esc(g.email || '') + '</span></td><td>' + esc((g.lang || 'fr').toUpperCase()) + '</td><td>' + ((byG[g.id] || []).length) + '</td>' +
+          '<td style="white-space:nowrap"><button class="fcpc-btn sm" data-pgcopy="' + esc(g.link) + '">Copier le lien</button>' + (wa ? ' <a class="fcpc-btn sm" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + ' <a class="fcpc-btn sm" href="' + esc(g.link) + '" target="_blank" rel="noopener">Voir</a></td>' +
+          '<td>' + (canEdit ? '<button class="fcpc-btn sm" data-pgrm="' + esc(g.id) + '">Retirer</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="fcpc-empty">Aucun invité pour l’instant.</div>');
+      if (canEdit) h += '<div class="fcpc-atnew" style="margin:12px 0 18px"><div class="fcpc-sub" style="margin-bottom:6px"><b>Ajouter des invités</b> · une ligne par invité, collée depuis un tableur : Prénom Nom ; téléphone ; e-mail ; langue (fr, en, it…)</div><textarea id="pg-guests" rows="4" placeholder="Anna Rossi ; +39 333 123 4567 ; anna@exemple.it ; it"></textarea><div class="fcpc-atbar"><button class="fcpc-btn gold" data-pgguests="' + esc(pr.id) + '">Ajouter</button></div></div>';
+      h += '<h3>Plan de mission</h3>';
+      if (canEdit) h += '<div class="fcpc-atnew" style="margin-bottom:14px"><div class="fcpc-sub" style="margin-bottom:6px">Une ligne par course, collée depuis le tableur du client : <b>date ; heure ; invité ; départ ; arrivée ; vol ou train ; passagers ; gamme (c, e, s, v)</b>. Les courses arrivent « à valider » : vous fixez le tarif et affectez les chauffeurs comme d’habitude.</div><textarea id="pg-plan" rows="5" placeholder="03/03/2027 ; 08:30 ; Anna Rossi ; Hôtel Plaza Athénée ; Carrousel du Louvre ; ; 1 ; s">' + esc(P.plan || '') + '</textarea>' +
+        (P.prev ? '<div style="margin-top:10px">' + (P.prev.errors && P.prev.errors.length ? '<p class="fcpc-note" style="color:#9b2c2c">' + P.prev.errors.map(esc).join('<br>') + '</p>' : '<table class="fcpc-table"><thead><tr><th>Date</th><th>Heure</th><th>Invité</th><th>Trajet</th><th>Vol / train</th><th>Pax</th><th>Gamme</th></tr></thead><tbody>' + P.prev.preview.map(function (x) { return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.time) + '</td><td>' + esc(x.guest) + '</td><td>' + esc(x.origin) + (x.dest ? ' → ' + esc(x.dest) : '') + '</td><td>' + esc(x.travel) + '</td><td>' + x.pax + '</td><td>' + esc(x.range) + '</td></tr>'; }).join('') + '</tbody></table>') + '</div>' : '') +
+        '<div class="fcpc-atbar"><button class="fcpc-btn" data-pgplan="dry">Vérifier</button>' + (P.prev && !(P.prev.errors && P.prev.errors.length) && P.prev.preview.length ? '<button class="fcpc-btn gold" data-pgplan="go">Créer ' + P.prev.preview.length + ' course' + (P.prev.preview.length > 1 ? 's' : '') + '</button>' : '') + '</div></div>';
+      h += rides.length ? '<table class="fcpc-table"><thead><tr><th>Date</th><th>Heure</th><th>Invité</th><th>Trajet</th><th>Chauffeur</th><th>Statut</th><th></th></tr></thead><tbody>' + rides.map(function (x) {
+        var g = pr.guests.filter(function (y) { return y.id === x.guest; })[0], st = ST_PG[x.state] || [x.label, ''];
+        return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.time) + '</td><td>' + esc(g ? (g.first + ' ' + g.last).trim() : '—') + '</td><td>' + esc(x.origin) + (x.dest ? ' → ' + esc(x.dest) : '') + (x.flight ? '<br><span class="fcpc-note" style="margin:0">Vol ' + esc(x.flight) + '</span>' : '') + '</td><td>' + (x.chauffeur ? esc(x.chauffeur.name + ' · ' + x.chauffeur.vehicle) : '<span class="fcpc-note" style="margin:0">À affecter</span>') + '</td><td><span class="fcpc-tag ' + st[1] + '">' + esc(st[0]) + '</span></td><td><button class="fcpc-btn sm" data-pgref="' + esc(x.ref) + '">Fiche</button></td></tr>';
+      }).join('') + '</tbody></table>' : '';
+    }
+    main().innerHTML = h;
+  }
+  function pgClick(t) {
+    var a, P = S.pg;
+    if ((a = t.getAttribute('data-pgorg'))) { loadProgs(a); return true; }
+    if (!P) return false;
+    if ((a = t.getAttribute('data-pgback'))) { if (a === 'acc') { S.pg = null; renderAccounts(); } else loadProgs(P.org); return true; }
+    if ((a = t.getAttribute('data-pgopen'))) { loadProg(a); return true; }
+    if ((a = t.getAttribute('data-pgref'))) { var ref = a; if (findItem(ref)) { openDrawer(ref); return true; } api('enquiries').then(function (r) { S.list = r.items || S.list; if (findItem(ref)) openDrawer(ref); else toast('Course ' + ref + ' : ouvrez-la dans Réservations.'); }); return true; }
+    if ((a = t.getAttribute('data-brsave'))) {
+      var v = function (k) { var el = document.getElementById(k); return el ? el.value.trim() : ''; }, f = document.getElementById('br-logo');
+      var body = { action: 'brand', org: a, name: v('br-name'), primary: v('br-primary'), accent: v('br-accent'), on: document.getElementById('br-on').checked };
+      var send = function () { t.disabled = true; api('programs', body).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Logo refusé : PNG, JPEG ou WebP de 1,5 Mo au plus.'); return; } toast('Marque enregistrée.'); loadProgs(a); }); };
+      if (f && f.files && f.files[0]) { if (f.files[0].size > 1500000) { toast('Logo trop lourd (1,5 Mo au plus).'); return true; } var rd = new FileReader(); rd.onload = function () { body.logo_data = rd.result; send(); }; rd.readAsDataURL(f.files[0]); } else send();
+      return true;
+    }
+    if ((a = t.getAttribute('data-pgnew'))) {
+      var n = document.getElementById('pg-name').value.trim(); if (n.length < 2) { toast('Donnez un nom au programme.'); return true; }
+      api('programs', { action: 'create', org: a, name: n, start: document.getElementById('pg-start').value, end: document.getElementById('pg-end').value, coord: document.getElementById('pg-coord').value }).then(function (r) { if (!r.ok) { toast(r.message || 'Création impossible.'); return; } loadProg(r.id); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-pgguests'))) { var tx = document.getElementById('pg-guests').value; if (!tx.trim()) return true; api('programs', { action: 'guests', id: a, text: tx }).then(function (r) { toast(r.ok ? r.added + ' invité' + (r.added > 1 ? 's' : '') + ' ajouté' + (r.added > 1 ? 's' : '') + '.' : (r.message || 'Ajout impossible.')); loadProg(a); }); return true; }
+    if ((a = t.getAttribute('data-pgrm'))) { if (!window.confirm('Retirer cet invité ? Son lien ne fonctionnera plus.')) return true; api('programs', { action: 'guest_remove', id: P.id, guest: a }).then(function () { loadProg(P.id); }); return true; }
+    if ((a = t.getAttribute('data-pgcopy'))) { try { navigator.clipboard.writeText(a); toast('Lien copié.'); } catch (e) { window.prompt('Copiez ce lien :', a); } return true; }
+    if ((a = t.getAttribute('data-pgplan'))) {
+      P.plan = document.getElementById('pg-plan').value; if (!P.plan.trim()) { toast('Collez le plan de mission.'); return true; }
+      t.disabled = true;
+      api('programs', { action: 'plan', id: P.id, text: P.plan, dry: a === 'dry' }).then(function (r) {
+        t.disabled = false;
+        if (a === 'dry' || !r.ok) { P.prev = r; renderPg(); if (!r.ok && a !== 'dry') toast(r.message || 'Création impossible.'); return; }
+        P.plan = ''; P.prev = null; toast(r.made.length + ' course' + (r.made.length > 1 ? 's créées' : ' créée') + ' : à valider et affecter.'); loadProg(P.id);
+      });
+      return true;
+    }
+    return false;
+  }
   function renderAccounts() {
+    if (S.pg) { renderPg(); return; }
     var r = S.acc, canCreate = CAN.manage || CAN.create, open = S.accOpen || '';
     var h = clViewSwitch() + '<div class="fcpc-head"><div><h2>Comptes entreprise et partenaires</h2><div class="fcpc-sub">Une société, ses collaborateurs et leurs rôles. L’assistante de direction réserve pour les dirigeants qu’on lui confie et suit leur planning ; le travel manager organise pour toute l’équipe. Chacun se connecte à Mon espace avec son e-mail, sans mot de passe.</div></div>' +
       (canCreate ? '<div class="fcpc-nav"><button class="fcpc-btn gold" data-act="acc-new">+ Nouveau compte</button></div>' : '') + '</div>';
@@ -331,6 +418,7 @@
           '<td>' + (m.status === 'suspended' ? '<span class="fcpc-tag warn">Suspendu</span>' : m.invited ? '<span class="fcpc-tag ok">Invité le ' + esc(m.invited) + '</span>' : '<span class="fcpc-note" style="margin:0">Pas encore invité</span>') + '</td>' +
           '<td style="white-space:nowrap">' + (canCreate ? '<button class="fcpc-btn sm" data-clinv="' + esc(m.contact) + '">' + (m.invited ? 'Renvoyer l’invitation' : 'Inviter') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="' + (m.status === 'active' ? 'suspended' : 'active') + '">' + (m.status === 'active' ? 'Suspendre' : 'Réactiver') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="removed">Retirer</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
+      x += '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="fcpc-btn gold" data-pgorg="' + esc(o.id) + '">Marque blanche et programmes</button><span class="fcpc-note" style="margin:0">Logo et couleurs du client, événements et services dédiés, invités, plan de mission.</span></div>';
       if (canCreate) x += '<div class="fcpc-atnew" style="margin-top:12px"><div class="fcpc-sub" style="margin-bottom:8px"><b>Ajouter un membre</b></div><div class="fcpc-grid">' +
         ['first:Prénom', 'last:Nom', 'email:E-mail (identifiant)', 'phone:Téléphone', 'job:Fonction · facultatif'].map(function (f) { var k = f.split(':'); return '<label class="fcpc-f"><span>' + k[1] + '</span><input data-accf="' + k[0] + '" data-org="' + esc(o.id) + '"' + (k[0] === 'email' ? ' type="email"' : k[0] === 'phone' ? ' type="tel"' : '') + '></label>'; }).join('') +
         '<label class="fcpc-f"><span>Rôle</span><select data-accf="role" data-org="' + esc(o.id) + '">' + Object.keys(roles).map(function (k) { return '<option value="' + k + '">' + esc(roles[k]) + '</option>'; }).join('') + '</select></label>' +
@@ -410,6 +498,7 @@
     return false;
   }
   function accountsClick(t) {
+    if (pgClick(t)) return true;
     var a, act = t.getAttribute('data-act');
     if ((a = t.getAttribute('data-clview'))) { S.clView = a; if (a === 'acc') loadAccounts(); else loadClients(S.cq); return true; }
     if (S.clView !== 'acc' && !(S.tab === 'partners' && S.pView === 'acc')) return false;
@@ -725,6 +814,7 @@
     if (x.lost && ['requested', 'found', 'paid'].indexOf(x.lost.state) >= 0) meta.unshift('<span class="fcpc-tag gold">Objet oublié · ' + esc(x.lost.label) + '</span>');
     if (x.tier && x.tier !== 'standard') meta.unshift('<span class="fcpc-tag gold">' + esc((x.clientKind || '').split(' · ').pop()) + '</span>');
     else if (x.clientType === 'company') meta.unshift('<span class="fcpc-tag">Entreprise</span>');
+    if (x.program) meta.unshift('<span class="fcpc-tag gold">' + esc(x.program) + '</span>');
     if (x.pending) meta.unshift('<span class="fcpc-tag bad">À valider' + (x.by ? ' · saisie ' + esc(x.by) : '') + '</span>');
     if (!x.dispatch && x.open && x.open.state === 'claimed') meta.unshift('<span class="fcpc-tag warn">Partenaire à confirmer</span>');
     if (!x.dispatch && x.auto && x.auto.state === 'offering') meta.unshift('<span class="fcpc-tag g">Recherche chauffeur ' + x.auto.attempt + '/' + x.auto.max + '</span>');

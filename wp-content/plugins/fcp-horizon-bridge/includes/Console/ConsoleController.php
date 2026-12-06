@@ -915,6 +915,7 @@ final class ConsoleController
             'chatCount'   => is_array($flex['chat']['msgs'] ?? null) ? count($flex['chat']['msgs']) : 0,
             'by'          => (string) ($flex['console']['by'] ?? ''),
             'source'      => (string) ($r['source'] ?? ''),
+            'program'     => !empty($flex['program']) ? (string) ((\FCP\Horizon\Application\Programs::find((string) $flex['program'])['name'] ?? '')) : '',
             'hours'       => (float) ($flex['hours'] ?? 0),
             'note'        => trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? ''),
             'driverLink'  => DriverController::link($ref),

@@ -106,7 +106,7 @@ final class Plugin
         // Applications (chauffeur, Mon espace) : jamais la barre d'administration WordPress, même connecté.
         add_filter('show_admin_bar', static function (bool $show): bool {
             $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-            return preg_match('#^/(chauffeur|mon-espace|en/my-space|console|course-partenaire|recu|avis|demande-partenaire|pancarte)(/|$)#', $path) ? false : $show;
+            return preg_match('#^/(chauffeur|mon-espace|en/my-space|console|course-partenaire|recu|avis|demande-partenaire|pancarte|invite)(/|$)#', $path) ? false : $show;
         });
         // Suivi instantané : chaque changement d'une course prévient aussitôt la Console, le client et le chauffeur.
         \FCP\Horizon\Support\Live::boot($this->config);
@@ -132,6 +132,7 @@ final class Plugin
         add_action('init', [\FCP\Horizon\Api\DriverController::class, 'servePancarte'], 1);
         // Avis du client après la course (note, commentaire, avis Google).
         (new \FCP\Horizon\Application\Review($this->config))->register();
+        (new \FCP\Horizon\Application\Programs($this->config))->register();
         // Conciergerie : demandes sur mesure confiées aux partenaires, sans l'identité du client.
         (new \FCP\Horizon\Application\ConciergeSourcing($this->config))->register();
 

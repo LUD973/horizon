@@ -92,6 +92,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/me', ['methods' => 'GET', 'callback' => [$this, 'me'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/trips', ['methods' => 'GET', 'callback' => [$this, 'trips'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/team', ['methods' => 'GET', 'callback' => [$this, 'team'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/programs', ['methods' => 'GET', 'callback' => [$this, 'programs'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'GET', 'callback' => [$this, 'preferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'POST', 'callback' => [$this, 'savePreferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/project', ['methods' => 'POST', 'callback' => [$this, 'project'], 'permission_callback' => $open]);
@@ -671,6 +672,29 @@ final class PortalController
             Logger::error('Déclenchement outbox impossible', []);
         }
         return $this->noStore(new WP_REST_Response(['ok' => true, 'reference' => $outcome['reference']], 200));
+    }
+
+    /** Programmes en marque blanche du compte (coordinateur) : liste, ou tableau de bord d'un programme avec ?id=. */
+    public function programs(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $account = (string) $request->get_param('account');
+        if (!preg_match('/^[0-9a-f-]{36}$/', $account)) {
+            return $this->noStore(new WP_REST_Response(['ok' => true, 'items' => []], 200));
+        }
+        $m = $this->repo()->member($contactId, $account);
+        if ($m === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 403));
+        }
+        $id = (string) $request->get_param('id');
+        if ($id === '') {
+            return $this->noStore(new WP_REST_Response(['ok' => true, 'items' => \FCP\Horizon\Application\Programs::forMember($m)], 200));
+        }
+        $d = (new \FCP\Horizon\Application\Programs($this->config))->dashboard($m, $id, (string) $request->get_param('lang') === 'en' ? 'en' : 'fr');
+        return $this->noStore(new WP_REST_Response($d === null ? ['ok' => false, 'message' => 'Programme introuvable.'] : ['ok' => true] + $d, $d === null ? 404 : 200));
     }
 
     /** Collaborateurs d'un compte entreprise ou partenaire, pour réserver et organiser leur planning. GET ?account= */

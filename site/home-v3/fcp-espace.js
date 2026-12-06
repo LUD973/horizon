@@ -244,6 +244,8 @@
     '#fcp-espace .es-tier .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}',
     '#fcp-espace .es-tier .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;line-height:1}',
     '#fcp-espace .es-tier .sub{font-size:11px}',
+    '#fcp-espace .es-pgh{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 16px;border-radius:12px;color:#fff;text-align:center}#fcp-espace .es-pgh img{max-height:46px;max-width:200px;object-fit:contain}#fcp-espace .es-pgh .ev{font-size:11px;letter-spacing:.24em;text-transform:uppercase}',
+    '#fcp-espace .es-pgmap{height:300px;border-radius:12px;overflow:hidden;background:#e9e4d8;z-index:0}#fcp-espace .es-pgcard{display:flex;flex-direction:column;gap:4px;width:100%;font-family:inherit;cursor:pointer;background:#fff}',
     '#fcp-espace .es-team{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}#fcp-espace .es-tm .t{font-size:16px}',
     '#fcp-espace .es-fleet{align-items:flex-start;padding:12px 14px}#fcp-espace .es-fleet .fl{flex:0 0 auto;color:var(--navy);margin-top:4px}#fcp-espace .es-fleet[aria-pressed="true"] .fl{color:#C9A867}',
     '#fcp-espace .es-fleet .tg{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-t)}#fcp-espace .es-fleet[aria-pressed="true"] .tg{color:#C9A867}',
@@ -312,7 +314,8 @@
     'Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.': 'Your chauffeur is introduced as soon as assigned, the day before at the latest.',
     'Chauffeur attribué': 'Chauffeur assigned', 'Demande reçue': 'Request received', 'En préparation': 'In preparation', 'Proposition envoyée': 'Proposal sent', 'Confirmée': 'Confirmed', 'Confirmée · chauffeur attribué': 'Confirmed · chauffeur assigned', 'Terminée': 'Completed', 'Annulée': 'Cancelled', 'Expirée': 'Expired',
     'En route': 'On the way', 'Sur place': 'On site', 'À bord': 'On board', 'Envies reçues': 'Wishes received', 'Proposition': 'Proposal', 'Accompagnement': 'Assistance',
-    'Réservations': 'Bookings', 'Équipe': 'Team', 'Planning de l’équipe': 'Team schedule', 'Toute l’équipe': 'Whole team', 'Moi': 'Me', 'Un invité': 'A guest', 'Pour qui ?': 'Who is travelling?', 'Réserver pour': 'Book for', 'Réserver pour moi': 'Book for myself', 'Voyageur': 'Traveller', 'Vous-même': 'Yourself', 'Réservé par vous': 'Booked by you', 'Chauffeur bientôt confirmé': 'Chauffeur to be confirmed', '7 jours': '7 days', '14 jours': '14 days', '30 jours': '30 days', 'Aucun trajet prévu sur cette période.': 'No trips planned for this period.', 'Réservez son prochain trajet ci-dessous.': 'Book their next trip below.', 'Réservez le prochain trajet d’un collaborateur ci-dessous.': 'Book a colleague’s next trip below.',
+    'Réservations': 'Bookings', 'Événements et programmes': 'Events and programmes', 'Carte et suivi en direct ›': 'Live map and tracking ›', 'Service permanent': 'Ongoing service', 'Invités': 'Guests', 'Aucun trajet': 'No trip', 'Copier son lien personnel ›': 'Copy their personal link ›', 'Chargement du programme…': 'Loading the programme…',
+    'Les véhicules apparaissent sur la carte dès qu’un chauffeur est en route vers un invité.': 'Vehicles appear on the map as soon as a chauffeur is on the way to a guest.', 'Pour ajouter un invité ou modifier le plan de mission, écrivez à la Maison : elle ajuste et affecte les chauffeurs.': 'To add a guest or change the mission plan, message the Maison: it adjusts and assigns the chauffeurs.', 'Équipe': 'Team', 'Planning de l’équipe': 'Team schedule', 'Toute l’équipe': 'Whole team', 'Moi': 'Me', 'Un invité': 'A guest', 'Pour qui ?': 'Who is travelling?', 'Réserver pour': 'Book for', 'Réserver pour moi': 'Book for myself', 'Voyageur': 'Traveller', 'Vous-même': 'Yourself', 'Réservé par vous': 'Booked by you', 'Chauffeur bientôt confirmé': 'Chauffeur to be confirmed', '7 jours': '7 days', '14 jours': '14 days', '30 jours': '30 days', 'Aucun trajet prévu sur cette période.': 'No trips planned for this period.', 'Réservez son prochain trajet ci-dessous.': 'Book their next trip below.', 'Réservez le prochain trajet d’un collaborateur ci-dessous.': 'Book a colleague’s next trip below.',
     'Les trajets de vos collaborateurs, jour par jour. Réservez pour l’un d’eux en un geste : la Maison le prend en charge et vous tient informée.': 'Your colleagues’ trips, day by day. Book for any of them in one tap: the Maison takes care of it and keeps you informed.', 'Nouvelle réservation': 'New booking', 'Réserver pour un client': 'Book for a client', 'Réserver pour un collaborateur': 'Book for a colleague', 'Réserver à nouveau ›': 'Book again ›', 'Aucun trajet à venir': 'No upcoming journey', 'Aucun trajet passé': 'No past journey',
     'Votre prochaine demande apparaîtra ici, avec son statut.': 'Your next request will appear here, with its status.', 'Vos trajets réalisés s’afficheront ici.': 'Your completed journeys will appear here.', 'Chargement de vos trajets…': 'Loading your journeys…', 'Chargement…': 'Loading…', 'Chargement de vos préférences…': 'Loading your preferences…',
     'Mes projets sur mesure': 'My bespoke projects', 'Mes projets': 'My projects', 'Nouveau projet': 'New project', 'Composer un projet': 'Compose a project', 'Composez un projet sur mesure': 'compose a bespoke project', 'Aucun projet pour le moment': 'No project yet',
@@ -387,7 +390,7 @@
   var G_EN = { 'Berline Confort': 'Comfort sedan', 'Berlines Confort': 'Comfort sedans', 'Berline Business': 'Business sedan', 'Berlines Business': 'Business sedans', 'Berline Signature': 'Signature sedan', 'Berlines Signature': 'Signature sedans', 'Vans': 'Vans', 'Sprinters': 'Sprinters', 'Autocar': 'Coach', 'Autocars': 'Coaches' };
   function fleetEn(t) { return t.replace(/Berlines? (Confort|Business|Signature)|Autocars?/g, function (m) { return G_EN[m] || m; }); }
   var EN_RX = [
-    [/^(\d+) à venir$/, '$1 upcoming'], [/^Réserver pour (.+)$/, 'Book for $1'],
+    [/^(\d+) à venir$/, '$1 upcoming'], [/^(\d+) en cours$/, '$1 in progress'], [/^(\d+) aujourd’hui$/, '$1 today'], [/^(\d+) invités$/, '$1 guests'], [/^(\d+) trajets? au programme$/, function (m, n) { return n + ' trip' + (+n > 1 ? 's' : '') + ' planned'; }], [/^Réserver pour (.+)$/, 'Book for $1'],
     [/^Pour (\d+) passagers, trois compositions possibles\. Choisissez celle qui vous ressemble : la Maison l’ajuste avec vous\.$/, 'For $1 passengers, three possible line-ups. Choose the one that suits you: the Maison fine-tunes it with you.'],
     [/^Le groupe ensemble, et une berline (\w+) pour les personnes que vous souhaitez distinguer\.$/, function (m, b) { return 'The group together, and a ' + b + ' sedan for the people you wish to distinguish.'; }],
     [/^(\d+) places · tarif sur mesure$/, '$1 seats · bespoke rate'],
@@ -1072,7 +1075,58 @@
   function canBook() { var a = S.me && acc(); return !!(S.me && S.me.features && S.me.features.book) && (S.account === 'perso' || (!!a && ['accounting', 'partner_accounting'].indexOf(a.role) < 0)); }
   /* Compte entreprise : l'assistante ou le travel manager organise pour son équipe. */
   function team() { return S.account !== 'perso' && S.team && S.team.acct === S.account ? S.team.members : []; }
-  function organiser() { return team().length > 1; }
+  function organiser() { return team().length > 1 || progs().length > 0; }
+  function progs() { return S.account !== 'perso' && S.progs && S.progs.acct === S.account ? S.progs.items : []; }
+  function loadProgs() {
+    var a = S.account; if (a === 'perso') { S.progs = null; return; }
+    api('programs?account=' + encodeURIComponent(a)).then(function (j) { if (j && j.ok && S.account === a) { S.progs = { acct: a, items: j.items || [] }; render(); } }).catch(function () {});
+  }
+  /* Programme (événement ou service dédié) : la carte des véhicules et le statut de chaque invité, en direct. */
+  var PG = { id: '', data: null, timer: null, map: null, layer: null };
+  function openProg(id) { PG.id = id; PG.data = null; S.sec = 'prog'; render(); progLoad(); }
+  function progLoad() {
+    clearTimeout(PG.timer);
+    if (S.sec !== 'prog' || !PG.id) return;
+    api('programs?account=' + encodeURIComponent(S.account) + '&id=' + encodeURIComponent(PG.id) + '&lang=' + CL.lang).then(function (j) {
+      if (S.sec !== 'prog') return;
+      if (j && j.ok) { PG.data = j; render(); progMap(); }
+      PG.timer = setTimeout(progLoad, 20000);
+    }).catch(function () { PG.timer = setTimeout(progLoad, 30000); });
+  }
+  function progMap() {
+    var el = document.getElementById('es-pgmap'); if (!el || !PG.data) return;
+    var pts = [];
+    PG.data.guests.forEach(function (g) { g.rides.forEach(function (r) { if (r.pos) pts.push({ g: g, r: r }); }); });
+    var go = function () {
+      if (!PG.map || PG.map.getContainer() !== el) { if (PG.map) try { PG.map.remove(); } catch (x) {} PG.map = L.map(el, { zoomSnap: 0.25, attributionControl: false }).setView([48.8566, 2.3522], 12); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(PG.map); PG.layer = L.layerGroup().addTo(PG.map); }
+      PG.layer.clearLayers();
+      var b = PG.data.brand || {};
+      pts.forEach(function (x) { L.circleMarker([x.r.pos.lat, x.r.pos.lng], { radius: 9, color: '#fff', weight: 3, fillColor: b.accent || '#C6A15B', fillOpacity: 1 }).bindTooltip(esc(x.g.name) + ' · ' + esc(x.r.label) + (x.r.chauffeur ? ' · ' + esc(x.r.chauffeur.name) : ''), { permanent: pts.length <= 6, direction: 'top' }).addTo(PG.layer); });
+      if (pts.length) PG.map.fitBounds(pts.map(function (x) { return [x.r.pos.lat, x.r.pos.lng]; }), { padding: [40, 40], maxZoom: 14 });
+      setTimeout(function () { PG.map.invalidateSize(); }, 120);
+    };
+    if (window.L) { go(); return; }
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    var js = document.createElement('script'); js.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; js.onload = go; document.head.appendChild(js);
+  }
+  function secProg() {
+    var D = PG.data;
+    if (!D) return '<div class="es-pg"><p class="es-note">Chargement du programme…</p></div>';
+    var b = D.brand || {}, all = [], today = D.today;
+    D.guests.forEach(function (g) { g.rides.forEach(function (r) { all.push({ g: g, r: r }); }); });
+    var now = all.filter(function (x) { return ['en_route', 'on_site', 'on_board'].indexOf(x.r.state) >= 0; }), todayL = all.filter(function (x) { return x.r.date === today; });
+    var h = '<div class="es-pg"><div class="es-pgh" style="background:' + esc(b.primary || '#0B1F3A') + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : '<span class="es-serif" style="font-size:22px">' + esc(b.name || '') + '</span>') + '<span class="ev" style="color:' + esc(b.accent || '#C6A15B') + '">' + esc(D.program.name) + '</span></div>';
+    h += '<div class="es-chips"><span class="es-chip" aria-pressed="true">' + now.length + ' en cours</span><span class="es-chip">' + todayL.length + ' aujourd’hui</span><span class="es-chip">' + D.guests.length + ' invités</span></div>';
+    h += '<div id="es-pgmap" class="es-pgmap"></div>' + (now.some(function (x) { return x.r.pos; }) ? '' : '<p class="es-note" style="margin:0">Les véhicules apparaissent sur la carte dès qu’un chauffeur est en route vers un invité.</p>');
+    h += '<span class="es-k8" style="margin-top:10px">Invités</span>' + D.guests.map(function (g) {
+      var next = g.rides.filter(function (r) { return r.state !== 'done'; })[0], last = g.rides[g.rides.length - 1];
+      var r = next || last;
+      return '<div class="es-wc"><div class="es-row"><span class="t">' + esc(g.name) + '</span>' + (r ? '<span class="es-chipst' + (r.state === 'done' ? ' n' : '') + '">' + esc(r.label) + '</span>' : '<span class="es-meta">Aucun trajet</span>') + '</div>' +
+        (r ? '<span class="es-meta">' + esc(fmtDate(r.date, r.time)) + ' · ' + esc(r.origin) + (r.dest ? ' → ' + esc(r.dest) : '') + '</span>' + (r.chauffeur ? '<span class="es-meta">Chauffeur : ' + esc([r.chauffeur.name, r.chauffeur.vehicle, r.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') : '') +
+        '<span class="es-meta">' + g.rides.length + ' trajet' + (g.rides.length > 1 ? 's' : '') + ' au programme</span><button type="button" class="es-link" data-pglink="' + esc(g.link) + '" style="align-self:flex-start;color:var(--gold-t)">Copier son lien personnel ›</button></div>';
+    }).join('');
+    return h + '<p class="es-note">Pour ajouter un invité ou modifier le plan de mission, écrivez à la Maison : elle ajuste et affecte les chauffeurs.</p></div>';
+  }
   function memberName(m) { return m.me ? (CL.en ? 'Me' : 'Moi') : ((m.first + ' ' + m.last).trim() || '—'); }
   function loadTeam() {
     var a = S.account; if (a === 'perso') { S.team = null; return; }
@@ -1085,7 +1139,9 @@
     var ids = {}; M.forEach(function (m) { ids[m.id] = m; });
     var list = trips().filter(function (t) { return t.date && t.date >= from && t.date <= to && !/cancel|rejected|lost/.test(t.status) && (!who || t.travellerId === who); })
       .sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
-    var h = '<div class="es-pg"><h1>Planning de l’équipe</h1><p class="es-note" style="margin:0">Les trajets de vos collaborateurs, jour par jour. Réservez pour l’un d’eux en un geste : la Maison le prend en charge et vous tient informée.</p>';
+    var PR = progs();
+    var h = '<div class="es-pg">' + (PR.length ? '<span class="es-k8">Événements et programmes</span>' + PR.map(function (p) { var b = p.brand || {}; return '<button type="button" class="es-wc es-pgcard" data-prog="' + esc(p.id) + '" style="text-align:left;border-left:4px solid ' + esc(b.accent || '#C6A15B') + '"><span class="t">' + esc(p.name) + '</span><span class="es-meta">' + esc(b.white ? b.name + ' · ' : '') + (p.start ? esc(fmtDate(p.start, '').replace(/ à $/, '')) + (p.end ? ' → ' + esc(fmtDate(p.end, '').replace(/ à $/, '')) : '') : 'Service permanent') + ' · ' + p.guests + ' invités</span><span class="es-meta" style="color:var(--gold-t)">Carte et suivi en direct ›</span></button>'; }).join('') : '') + (team().length > 1 ? '<h1>Planning de l’équipe</h1><p class="es-note" style="margin:0">Les trajets de vos collaborateurs, jour par jour. Réservez pour l’un d’eux en un geste : la Maison le prend en charge et vous tient informée.</p>' : '');
+    if (team().length <= 1) return h + '</div>';
     h += '<div class="es-chips" role="group" aria-label="Période">' + [[7, '7 jours'], [14, '14 jours'], [30, '30 jours']].map(function (x) { return '<button type="button" class="es-chip" data-teamdays="' + x[0] + '" aria-pressed="' + (days === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
     h += '<div class="es-chips" role="group" aria-label="Collaborateur"><button type="button" class="es-chip" data-teamwho="" aria-pressed="' + !who + '">Toute l’équipe</button>' + M.map(function (m) { return '<button type="button" class="es-chip" data-teamwho="' + esc(m.id) + '" aria-pressed="' + (who === m.id) + '">' + esc(memberName(m)) + '</button>'; }).join('') + '</div>';
     if (!list.length) h += '<div class="es-next"><span class="t">Aucun trajet prévu sur cette période.</span><p class="es-note" style="margin:0">' + (who ? 'Réservez son prochain trajet ci-dessous.' : 'Réservez le prochain trajet d’un collaborateur ci-dessous.') + '</p></div>';
@@ -1396,8 +1452,8 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', team: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile' };
-        if (S.sec === 'team' && !organiser()) S.sec = 'home';
+        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile' };
+        if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
         if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + '</div>';
@@ -1405,6 +1461,7 @@
         else if (S.sec === 'msg') body = secMsg();
         else if (S.sec === 'bill') body = secBill();
         else if (S.sec === 'team') body = secTeam();
+        else if (S.sec === 'prog') body = '<div class="es-pg" style="padding-bottom:0">' + back('team', 'Équipe') + '</div>' + secProg();
         else if (S.sec === 'profile') body = secProfile();
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
@@ -1423,6 +1480,7 @@
     var keepFocus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.name : null;
     root.innerHTML = dash ? body : top + hero + '</div><main class="es-main">' + body + '</main>';
     trDom(root);
+    if (dash && S.sec === 'prog') setTimeout(progMap, 0);
     var inp = root.querySelector('input[name="email"]');
     if (inp && S.view === 'login' && !S.busy) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
     else if (keepFocus) { var el = root.querySelector('[name="' + keepFocus + '"]'); if (el) try { el.focus({ preventScroll: true }); } catch (e) {} }
@@ -1504,7 +1562,7 @@
       rtConnect(j.live, function () { refreshTrips(); if (typeof CH !== 'undefined' && CH.ref) chatLoad(); });
       var m = /#(trajets|projets|preferences)/.exec(location.hash);
       if (m) S.sec = { trajets: 'trips', projets: 'projects', preferences: 'prefs' }[m[1]];
-      loadTrips(); loadPrefs(); loadTeam();
+      loadTrips(); loadPrefs(); loadTeam(); loadProgs();
     }).catch(function () { set({ view: 'login', err: 'Connexion impossible pour le moment. Réessayez.' }); });
   }
   function readPj() {
@@ -1591,7 +1649,7 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
     readPj(); readNote(); readBk();
     if (t.dataset.again) {
@@ -1612,10 +1670,12 @@
     if (t.dataset.fill) { S.bk[t.dataset.fill] = t.dataset.addr; render(); geocode(t.dataset.fill); return; }
     if (t.dataset.fav) { saveFav(t.dataset.fav); return; }
     if (t.dataset.delplace != null) { S.prefs.places.splice(+t.dataset.delplace, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
+    if (t.dataset.prog) { openProg(t.dataset.prog); try { window.scrollTo({ top: 0 }); } catch (x) {} return; }
+    if (t.dataset.pglink) { try { navigator.clipboard.writeText(t.dataset.pglink); t.textContent = CL.en ? 'Link copied' : 'Lien copié'; } catch (x) { window.prompt('', t.dataset.pglink); } return; }
     if (t.dataset.teamdays) { S.teamDays = +t.dataset.teamdays; render(); return; }
     if (t.dataset.teamwho != null && t.hasAttribute('data-teamwho')) { S.teamWho = t.dataset.teamwho; render(); return; }
     if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
-    if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); return; }
+    if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); loadProgs(); return; }
     if (t.dataset.sec) { S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
     if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }
