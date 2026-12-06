@@ -258,6 +258,7 @@
 
   // ---------- Clients : comptes créés par l'équipe ----------
   function loadClients(q) {
+    if (S.clView === 'acc') { loadAccounts(); return; }
     api('clients' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (r) {
       if (!r.ok) { main().innerHTML = '<div class="fcpc-empty">' + esc(r.message || 'Clients indisponibles.') + '</div>'; return; }
       S.clients = r.items || []; S.clTiers = r.tiers || []; S.clMgr = !!r.manager; renderClients();
@@ -265,7 +266,7 @@
   }
   function renderClients() {
     var canCreate = CAN.manage || CAN.create, L2 = S.clients || [];
-    var h = '<div class="fcpc-head"><div><h2>Clients</h2><div class="fcpc-sub">Créez le compte d’un client à sa place : il pourra réserver, suivre son chauffeur et retrouver ses reçus dans Mon espace, sans mot de passe.</div></div>' +
+    var h = clViewSwitch() + '<div class="fcpc-head"><div><h2>Clients</h2><div class="fcpc-sub">Créez le compte d’un client à sa place : il pourra réserver, suivre son chauffeur et retrouver ses reçus dans Mon espace, sans mot de passe.</div></div>' +
       '<div class="fcpc-nav"><input type="search" id="fcpc-cq" placeholder="Nom, e-mail ou téléphone" value="' + esc(S.cq || '') + '" style="min-width:240px">' + (canCreate ? '<button class="fcpc-btn gold" data-act="cl-new">+ Nouveau client</button>' : '') + '</div></div>';
     if (S.clNew && canCreate) {
       var D = S.clDraft || {};
@@ -290,7 +291,88 @@
     }).join('') + '</tbody></table>';
     main().innerHTML = h;
   }
+  /* ---------- Comptes entreprise et partenaires : membres, rôles, assistantes de direction ---------- */
+  function clViewSwitch() {
+    return '<div class="fcpc-seg" style="margin-bottom:14px">' + [['people', 'Particuliers et contacts'], ['acc', 'Comptes entreprise et partenaires']].map(function (x) { return '<button class="fcpc-btn sm' + ((S.clView || 'people') === x[0] ? ' gold' : '') + '" data-clview="' + x[0] + '">' + x[1] + '</button>'; }).join(' ') + '</div>';
+  }
+  function loadAccounts() {
+    api('accounts').then(function (r) {
+      if (!r.ok) { main().innerHTML = clViewSwitch() + '<div class="fcpc-empty">' + esc(r.message || 'Comptes indisponibles.') + '</div>'; return; }
+      S.acc = r; renderAccounts();
+    });
+  }
+  function renderAccounts() {
+    var r = S.acc, canCreate = CAN.manage || CAN.create, open = S.accOpen || '';
+    var h = clViewSwitch() + '<div class="fcpc-head"><div><h2>Comptes entreprise et partenaires</h2><div class="fcpc-sub">Une société, ses collaborateurs et leurs rôles. L’assistante de direction réserve pour les dirigeants qu’on lui confie et suit leur planning ; le travel manager organise pour toute l’équipe. Chacun se connecte à Mon espace avec son e-mail, sans mot de passe.</div></div>' +
+      (canCreate ? '<div class="fcpc-nav"><button class="fcpc-btn gold" data-act="acc-new">+ Nouveau compte</button></div>' : '') + '</div>';
+    if (S.accNew && canCreate) {
+      h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
+        '<label class="fcpc-f"><span>Société</span><input id="acc-name" placeholder="Nom de la société"></label>' +
+        '<label class="fcpc-f"><span>Type</span><select id="acc-kind"><option value="company">Entreprise (Corporate)</option><option value="partner">Partenaire (hôtel, agence…)</option></select></label>' +
+        '<label class="fcpc-f"><span>Métier du partenaire</span><select id="acc-trade">' + Object.keys(r.trades).map(function (k) { return '<option value="' + k + '">' + esc(r.trades[k]) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="fcpc-f"><span>N° TVA · facultatif</span><input id="acc-vat"></label></div>' +
+        '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="acc-save">Créer le compte</button><button class="fcpc-btn" data-act="acc-cancel">Annuler</button></div></div>';
+    }
+    if (!r.items.length) { h += '<div class="fcpc-empty">Aucun compte entreprise pour l’instant. Créez-en un, puis ajoutez ses collaborateurs.</div>'; main().innerHTML = h; return; }
+    h += r.items.map(function (o) {
+      var roles = r.roles[o.kind] || r.roles.company, on = open === o.id, act = o.members.filter(function (m) { return m.status === 'active'; }).length;
+      var x = '<div class="fcpc-acc" style="margin-bottom:12px;padding:14px 16px;border:1px solid rgba(11,31,58,.15);border-radius:6px;background:#fff">' +
+        '<button type="button" style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit" data-accopen="' + esc(o.id) + '"><div><b style="font-size:16px">' + esc(o.name) + '</b> <span class="fcpc-tag' + (o.kind === 'partner' ? ' gold' : '') + '">' + (o.kind === 'partner' ? 'Partenaire · ' + esc(r.trades[o.trade] || '') : 'Entreprise') + '</span><div class="fcpc-note" style="margin:2px 0 0">' + act + ' membre' + (act > 1 ? 's' : '') + ' actif' + (act > 1 ? 's' : '') + (o.vat ? ' · TVA ' + esc(o.vat) : '') + '</div></div><span>' + (on ? '▴' : '▾') + '</span></button>';
+      if (!on) return x + '</div>';
+      var execs = o.members.filter(function (m) { return m.status === 'active' && ['executive', 'traveller', 'travel_manager', 'admin'].indexOf(m.role) >= 0; });
+      x += '<table class="fcpc-table" style="margin-top:12px"><thead><tr><th>Membre</th><th>Rôle</th><th>Contact</th><th>Mon espace</th><th></th></tr></thead><tbody>' + o.members.map(function (m) {
+        var del = m.role === 'assistant' ? '<div class="fcpc-note" style="margin:6px 0 0">Réserve et organise pour :</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + (execs.length ? execs.map(function (e) { var sel = m.execs.indexOf(e.contact) >= 0; return '<button class="fcpc-btn sm' + (sel ? ' gold' : '') + '"' + (canCreate ? '' : ' disabled') + ' data-accdel="' + esc(m.id) + '" data-exec="' + esc(e.contact) + '" data-on="' + (sel ? 0 : 1) + '">' + (sel ? '✓ ' : '+ ') + esc((e.first + ' ' + e.last).trim()) + '</button>'; }).join('') : '<span class="fcpc-note" style="margin:0">Ajoutez d’abord les dirigeants du compte.</span>') + '</div>' : '';
+        return '<tr' + (m.status !== 'active' ? ' style="opacity:.55"' : '') + '><td><b>' + esc((m.first + ' ' + m.last).trim()) + '</b>' + (m.job ? '<br><span class="fcpc-note" style="margin:0">' + esc(m.job) + '</span>' : '') + del + '</td>' +
+          '<td>' + (canCreate ? '<select data-accrole="' + esc(m.id) + '">' + Object.keys(roles).map(function (k) { return '<option value="' + k + '"' + (k === m.role ? ' selected' : '') + '>' + esc(roles[k]) + '</option>'; }).join('') + '</select>' : esc(roles[m.role] || m.role)) + '</td>' +
+          '<td>' + esc(m.email) + '<br><span class="fcpc-note" style="margin:0">' + esc(m.phone) + '</span></td>' +
+          '<td>' + (m.status === 'suspended' ? '<span class="fcpc-tag warn">Suspendu</span>' : m.invited ? '<span class="fcpc-tag ok">Invité le ' + esc(m.invited) + '</span>' : '<span class="fcpc-note" style="margin:0">Pas encore invité</span>') + '</td>' +
+          '<td style="white-space:nowrap">' + (canCreate ? '<button class="fcpc-btn sm" data-clinv="' + esc(m.contact) + '">' + (m.invited ? 'Renvoyer l’invitation' : 'Inviter') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="' + (m.status === 'active' ? 'suspended' : 'active') + '">' + (m.status === 'active' ? 'Suspendre' : 'Réactiver') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="removed">Retirer</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+      if (canCreate) x += '<div class="fcpc-atnew" style="margin-top:12px"><div class="fcpc-sub" style="margin-bottom:8px"><b>Ajouter un membre</b></div><div class="fcpc-grid">' +
+        ['first:Prénom', 'last:Nom', 'email:E-mail (identifiant)', 'phone:Téléphone', 'job:Fonction · facultatif'].map(function (f) { var k = f.split(':'); return '<label class="fcpc-f"><span>' + k[1] + '</span><input data-accf="' + k[0] + '" data-org="' + esc(o.id) + '"' + (k[0] === 'email' ? ' type="email"' : k[0] === 'phone' ? ' type="tel"' : '') + '></label>'; }).join('') +
+        '<label class="fcpc-f"><span>Rôle</span><select data-accf="role" data-org="' + esc(o.id) + '">' + Object.keys(roles).map(function (k) { return '<option value="' + k + '">' + esc(roles[k]) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="fcpc-f"><span>Langue</span><select data-accf="lang" data-org="' + esc(o.id) + '"><option value="fr">Français</option><option value="en">English</option></select></label></div>' +
+        '<label class="fcpc-ck" style="margin:4px 0 10px"><input type="checkbox" data-accf="invite" data-org="' + esc(o.id) + '" checked> Envoyer son invitation à Mon espace</label>' +
+        '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-accadd="' + esc(o.id) + '">Ajouter</button></div></div>';
+      return x + '</div>';
+    }).join('');
+    main().innerHTML = h;
+  }
+  function accountsClick(t) {
+    var a, act = t.getAttribute('data-act');
+    if ((a = t.getAttribute('data-clview'))) { S.clView = a; if (a === 'acc') loadAccounts(); else loadClients(S.cq); return true; }
+    if (S.clView !== 'acc') return false;
+    if (act === 'acc-new') { S.accNew = true; renderAccounts(); var n = document.getElementById('acc-name'); if (n) n.focus(); return true; }
+    if (act === 'acc-cancel') { S.accNew = false; renderAccounts(); return true; }
+    if (act === 'acc-save') {
+      var v = function (k) { var el = document.getElementById('acc-' + k); return el ? el.value.trim() : ''; };
+      if (v('name').length < 2) { toast('Indiquez le nom de la société.'); return true; }
+      t.disabled = true;
+      api('accounts', { action: 'org', name: v('name'), kind: v('kind'), trade: v('trade'), vat: v('vat') }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Création impossible.'); return; } S.accNew = false; S.accOpen = r.id; toast('Compte créé : ajoutez maintenant ses membres.'); loadAccounts(); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-accopen'))) { S.accOpen = S.accOpen === a ? '' : a; renderAccounts(); return true; }
+    if ((a = t.getAttribute('data-accadd'))) {
+      var b = { action: 'member', org: a };
+      [].forEach.call(main().querySelectorAll('[data-accf][data-org="' + a + '"]'), function (el) { b[el.getAttribute('data-accf')] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+      if ((b.first || '').length < 2 || !b.last) { toast('Indiquez le prénom et le nom.'); return true; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email || '')) { toast('Indiquez une adresse e-mail valide.'); return true; }
+      t.disabled = true;
+      api('accounts', b).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Ajout impossible.'); return; } toast('Membre ajouté' + (b.invite ? (r.sent ? ', invitation envoyée.' : ', mais l’invitation n’est pas partie.') : '.')); loadAccounts(); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-accdel'))) { t.disabled = true; api('accounts', { action: 'delegate', id: a, exec: t.getAttribute('data-exec'), on: t.getAttribute('data-on') === '1' }).then(function (r) { if (!r.ok) toast(r.message || 'Modification impossible.'); loadAccounts(); }); return true; }
+    if ((a = t.getAttribute('data-accst'))) {
+      var st = t.getAttribute('data-v');
+      if (st === 'removed' && !window.confirm('Retirer ce membre du compte ? Il ne verra plus les trajets de la société.')) return true;
+      api('accounts', { action: 'edit', id: a, status: st }).then(function (r) { if (!r.ok) toast(r.message || 'Modification impossible.'); loadAccounts(); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-clinv'))) { t.disabled = true; api('clients/invite', { id: a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Invitation envoyée.' : (r.message || 'Envoi impossible.')); if (r.ok) loadAccounts(); }); return true; }
+    return false;
+  }
   function clientsClick(t) {
+    if (accountsClick(t)) return true;
     var a, act = t.getAttribute('data-act');
     if (act === 'cl-new') { S.clNew = true; S.clDraft = {}; renderClients(); var x = document.getElementById('cl-first'); if (x) x.focus(); return true; }
     if (act === 'cl-cancel') { S.clNew = false; renderClients(); return true; }
@@ -1607,6 +1689,10 @@
     if ((a = t.getAttribute('data-cltype')) || (a = t.getAttribute('data-cltier'))) {
       var body = { id: a }; body[t.hasAttribute('data-cltype') ? 'type' : 'tier'] = t.value; t.disabled = true;
       return api('clients/status', body).then(function (r) { t.disabled = false; toast(r.ok ? 'Statut enregistré : le chauffeur le verra sur ses prochaines courses.' : (r.message || 'Enregistrement impossible.')); loadClients(S.cq); });
+    }
+    if ((a = t.getAttribute('data-accrole'))) {
+      t.disabled = true;
+      return api('accounts', { action: 'edit', id: a, role: t.value }).then(function (r) { toast(r.ok ? 'Rôle enregistré.' : (r.message || 'Modification impossible.')); loadAccounts(); });
     }
     if ((a = t.getAttribute('data-mprof'))) {
       if (t.value === 'custom') { S.teamOpen = +a; renderTeam(); return; }

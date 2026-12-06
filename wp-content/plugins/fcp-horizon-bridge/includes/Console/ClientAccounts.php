@@ -37,6 +37,8 @@ final class ClientAccounts
             register_rest_route(self::NS, '/console/clients', ['methods' => 'POST', 'callback' => [$this, 'create'], 'permission_callback' => $create]);
             register_rest_route(self::NS, '/console/clients/status', ['methods' => 'POST', 'callback' => [$this, 'status'], 'permission_callback' => $create]);
             register_rest_route(self::NS, '/console/clients/invite', ['methods' => 'POST', 'callback' => [$this, 'invite'], 'permission_callback' => $create]);
+            register_rest_route(self::NS, '/console/accounts', ['methods' => 'GET', 'callback' => [$this, 'accounts'], 'permission_callback' => $view]);
+            register_rest_route(self::NS, '/console/accounts', ['methods' => 'POST', 'callback' => [$this, 'accountsSave'], 'permission_callback' => $create]);
         });
     }
 
@@ -213,6 +215,162 @@ final class ClientAccounts
             Logger::error('Invitation client non envoyée', ['error' => $e->getMessage()]);
             return false;
         }
+    }
+
+    /** Rôles proposés dans un compte entreprise ou partenaire. */
+    public const MEMBER_ROLES = [
+        'company' => ['admin' => 'Administrateur', 'travel_manager' => 'Travel manager', 'assistant' => 'Assistante de direction', 'executive' => 'Dirigeant', 'traveller' => 'Collaborateur', 'accounting' => 'Comptabilité'],
+        'partner' => ['partner_admin' => 'Direction', 'partner_operator' => 'Réservations', 'partner_accounting' => 'Comptabilité'],
+    ];
+    public const TRADES = ['hotel' => 'Hôtel', 'agency' => 'Agence de voyages', 'event' => 'Agence événementielle', 'airbnb' => 'Conciergerie Airbnb', 'tour_operator' => 'Tour-opérateur', 'wedding' => 'Wedding planner', 'dmc' => 'DMC', 'other' => 'Autre'];
+
+    /** Comptes entreprise et partenaires : membres, rôles et délégations des assistantes. */
+    public function accounts(WP_REST_Request $req): WP_REST_Response
+    {
+        try {
+            $db = new SupabaseClient($this->config);
+            $orgs = $db->select('organizations', ['select' => 'id,name,kind,partner_trade,vat_number,created_at', 'order' => 'name.asc', 'limit' => '200']);
+            $members = $orgs === [] ? [] : $db->select('account_members', [
+                'select' => 'id,organization_id,role,job_title,status,can_see_prices,can_see_invoices,contact:contacts(id,first_name,last_name,email,phone)',
+                'status' => 'neq.removed',
+                'limit'  => '2000',
+            ]);
+            $dels = $members === [] ? [] : $db->select('member_delegations', ['select' => 'assistant_member_id,executive_contact_id', 'limit' => '4000']);
+        } catch (\Throwable $e) {
+            Logger::error('Comptes entreprise illisibles', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Comptes indisponibles.'], 503);
+        }
+        $byOrg = [];
+        foreach ($members as $m) {
+            $c = is_array($m['contact'] ?? null) ? $m['contact'] : [];
+            $byOrg[(string) $m['organization_id']][] = [
+                'id' => (string) $m['id'], 'contact' => (string) ($c['id'] ?? ''), 'first' => (string) ($c['first_name'] ?? ''), 'last' => (string) ($c['last_name'] ?? ''),
+                'email' => (string) ($c['email'] ?? ''), 'phone' => (string) ($c['phone'] ?? ''), 'role' => (string) $m['role'], 'job' => (string) ($m['job_title'] ?? ''),
+                'status' => (string) $m['status'], 'prices' => (bool) $m['can_see_prices'], 'invoices' => (bool) $m['can_see_invoices'],
+                'invited' => (string) get_option('fcp_inv_' . md5((string) ($c['id'] ?? '')), ''),
+                'execs' => array_values(array_map(static fn (array $d): string => (string) $d['executive_contact_id'], array_filter($dels, static fn (array $d): bool => (string) $d['assistant_member_id'] === (string) $m['id']))),
+            ];
+        }
+        $items = array_map(static fn (array $o): array => [
+            'id' => (string) $o['id'], 'name' => (string) $o['name'], 'kind' => (string) $o['kind'], 'trade' => (string) ($o['partner_trade'] ?? ''), 'vat' => (string) ($o['vat_number'] ?? ''),
+            'members' => $byOrg[(string) $o['id']] ?? [],
+        ], $orgs);
+        return $this->out(['ok' => true, 'items' => $items, 'roles' => self::MEMBER_ROLES, 'trades' => self::TRADES], 200);
+    }
+
+    /**
+     * POST { action: org | member | edit | delegate, ... }
+     *  - org : name, kind (company|partner), trade, vat
+     *  - member : org, first, last, email, phone, role, job, lang, invite
+     *  - edit : id (membre), role?, job?, status?, prices?, invoices?
+     *  - delegate : id (assistante), exec (contact), on (bool)
+     */
+    public function accountsSave(WP_REST_Request $req): WP_REST_Response
+    {
+        $t = static fn (string $k, int $n = 120): string => trim(mb_substr(sanitize_text_field((string) $req->get_param($k)), 0, $n));
+        $uuid = static fn (string $v): bool => (bool) preg_match('/^[0-9a-f-]{36}$/', $v);
+        $db = new SupabaseClient($this->config);
+        try {
+            switch ($t('action', 20)) {
+                case 'org':
+                    $name = $t('name');
+                    $kind = $t('kind', 10) === 'partner' ? 'partner' : 'company';
+                    if (mb_strlen($name) < 2) {
+                        return $this->out(['ok' => false, 'message' => 'Indiquez le nom de la société.'], 422);
+                    }
+                    $row = ['name' => $name, 'kind' => $kind, 'vat_number' => $t('vat', 30) ?: null];
+                    if ($kind === 'partner') {
+                        $row['partner_trade'] = isset(self::TRADES[$t('trade', 20)]) ? $t('trade', 20) : 'other';
+                    }
+                    $o = $db->insert('organizations', $row);
+                    Logger::info('Compte entreprise créé', ['org' => $o['id'] ?? '', 'by' => get_current_user_id()]);
+                    return $this->out(['ok' => true, 'id' => (string) ($o['id'] ?? '')], 200);
+
+                case 'member':
+                    $org = $t('org', 36);
+                    $orgRow = $uuid($org) ? ($db->select('organizations', ['id' => 'eq.' . $org, 'select' => 'id,kind', 'limit' => '1'])[0] ?? null) : null;
+                    if ($orgRow === null) {
+                        return $this->out(['ok' => false, 'message' => 'Compte introuvable.'], 404);
+                    }
+                    $roles = self::MEMBER_ROLES[(string) $orgRow['kind']] ?? self::MEMBER_ROLES['company'];
+                    $role = isset($roles[$t('role', 20)]) ? $t('role', 20) : array_key_first($roles);
+                    $first = $t('first', 60);
+                    $last = $t('last', 60);
+                    $email = strtolower(sanitize_email((string) $req->get_param('email')));
+                    $raw = $t('phone', 24);
+                    $phone = (str_starts_with($raw, '+') ? '+' : '') . (preg_replace('/\D/', '', $raw) ?? '');
+                    $lang = $t('lang', 2) === 'en' ? 'en' : 'fr';
+                    if (mb_strlen($first) < 2 || $last === '' || !is_email($email)) {
+                        return $this->out(['ok' => false, 'message' => 'Prénom, nom et e-mail sont nécessaires : l’e-mail est son identifiant pour Mon espace.'], 422);
+                    }
+                    $found = $db->select('contacts', ['email' => 'ilike.' . addcslashes($email, '\\%_*'), 'select' => 'id,first_name', 'limit' => '1']);
+                    $cid = isset($found[0]['id']) ? (string) $found[0]['id'] : (new ContactRepository($db))->matchOrCreate([
+                        'type' => 'company', 'first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone,
+                        'preferred_language' => $lang, 'preferred_channel' => 'whatsapp',
+                    ], false);
+                    $exists = $db->select('account_members', ['organization_id' => 'eq.' . $org, 'contact_id' => 'eq.' . $cid, 'select' => 'id', 'limit' => '1']);
+                    $patch = ['role' => $role, 'job_title' => $t('job', 80) ?: null, 'status' => 'active',
+                        'can_see_prices' => in_array($role, ['admin', 'travel_manager', 'assistant', 'accounting', 'partner_admin', 'partner_operator', 'partner_accounting'], true),
+                        'can_see_invoices' => in_array($role, ['admin', 'travel_manager', 'accounting', 'partner_admin', 'partner_accounting'], true)];
+                    if (isset($exists[0]['id'])) {
+                        $db->update('account_members', ['id' => 'eq.' . $exists[0]['id']], $patch);
+                    } else {
+                        $db->insert('account_members', $patch + ['organization_id' => $org, 'contact_id' => $cid]);
+                    }
+                    $sent = $req->get_param('invite') ? $this->sendInvite($cid, $email, isset($found[0]['first_name']) ? (string) $found[0]['first_name'] : $first, $lang) : false;
+                    return $this->out(['ok' => true, 'sent' => $sent, 'known' => isset($found[0]['id'])], 200);
+
+                case 'edit':
+                    $id = $t('id', 36);
+                    if (!$uuid($id)) {
+                        return $this->out(['ok' => false, 'message' => 'Membre introuvable.'], 404);
+                    }
+                    $patch = [];
+                    $all = array_merge(self::MEMBER_ROLES['company'], self::MEMBER_ROLES['partner']);
+                    if ($req->has_param('role') && isset($all[$t('role', 20)])) {
+                        $patch['role'] = $t('role', 20);
+                    }
+                    if ($req->has_param('job')) {
+                        $patch['job_title'] = $t('job', 80) ?: null;
+                    }
+                    if ($req->has_param('status') && in_array($t('status', 10), ['active', 'suspended', 'removed'], true)) {
+                        $patch['status'] = $t('status', 10);
+                    }
+                    foreach (['prices' => 'can_see_prices', 'invoices' => 'can_see_invoices'] as $k => $col) {
+                        if ($req->has_param($k)) {
+                            $patch[$col] = (bool) $req->get_param($k);
+                        }
+                    }
+                    if ($patch === []) {
+                        return $this->out(['ok' => false, 'message' => 'Rien à modifier.'], 422);
+                    }
+                    $db->update('account_members', ['id' => 'eq.' . $id], $patch);
+                    return $this->out(['ok' => true], 200);
+
+                case 'delegate':
+                    $id = $t('id', 36);
+                    $exec = $t('exec', 36);
+                    if (!$uuid($id) || !$uuid($exec)) {
+                        return $this->out(['ok' => false, 'message' => 'Délégation incomplète.'], 422);
+                    }
+                    if ($req->get_param('on')) {
+                        try {
+                            $db->insert('member_delegations', ['assistant_member_id' => $id, 'executive_contact_id' => $exec]);
+                        } catch (\FCP\Horizon\Data\SupabaseException $e) {
+                            if ($e->getCode() !== 409) {
+                                throw $e;
+                            }
+                        }
+                    } else {
+                        $db->delete('member_delegations', ['assistant_member_id' => 'eq.' . $id, 'executive_contact_id' => 'eq.' . $exec]);
+                    }
+                    return $this->out(['ok' => true], 200);
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Compte entreprise non enregistré', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Enregistrement impossible. Réessayez.'], 503);
+        }
+        return $this->out(['ok' => false, 'message' => 'Action inconnue.'], 422);
     }
 
     /** @param array<string,mixed> $data */

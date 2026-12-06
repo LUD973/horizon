@@ -91,6 +91,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/code', ['methods' => 'POST', 'callback' => [$this, 'code'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/me', ['methods' => 'GET', 'callback' => [$this, 'me'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/trips', ['methods' => 'GET', 'callback' => [$this, 'trips'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/team', ['methods' => 'GET', 'callback' => [$this, 'team'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'GET', 'callback' => [$this, 'preferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'POST', 'callback' => [$this, 'savePreferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/project', ['methods' => 'POST', 'callback' => [$this, 'project'], 'permission_callback' => $open]);
@@ -521,6 +522,8 @@ final class PortalController
                 'flight'      => (string) ($d['flight_number'] ?? ''),
                 'train'       => (string) ($d['train_number'] ?? ''),
                 'traveller'   => (string) $r['contact_id'] === $contactId ? '' : $traveller,
+                'travellerId' => (string) $r['contact_id'],
+                'bookedByMe'  => (string) ($r['booked_by_contact_id'] ?? '') === $contactId,
                 'ride'        => $ride,
                 'arrival'     => $ride !== null && $date === $today && in_array($ride['status'], ['on_site', 'on_board'], true) && \FCP\Horizon\Application\ArrivalPhoto::present($d['flexible_json'] ?? []) !== null,
                 'chauffeur'   => self::chauffeur($d['flexible_json']['dispatch'] ?? null),
@@ -670,6 +673,35 @@ final class PortalController
         return $this->noStore(new WP_REST_Response(['ok' => true, 'reference' => $outcome['reference']], 200));
     }
 
+    /** Collaborateurs d'un compte entreprise ou partenaire, pour réserver et organiser leur planning. GET ?account= */
+    public function team(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $account = (string) $request->get_param('account');
+        if (!preg_match('/^[0-9a-f-]{36}$/', $account)) {
+            return $this->noStore(new WP_REST_Response(['ok' => true, 'members' => []], 200));
+        }
+        try {
+            $repo = $this->repo();
+            $m = $repo->member($contactId, $account);
+            if ($m === null) {
+                return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Compte introuvable.'], 403));
+            }
+            $team = $repo->team($contactId, $m);
+        } catch (\Throwable $e) {
+            Logger::error('Équipe illisible', ['error' => $e->getMessage()]);
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Équipe indisponible pour le moment.'], 503));
+        }
+        foreach ($team as &$t) {
+            $t['roleLabel'] = self::ROLE_LABEL[$t['role']] ?? '';
+        }
+        unset($t);
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'members' => $team, 'organiser' => count($team) > 1], 200));
+    }
+
     /**
      * Réservation d'un trajet depuis Mon espace : le client est déjà connu,
      * ses préférences sont jointes, la Maison confirme avec un tarif sur mesure.
@@ -688,6 +720,34 @@ final class PortalController
             return $this->noStore(new WP_REST_Response(['ok' => false], 401));
         }
         $p = static fn (string $k): string => trim((string) $request->get_param($k));
+        // Compte entreprise ou partenaire : la course est rattachée au compte ; une assistante ou un travel manager
+        // réserve pour un collaborateur de son équipe (jamais pour un contact hors de son périmètre).
+        $org = '';
+        $traveller = null;
+        $account = $p('account');
+        if (preg_match('/^[0-9a-f-]{36}$/', $account)) {
+            try {
+                $member = $this->repo()->member($contactId, $account);
+                if ($member === null || in_array((string) $member['role'], ['accounting', 'partner_accounting'], true)) {
+                    return new WP_REST_Response(['ok' => false, 'message' => 'Ce compte ne vous permet pas de réserver.'], 403);
+                }
+                $org = $account;
+                $tid = $p('traveller');
+                if ($tid !== '' && $tid !== $contactId) {
+                    foreach ($this->repo()->team($contactId, $member) as $t) {
+                        if ($t['id'] === $tid) {
+                            $traveller = $t;
+                        }
+                    }
+                    if ($traveller === null) {
+                        return new WP_REST_Response(['ok' => false, 'message' => 'Ce collaborateur ne fait pas partie de votre équipe.'], 403);
+                    }
+                }
+            } catch (\Throwable $e) {
+                Logger::error('Compte de réservation illisible', ['error' => $e->getMessage()]);
+                return new WP_REST_Response(['ok' => false, 'message' => 'Votre compte entreprise est momentanément indisponible. Réessayez.'], 503);
+            }
+        }
         $mode = in_array($p('mode'), ['hourly', 'tour'], true) ? $p('mode') : 'transfer';
         $hours = max(0, min(24, (int) $p('hours')));
         $pricing = $request->get_param('pricing');
@@ -699,7 +759,7 @@ final class PortalController
         if ($mode === 'hourly' && $hours > 0 && $hours < 3) {
             $errors['hours'] = 'Une mise à disposition dure au moins 3 heures.';
         }
-        $other = (bool) $request->get_param('for_other');
+        $other = $traveller === null && (bool) $request->get_param('for_other');
         if ($other && (mb_strlen($p('pax_name')) < 2 || strlen(preg_replace('/\D/', '', $p('pax_phone')) ?? '') < 8)) {
             $errors['pax'] = 'Indiquez le nom et le téléphone du passager.';
         }
@@ -719,6 +779,9 @@ final class PortalController
         }
         if ($p('note') !== '') {
             $lines[] = 'Note du client : ' . mb_substr($p('note'), 0, 600);
+        }
+        if ($traveller !== null) {
+            $lines[] = 'Voyageur : ' . trim($traveller['first'] . ' ' . $traveller['last']) . ($traveller['job'] !== '' ? ' (' . $traveller['job'] . ')' : '') . ', réservé par ' . trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? '')) . '.';
         }
         $lines[] = '(Réservation depuis Mon espace.)';
         $pl = ClientPreferences::describe(
@@ -790,6 +853,14 @@ final class PortalController
             Logger::error('Portal booking failed', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false, 'message' => 'Votre réservation n’a pas pu être enregistrée. Réessayez, ou écrivez-nous sur WhatsApp.'], 503);
         }
+        if ($org !== '') {
+            try {
+                $this->repo()->attach((string) $outcome['enquiry_id'], $org, $traveller !== null ? $traveller['id'] : $contactId, $contactId);
+            } catch (\Throwable $e) {
+                // La course existe et la Maison la voit : seul le rattachement au compte est à refaire.
+                Logger::error('Course non rattachée au compte entreprise', ['ref' => $outcome['reference'], 'error' => $e->getMessage()]);
+            }
+        }
         try {
             wp_schedule_single_event(time(), 'fcp_horizon_process_outbox_now');
             if (function_exists('spawn_cron')) {
@@ -803,7 +874,7 @@ final class PortalController
             try {
                 $out['checkout_url'] = Checkout::start($this->config, $stripe, $quote, $outcome, $params + [
                     'pricing'    => $pricing,
-                    'return_url' => home_url('/mon-espace/'),
+                    'return_url' => home_url($params['locale'] === 'en' ? '/en/my-space/' : '/mon-espace/'),
                 ]);
                 $out['amount'] = $quote['amount'];
             } catch (\Throwable $e) {

@@ -244,6 +244,7 @@
     '#fcp-espace .es-tier .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}',
     '#fcp-espace .es-tier .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;line-height:1}',
     '#fcp-espace .es-tier .sub{font-size:11px}',
+    '#fcp-espace .es-team{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}#fcp-espace .es-tm .t{font-size:16px}',
     '#fcp-espace .es-fleet{align-items:flex-start;padding:12px 14px}#fcp-espace .es-fleet .fl{flex:0 0 auto;color:var(--navy);margin-top:4px}#fcp-espace .es-fleet[aria-pressed="true"] .fl{color:#C9A867}',
     '#fcp-espace .es-fleet .tg{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-t)}#fcp-espace .es-fleet[aria-pressed="true"] .tg{color:#C9A867}',
     '#fcp-espace .es-tier .p{font-size:15px;white-space:nowrap}',
@@ -282,7 +283,7 @@
     projects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v18M12 8h4M12 12h4M12 16h2"/></svg>',
     prefs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
   };
-  var TABD = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', trips: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z', msg: 'M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6z', profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6', bill: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5' };
+  var TABD = { home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', trips: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z', msg: 'M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6z', profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6', bill: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c1-3.6 3.4-5.5 6.5-5.5s5.5 1.9 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2' };
   function tsvg(k) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="' + TABD[k] + '"></path></svg>'; }
   var KINDS = [['voyage', 'Voyage sur mesure'], ['experience', 'Expérience privée'], ['conciergerie', 'Conciergerie'], ['evenement', 'Événement'], ['hebergement', 'Hébergement']];
   var KIND_L = {}; KINDS.forEach(function (k) { KIND_L[k[0]] = k[1]; });
@@ -311,7 +312,8 @@
     'Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.': 'Your chauffeur is introduced as soon as assigned, the day before at the latest.',
     'Chauffeur attribué': 'Chauffeur assigned', 'Demande reçue': 'Request received', 'En préparation': 'In preparation', 'Proposition envoyée': 'Proposal sent', 'Confirmée': 'Confirmed', 'Confirmée · chauffeur attribué': 'Confirmed · chauffeur assigned', 'Terminée': 'Completed', 'Annulée': 'Cancelled', 'Expirée': 'Expired',
     'En route': 'On the way', 'Sur place': 'On site', 'À bord': 'On board', 'Envies reçues': 'Wishes received', 'Proposition': 'Proposal', 'Accompagnement': 'Assistance',
-    'Réservations': 'Bookings', 'Nouvelle réservation': 'New booking', 'Réserver pour un client': 'Book for a client', 'Réserver pour un collaborateur': 'Book for a colleague', 'Réserver à nouveau ›': 'Book again ›', 'Aucun trajet à venir': 'No upcoming journey', 'Aucun trajet passé': 'No past journey',
+    'Réservations': 'Bookings', 'Équipe': 'Team', 'Planning de l’équipe': 'Team schedule', 'Toute l’équipe': 'Whole team', 'Moi': 'Me', 'Un invité': 'A guest', 'Pour qui ?': 'Who is travelling?', 'Réserver pour': 'Book for', 'Réserver pour moi': 'Book for myself', 'Voyageur': 'Traveller', 'Vous-même': 'Yourself', 'Réservé par vous': 'Booked by you', 'Chauffeur bientôt confirmé': 'Chauffeur to be confirmed', '7 jours': '7 days', '14 jours': '14 days', '30 jours': '30 days', 'Aucun trajet prévu sur cette période.': 'No trips planned for this period.', 'Réservez son prochain trajet ci-dessous.': 'Book their next trip below.', 'Réservez le prochain trajet d’un collaborateur ci-dessous.': 'Book a colleague’s next trip below.',
+    'Les trajets de vos collaborateurs, jour par jour. Réservez pour l’un d’eux en un geste : la Maison le prend en charge et vous tient informée.': 'Your colleagues’ trips, day by day. Book for any of them in one tap: the Maison takes care of it and keeps you informed.', 'Nouvelle réservation': 'New booking', 'Réserver pour un client': 'Book for a client', 'Réserver pour un collaborateur': 'Book for a colleague', 'Réserver à nouveau ›': 'Book again ›', 'Aucun trajet à venir': 'No upcoming journey', 'Aucun trajet passé': 'No past journey',
     'Votre prochaine demande apparaîtra ici, avec son statut.': 'Your next request will appear here, with its status.', 'Vos trajets réalisés s’afficheront ici.': 'Your completed journeys will appear here.', 'Chargement de vos trajets…': 'Loading your journeys…', 'Chargement…': 'Loading…', 'Chargement de vos préférences…': 'Loading your preferences…',
     'Mes projets sur mesure': 'My bespoke projects', 'Mes projets': 'My projects', 'Nouveau projet': 'New project', 'Composer un projet': 'Compose a project', 'Composez un projet sur mesure': 'compose a bespoke project', 'Aucun projet pour le moment': 'No project yet',
     'Voyages, expériences, conciergerie : tout ce que la Maison compose pour vous.': 'Travel, experiences, concierge: everything the Maison composes for you.', 'Un séjour, une soirée, une surprise : dites-nous votre envie, nous composons le reste.': 'A stay, an evening, a surprise: tell us your wish, we compose the rest.',
@@ -385,6 +387,7 @@
   var G_EN = { 'Berline Confort': 'Comfort sedan', 'Berlines Confort': 'Comfort sedans', 'Berline Business': 'Business sedan', 'Berlines Business': 'Business sedans', 'Berline Signature': 'Signature sedan', 'Berlines Signature': 'Signature sedans', 'Vans': 'Vans', 'Sprinters': 'Sprinters', 'Autocar': 'Coach', 'Autocars': 'Coaches' };
   function fleetEn(t) { return t.replace(/Berlines? (Confort|Business|Signature)|Autocars?/g, function (m) { return G_EN[m] || m; }); }
   var EN_RX = [
+    [/^(\d+) à venir$/, '$1 upcoming'], [/^Réserver pour (.+)$/, 'Book for $1'],
     [/^Pour (\d+) passagers, trois compositions possibles\. Choisissez celle qui vous ressemble : la Maison l’ajuste avec vous\.$/, 'For $1 passengers, three possible line-ups. Choose the one that suits you: the Maison fine-tunes it with you.'],
     [/^Le groupe ensemble, et une berline (\w+) pour les personnes que vous souhaitez distinguer\.$/, function (m, b) { return 'The group together, and a ' + b + ' sedan for the people you wish to distinguish.'; }],
     [/^(\d+) places · tarif sur mesure$/, '$1 seats · bespoke rate'],
@@ -942,7 +945,7 @@
   function newBk() {
     return { step: 'form', mode: 'transfer', route: '', date: '', time: '', origin: '', destination: '', origin_ll: null, origin_pc: null, destination_ll: null, destination_pc: null,
       flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', gPax: 12, gOpt: 'one', gBer: 'e', bagS: 1, bagC: 1, tier: 'e', ret: false, ret_date: '', ret_time: '', ret_flight: '',
-      greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', note: '', phone: '', exc: '', guide: false };
+      greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', traveller: '', note: '', phone: '', exc: '', guide: false };
   }
   function readBk() {
     var f = root.querySelector('form[data-form="book"]'); if (!f || !S.bk) return;
@@ -1066,7 +1069,41 @@
     render(); requote();
     if (field === 'origin' && S.bk.mode === 'transfer' && !S.bk.destination) { var d = root.querySelector('[name="destination"]'); if (d) try { d.focus(); } catch (e) {} }
   }
-  function canBook() { return !!(S.me && S.me.features && S.me.features.book) && S.account === 'perso'; }
+  function canBook() { var a = S.me && acc(); return !!(S.me && S.me.features && S.me.features.book) && (S.account === 'perso' || (!!a && ['accounting', 'partner_accounting'].indexOf(a.role) < 0)); }
+  /* Compte entreprise : l'assistante ou le travel manager organise pour son équipe. */
+  function team() { return S.account !== 'perso' && S.team && S.team.acct === S.account ? S.team.members : []; }
+  function organiser() { return team().length > 1; }
+  function memberName(m) { return m.me ? (CL.en ? 'Me' : 'Moi') : ((m.first + ' ' + m.last).trim() || '—'); }
+  function loadTeam() {
+    var a = S.account; if (a === 'perso') { S.team = null; return; }
+    api('team?account=' + encodeURIComponent(a)).then(function (j) { if (j && j.ok && S.account === a) { S.team = { acct: a, members: j.members || [] }; render(); } }).catch(function () {});
+  }
+  function secTeam() {
+    var M = team(), days = S.teamDays || 14, who = S.teamWho || '';
+    var d0 = new Date(), iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var from = iso(d0), end = new Date(d0.getTime() + days * 864e5), to = iso(end);
+    var ids = {}; M.forEach(function (m) { ids[m.id] = m; });
+    var list = trips().filter(function (t) { return t.date && t.date >= from && t.date <= to && !/cancel|rejected|lost/.test(t.status) && (!who || t.travellerId === who); })
+      .sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+    var h = '<div class="es-pg"><h1>Planning de l’équipe</h1><p class="es-note" style="margin:0">Les trajets de vos collaborateurs, jour par jour. Réservez pour l’un d’eux en un geste : la Maison le prend en charge et vous tient informée.</p>';
+    h += '<div class="es-chips" role="group" aria-label="Période">' + [[7, '7 jours'], [14, '14 jours'], [30, '30 jours']].map(function (x) { return '<button type="button" class="es-chip" data-teamdays="' + x[0] + '" aria-pressed="' + (days === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="es-chips" role="group" aria-label="Collaborateur"><button type="button" class="es-chip" data-teamwho="" aria-pressed="' + !who + '">Toute l’équipe</button>' + M.map(function (m) { return '<button type="button" class="es-chip" data-teamwho="' + esc(m.id) + '" aria-pressed="' + (who === m.id) + '">' + esc(memberName(m)) + '</button>'; }).join('') + '</div>';
+    if (!list.length) h += '<div class="es-next"><span class="t">Aucun trajet prévu sur cette période.</span><p class="es-note" style="margin:0">' + (who ? 'Réservez son prochain trajet ci-dessous.' : 'Réservez le prochain trajet d’un collaborateur ci-dessous.') + '</p></div>';
+    var cur = '';
+    list.forEach(function (t) {
+      if (t.date !== cur) { cur = t.date; h += '<span class="es-k8" style="margin-top:10px">' + esc(fmtDate(t.date, '').replace(/ à $/, '')) + '</span>'; }
+      var m = ids[t.travellerId], name = m ? memberName(m) : (t.traveller || '—');
+      h += '<div class="es-wc es-tm"><div class="es-row"><span class="es-serif" style="font-size:20px">' + esc(t.time || '—') + '</span><span class="es-chipst' + (isDone(t.status) ? ' n' : '') + '">' + esc(t.ride && t.date === from ? t.ride.label : t.statusLabel) + '</span></div>' +
+        '<span class="t">' + esc(name) + (m && m.job ? ' <span class="es-meta">· ' + esc(m.job) + '</span>' : '') + '</span><span class="es-meta">' + esc(shortRoute(t)) + '</span>' +
+        '<span class="es-meta">' + esc([t.reference, t.flight ? 'Vol ' + t.flight : '', t.chauffeur ? 'Chauffeur : ' + [firstName(t.chauffeur.name), t.chauffeur.vehicle].filter(Boolean).join(' · ') : 'Chauffeur bientôt confirmé', t.bookedByMe ? 'Réservé par vous' : ''].filter(Boolean).join(' · ')) + '</span></div>';
+    });
+    h += '<span class="es-k8" style="margin-top:14px">Réserver pour</span><div class="es-team">' + M.map(function (m) {
+      var n = trips().filter(function (t) { return t.travellerId === m.id && t.date >= from && !/cancel|rejected|lost/.test(t.status) && !isDone(t.status); }).length;
+      return '<div class="es-wc"><div class="es-row"><span class="t">' + esc(memberName(m)) + '</span><span class="es-meta">' + n + ' à venir</span></div>' + (m.job || m.roleLabel ? '<span class="es-meta">' + esc(m.job || m.roleLabel) + '</span>' : '') +
+        '<button type="button" class="es-btn ghost" data-sec="book" data-newbk="1" data-for="' + esc(m.id) + '" style="height:42px">' + (m.me ? 'Réserver pour moi' : 'Réserver pour ' + esc(m.first || memberName(m))) + '</button></div>';
+    }).join('') + '</div></div>';
+    return h;
+  }
   function bookBtn(cls, label) { return canBook() ? '<button type="button" class="' + cls + '" data-sec="book" data-newbk="1">' + label + '</button>' : '<a class="' + cls + '" href="/#reserver">' + label + '</a>'; }
   function places() { return (S.prefs && Array.isArray(S.prefs.places)) ? S.prefs.places : []; }
   function recentPlaces() {
@@ -1108,7 +1145,9 @@
     rows.push(['Bagages', B.bagS + ' en soute · ' + B.bagC + ' en cabine']);
     if (tr) rows.push(['Retour', B.ret ? 'Oui · ' + [B.ret_date, B.ret_time, B.ret_flight].filter(Boolean).join(' · ') : 'Non']);
     rows.push(['Panneau nominatif', B.sign ? 'Oui' : 'Non']);
-    rows.push(['Pour un tiers', B.other ? 'Oui · ' + (B.pax_name || 'passager indiqué') : 'Non']);
+    var tv = organiser() && !B.other ? team().filter(function (m) { return m.id === (B.traveller || team()[0].id); })[0] : null;
+    if (tv) rows.push(['Voyageur', tv.me ? 'Vous-même' : memberName(tv) + (tv.job ? ' · ' + tv.job : '')]);
+    else rows.push(['Pour un tiers', B.other ? 'Oui · ' + (B.pax_name || 'passager indiqué') : 'Non']);
     if (d.greeterOk) rows.push(['Service Greeter', B.greeter ? 'Oui · 250 € + 50 € par pers. suppl.' : 'Non']);
     rows.push(['Sièges enfants', B.kidsOn && B.kids.length ? B.kids.map(seatFor).join(', ') : 'Aucun']);
     return rows;
@@ -1201,7 +1240,10 @@
       }).join('') + '<button type="button" class="es-chip" data-bkact="addkid" style="align-self:flex-start;border-style:dashed">+ Ajouter un enfant</button><span class="es-note" style="font-size:11px">Âges indicatifs : le siège est ajusté à la taille et au poids de l’enfant, conformément à la réglementation.</span>';
     }
     h += '</div>';
-    h += '<div class="es-grp">' + tg('other', B.other, 'Je réserve pour quelqu’un d’autre') + tg('sign', B.sign, 'Accueil avec panneau nominatif') + '</div>';
+    if (organiser()) {
+      h += '<div class="es-grp"><span class="es-lb">Pour qui ?</span><div class="es-chips" role="group" aria-label="Voyageur">' + team().map(function (m) { var on = !B.other && (B.traveller || team()[0].id) === m.id; return '<button type="button" class="es-chip" data-bkfor="' + esc(m.id) + '" aria-pressed="' + on + '">' + esc(memberName(m)) + '</button>'; }).join('') +
+        '<button type="button" class="es-chip" data-bkfor="guest" aria-pressed="' + !!B.other + '">Un invité</button></div>' + tg('sign', B.sign, 'Accueil avec panneau nominatif') + '</div>';
+    } else h += '<div class="es-grp">' + tg('other', B.other, 'Je réserve pour quelqu’un d’autre') + tg('sign', B.sign, 'Accueil avec panneau nominatif') + '</div>';
     if (B.other) h += '<div class="es-form"><label class="full">Nom du passager<input name="pax_name" value="' + esc(B.pax_name) + '" placeholder="Nom de la personne accueillie"></label><label>Téléphone du passager<input type="tel" name="pax_phone" value="' + esc(B.pax_phone) + '" placeholder="Pour que le chauffeur puisse le joindre" autocomplete="off"></label><label>E-mail du passager · facultatif<input type="email" name="pax_email" value="' + esc(B.pax_email) + '" placeholder="Pour lui envoyer son accès à Mon espace" autocomplete="off"></label>' + (E.pax ? '<span class="es-err full">' + esc(E.pax) + '</span>' : '') + '</div>';
     h += '<div class="es-form">' + (S.me.contact.has_phone ? '' : '<label class="full">Votre téléphone (WhatsApp)<input type="tel" name="phone" value="' + esc(B.phone) + '" placeholder="+33 6 …">' + err('phone') + '</label>') +
       '<label class="full">Un mot pour votre chauffeur (facultatif)<textarea name="note" maxlength="600" placeholder="Code d’accès, étage, arrêt en route…">' + esc(B.note) + '</textarea></label></div>';
@@ -1245,6 +1287,7 @@
     var pay = payOn() && d.total;
     var body = { mode: X ? 'tour' : tr ? 'transfer' : 'hourly', date: B.date, time: B.time, origin: B.origin, destination: X ? (X.kind === 'excursion' ? 'Excursion · ' : 'City tour · ') + X.n : tr ? B.destination : 'Mise à disposition', hours: hours, passengers: paxN, luggage: B.bagS + B.bagC,
       flight: d.air ? B.flight : '', train: d.gare ? B.train : '', range: d.big ? 'p' : d.tier, for_other: !!B.other, pax_name: B.pax_name, pax_phone: B.pax_phone, pax_email: B.pax_email, note: B.note, phone: B.phone, locale: CL.lang, summary: lines };
+    if (S.account !== 'perso') { body.account = S.account; if (!B.other && B.traveller) body.traveller = B.traveller; }
     if (pay) { body.pricing = pricingOf(B, d); body.expected_total = d.total; if (PAYTEST) body.paytest = 1; }
     set({ busy: true, bkMsg: '' });
     api('book', { method: 'POST', body: body }).then(function (j) {
@@ -1258,6 +1301,7 @@
   }
   function onBkClick(t) {
     var B = S.bk; if (!B) return false;
+    if (t.dataset.bkfor) { readBk(); if (t.dataset.bkfor === 'guest') { B.other = true; } else { B.other = false; B.traveller = t.dataset.bkfor; } render(); return true; }
     if (t.dataset.bk) {
       var k = t.dataset.bk, v = t.dataset.v;
       if (v != null) {
@@ -1336,6 +1380,7 @@
   function sections() {
     var a = acc();
     if (a.role === 'accounting' || a.role === 'partner_accounting') return [];
+    if (organiser()) return [['home', 'Mon voyage'], ['team', 'Équipe'], ['trips', 'Trajets'], ['msg', 'Messages'], ['profile', 'Profil']];
     return [['home', 'Mon voyage'], ['trips', 'Trajets'], ['msg', 'Messages'], ['bill', 'Factures'], ['profile', 'Profil']];
   }
 
@@ -1351,15 +1396,17 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: 'trips', projects: 'home', prefs: 'profile' };
+        var tabOf = { home: 'home', team: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile' };
+        if (S.sec === 'team' && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
         if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + '</div>';
         else if (S.sec === 'trips') body = secTrips();
         else if (S.sec === 'msg') body = secMsg();
         else if (S.sec === 'bill') body = secBill();
+        else if (S.sec === 'team') body = secTeam();
         else if (S.sec === 'profile') body = secProfile();
-        else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? 'Trajets' : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
+        else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
         body += '<nav class="es-tabs" aria-label="Navigation"><div style="--n:' + secs.length + '">' + secs.map(function (x) {
           return '<button type="button" data-sec="' + x[0] + '"' + (cur === x[0] ? ' aria-current="page"' : '') + '>' + tsvg(x[0]) + x[1] + (x[0] === 'msg' && unread ? '<span class="es-cdot"></span>' : '') + '</button>';
@@ -1457,7 +1504,7 @@
       rtConnect(j.live, function () { refreshTrips(); if (typeof CH !== 'undefined' && CH.ref) chatLoad(); });
       var m = /#(trajets|projets|preferences)/.exec(location.hash);
       if (m) S.sec = { trajets: 'trips', projets: 'projects', preferences: 'prefs' }[m[1]];
-      loadTrips(); loadPrefs();
+      loadTrips(); loadPrefs(); loadTeam();
     }).catch(function () { set({ view: 'login', err: 'Connexion impossible pour le moment. Réessayez.' }); });
   }
   function readPj() {
@@ -1544,7 +1591,7 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
     readPj(); readNote(); readBk();
     if (t.dataset.again) {
@@ -1561,12 +1608,14 @@
     if (t.hasAttribute('data-pushclose')) { PUSH.hide = true; try { localStorage.setItem('fcp_espace_push', '1'); } catch (x) {} render(); return; }
     if (t.hasAttribute('data-instclose')) { INST.hide = true; try { localStorage.setItem('fcp_espace_inst', '1'); } catch (x) {} render(); return; }
     if (t.dataset.pick) { pick(t.dataset.pick, +t.dataset.i); return; }
-    if ((t.dataset.bk || t.dataset.bkstep || t.dataset.bkact) && onBkClick(t)) return;
+    if ((t.dataset.bk || t.dataset.bkstep || t.dataset.bkact || t.dataset.bkfor) && onBkClick(t)) return;
     if (t.dataset.fill) { S.bk[t.dataset.fill] = t.dataset.addr; render(); geocode(t.dataset.fill); return; }
     if (t.dataset.fav) { saveFav(t.dataset.fav); return; }
     if (t.dataset.delplace != null) { S.prefs.places.splice(+t.dataset.delplace, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
-    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
-    if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); return; }
+    if (t.dataset.teamdays) { S.teamDays = +t.dataset.teamdays; render(); return; }
+    if (t.dataset.teamwho != null && t.hasAttribute('data-teamwho')) { S.teamWho = t.dataset.teamwho; render(); return; }
+    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
+    if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); return; }
     if (t.dataset.sec) { S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
     if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }

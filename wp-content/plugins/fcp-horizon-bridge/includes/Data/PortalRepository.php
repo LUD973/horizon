@@ -117,6 +117,88 @@ final class PortalRepository
         ]);
     }
 
+    /** Rôles qui réservent et organisent pour tous les membres du compte. */
+    public const ORGANISERS = ['admin', 'travel_manager', 'partner_admin', 'partner_operator'];
+
+    /** Adhésion active du contact à un compte (null sinon). @return array<string,mixed>|null */
+    public function member(string $contactId, string $account): ?array
+    {
+        foreach ($this->memberships($contactId) as $m) {
+            if (($m['organization']['id'] ?? '') === $account) {
+                return $m;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Collaborateurs pour lesquels ce membre peut réserver et dont il voit le planning :
+     * tout le compte pour l'administrateur ou le travel manager, ses dirigeants pour une assistante,
+     * lui seul sinon. Le premier élément est toujours le membre lui-même.
+     *
+     * @return array<int,array{id:string,first:string,last:string,job:string,role:string,phone:bool,me:bool}>
+     */
+    public function team(string $contactId, array $member): array
+    {
+        $role = (string) $member['role'];
+        $org = (string) ($member['organization']['id'] ?? '');
+        $rows = [];
+        if (in_array($role, self::ORGANISERS, true)) {
+            $rows = $this->client->select('account_members', [
+                'organization_id' => 'eq.' . $org,
+                'status'          => 'eq.active',
+                'select'          => 'role,job_title,contact:contacts(id,first_name,last_name,phone)',
+                'limit'           => '300',
+            ]);
+        } elseif ($role === 'assistant') {
+            $ids = [];
+            foreach ($this->client->select('member_delegations', ['assistant_member_id' => 'eq.' . $member['id'], 'select' => 'executive_contact_id,valid_until']) as $d) {
+                $until = $d['valid_until'] ?? null;
+                if ($until === null || strtotime((string) $until) > time()) {
+                    $ids[] = (string) $d['executive_contact_id'];
+                }
+            }
+            $ids[] = $contactId;
+            $rows = $this->client->select('account_members', [
+                'organization_id' => 'eq.' . $org,
+                'status'          => 'eq.active',
+                'contact_id'      => 'in.(' . implode(',', array_unique($ids)) . ')',
+                'select'          => 'role,job_title,contact:contacts(id,first_name,last_name,phone)',
+            ]);
+        }
+        $out = [];
+        $self = null;
+        foreach ($rows as $r) {
+            $c = $r['contact'] ?? null;
+            if (!is_array($c) || empty($c['id'])) {
+                continue;
+            }
+            $x = ['id' => (string) $c['id'], 'first' => (string) ($c['first_name'] ?? ''), 'last' => (string) ($c['last_name'] ?? ''), 'job' => (string) ($r['job_title'] ?? ''),
+                'role' => (string) $r['role'], 'phone' => (string) ($c['phone'] ?? '') !== '', 'me' => (string) $c['id'] === $contactId];
+            if ($x['me']) {
+                $self = $x;
+            } elseif (!in_array($x['role'], ['accounting', 'partner_accounting'], true)) {
+                $out[] = $x;
+            }
+        }
+        usort($out, static fn (array $a, array $b): int => strcmp($a['last'] . $a['first'], $b['last'] . $b['first']));
+        if ($self === null) {
+            $self = ['id' => $contactId, 'first' => '', 'last' => '', 'job' => (string) ($member['job_title'] ?? ''), 'role' => $role, 'phone' => true, 'me' => true];
+        }
+        return array_merge([$self], $out);
+    }
+
+    /** Rattache une course réservée depuis un compte : entreprise, voyageur et « réservé par ». */
+    public function attach(string $enquiryId, string $org, string $traveller, string $bookedBy): void
+    {
+        $patch = ['organization_id' => $org];
+        if ($traveller !== $bookedBy) {
+            $patch['contact_id'] = $traveller;
+            $patch['booked_by_contact_id'] = $bookedBy;
+        }
+        $this->client->update('enquiries', ['id' => 'eq.' . $enquiryId], $patch);
+    }
+
     /**
      * Demandes visibles pour un compte donné.
      *  - 'perso' : les demandes personnelles du contact (sans entreprise).
