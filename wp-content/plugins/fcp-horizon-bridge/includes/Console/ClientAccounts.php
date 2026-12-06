@@ -318,7 +318,16 @@ final class ClientAccounts
                     if (mb_strlen($first) < 2 || $last === '' || !is_email($email)) {
                         return $this->out(['ok' => false, 'message' => 'Prénom, nom et e-mail sont nécessaires : l’e-mail est son identifiant pour Mon espace.'], 422);
                     }
-                    $found = $db->select('contacts', ['email' => 'ilike.' . addcslashes($email, '\\%_*'), 'select' => 'id,first_name', 'limit' => '1']);
+                    $found = $db->select('contacts', ['email' => 'ilike.' . addcslashes($email, '\\%_*'), 'select' => 'id,first_name,last_name', 'limit' => '1']);
+                    // L'e-mail est l'identifiant de connexion : une adresse déjà connue désigne déjà une personne.
+                    // Si le nom saisi ne correspond pas, on refuse au lieu de rattacher en silence la mauvaise personne.
+                    if (isset($found[0]['id'])) {
+                        $norm = static fn (string $v): string => strtolower(trim((string) preg_replace('/\s+/', ' ', remove_accents($v))));
+                        $known = trim((string) ($found[0]['first_name'] ?? '') . ' ' . (string) ($found[0]['last_name'] ?? ''));
+                        if ($known !== '' && $norm($known) !== $norm($first . ' ' . $last)) {
+                            return $this->out(['ok' => false, 'code' => 'email_taken', 'message' => 'Cette adresse e-mail est déjà celle de ' . $known . '. Chaque membre a besoin de sa propre adresse, qui lui sert d’identifiant. Pour un essai, ajoutez +nom avant le @ (ex. prenom+romaric@gmail.com) : les e-mails arrivent dans la même boîte.'], 409);
+                        }
+                    }
                     $cid = isset($found[0]['id']) ? (string) $found[0]['id'] : (new ContactRepository($db))->matchOrCreate([
                         'type' => 'company', 'first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone,
                         'preferred_language' => $lang, 'preferred_channel' => 'whatsapp',
