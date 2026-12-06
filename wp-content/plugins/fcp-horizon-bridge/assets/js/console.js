@@ -1188,23 +1188,45 @@
   }
 
   // ---------- Paiements ----------
+  var PAY_ST = { paid: ['Payé', 'ok'], pending: ['En attente', 'warn'], failed: ['Échoué', 'bad'], expired: ['Expiré', ''], refunded: ['Remboursé', ''], partially_refunded: ['Remboursé en partie', 'warn'], offered: ['Offert · geste commercial', 'gold'], cancelled: ['Annulé', ''] };
+  function payClick(t) {
+    var a;
+    if ((a = t.getAttribute('data-payedit'))) { S.payEdit = S.payEdit === a ? '' : a; renderPay(); return true; }
+    if ((a = t.getAttribute('data-paysave'))) {
+      var st = document.getElementById('pay-st').value, note = document.getElementById('pay-note').value.trim(), amt = document.getElementById('pay-amt').value.trim();
+      if (['refunded', 'partially_refunded', 'offered', 'cancelled'].indexOf(st) >= 0 && note.length < 3) { toast('Indiquez le motif.'); return true; }
+      if (st === 'partially_refunded' && !amt) { toast('Indiquez le montant remboursé.'); return true; }
+      t.disabled = true;
+      api('payments/status', { id: a, status: st, note: note, amount: amt }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; } S.payEdit = ''; toast('Statut enregistré.'); loadPay(); });
+      return true;
+    }
+    return false;
+  }
   function loadPay() { api('payments').then(function (r) { S.pay = (r && r.items) || []; renderPay(r && r.ok === false ? r.message : ''); }); }
   function renderPay(err) {
-    var live = S.pay.filter(function (p) { return p.livemode && p.status === 'paid'; });
-    var tot = live.reduce(function (s, p) { return s + p.amount_cents; }, 0);
+    var live = S.pay.filter(function (p) { return p.livemode && (p.status === 'paid' || p.status === 'partially_refunded'); });
+    var tot = live.reduce(function (s, p) { return s + p.amount_cents - (p.status === 'partially_refunded' ? (p.refunded_cents || 0) : 0); }, 0);
     var h = '<div class="fcpc-head"><div><h2>Paiements</h2><div class="fcpc-sub">Paiements en ligne (Stripe). Les paiements « test » ne sont pas de l’argent réel.</div></div></div>';
-    h += '<div class="fcpc-kpis">' + kpi(live.length, 'Paiements réels') + kpi(tot ? money(tot) : '—', 'Encaissé (réel)') +
+    h += '<div class="fcpc-kpis">' + kpi(live.length, 'Paiements réels') + kpi(tot ? money(tot) : '—', 'Encaissé net (réel)') +
       kpi(S.pay.filter(function (p) { return !p.livemode; }).length, 'Essais (test)') + kpi(S.pay.filter(function (p) { return p.status === 'pending'; }).length, 'En attente') +
       kpi(S.pay.filter(function (p) { return p.status === 'failed'; }).length, 'Échoués', true) + '</div>';
     if (err) h += '<div class="fcpc-empty">' + esc(err) + '</div>';
     else if (!S.pay.length) h += '<div class="fcpc-empty">Aucun paiement pour l’instant.</div>';
     else {
-      h += '<table class="fcpc-table"><thead><tr><th>Date</th><th>Référence</th><th>Montant</th><th>Statut</th><th>Mode</th><th>Client</th></tr></thead><tbody>';
+      h += '<table class="fcpc-table"><thead><tr><th>Date</th><th>Référence</th><th>Montant</th><th>Statut</th><th>Mode</th><th>Client</th><th></th></tr></thead><tbody>';
       S.pay.forEach(function (p) {
-        var st = { paid: ['Payé', 'ok'], pending: ['En attente', 'warn'], failed: ['Échoué', 'bad'], refunded: ['Remboursé', ''] }[p.status] || [p.status, ''];
-        h += '<tr class="click" data-open-ref="' + esc(p.public_reference) + '"><td>' + esc(shortDate((p.paid_at || p.created_at || '').slice(0, 10))) + ' ' + hm(p.paid_at || p.created_at) + '</td><td><code>' + esc(p.public_reference) + '</code></td>' +
-          '<td><b>' + money(p.amount_cents || 0) + '</b></td><td><span class="fcpc-tag ' + st[1] + '">' + esc(st[0]) + '</span></td>' +
-          '<td>' + (p.livemode ? '<span class="fcpc-tag ok">Réel</span>' : '<span class="fcpc-tag">Test</span>') + '</td><td>' + esc(p.customer_email || '—') + '</td></tr>';
+        var st = PAY_ST[p.status] || [p.status, ''], open = S.payEdit === p.id;
+        h += '<tr><td>' + esc(shortDate((p.paid_at || p.created_at || '').slice(0, 10))) + ' ' + hm(p.paid_at || p.created_at) + '</td><td><code>' + esc(p.public_reference) + '</code></td>' +
+          '<td><b>' + money(p.amount_cents || 0) + '</b>' + (p.refunded_cents && p.status === 'partially_refunded' ? '<br><span class="fcpc-note" style="margin:0">dont ' + money(p.refunded_cents) + ' remboursés</span>' : '') + '</td>' +
+          '<td><span class="fcpc-tag ' + st[1] + '">' + esc(st[0]) + '</span>' + (p.status_note ? '<br><span class="fcpc-note" style="margin:0">' + esc(p.status_note) + (p.status_set_by ? ' · ' + esc(p.status_set_by) : '') + '</span>' : '') + '</td>' +
+          '<td>' + (p.livemode ? '<span class="fcpc-tag ok">Réel</span>' : '<span class="fcpc-tag">Test</span>') + '</td><td>' + esc(p.customer_email || '—') + '</td>' +
+          '<td style="white-space:nowrap">' + (p.id ? '<button class="fcpc-btn sm" data-payedit="' + esc(p.id) + '">' + (open ? 'Fermer' : 'Changer le statut') + '</button>' : '') + '</td></tr>';
+        if (open) h += '<tr><td colspan="7"><div class="fcpc-atnew"><div class="fcpc-grid">' +
+          '<label class="fcpc-f"><span>Nouveau statut</span><select id="pay-st">' + ['paid', 'pending', 'refunded', 'partially_refunded', 'offered', 'cancelled'].map(function (k) { return '<option value="' + k + '"' + (k === p.status ? ' selected' : '') + '>' + PAY_ST[k][0] + '</option>'; }).join('') + '</select></label>' +
+          '<label class="fcpc-f"><span>Montant remboursé (si partiel)</span><input id="pay-amt" inputmode="decimal" placeholder="Ex. 40"></label>' +
+          '<label class="fcpc-f" style="grid-column:span 2"><span>Motif (obligatoire pour un remboursement, un geste ou une annulation)</span><input id="pay-note" maxlength="300" placeholder="Ex. retard du chauffeur, trajet offert au client fidèle…"></label></div>' +
+          '<p class="fcpc-note">Ce changement met à jour la Console, les finances et le reçu. Il n’envoie pas d’argent : pour rembourser une carte, faites-le dans Stripe (le statut remonte alors tout seul).</p>' +
+          '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-paysave="' + esc(p.id) + '">Enregistrer</button></div></div></td></tr>';
       });
       h += '</tbody></table>';
     }
@@ -1797,6 +1819,7 @@
     }
     if (S.tab === 'clients' && clientsClick(t)) return;
     if (S.tab === 'partners' && partnersClick(t)) return;
+    if (S.tab === 'pay' && payClick(t)) return;
     if (findClick(t)) return;
     if (S.tab === 'team' && teamClick(t)) return;
     if (S.tab === 'atelier' && atelierClick(t)) return;

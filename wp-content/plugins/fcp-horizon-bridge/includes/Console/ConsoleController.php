@@ -66,6 +66,7 @@ final class ConsoleController
         $r('driver-doc', 'POST', 'driverDocReview', Roles::DRIVERS);
         $r('drivers', 'POST', 'saveDrivers', Roles::DRIVERS);
         $r('payments', 'GET', 'payments', Roles::FINANCE);
+        $r('payments/status', 'POST', 'paymentStatus', Roles::FINANCE);
         $r('finance', 'GET', 'finance', Roles::FINANCE);
         $r('finance/course', 'POST', 'courseFinance', Roles::FINANCE);
         $r('autodispatch', 'POST', 'autoDispatch', Roles::DISPATCH);
@@ -412,6 +413,47 @@ final class ConsoleController
             return $this->fail($e);
         }
         return $this->out(['ok' => true, 'items' => $rows]);
+    }
+
+    /**
+     * Statut d'un paiement posé à la main : remboursé (total ou partiel), offert (geste commercial), annulé, ou payé.
+     * N'envoie aucun argent : un remboursement d'argent se fait dans Stripe (il remonte ensuite tout seul).
+     */
+    public function paymentStatus(WP_REST_Request $req): WP_REST_Response
+    {
+        $id = (string) $req->get_param('id');
+        $st = (string) $req->get_param('status');
+        $note = trim(mb_substr(sanitize_text_field((string) $req->get_param('note')), 0, 300));
+        if (!preg_match('/^[0-9a-f-]{36}$/', $id) || !in_array($st, ['paid', 'pending', 'refunded', 'partially_refunded', 'offered', 'cancelled'], true)) {
+            return $this->out(['ok' => false, 'message' => 'Statut inconnu.'], 422);
+        }
+        if (in_array($st, ['refunded', 'partially_refunded', 'offered', 'cancelled'], true) && mb_strlen($note) < 3) {
+            return $this->out(['ok' => false, 'message' => 'Indiquez le motif : il figure dans l’historique et la comptabilité.'], 422);
+        }
+        $patch = ['status' => $st, 'status_note' => $note !== '' ? $note : null, 'status_set_by' => $this->actor(), 'status_set_at' => gmdate('c'), 'updated_at' => gmdate('c')];
+        try {
+            $client = new SupabaseClient($this->config);
+            $row = $client->select('payments', ['id' => 'eq.' . $id, 'select' => 'amount_cents,public_reference,enquiry_id', 'limit' => '1'])[0] ?? null;
+            if ($row === null) {
+                return $this->out(['ok' => false, 'message' => 'Paiement introuvable.'], 404);
+            }
+            if ($st === 'partially_refunded') {
+                $cents = (int) round((float) str_replace([',', ' ', '€'], ['.', '', ''], (string) $req->get_param('amount')) * 100);
+                if ($cents <= 0 || $cents >= (int) $row['amount_cents']) {
+                    return $this->out(['ok' => false, 'message' => 'Montant remboursé : entre 0 et le montant payé (sinon, choisissez « Remboursé »).'], 422);
+                }
+                $patch['refunded_cents'] = $cents;
+            } elseif ($st === 'refunded') {
+                $patch['refunded_cents'] = (int) $row['amount_cents'];
+            } elseif (in_array($st, ['paid', 'pending'], true)) {
+                $patch['refunded_cents'] = null;
+            }
+            $client->update('payments', ['id' => 'eq.' . $id], $patch);
+            $this->audit('payment.status', (string) ($row['enquiry_id'] ?? ''), ['ref' => (string) $row['public_reference'], 'payment' => $id, 'status' => $st, 'note' => $note]);
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        return $this->out(['ok' => true]);
     }
 
     /* ---------- Finances ---------- */

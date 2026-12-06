@@ -148,7 +148,7 @@ final class Receipt
         $driver = mb_convert_case(trim((string) strtok((string) ($flex['dispatch']['name'] ?? ''), ' ')), MB_CASE_TITLE, 'UTF-8');
         $paid = null;
         foreach (is_array($row['payments'] ?? null) ? $row['payments'] : [] as $p) {
-            if (in_array($p['status'] ?? '', ['paid', 'refunded', 'partially_refunded'], true)) {
+            if (in_array($p['status'] ?? '', ['paid', 'refunded', 'partially_refunded', 'offered'], true)) {
                 $paid = $p;
             }
         }
@@ -169,8 +169,12 @@ final class Receipt
     /** Texte du règlement. @param array<string,mixed>|null $paid */
     private static function paidText(?array $paid): string
     {
+        if ($paid !== null && ($paid['status'] ?? '') === 'offered') {
+            return 'Offert par la Maison.';
+        }
         if ($paid !== null && ($paid['status'] ?? '') !== 'paid') {
-            return ($paid['status'] === 'refunded' ? 'Réglé par carte, puis remboursé' : 'Réglé par carte, puis remboursé en partie') . '.';
+            $part = !empty($paid['refunded_cents']) ? ' (' . number_format((int) $paid['refunded_cents'] / 100, 2, ',', ' ') . ' €)' : '';
+            return ($paid['status'] === 'refunded' ? 'Réglé par carte, puis remboursé' : 'Réglé par carte, puis remboursé en partie' . $part) . '.';
         }
         return $paid !== null ? 'Réglé par carte' . (!empty($paid['paid_at']) ? ' le ' . wp_date('j F Y', (int) strtotime((string) $paid['paid_at'])) : '') . '.' : 'Règlement selon les conditions convenues avec la Maison.';
     }

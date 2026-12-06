@@ -15,7 +15,7 @@ final class ConsoleRepository
         . 'contact:contacts!enquiries_contact_id_fkey(first_name,last_name,email,phone,portal_preferences,type,client_tier),'
         . 'booker:contacts!enquiries_booked_by_contact_id_fkey(first_name,last_name,phone,email),'
         . 'details:enquiry_details!inner(id,service_date,service_time,origin,destination,passengers,luggage,flight_number,train_number,notes,flexible_json),'
-        . 'payments(status,amount_cents,livemode,paid_at)';
+        . 'payments(status,amount_cents,livemode,paid_at,refunded_cents)';
 
     public function __construct(private SupabaseGateway $client)
     {
@@ -83,7 +83,7 @@ final class ConsoleRepository
     public function payments(int $limit = 100): array
     {
         return $this->client->select('payments', [
-            'select' => 'public_reference,status,amount_cents,currency,livemode,customer_email,description,paid_at,created_at,error_message',
+            'select' => 'id,public_reference,status,amount_cents,currency,livemode,customer_email,description,paid_at,created_at,error_message,refunded_cents,status_note,status_set_by,status_set_at',
             'order'  => 'created_at.desc',
             'limit'  => (string) $limit,
         ]);

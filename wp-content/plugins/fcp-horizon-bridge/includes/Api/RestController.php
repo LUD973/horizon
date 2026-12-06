@@ -572,7 +572,8 @@ final class RestController
                 // Remboursement fait depuis Stripe : la Console, les finances et le reçu le reflètent.
                 $full = (int) ($obj['amount_refunded'] ?? 0) >= (int) ($obj['amount'] ?? 1);
                 $client->update('payments', ['provider_payment_id' => 'eq.' . $obj['payment_intent'], 'status' => 'in.(paid,partially_refunded)'], [
-                    'status' => $full ? 'refunded' : 'partially_refunded', 'updated_at' => gmdate('c'),
+                    'status' => $full ? 'refunded' : 'partially_refunded', 'refunded_cents' => (int) ($obj['amount_refunded'] ?? 0), 'updated_at' => gmdate('c'),
+                    'status_note' => 'Remboursement fait depuis Stripe', 'status_set_by' => 'Stripe', 'status_set_at' => gmdate('c'),
                 ]);
             } elseif (in_array($type, ['checkout.session.expired', 'checkout.session.async_payment_failed'], true)) {
                 $payments->transition($sessionId, $type === 'checkout.session.expired' ? 'expired' : 'failed');
