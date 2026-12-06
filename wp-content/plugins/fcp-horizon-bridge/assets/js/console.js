@@ -314,15 +314,48 @@
   function brPrev() {
     var box = document.getElementById('br-prev'), D = S.brDraft; if (!box || !D) return;
     var v = function (k) { var el = document.getElementById(k); return el ? el.value.trim() : ''; };
-    var b = { name: v('br-name') || D.fallback, logo: D.logo, primary: v('br-primary') || D.primary, accent: v('br-accent') || D.accent };
+    var b = { name: v('br-name') || D.fallback, logo: D.logo, primary: v('br-primary') || D.primary, accent: v('br-accent') || D.accent }, sc = (+v('br-scale') || 100) / 100;
+    var sv = document.getElementById('br-scale-v'); if (sv) sv.textContent = Math.round(sc * 100) + ' %';
     var lines = (v('br-test') || 'M. Jean DUPONT').split(/\s*\/\s*/).filter(Boolean).slice(0, 2), longest = Math.max.apply(null, lines.map(function (l) { return l.length; }).concat([4]));
-    var top = b.logo ? '<img src="' + esc(b.logo) + '" alt="" style="max-height:16cqw;max-width:50cqw;object-fit:contain">' : '<span style="font:400 6cqw Georgia,serif;color:' + esc(b.primary) + '">' + esc(b.name) + '</span>';
+    var top = b.logo ? '<img src="' + esc(b.logo) + '" alt="" style="max-height:' + (16 * sc) + 'cqw;max-width:' + Math.min(80, 50 * sc) + 'cqw;object-fit:contain">' : '<span style="font:400 6cqw Georgia,serif;color:' + esc(b.primary) + '">' + esc(b.name) + '</span>';
     var sign = '<div style="width:420px;aspect-ratio:1.4142;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqw;container-type:inline-size;border:1px solid #ddd;border-top:1.4cqw solid ' + esc(b.primary) + ';background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.08)">' + top +
       '<div style="width:22cqw;height:.5cqw;background:' + esc(b.accent) + '"></div><div style="display:flex;flex-direction:column;align-items:center;color:' + esc(b.primary) + ';font:700 ' + Math.min(lines.length > 1 ? 9 : 11, 118 / longest) + 'cqw/1.08 Georgia,serif;text-align:center">' + lines.map(function (l) { return '<span style="white-space:nowrap">' + esc(l) + '</span>'; }).join('') + '</div></div>';
-    var phone = '<div style="width:190px;border-radius:22px;overflow:hidden;border:6px solid #111;background:#F6F1E7;box-shadow:0 6px 18px rgba(0,0,0,.12)"><div style="background:' + esc(b.primary) + ';color:#fff;padding:22px 14px 30px">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="" style="max-height:28px;max-width:130px;object-fit:contain;display:block">' : '<span style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:' + esc(b.accent) + '">' + esc(b.name) + '</span>') +
+    var phone = '<div style="width:190px;border-radius:22px;overflow:hidden;border:6px solid #111;background:#F6F1E7;box-shadow:0 6px 18px rgba(0,0,0,.12)"><div style="background:' + esc(b.primary) + ';color:#fff;padding:22px 14px 30px">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="" style="max-height:' + Math.round(28 * sc) + 'px;max-width:' + Math.round(130 * Math.min(sc, 1.25)) + 'px;object-fit:contain;display:block">' : '<span style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:' + esc(b.accent) + '">' + esc(b.name) + '</span>') +
       '<div style="font:400 22px/1.1 Georgia,serif;margin-top:10px">Bonjour,<br><em style="color:' + esc(b.accent) + '">Jean.</em></div></div><div style="margin:-16px 10px 10px;background:#fff;border-radius:6px;padding:10px;font-size:10px;color:#333"><div style="letter-spacing:1px;text-transform:uppercase;font-size:8px">Votre prochain trajet</div><div style="font:15px Georgia,serif;margin:6px 0">Aéroport CDG</div><div style="background:' + esc(b.primary) + ';color:#fff;text-align:center;padding:6px;border-radius:3px;font-size:8px;letter-spacing:1px">ÉCRIRE À MON CHAUFFEUR</div></div>' +
       '<div style="display:flex;justify-content:space-around;padding:6px 0 8px;background:#fff;font-size:7px;color:' + esc(b.primary) + '"><span>MON VOYAGE</span><span>TRAJETS</span><span>PROFIL</span></div></div>';
     box.innerHTML = '<div><div class="fcpc-note" style="margin:0 0 6px">Application</div>' + phone + '</div><div><div class="fcpc-note" style="margin:0 0 6px">Pancarte du chauffeur (écran, tablette, PDF)</div>' + sign + '</div>';
+  }
+  /* Capture d'écran d'un logo : on retire le fond uni qui l'entoure (depuis les bords, sans toucher l'intérieur)
+     et on recadre au plus près, pour que le logo prenne toute sa place. Image réduite à 1200 px au plus. */
+  function trimLogo(dataUrl, done) {
+    var img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, 1200 / Math.max(img.width, img.height)), W = Math.max(1, Math.round(img.width * k)), H = Math.max(1, Math.round(img.height * k));
+      var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H);
+      var d = x.getImageData(0, 0, W, H), p = d.data, votes = {}, edge = [], i, best = '', n = 0;
+      for (i = 0; i < W; i += Math.max(1, W / 60 | 0)) edge.push(i, (H - 1) * W + i);
+      for (i = 0; i < H; i += Math.max(1, H / 60 | 0)) edge.push(i * W, i * W + W - 1);
+      var keyOf = function (j) { return p[j * 4 + 3] < 30 ? 'T' : (p[j * 4] >> 4) + '-' + (p[j * 4 + 1] >> 4) + '-' + (p[j * 4 + 2] >> 4); };
+      edge.forEach(function (j) { var kk = keyOf(j); votes[kk] = (votes[kk] || 0) + 1; if (votes[kk] > n) { n = votes[kk]; best = kk; } });
+      if (n < edge.length * 0.5) { done(c.toDataURL('image/png'), false); return; }
+      var bg = [0, 0, 0], m = 0;
+      edge.forEach(function (j) { if (keyOf(j) === best && best !== 'T') { bg[0] += p[j * 4]; bg[1] += p[j * 4 + 1]; bg[2] += p[j * 4 + 2]; m++; } });
+      if (m) bg = bg.map(function (v) { return v / m; });
+      var isBg = function (j) { return p[j * 4 + 3] < 30 || (best !== 'T' && Math.abs(p[j * 4] - bg[0]) + Math.abs(p[j * 4 + 1] - bg[1]) + Math.abs(p[j * 4 + 2] - bg[2]) < 42); };
+      var seen = new Uint8Array(W * H), st = [];
+      for (i = 0; i < W; i++) st.push(i, (H - 1) * W + i);
+      for (i = 0; i < H; i++) st.push(i * W, i * W + W - 1);
+      while (st.length) { var j = st.pop(); if (seen[j]) continue; seen[j] = 1; if (!isBg(j)) continue; p[j * 4 + 3] = 0; var xx = j % W, yy = (j / W) | 0; if (xx > 0) st.push(j - 1); if (xx < W - 1) st.push(j + 1); if (yy > 0) st.push(j - W); if (yy < H - 1) st.push(j + W); }
+      var x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (var yy2 = 0; yy2 < H; yy2++) for (var xx2 = 0; xx2 < W; xx2++) if (p[(yy2 * W + xx2) * 4 + 3] > 20) { if (xx2 < x0) x0 = xx2; if (xx2 > x1) x1 = xx2; if (yy2 < y0) y0 = yy2; if (yy2 > y1) y1 = yy2; }
+      if (x1 < 0) { done(dataUrl, false); return; }
+      x.putImageData(d, 0, 0);
+      var pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.03); x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+      var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+      done(o.toDataURL('image/png'), true);
+    };
+    img.onerror = function () { done(dataUrl, false); };
+    img.src = dataUrl;
   }
   function renderPg() {
     var P = S.pg, canEdit = CAN.manage || CAN.create, o = orgOf(P.org), h = '';
@@ -333,14 +366,15 @@
         '<label class="fcpc-f"><span>Nom affiché</span><input id="br-name" value="' + esc(b.name) + '" placeholder="' + esc(o.name) + '"></label>' +
         '<label class="fcpc-f"><span>Couleur principale</span><input type="color" id="br-primary" value="' + esc(b.primary) + '"></label>' +
         '<label class="fcpc-f"><span>Couleur d’accent</span><input type="color" id="br-accent" value="' + esc(b.accent) + '"></label>' +
-        '<label class="fcpc-f"><span>Logo (PNG, JPEG ou WebP, fond transparent idéal)</span><input type="file" id="br-logo" accept="image/png,image/jpeg,image/webp"></label>' +
+        '<label class="fcpc-f"><span>Logo : fichier du client ou capture d’écran (recadrée automatiquement)</span><input type="file" id="br-logo" accept="image/png,image/jpeg,image/webp"></label>' +
+        '<label class="fcpc-f"><span>Taille du logo : <b id="br-scale-v">' + (b.scale || 100) + ' %</b></span><input type="range" id="br-scale" min="50" max="200" step="5" value="' + (b.scale || 100) + '"></label>' +
         '<label class="fcpc-f" style="grid-column:1/-1"><span>Adresse de l’hôtel ou du siège : proposée d’office au départ des courses, modifiable</span><input id="br-address" value="' + esc(b.address || '') + '" placeholder="Ex. Hôtel Le Collectionneur, 51-57 rue de Courcelles, 75008 Paris"></label></div>' +
         '<label class="fcpc-ck" style="margin:6px 0 12px"><input type="checkbox" id="br-on"' + (b.on ? ' checked' : '') + '> Activer la marque blanche pour ce compte</label>' +
         '<div class="fcpc-sub" style="margin:6px 0"><b>Aperçu</b> · l’application et la pancarte du chauffeur, telles que le client les verra</div>' +
         '<label class="fcpc-f" style="max-width:360px"><span>Nom d’essai sur la pancarte</span><input id="br-test" value="M. Jean DUPONT" maxlength="60" placeholder="Une barre oblique / passe à la ligne"></label>' +
         '<div id="br-prev" style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin:10px 0 14px"></div>' +
         (canEdit ? '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-brsave="' + esc(P.org) + '">Enregistrer la marque</button></div>' : '') + '</div>';
-      S.brDraft = { name: b.name || o.name, logo: b.logo, primary: b.primary, accent: b.accent, fallback: o.name };
+      S.brDraft = { name: b.name || o.name, logo: b.logo, primary: b.primary, accent: b.accent, fallback: o.name, scale: b.scale || 100 };
       h += '<div class="fcpc-head"><div><h2 style="font-size:24px">Programmes</h2><div class="fcpc-sub">Un événement (Fashion Week, séminaire, mariage) ou un service permanent (les clients d’un hôtel, les dirigeants d’une société). Chaque invité reçoit son lien personnel.</div></div></div>';
       if (canEdit) h += '<div class="fcpc-atnew" style="margin-bottom:14px"><div class="fcpc-grid">' +
         '<label class="fcpc-f"><span>Nom du programme</span><input id="pg-name" placeholder="Ex. Paris Fashion Week · mars 2027"></label>' +
@@ -384,9 +418,9 @@
     if ((a = t.getAttribute('data-pgref'))) { var ref = a; if (findItem(ref)) { openDrawer(ref); return true; } api('enquiries').then(function (r) { S.list = r.items || S.list; if (findItem(ref)) openDrawer(ref); else toast('Course ' + ref + ' : ouvrez-la dans Réservations.'); }); return true; }
     if ((a = t.getAttribute('data-brsave'))) {
       var v = function (k) { var el = document.getElementById(k); return el ? el.value.trim() : ''; }, f = document.getElementById('br-logo');
-      var body = { action: 'brand', org: a, name: v('br-name'), primary: v('br-primary'), accent: v('br-accent'), address: v('br-address'), on: document.getElementById('br-on').checked };
+      var body = { action: 'brand', org: a, name: v('br-name'), primary: v('br-primary'), accent: v('br-accent'), address: v('br-address'), scale: v('br-scale'), on: document.getElementById('br-on').checked };
       var send = function () { t.disabled = true; api('programs', body).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Logo refusé : PNG, JPEG ou WebP de 1,5 Mo au plus.'); return; } toast('Marque enregistrée.'); loadProgs(a); }); };
-      if (f && f.files && f.files[0]) { if (f.files[0].size > 1500000) { toast('Logo trop lourd (1,5 Mo au plus).'); return true; } var rd = new FileReader(); rd.onload = function () { body.logo_data = rd.result; send(); }; rd.readAsDataURL(f.files[0]); } else send();
+      if (S.brDraft && S.brDraft.upload) { body.logo_data = S.brDraft.upload; send(); } else send();
       return true;
     }
     if ((a = t.getAttribute('data-pgnew'))) {
@@ -1895,7 +1929,7 @@
     }
     if (t.tagName === 'TR' && (a = t.getAttribute('data-open'))) openDrawer(a);
   });
-  root.addEventListener('input', function (e) { if (/^br-(name|test|primary|accent)$/.test(e.target.id || '')) brPrev(); });
+  root.addEventListener('input', function (e) { if (/^br-(name|test|primary|accent|scale)$/.test(e.target.id || '')) brPrev(); });
   root.addEventListener('change', function (e) {
     var t = e.target, a;
     if ((a = t.getAttribute('data-assign'))) return assign(a, t.value, t);
@@ -1911,8 +1945,10 @@
       return;
     }
     if (t.id === 'br-logo' && t.files && t.files[0]) {
-      if (t.files[0].size > 1500000) { toast('Logo trop lourd (1,5 Mo au plus).'); t.value = ''; return; }
-      var rd = new FileReader(); rd.onload = function () { if (S.brDraft) { S.brDraft.logo = rd.result; brPrev(); } }; rd.readAsDataURL(t.files[0]);
+      if (t.files[0].size > 15000000) { toast('Image trop lourde (15 Mo au plus).'); t.value = ''; return; }
+      var rd = new FileReader();
+      rd.onload = function () { trimLogo(rd.result, function (url, cropped) { if (S.brDraft) { S.brDraft.logo = url; S.brDraft.upload = url; brPrev(); } toast(cropped ? 'Logo recadré automatiquement : le fond autour a été retiré.' : 'Logo chargé.'); }); };
+      rd.readAsDataURL(t.files[0]);
       return;
     }
     if (/^br-(primary|accent)$/.test(t.id || '')) { brPrev(); return; }

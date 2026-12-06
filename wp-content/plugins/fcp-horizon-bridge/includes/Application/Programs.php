@@ -92,7 +92,7 @@ final class Programs
         $b = is_array($all) && isset($all[$org]) && is_array($all[$org]) ? $all[$org] : [];
         return ['name' => (string) ($b['name'] ?? ''), 'logo' => (string) ($b['logo'] ?? ''), 'primary' => self::hex($b['primary'] ?? '', '#0B1F3A'),
             'accent' => self::hex($b['accent'] ?? '', '#C6A15B'), 'on' => !empty($b['on']), 'address' => (string) ($b['address'] ?? ''),
-            'icon' => is_array($b['icon'] ?? null) ? $b['icon'] : []];
+            'icon' => is_array($b['icon'] ?? null) ? $b['icon'] : [], 'scale' => max(50, min(200, (int) ($b['scale'] ?? 100))), 'clean' => !empty($b['clean'])];
     }
 
     /** Marque appliquée à un programme : la sienne si elle est renseignée, sinon celle du compte, sinon la Maison. @param array<string,mixed> $p */
@@ -106,6 +106,7 @@ final class Programs
             'logo'    => (string) ($own['logo'] ?? '') ?: ($acc['on'] ? $acc['logo'] : ''),
             'primary' => self::hex($own['primary'] ?? '', $acc['on'] ? $acc['primary'] : '#0B1F3A'),
             'accent'  => self::hex($own['accent'] ?? '', $acc['on'] ? $acc['accent'] : '#C6A15B'),
+            'scale'   => $acc['scale'],
             'white'   => $name !== '',
         ];
     }
@@ -120,14 +121,14 @@ final class Programs
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
         if (!empty($flex['program']) && ($p = self::find((string) $flex['program'])) !== null) {
             $b = self::brandOf($p);
-            return $b['white'] ? ['name' => $b['name'], 'logo' => $b['logo'], 'primary' => $b['primary'], 'accent' => $b['accent']] : null;
+            return $b['white'] ? ['name' => $b['name'], 'logo' => $b['logo'], 'primary' => $b['primary'], 'accent' => $b['accent'], 'scale' => $b['scale']] : null;
         }
         $org = (string) ($row['organization_id'] ?? '');
         if ($org === '') {
             return null;
         }
         $b = self::brand($org);
-        return $b['on'] ? ['name' => $b['name'], 'logo' => $b['logo'], 'primary' => $b['primary'], 'accent' => $b['accent']] : null;
+        return $b['on'] ? ['name' => $b['name'], 'logo' => $b['logo'], 'primary' => $b['primary'], 'accent' => $b['accent'], 'scale' => $b['scale']] : null;
     }
 
     /** Icônes 180, 192 et 512 px (logo centré sur la couleur principale). @return array<string,string> */
@@ -297,13 +298,21 @@ final class Programs
                 }
                 $b = self::brand($org);
                 $logo = $req->get_param('logo_data') ? $this->storeLogo($org, (string) $req->get_param('logo_data')) : ($req->has_param('logo') ? esc_url_raw($t('logo', 400)) : $b['logo']);
+                if (!$req->get_param('logo_data') && $logo !== '' && !$b['clean'] && ($path = self::logoPath($logo)) !== '' && ($c = self::cleanLogo((string) file_get_contents($path))) !== null) {
+                    // Logo envoyé avant le recadrage automatique : on le recadre une fois.
+                    $up = wp_upload_bits('fcp-brand-' . substr(md5($org), 0, 8) . '-' . time() . '.png', null, $c);
+                    if (empty($up['error'])) {
+                        $logo = (string) $up['url'];
+                    }
+                }
                 $all = get_option(self::BRANDS);
                 $all = is_array($all) ? $all : [];
                 $primary = self::hex($t('primary', 7), '#0B1F3A');
                 $all[$org] = ['name' => $t('name', 80), 'logo' => $logo, 'primary' => $primary, 'accent' => self::hex($t('accent', 7), '#C6A15B'), 'on' => (bool) $req->get_param('on'),
                     'address' => $req->has_param('address') ? $t('address', 200) : $b['address'],
                     // Icône de l'application installée sur le téléphone : le logo du client sur sa couleur.
-                    'icon' => ($logo !== $b['logo'] || $primary !== $b['primary'] || $b['icon'] === []) ? self::makeIcons($org, $logo, $primary) : $b['icon']];
+                    'icon' => ($logo !== $b['logo'] || $primary !== $b['primary'] || $b['icon'] === []) ? self::makeIcons($org, $logo, $primary) : $b['icon'],
+                    'scale' => max(50, min(200, (int) ($req->get_param('scale') ?: $b['scale']))), 'clean' => true];
                 update_option(self::BRANDS, $all, false);
                 return $this->out(['ok' => true, 'brand' => self::brand($org)], 200);
             }
@@ -509,14 +518,154 @@ final class Programs
             throw new \InvalidArgumentException('logo');
         }
         $bin = base64_decode($m[2], true);
-        if ($bin === false || strlen($bin) > 1_500_000 || @getimagesizefromstring($bin) === false) {
+        if ($bin === false || strlen($bin) > 6_000_000 || @getimagesizefromstring($bin) === false) {
             throw new \InvalidArgumentException('logo');
         }
-        $up = wp_upload_bits('fcp-brand-' . substr(md5($org), 0, 8) . '-' . time() . '.' . ($m[1] === 'jpeg' ? 'jpg' : $m[1]), null, $bin);
+        $ext = $m[1] === 'jpeg' ? 'jpg' : $m[1];
+        $clean = self::cleanLogo($bin);
+        if ($clean !== null) {
+            [$bin, $ext] = [$clean, 'png'];
+        }
+        $up = wp_upload_bits('fcp-brand-' . substr(md5($org), 0, 8) . '-' . time() . '.' . $ext, null, $bin);
         if (!empty($up['error'])) {
             throw new \RuntimeException((string) $up['error']);
         }
         return (string) $up['url'];
+    }
+
+    /**
+     * Logo pris en capture d'écran : on retire le fond uni qui l'entoure (fond détecté sur les bords,
+     * effacé de proche en proche depuis le cadre pour ne pas toucher l'intérieur des lettres), puis on recadre
+     * au plus près. Le logo occupe ainsi toute la place prévue, sur la pancarte comme dans l'application.
+     * Retourne un PNG transparent, ou null si l'image n'a pas de fond uni (elle est alors gardée telle quelle).
+     */
+    public static function cleanLogo(string $bin): ?string
+    {
+        if (!function_exists('imagecreatefromstring')) {
+            return null;
+        }
+        $src = @imagecreatefromstring($bin);
+        if ($src === false) {
+            return null;
+        }
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $k = min(1.0, 1200 / max($w, $h));
+        $W = max(1, (int) round($w * $k));
+        $H = max(1, (int) round($h * $k));
+        $im = imagecreatetruecolor($W, $H);
+        imagealphablending($im, false);
+        imagesavealpha($im, true);
+        imagefill($im, 0, 0, imagecolorallocatealpha($im, 0, 0, 0, 127));
+        imagecopyresampled($im, $src, 0, 0, 0, 0, $W, $H, $w, $h);
+        $px = static function (int $x, int $y) use ($im): array {
+            $c = imagecolorat($im, $x, $y);
+            return [($c >> 16) & 255, ($c >> 8) & 255, $c & 255, ($c >> 24) & 127];
+        };
+        // Couleur du fond : la plus fréquente sur le pourtour.
+        $votes = [];
+        $edge = [];
+        for ($x = 0; $x < $W; $x += max(1, (int) ($W / 60))) {
+            $edge[] = [$x, 0];
+            $edge[] = [$x, $H - 1];
+        }
+        for ($y = 0; $y < $H; $y += max(1, (int) ($H / 60))) {
+            $edge[] = [0, $y];
+            $edge[] = [$W - 1, $y];
+        }
+        foreach ($edge as [$x, $y]) {
+            $c = $px($x, $y);
+            $key = $c[3] > 100 ? 'T' : (intdiv($c[0], 16) . '-' . intdiv($c[1], 16) . '-' . intdiv($c[2], 16));
+            $votes[$key] = ($votes[$key] ?? 0) + 1;
+        }
+        arsort($votes);
+        $bgKey = (string) array_key_first($votes);
+        if ($votes[$bgKey] < count($edge) * 0.5) {
+            return null; // pas de fond uni : on ne touche à rien
+        }
+        $bg = null;
+        if ($bgKey !== 'T') {
+            $sum = [0, 0, 0];
+            $n = 0;
+            foreach ($edge as [$x, $y]) {
+                $c = $px($x, $y);
+                if ($c[3] <= 100 && intdiv($c[0], 16) . '-' . intdiv($c[1], 16) . '-' . intdiv($c[2], 16) === $bgKey) {
+                    $sum[0] += $c[0];
+                    $sum[1] += $c[1];
+                    $sum[2] += $c[2];
+                    $n++;
+                }
+            }
+            $bg = [$sum[0] / max(1, $n), $sum[1] / max(1, $n), $sum[2] / max(1, $n)];
+        }
+        $isBg = static function (array $c) use ($bg): bool {
+            if ($c[3] > 100) {
+                return true;
+            }
+            if ($bg === null) {
+                return false;
+            }
+            return abs($c[0] - $bg[0]) + abs($c[1] - $bg[1]) + abs($c[2] - $bg[2]) < 42;
+        };
+        // Effacement du fond depuis les bords (remplissage de proche en proche).
+        $seen = [];
+        $stack = [];
+        for ($x = 0; $x < $W; $x++) {
+            $stack[] = $x;
+            $stack[] = ($H - 1) * $W + $x;
+        }
+        for ($y = 0; $y < $H; $y++) {
+            $stack[] = $y * $W;
+            $stack[] = $y * $W + $W - 1;
+        }
+        $clear = imagecolorallocatealpha($im, 0, 0, 0, 127);
+        while ($stack !== []) {
+            $i = array_pop($stack);
+            if (isset($seen[$i])) {
+                continue;
+            }
+            $seen[$i] = true;
+            $x = $i % $W;
+            $y = intdiv($i, $W);
+            if (!$isBg($px($x, $y))) {
+                continue;
+            }
+            imagesetpixel($im, $x, $y, $clear);
+            if ($x > 0) { $stack[] = $i - 1; }
+            if ($x < $W - 1) { $stack[] = $i + 1; }
+            if ($y > 0) { $stack[] = $i - $W; }
+            if ($y < $H - 1) { $stack[] = $i + $W; }
+        }
+        // Recadrage au plus près du logo, avec une petite marge.
+        $minX = $W;
+        $minY = $H;
+        $maxX = -1;
+        $maxY = -1;
+        for ($y = 0; $y < $H; $y++) {
+            for ($x = 0; $x < $W; $x++) {
+                if ((imagecolorat($im, $x, $y) >> 24 & 127) < 110) {
+                    if ($x < $minX) { $minX = $x; }
+                    if ($x > $maxX) { $maxX = $x; }
+                    if ($y < $minY) { $minY = $y; }
+                    if ($y > $maxY) { $maxY = $y; }
+                }
+            }
+        }
+        if ($maxX < 0) {
+            return null;
+        }
+        $pad = (int) round(max($maxX - $minX, $maxY - $minY) * 0.03);
+        $minX = max(0, $minX - $pad);
+        $minY = max(0, $minY - $pad);
+        $cw = min($W, $maxX + $pad + 1) - $minX;
+        $ch = min($H, $maxY + $pad + 1) - $minY;
+        $out = imagecreatetruecolor($cw, $ch);
+        imagealphablending($out, false);
+        imagesavealpha($out, true);
+        imagecopy($out, $im, 0, 0, $minX, $minY, $cw, $ch);
+        ob_start();
+        imagepng($out);
+        return (string) ob_get_clean();
     }
 
     /* ---------- Mon espace : le coordinateur ---------- */
@@ -624,7 +773,7 @@ final class Programs
                 : ['hello' => 'Bienvenue', 'next' => 'Votre prochain trajet', 'later' => 'Votre programme', 'none' => 'Vos trajets apparaîtront ici dès qu’ils seront confirmés.', 'chauffeur' => 'Votre chauffeur', 'contact' => 'Contacter la conciergerie', 'pos' => 'Position à', 'done' => 'Terminé', 'today' => 'Aujourd’hui', 'tomorrow' => 'Demain', 'flight' => 'Vol', 'map' => 'Où est mon chauffeur ?', 'by' => 'Service opéré par French Class Prestige'],
         ]);
         $title = esc_html($b['name'] . ' · ' . $p['name']);
-        $logo = $b['logo'] !== '' ? '<img src="' . esc_url($b['logo']) . '" alt="' . esc_attr($b['name']) . '" class="lg">' : '<span class="wm">' . esc_html($b['name']) . '</span>';
+        $logo = $b['logo'] !== '' ? '<img src="' . esc_url($b['logo']) . '" alt="' . esc_attr($b['name']) . '" class="lg" style="max-height:' . round(56 * $b['scale'] / 100) . 'px;max-width:' . round(220 * $b['scale'] / 100) . 'px">' : '<span class="wm">' . esc_html($b['name']) . '</span>';
         $pr = esc_attr($b['primary']);
         $ac = esc_attr($b['accent']);
         $css = ':root{--p:' . $pr . ';--a:' . $ac . '}*{box-sizing:border-box}body{margin:0;background:var(--p);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}'

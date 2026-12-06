@@ -607,7 +607,7 @@
     if (!el) { el = document.createElement('style'); el.id = 'es-brand'; document.head.appendChild(el); }
     // Les couleurs de la Maison sont remplacées par celles du partenaire, partout dans l'espace.
     el.textContent = CSS.split('#0B1F3A').join(b.primary).split('#0b1f3a').join(b.primary).split('#C6A15B').join(b.accent).split('#C9A867').join(b.accent).split('rgba(198,161,91').join('rgba(' + rgbOf(b.accent)).split('rgba(11,31,58').join('rgba(' + rgbOf(b.primary)) +
-      '#fcp-espace{--navy:' + b.primary + ';--gold:' + b.accent + ';--gold-l:' + b.accent + ';--gold-t:' + b.primary + '}#fcp-espace .es-blogo{max-height:44px;max-width:200px;object-fit:contain;display:block}#fcp-espace .es-by{font-size:11px;letter-spacing:.06em;text-align:center;opacity:.6;margin:18px 0 0}';
+      '#fcp-espace{--navy:' + b.primary + ';--gold:' + b.accent + ';--gold-l:' + b.accent + ';--gold-t:' + b.primary + '}#fcp-espace .es-blogo{max-height:' + Math.round(44 * (b.scale || 100) / 100) + 'px;max-width:' + Math.round(200 * Math.min(1.4, (b.scale || 100) / 100)) + 'px;object-fit:contain;display:block}#fcp-espace .es-by{font-size:11px;letter-spacing:.06em;text-align:center;opacity:.6;margin:18px 0 0}';
   }
   /* L'application installée (écran d'accueil) porte le nom, la couleur et l'icône du partenaire. */
   function brandApp(b) {

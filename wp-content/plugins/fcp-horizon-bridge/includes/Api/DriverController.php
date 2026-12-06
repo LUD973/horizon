@@ -790,7 +790,8 @@ final class DriverController
         $lines = array_slice(array_values(array_filter(array_map('trim', preg_split('#\s*/\s*#u', $name) ?: []))), 0, 2);
         $longest = max(4, ...array_map('mb_strlen', $lines ?: ['']));
         $fs = min(count($lines) > 1 ? 9 : 11, 118 / $longest);
-        $top = $b['logo'] !== '' ? '<img src="' . esc_url($b['logo']) . '" alt="">' : '<span class="w">' . esc_html($b['name']) . '</span>';
+        $sc = max(50, min(200, (int) ($b['scale'] ?? 100))) / 100;
+        $top = $b['logo'] !== '' ? '<img src="' . esc_url($b['logo']) . '" alt="" style="max-height:' . round(16 * $sc, 1) . 'cqw;max-width:' . round(min(80, 50 * $sc), 1) . 'cqw">' : '<span class="w">' . esc_html($b['name']) . '</span>';
         return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">'
             . '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#ffffff"><title>' . esc_html($b['name']) . '</title>'
             . '<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}body{display:flex;align-items:center;justify-content:center}'
@@ -861,27 +862,29 @@ final class DriverController
             }
         }
         if ($jpg !== '' && ($i = @getimagesize($jpg)) !== false) {
-            $lh = 90.0;
+            $sc = max(50, min(200, (int) ($b['scale'] ?? 100))) / 100;
+            $lh = 90.0 * $sc;
             $lw = $lh * $i[0] / max(1, $i[1]);
-            if ($lw > 360) {
-                $lw = 360;
+            if ($lw > 360 * $sc) {
+                $lw = min(600, 360 * $sc);
                 $lh = $lw * $i[1] / max(1, $i[0]);
             }
-            $p->jpeg($jpg, ($W - $lw) / 2, $H - 70 - $lh, $lw, $lh);
+            $p->jpeg($jpg, ($W - $lw) / 2, $H - 60 - $lh, $lw, $lh);
+            $ruleY = min($H - 185, $H - 60 - $lh - 22);
         } else {
             $p->center($H - 130, $b['name'], 34, 'T', $pri, 1.5);
         }
-        $p->line($W / 2 - 90, $H - 185, $W / 2 + 90, $H - 185, $acc, 3);
+        $ruleY ??= $H - 185;
+        $p->line($W / 2 - 90, $ruleY, $W / 2 + 90, $ruleY, $acc, 3);
         $lines = array_slice(array_values(array_filter(array_map('trim', preg_split('#\s*/\s*|\n#u', $name) ?: []), static fn ($l) => $l !== '')) ?: [$name], 0, 2);
         $size = 76.0;
         foreach ($lines as $l) {
             $size = min($size, 720 / max(1, \FCP\Horizon\Support\SimplePdf::width($l, 1, 'TB')));
         }
+        $first = min(count($lines) === 2 ? 255.0 : 205.0, $ruleY - 40 - $size * 0.75);
+        $p->center($first, $lines[0], $size, 'TB', $pri);
         if (count($lines) === 2) {
-            $p->center(255, $lines[0], $size, 'TB', $pri);
-            $p->center(255 - $size * 1.08, $lines[1], $size, 'TB', $pri);
-        } else {
-            $p->center(205, $lines[0], $size, 'TB', $pri);
+            $p->center($first - $size * 1.08, $lines[1], $size, 'TB', $pri);
         }
         return $p->output();
     }
