@@ -24,9 +24,21 @@ final class DriverDossier
         'record'      => ['Contrôle du casier (vérifié)', false, true],
         'kbis'        => ['Kbis ou avis INSEE', false, true],
         'rib'         => ['RIB reçu (non conservé ici)', false, false],
+        // Photos du véhicule, exigées pour accepter le chauffeur : la Maison vérifie l'état et la présentation.
+        'veh_front'   => ['Photo du véhicule · avant', false, true],
+        'veh_back'    => ['Photo du véhicule · arrière', false, true],
+        'veh_left'    => ['Photo du véhicule · côté gauche', false, true],
+        'veh_right'   => ['Photo du véhicule · côté droit', false, true],
+        'veh_inside'  => ['Photo du véhicule · intérieur (banquette arrière)', false, true],
     ];
 
-    public const STATUS = ['independant' => 'Indépendant', 'salarie' => 'Salarié', 'flotte' => 'Via un gestionnaire de flotte'];
+    public const STATUS = [
+        'micro'       => 'Auto-entrepreneur (micro-entreprise)',
+        'independant' => 'Indépendant (entreprise individuelle)',
+        'societe'     => 'Société (SASU, EURL, SARL…)',
+        'salarie'     => 'Salarié',
+        'flotte'      => 'Via un gestionnaire de flotte',
+    ];
 
     public const WARN_DAYS = 30;
 

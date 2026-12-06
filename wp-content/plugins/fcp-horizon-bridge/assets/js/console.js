@@ -1356,7 +1356,8 @@
 
   // ---------- Dossier chauffeur ----------
   var DOCS = [['vtc_card', 'Carte professionnelle VTC', 1], ['registry', 'Inscription au registre VTC', 1], ['licence', 'Permis de conduire', 1], ['insurance', 'Assurance RC pro et transport de personnes', 1],
-    ['vehicle_ins', 'Attestation d’assurance du véhicule', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['record', 'Contrôle du casier (vérifié)', 0], ['kbis', 'Kbis ou avis INSEE', 0], ['rib', 'RIB reçu (non conservé ici)', 0]];
+    ['vehicle_ins', 'Attestation d’assurance du véhicule', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['record', 'Contrôle du casier (vérifié)', 0], ['kbis', 'Kbis ou avis INSEE', 0], ['rib', 'RIB reçu (non conservé ici)', 0],
+    ['veh_front', 'Photo du véhicule · avant', 0], ['veh_back', 'Photo du véhicule · arrière', 0], ['veh_left', 'Photo du véhicule · côté gauche', 0], ['veh_right', 'Photo du véhicule · côté droit', 0], ['veh_inside', 'Photo du véhicule · intérieur (banquette arrière)', 0]];
   function docUrl(d, doc, pending) { return C.api + 'driver-doc?id=' + encodeURIComponent(d.id) + '&doc=' + doc + (pending ? '&which=pending' : '') + '&_wpnonce=' + C.nonce + '&v=' + Date.now(); }
   function pendingDocs(d) { var n = 0, x = (d.dossier && d.dossier.docs) || {}; for (var k in x) if (x[k] && x[k].pending) n++; return n; }
   function dossierPill(d) {
@@ -1385,8 +1386,8 @@
       (ck.missing.length ? '<p class="fcpc-note">À compléter : ' + esc(ck.missing.join(', ')) + '.</p>' : '') +
       photoBlock(d) +
       '<h3>Statut</h3><div class="fcpc-grid">' +
-      '<label class="fcpc-f"><span>Statut</span>' + sel('dz-status', [['independant', 'Indépendant'], ['salarie', 'Salarié'], ['flotte', 'Via un gestionnaire de flotte']], D.status || 'independant') + '</label>' +
-      '<label class="fcpc-f"><span>Société ou flotte</span><input id="dz-company" value="' + esc(D.company || '') + '"></label>' +
+      '<label class="fcpc-f"><span>Statut</span>' + sel('dz-status', [['micro', 'Auto-entrepreneur (micro-entreprise)'], ['independant', 'Indépendant (entreprise individuelle)'], ['societe', 'Société (SASU, EURL, SARL…)'], ['salarie', 'Salarié'], ['flotte', 'Via un gestionnaire de flotte']], D.status || 'independant') + '</label>' +
+      '<label class="fcpc-f"><span>Raison sociale (société ou flotte)</span><input id="dz-company" value="' + esc(D.company || '') + '" placeholder="Ex. KB Prestige SASU"></label>' +
       '<label class="fcpc-f"><span>SIRET (14 chiffres)</span><input id="dz-siret" inputmode="numeric" value="' + esc(D.siret || '') + '"></label>' +
       '<label class="fcpc-f"><span>TVA</span>' + sel('dz-vat', [['franchise', 'Franchise en base (art. 293 B)'], ['assujetti', 'Assujetti à la TVA']], D.vat || 'franchise') + '</label>' +
       '<label class="fcpc-f"><span>N° de TVA (si assujetti)</span><input id="dz-vatno" value="' + esc(D.vat_no || '') + '"></label>' +
@@ -1509,7 +1510,7 @@
       '.g{display:flex;justify-content:space-between;gap:30px;margin:26px 0}.g div{flex:1;line-height:1.6}table{width:100%;border-collapse:collapse;margin-top:10px;font-family:Arial,sans-serif;font-size:12px}th,td{padding:7px 6px;border-bottom:1px solid #e4dccb;text-align:left}.r{text-align:right}' +
       '.t{margin-left:auto;width:300px;margin-top:14px}.t td{border:0}.m{margin-top:28px;font-family:Arial,sans-serif;font-size:11px;color:#444;line-height:1.6}</style></head><body>' +
       '<div class="k">Autofacturation</div><h1>Facture ' + esc(I.number) + '</h1><div>Émise le ' + esc(longDate(I.issued_at.slice(0, 10))) + ' · prestations du ' + esc(longDate(I.range[0])) + ' au ' + esc(longDate(I.range[1])) + '</div>' +
-      '<div class="g"><div><div class="k">Prestataire (émetteur de la facture)</div><b>' + esc(d.company || d.name) + '</b><br>' + (d.company ? esc(d.name) + '<br>' : '') + esc(d.address) + '<br>SIRET ' + esc(d.siret) + (d.vat === 'assujetti' ? '<br>TVA ' + esc(d.vat_no) : '') + '</div>' +
+      '<div class="g"><div><div class="k">Prestataire (émetteur de la facture)</div><b>' + esc(['micro', 'independant'].indexOf(d.status) >= 0 ? (d.company || d.name) + ' EI' : (d.company || d.name)) + '</b><br>' + (['micro', 'independant'].indexOf(d.status) >= 0 ? (d.status === 'micro' ? 'Entrepreneur individuel · micro-entreprise' : 'Entrepreneur individuel') + '<br>' : '') + (d.company && d.company !== d.name ? esc(d.name) + '<br>' : '') + esc(d.address) + '<br>SIRET ' + esc(d.siret) + (d.vat === 'assujetti' ? '<br>TVA ' + esc(d.vat_no) : '') + '</div>' +
       '<div><div class="k">Client (établit la facture par mandat)</div><b>' + esc(E.name) + '</b> (' + esc(E.form) + ')<br>' + esc(E.address) + '<br>SIRET ' + esc(E.siret) + '</div></div>' +
       '<table><thead><tr><th>Date</th><th>Référence</th><th>Prestation de transport</th><th class="r">Montant HT</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<table class="t"><tr><td>Total HT</td><td class="r">' + eur(I.ht) + '</td></tr><tr><td>TVA ' + (I.vat ? '10 %' : '') + '</td><td class="r">' + (I.vat ? eur(I.vat) : '—') + '</td></tr><tr><td><b>Total</b></td><td class="r"><b>' + eur(I.ttc) + '</b></td></tr></table>' +
@@ -1689,6 +1690,12 @@
     if ((a = t.getAttribute('data-cltype')) || (a = t.getAttribute('data-cltier'))) {
       var body = { id: a }; body[t.hasAttribute('data-cltype') ? 'type' : 'tier'] = t.value; t.disabled = true;
       return api('clients/status', body).then(function (r) { t.disabled = false; toast(r.ok ? 'Statut enregistré : le chauffeur le verra sur ses prochaines courses.' : (r.message || 'Enregistrement impossible.')); loadClients(S.cq); });
+    }
+    if (t.id === 'dz-status') {
+      // Repères usuels : un auto-entrepreneur est le plus souvent en franchise de TVA, une société y est assujettie. Modifiable.
+      var vt = document.getElementById('dz-vat'); if (vt) { if (t.value === 'micro') vt.value = 'franchise'; else if (t.value === 'societe') vt.value = 'assujetti'; }
+      var co = document.getElementById('dz-company'); if (co && (t.value === 'societe' || t.value === 'flotte') && !co.value) co.focus();
+      return;
     }
     if ((a = t.getAttribute('data-accrole'))) {
       t.disabled = true;

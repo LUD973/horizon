@@ -92,6 +92,9 @@ final class SelfBilling
         if ($dossier['siret'] === '') {
             $b[] = 'SIRET du chauffeur';
         }
+        if (in_array($dossier['status'], ['societe', 'flotte'], true) && $dossier['company'] === '') {
+            $b[] = 'Raison sociale de la société qui facture';
+        }
         if ($dossier['address'] === '') {
             $b[] = 'Adresse du chauffeur';
         }
