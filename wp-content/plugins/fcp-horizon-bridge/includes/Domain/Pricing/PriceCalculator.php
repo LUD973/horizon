@@ -161,6 +161,9 @@ final class PriceCalculator
         $lines = [];
         $km = 0;
         $label = '';
+        $route = $mode;
+        $unit = 0.0; // prix unitaire de la grille publique (pour les tarifs négociés)
+        $mult = 1;
 
         switch ($mode) {
             case 'transfer':
@@ -169,9 +172,12 @@ final class PriceCalculator
                     return null;
                 }
                 [$grid, $km, $label] = $t;
+                $route = $t[3];
                 $amount = $grid[$tier];
+                $unit = (float) $amount;
                 $ret = !empty($p['ret']);
                 if ($ret) {
+                    $mult = 2;
                     $amount *= 2;
                     $lines[] = 'Aller et retour';
                 }
@@ -189,6 +195,7 @@ final class PriceCalculator
                         return null;
                     }
                     $amount = self::g('hourly')[$tier] * $h;
+                    [$route, $unit, $mult] = ['hourly', (float) self::g('hourly')[$tier], $h];
                     $label = 'Mise à disposition · ' . $h . ' h';
                 } elseif ($dur === 'days') {
                     $d = (int) ($p['mad_d'] ?? 0);
@@ -196,9 +203,11 @@ final class PriceCalculator
                         return null;
                     }
                     $amount = self::g('prices')['day'][$tier] * $d;
+                    [$route, $unit, $mult] = ['day', (float) self::g('prices')['day'][$tier], $d];
                     $label = 'Mise à disposition · ' . $d . ' jours';
                 } elseif ($dur === 'half' || $dur === 'day') {
                     $amount = self::g('prices')[$dur][$tier];
+                    [$route, $unit, $mult] = [$dur, (float) $amount, 1];
                     $label = 'Mise à disposition · ' . ($dur === 'half' ? 'demi-journée (4 h)' : 'journée (8 h)');
                 } else {
                     return null;
@@ -235,6 +244,9 @@ final class PriceCalculator
             'tier'   => $tier,
             'km'     => $km,
             'lines'  => $lines,
+            'route'  => $route,
+            'unit'   => $unit,
+            'mult'   => $mult,
         ];
     }
 

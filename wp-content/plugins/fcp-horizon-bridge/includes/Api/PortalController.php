@@ -860,8 +860,11 @@ final class PortalController
         // Paiement direct : tarif recalculé côté serveur, jamais celui du navigateur.
         $quote = null;
         $stripe = new StripeClient($this->config);
-        if ($pricing !== null && $this->payOn($request, $stripe)) {
-            $quote = PriceModifiers::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $mod);
+        // Compte à tarifs négociés réglé sur facture mensuelle : pas de paiement en ligne, la course part confirmée au tarif du compte.
+        $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
+        $invoice = $neg !== null && $neg['on'] && $neg['billing'] === 'invoice';
+        if ($pricing !== null && !$invoice && $this->payOn($request, $stripe)) {
+            $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org), $mod);
             $expected = (int) ($request->get_param('expected_total') ?? 0);
             if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
                 $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
@@ -932,19 +935,30 @@ final class PortalController
         $calc = $this->calc();
         $tiers = [];
         $totals = [];
+        $public = [];
         $label = '';
+        // Tarifs négociés : seulement pour un membre du compte demandé.
+        $org = '';
+        $account = (string) $request->get_param('account');
+        if (preg_match('/^[0-9a-f-]{36}$/', $account) && $this->repo()->member($contactId, $account) !== null) {
+            $org = $account;
+        }
+        $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
         $mod = PriceModifiers::for((string) $request->get_param('date'), (string) $request->get_param('time'));
         foreach (array_keys(PriceCalculator::TIERS) as $t) {
             // Prix de la gamme seule (comme sur la page d'accueil) et total avec retour et Greeter, ajustements compris.
-            $base = PriceModifiers::apply($calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $mod);
-            $full = PriceModifiers::apply($calc->quote(['tier' => $t] + $pricing, $origin, $dest), $mod);
+            $raw = $calc->quote(['tier' => $t] + $pricing, $origin, $dest);
+            $base = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $org), $mod);
+            $full = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($raw, $org), $mod);
+            $pub = PriceModifiers::apply($raw, $mod);
             $tiers[$t] = $base !== null && $base['tier'] === $t ? $base['amount'] : null;
             $totals[$t] = $full !== null && $full['tier'] === $t ? $full['amount'] : null;
+            $public[$t] = $pub !== null && $pub['tier'] === $t && $full !== null && !empty($full['negotiated']) ? $pub['amount'] : null;
             if ($base !== null && $label === '') {
                 $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
             }
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg !== null && $neg['on'], 'invoice' => $neg !== null && $neg['on'] && $neg['billing'] === 'invoice', 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
     }
 
     /** Manifeste : Mon espace s'installe sur l'écran d'accueil comme une application. */

@@ -314,7 +314,7 @@
     'Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.': 'Your chauffeur is introduced as soon as assigned, the day before at the latest.',
     'Chauffeur attribué': 'Chauffeur assigned', 'Demande reçue': 'Request received', 'En préparation': 'In preparation', 'Proposition envoyée': 'Proposal sent', 'Confirmée': 'Confirmed', 'Confirmée · chauffeur attribué': 'Confirmed · chauffeur assigned', 'Terminée': 'Completed', 'Annulée': 'Cancelled', 'Expirée': 'Expired',
     'En route': 'On the way', 'Sur place': 'On site', 'À bord': 'On board', 'Envies reçues': 'Wishes received', 'Proposition': 'Proposal', 'Accompagnement': 'Assistance',
-    'Réservations': 'Bookings', 'Service opéré par French Class Prestige': 'Service operated by French Class Prestige', 'Événements et programmes': 'Events and programmes', 'Carte et suivi en direct ›': 'Live map and tracking ›', 'Service permanent': 'Ongoing service', 'Invités': 'Guests', 'Aucun trajet': 'No trip', 'Copier son lien personnel ›': 'Copy their personal link ›', 'Chargement du programme…': 'Loading the programme…',
+    'Réservations': 'Bookings', 'Tarif': 'Rate', 'Tarif négocié de votre compte': 'Your account’s negotiated rate', 'Tarif négocié de votre compte · réglé sur facture mensuelle': 'Your account’s negotiated rate · on monthly invoice', 'Réglé sur la facture mensuelle de votre compte : rien à payer maintenant. La Maison confirme votre trajet.': 'Charged to your account’s monthly invoice: nothing to pay now. The Maison confirms your trip.', 'Service opéré par French Class Prestige': 'Service operated by French Class Prestige', 'Événements et programmes': 'Events and programmes', 'Carte et suivi en direct ›': 'Live map and tracking ›', 'Service permanent': 'Ongoing service', 'Invités': 'Guests', 'Aucun trajet': 'No trip', 'Copier son lien personnel ›': 'Copy their personal link ›', 'Chargement du programme…': 'Loading the programme…',
     'Les véhicules apparaissent sur la carte dès qu’un chauffeur est en route vers un invité.': 'Vehicles appear on the map as soon as a chauffeur is on the way to a guest.', 'Pour ajouter un invité ou modifier le plan de mission, écrivez à la Maison : elle ajuste et affecte les chauffeurs.': 'To add a guest or change the mission plan, message the Maison: it adjusts and assigns the chauffeurs.', 'Équipe': 'Team', 'Planning de l’équipe': 'Team schedule', 'Toute l’équipe': 'Whole team', 'Moi': 'Me', 'Un invité': 'A guest', 'Pour qui ?': 'Who is travelling?', 'Réserver pour': 'Book for', 'Réserver pour moi': 'Book for myself', 'Voyageur': 'Traveller', 'Vous-même': 'Yourself', 'Réservé par vous': 'Booked by you', 'Chauffeur bientôt confirmé': 'Chauffeur to be confirmed', '7 jours': '7 days', '14 jours': '14 days', '30 jours': '30 days', 'Aucun trajet prévu sur cette période.': 'No trips planned for this period.', 'Réservez son prochain trajet ci-dessous.': 'Book their next trip below.', 'Réservez le prochain trajet d’un collaborateur ci-dessous.': 'Book a colleague’s next trip below.',
     'Les trajets de vos collaborateurs, jour par jour. Réservez pour l’un d’eux en un geste : la Maison le prend en charge et vous tient informée.': 'Your colleagues’ trips, day by day. Book for any of them in one tap: the Maison takes care of it and keeps you informed.', 'Nouvelle réservation': 'New booking', 'Réserver pour un client': 'Book for a client', 'Réserver pour un collaborateur': 'Book for a colleague', 'Réserver à nouveau ›': 'Book again ›', 'Aucun trajet à venir': 'No upcoming journey', 'Aucun trajet passé': 'No past journey',
     'Votre prochaine demande apparaîtra ici, avec son statut.': 'Your next request will appear here, with its status.', 'Vos trajets réalisés s’afficheront ici.': 'Your completed journeys will appear here.', 'Chargement de vos trajets…': 'Loading your journeys…', 'Chargement…': 'Loading…', 'Chargement de vos préférences…': 'Loading your preferences…',
@@ -1036,13 +1036,13 @@
     var B = S.bk; if (!B) return;
     clearTimeout(qTimer);
     qTimer = setTimeout(function () {
-      var d = bkDerived(B), body = { pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination, date: B.date || '', time: B.time || '' };
+      var d = bkDerived(B), body = { pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination, date: B.date || '', time: B.time || '', account: S.account !== 'perso' ? S.account : '' };
       if (d.big || (B.mode === 'tour' && !excOf(B)) || (B.mode === 'transfer' && (B.origin.trim().length < 3 || B.destination.trim().length < 3))) { S.bkQ = { tiers: {}, totals: {}, label: '' }; render(); return; }
       var key = JSON.stringify(body); if (S.bkQ && S.bkQ.key === key) return;
       S.bkQ = { key: key, tiers: (S.bkQ && S.bkQ.tiers) || {}, totals: (S.bkQ && S.bkQ.totals) || {}, loading: true }; render();
       api('quote', { method: 'POST', body: body }).then(function (j) {
         if (!S.bkQ || S.bkQ.key !== key) return;
-        S.bkQ = j.ok ? { key: key, tiers: j.tiers || {}, totals: j.totals || j.tiers || {}, label: j.label || '', surcharge: j.surcharge || [], tooLate: j.tooLate || '' } : { key: key, tiers: {}, totals: {} }; render();
+        S.bkQ = j.ok ? { key: key, tiers: j.tiers || {}, totals: j.totals || j.tiers || {}, pub: j.public || {}, nego: !!j.negotiated, invoice: !!j.invoice, label: j.label || '', surcharge: j.surcharge || [], tooLate: j.tooLate || '' } : { key: key, tiers: {}, totals: {} }; render();
       }).catch(function () { if (S.bkQ && S.bkQ.key === key) { S.bkQ = { key: key, tiers: {} }; render(); } });
     }, 350);
   }
@@ -1253,11 +1253,12 @@
     var pc = prefsCount(), Q = (S.bkQ && S.bkQ.tiers) || {}, loading = S.bkQ && S.bkQ.loading;
     var totalL = d.total ? fmtE(d.total) : (loading ? 'Calcul…' : 'Tarif sur mesure');
     if (B.step === 'recap') {
-      var rows = bkRecap(B, d), pay = payOn() && d.total;
+      var rows = bkRecap(B, d), inv = !!(S.bkQ && S.bkQ.invoice), pay = payOn() && d.total && !inv;
+      if (S.bkQ && S.bkQ.nego && d.total) rows.push(['Tarif', 'Tarif négocié de votre compte' + (inv ? ' · réglé sur facture mensuelle' : '')]);
       return '<div class="es-card" data-bkrecap="1"><span class="es-k">Récapitulatif</span><h2>Votre réservation</h2>' +
         '<div class="es-list" style="padding:0 14px">' + rows.map(function (r) { return '<div class="es-li"><span class="es-k" style="font-size:10px">' + esc(r[0]) + '</span><span class="v m" style="color:var(--navy)">' + esc(r[1]) + '</span></div>'; }).join('') + '</div>' +
         '<div class="es-row"><span class="es-k">Total TTC</span><span class="es-serif" style="font-size:30px">' + totalL + '</span></div>' +
-        (pay ? '<p class="es-note">Paiement sécurisé par Stripe : Apple Pay, Google Pay ou carte bancaire. Votre carte peut être enregistrée pour vos prochaines réservations.</p>' : '<p class="es-note">' + (d.total ? 'La Maison confirme votre réservation et vous adresse votre lien de paiement, en général sous 30 minutes.' : 'La Maison vous adresse votre tarif sur mesure, en général sous 30 minutes. Rien n’est débité à ce stade.') + '</p>') +
+        (inv && d.total ? '<p class="es-note">Réglé sur la facture mensuelle de votre compte : rien à payer maintenant. La Maison confirme votre trajet.</p>' : '') + (inv ? '' : pay ? '<p class="es-note">Paiement sécurisé par Stripe : Apple Pay, Google Pay ou carte bancaire. Votre carte peut être enregistrée pour vos prochaines réservations.</p>' : '<p class="es-note">' + (d.total ? 'La Maison confirme votre réservation et vous adresse votre lien de paiement, en général sous 30 minutes.' : 'La Maison vous adresse votre tarif sur mesure, en général sous 30 minutes. Rien n’est débité à ce stade.') + '</p>') +
         '<details class="es-cg"><summary>Annulation sans frais jusqu’à ' + (tr ? '24 h' : '48 h') + ' avant · détails</summary><div><span>· Sans frais jusqu’à 24 h avant un transfert, 48 h avant une mise à disposition ou un groupe.</span><span>· 50 % ensuite, jusqu’à 2 h avant ; 100 % à moins de 2 h ou en cas d’absence.</span><span>· Attente offerte : 60 min à l’aéroport (atterrissage réel), 30 min en gare, 15 min à une adresse.</span><span>· Vol retardé : suivi sans frais. Vol annulé : report sans frais ou avoir.</span><span>· Remboursement en avoir valable un an, ou sur le moyen de paiement si vous le demandez.</span></div></details>' +
         (S.bkMsg ? '<p class="es-err" role="alert">' + esc(S.bkMsg) + '</p>' : '') +
         '<button type="button" class="es-main-btn" data-bkact="send"' + (S.busy ? ' disabled aria-busy="true"' : '') + '>' + (S.busy ? 'Un instant…' : pay ? 'Payer ' + fmtE(d.total) + ' et confirmer' : 'Confier mon trajet à la Maison') + '</button>' +
@@ -1309,7 +1310,8 @@
     }
     else h += '<div class="es-tiers">' + TIERS.filter(function (t) { return t[0] !== 'g'; }).map(function (t) {
       var dis = d.vanOnly && ['c', 'e', 's'].indexOf(t[0]) >= 0, on = d.tier === t[0];
-      var price = ['w', 'p'].indexOf(t[0]) >= 0 ? 'Sur mesure' : Q[t[0]] ? fmtE(Q[t[0]]) : (loading ? '…' : '—');
+      var PUB = (S.bkQ && S.bkQ.pub) || {};
+      var price = ['w', 'p'].indexOf(t[0]) >= 0 ? 'Sur mesure' : Q[t[0]] ? fmtE(Q[t[0]]) + (PUB[t[0]] && PUB[t[0]] > ((S.bkQ.totals || {})[t[0]] || 0) ? '<s style="display:block;font-size:11px;opacity:.55">' + fmtE(PUB[t[0]]) + '</s>' : '') : (loading ? '…' : '—');
       return '<button type="button" class="es-tier" data-bk="tier" data-v="' + t[0] + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' + (t[3] ? '<img src="' + IMG + t[3] + '" alt="" loading="lazy" width="66" height="44">' : '<span class="ph"></span>') +
         '<span class="tx"><span class="n">' + t[1] + '</span><span class="sub">' + t[2] + '</span></span><span class="p">' + price + '</span></button>';
     }).join('') + '</div>' + (tr && !Q.e && !loading && B.origin && B.destination ? '<span class="es-note" style="font-size:12px">Tarif fixe dès que l’adresse est reconnue. Sinon, la Maison vous adresse un tarif sur mesure.</span>' : '');
@@ -1370,7 +1372,8 @@
     var lines = bkRecap(B, d).filter(function (r) { return ['Prise en charge', 'Destination', 'Date et heure'].indexOf(r[0]) < 0; }).map(function (r) { return r[0] + ' : ' + r[1]; });
     lines.push('Total indiqué : ' + (d.total ? fmtE(d.total) : 'tarif sur mesure'));
     var paxN = d.big ? B.gPax : ({ '1-3': 3, '4-7': 7 })[B.pax] || 1;
-    var pay = payOn() && d.total;
+    var pay = payOn() && d.total && !(S.bkQ && S.bkQ.invoice);
+    if (S.bkQ && S.bkQ.nego && d.total) lines.push('Tarif négocié du compte' + (S.bkQ.invoice ? ' · facture mensuelle' : ''));
     var body = { mode: X ? 'tour' : tr ? 'transfer' : 'hourly', date: B.date, time: B.time, origin: B.origin, destination: X ? (X.kind === 'excursion' ? 'Excursion · ' : 'City tour · ') + X.n : tr ? B.destination : 'Mise à disposition', hours: hours, passengers: paxN, luggage: B.bagS + B.bagC,
       flight: d.air ? B.flight : '', train: d.gare ? B.train : '', range: d.big ? 'p' : d.tier, for_other: !!B.other, pax_name: B.pax_name, pax_phone: B.pax_phone, pax_email: B.pax_email, note: B.note, phone: B.phone, locale: CL.lang, summary: lines };
     if (S.account !== 'perso') { body.account = S.account; if (!B.other && B.traveller) body.traveller = B.traveller; }

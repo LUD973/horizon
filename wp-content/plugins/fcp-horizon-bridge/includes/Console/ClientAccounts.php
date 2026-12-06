@@ -257,8 +257,15 @@ final class ClientAccounts
         $items = array_map(static fn (array $o): array => [
             'id' => (string) $o['id'], 'name' => (string) $o['name'], 'kind' => (string) $o['kind'], 'trade' => (string) ($o['partner_trade'] ?? ''), 'vat' => (string) ($o['vat_number'] ?? ''),
             'members' => $byOrg[(string) $o['id']] ?? [],
+            'rates' => \FCP\Horizon\Domain\Pricing\Negotiated::get((string) $o['id']),
         ], $orgs);
-        return $this->out(['ok' => true, 'items' => $items, 'roles' => self::MEMBER_ROLES, 'trades' => self::TRADES], 200);
+        $g = \FCP\Horizon\Domain\Pricing\PriceCalculator::grid();
+        $public = [];
+        foreach (array_keys(\FCP\Horizon\Domain\Pricing\Negotiated::ROUTES) as $r) {
+            $public[$r] = $r === 'ville' ? ($g['zones']['paris'] ?? []) : ($r === 'hourly' ? ($g['hourly'] ?? []) : ($g['prices'][$r] ?? []));
+        }
+        return $this->out(['ok' => true, 'items' => $items, 'roles' => self::MEMBER_ROLES, 'trades' => self::TRADES,
+            'routes' => \FCP\Horizon\Domain\Pricing\Negotiated::ROUTES, 'public' => $public, 'canRates' => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE)], 200);
     }
 
     /**
@@ -376,6 +383,20 @@ final class ClientAccounts
                     }
                     Logger::info('Compte entreprise supprimé', ['org' => $org, 'by' => get_current_user_id()]);
                     return $this->out(['ok' => true], 200);
+
+                case 'rates':
+                    // Tarifs négociés : décision commerciale, réservée au gérant et à la finance.
+                    if (!current_user_can(Roles::MANAGE) && !current_user_can(Roles::FINANCE)) {
+                        return $this->out(['ok' => false, 'message' => 'Les tarifs négociés sont fixés par le gérant.'], 403);
+                    }
+                    $org = $t('org', 36);
+                    if (!$uuid($org)) {
+                        return $this->out(['ok' => false, 'message' => 'Compte introuvable.'], 404);
+                    }
+                    $in = (array) $req->get_json_params();
+                    $rates = \FCP\Horizon\Domain\Pricing\Negotiated::save($org, is_array($in['rates'] ?? null) ? $in['rates'] : []);
+                    Logger::info('Tarifs négociés enregistrés', ['org' => $org, 'by' => get_current_user_id()]);
+                    return $this->out(['ok' => true, 'rates' => $rates], 200);
 
                 case 'delegate':
                     $id = $t('id', 36);
