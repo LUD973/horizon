@@ -91,7 +91,8 @@ final class Programs
         $all = get_option(self::BRANDS);
         $b = is_array($all) && isset($all[$org]) && is_array($all[$org]) ? $all[$org] : [];
         return ['name' => (string) ($b['name'] ?? ''), 'logo' => (string) ($b['logo'] ?? ''), 'primary' => self::hex($b['primary'] ?? '', '#0B1F3A'),
-            'accent' => self::hex($b['accent'] ?? '', '#C6A15B'), 'on' => !empty($b['on']), 'address' => (string) ($b['address'] ?? '')];
+            'accent' => self::hex($b['accent'] ?? '', '#C6A15B'), 'on' => !empty($b['on']), 'address' => (string) ($b['address'] ?? ''),
+            'icon' => is_array($b['icon'] ?? null) ? $b['icon'] : []];
     }
 
     /** Marque appliquée à un programme : la sienne si elle est renseignée, sinon celle du compte, sinon la Maison. @param array<string,mixed> $p */
@@ -107,6 +108,71 @@ final class Programs
             'accent'  => self::hex($own['accent'] ?? '', $acc['on'] ? $acc['accent'] : '#C6A15B'),
             'white'   => $name !== '',
         ];
+    }
+
+    /**
+     * Marque d'une course : celle de son programme, sinon celle du compte (si la marque blanche est active).
+     * null = la course reste à la marque de la Maison.
+     * @param array<string,mixed> $row @return array{name:string,logo:string,primary:string,accent:string}|null
+     */
+    public static function brandForRow(array $row): ?array
+    {
+        $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+        if (!empty($flex['program']) && ($p = self::find((string) $flex['program'])) !== null) {
+            $b = self::brandOf($p);
+            return $b['white'] ? ['name' => $b['name'], 'logo' => $b['logo'], 'primary' => $b['primary'], 'accent' => $b['accent']] : null;
+        }
+        $org = (string) ($row['organization_id'] ?? '');
+        if ($org === '') {
+            return null;
+        }
+        $b = self::brand($org);
+        return $b['on'] ? ['name' => $b['name'], 'logo' => $b['logo'], 'primary' => $b['primary'], 'accent' => $b['accent']] : null;
+    }
+
+    /** Icônes 180, 192 et 512 px (logo centré sur la couleur principale). @return array<string,string> */
+    private static function makeIcons(string $org, string $logo, string $primary): array
+    {
+        $path = self::logoPath($logo);
+        if ($path === '' || !function_exists('imagecreatefromstring')) {
+            return [];
+        }
+        $src = @imagecreatefromstring((string) file_get_contents($path));
+        if ($src === false) {
+            return [];
+        }
+        $n = hexdec(ltrim($primary, '#'));
+        $out = [];
+        $up = wp_upload_dir();
+        $dir = trailingslashit((string) $up['basedir']) . 'fcp-brand';
+        wp_mkdir_p($dir);
+        foreach ([180, 192, 512] as $size) {
+            $im = imagecreatetruecolor($size, $size);
+            imagefill($im, 0, 0, imagecolorallocate($im, ($n >> 16) & 255, ($n >> 8) & 255, $n & 255));
+            imagealphablending($im, true);
+            $sw = imagesx($src);
+            $sh = imagesy($src);
+            $box = (int) round($size * 0.62); // marge : l'icône reste lisible même découpée en cercle
+            $k = min($box / max(1, $sw), $box / max(1, $sh));
+            $w = (int) round($sw * $k);
+            $h = (int) round($sh * $k);
+            imagecopyresampled($im, $src, (int) (($size - $w) / 2), (int) (($size - $h) / 2), 0, 0, $w, $h, $sw, $sh);
+            $file = 'icon-' . substr(md5($org), 0, 10) . '-' . $size . '-' . time() . '.png';
+            imagepng($im, $dir . '/' . $file);
+            $out[(string) $size] = trailingslashit((string) $up['baseurl']) . 'fcp-brand/' . $file;
+        }
+        return $out;
+    }
+
+    /** Fichier local d'un logo envoyé dans les médias (pour la pancarte PDF). */
+    public static function logoPath(string $url): string
+    {
+        $up = wp_upload_dir();
+        if ($url === '' || !str_starts_with($url, (string) $up['baseurl'])) {
+            return '';
+        }
+        $path = (string) $up['basedir'] . substr($url, strlen((string) $up['baseurl']));
+        return is_file($path) ? $path : '';
     }
 
     private static function hex(mixed $v, string $fallback): string
@@ -233,8 +299,11 @@ final class Programs
                 $logo = $req->get_param('logo_data') ? $this->storeLogo($org, (string) $req->get_param('logo_data')) : ($req->has_param('logo') ? esc_url_raw($t('logo', 400)) : $b['logo']);
                 $all = get_option(self::BRANDS);
                 $all = is_array($all) ? $all : [];
-                $all[$org] = ['name' => $t('name', 80), 'logo' => $logo, 'primary' => self::hex($t('primary', 7), '#0B1F3A'), 'accent' => self::hex($t('accent', 7), '#C6A15B'), 'on' => (bool) $req->get_param('on'),
-                    'address' => $req->has_param('address') ? $t('address', 200) : $b['address']];
+                $primary = self::hex($t('primary', 7), '#0B1F3A');
+                $all[$org] = ['name' => $t('name', 80), 'logo' => $logo, 'primary' => $primary, 'accent' => self::hex($t('accent', 7), '#C6A15B'), 'on' => (bool) $req->get_param('on'),
+                    'address' => $req->has_param('address') ? $t('address', 200) : $b['address'],
+                    // Icône de l'application installée sur le téléphone : le logo du client sur sa couleur.
+                    'icon' => ($logo !== $b['logo'] || $primary !== $b['primary'] || $b['icon'] === []) ? self::makeIcons($org, $logo, $primary) : $b['icon']];
                 update_option(self::BRANDS, $all, false);
                 return $this->out(['ok' => true, 'brand' => self::brand($org)], 200);
             }

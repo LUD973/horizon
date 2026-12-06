@@ -310,6 +310,20 @@
   function loadProg(id) { S.pg = { view: 'one', id: id, org: (S.pg && S.pg.org) || '' }; api('program?id=' + encodeURIComponent(id)).then(function (r) { if (!r.ok) { toast(r.message || 'Indisponible.'); return; } S.pg.data = r; S.pg.org = r.program.org; renderPg(); }); }
   var ST_PG = { planned: ['En préparation', ''], assigned: ['Chauffeur confirmé', 'g'], en_route: ['En route', 'warn'], on_site: ['Sur place', 'warn'], on_board: ['À bord', 'ok'], done: ['Terminée', 'ok'] };
   function brandPreview(b) { return '<div style="display:inline-flex;align-items:center;gap:14px;padding:14px 20px;border-radius:10px;background:' + esc(b.primary) + ';color:#fff;min-width:260px">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="" style="max-height:38px;max-width:140px;object-fit:contain">' : '<span style="font-family:Georgia,serif;font-size:20px">' + esc(b.name || 'Nom affiché') + '</span>') + '<span style="margin-left:auto;padding:4px 10px;border-radius:14px;background:' + esc(b.accent) + ';color:#111;font-size:11px">Statut</span></div>'; }
+  /* Aperçu en direct de la marque blanche : écran de l'application et pancarte d'accueil avec un nom d'essai. */
+  function brPrev() {
+    var box = document.getElementById('br-prev'), D = S.brDraft; if (!box || !D) return;
+    var v = function (k) { var el = document.getElementById(k); return el ? el.value.trim() : ''; };
+    var b = { name: v('br-name') || D.fallback, logo: D.logo, primary: v('br-primary') || D.primary, accent: v('br-accent') || D.accent };
+    var lines = (v('br-test') || 'M. Jean DUPONT').split(/\s*\/\s*/).filter(Boolean).slice(0, 2), longest = Math.max.apply(null, lines.map(function (l) { return l.length; }).concat([4]));
+    var top = b.logo ? '<img src="' + esc(b.logo) + '" alt="" style="max-height:16cqw;max-width:50cqw;object-fit:contain">' : '<span style="font:400 6cqw Georgia,serif;color:' + esc(b.primary) + '">' + esc(b.name) + '</span>';
+    var sign = '<div style="width:420px;aspect-ratio:1.4142;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqw;container-type:inline-size;border:1px solid #ddd;border-top:1.4cqw solid ' + esc(b.primary) + ';background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.08)">' + top +
+      '<div style="width:22cqw;height:.5cqw;background:' + esc(b.accent) + '"></div><div style="display:flex;flex-direction:column;align-items:center;color:' + esc(b.primary) + ';font:700 ' + Math.min(lines.length > 1 ? 9 : 11, 118 / longest) + 'cqw/1.08 Georgia,serif;text-align:center">' + lines.map(function (l) { return '<span style="white-space:nowrap">' + esc(l) + '</span>'; }).join('') + '</div></div>';
+    var phone = '<div style="width:190px;border-radius:22px;overflow:hidden;border:6px solid #111;background:#F6F1E7;box-shadow:0 6px 18px rgba(0,0,0,.12)"><div style="background:' + esc(b.primary) + ';color:#fff;padding:22px 14px 30px">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="" style="max-height:28px;max-width:130px;object-fit:contain;display:block">' : '<span style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:' + esc(b.accent) + '">' + esc(b.name) + '</span>') +
+      '<div style="font:400 22px/1.1 Georgia,serif;margin-top:10px">Bonjour,<br><em style="color:' + esc(b.accent) + '">Jean.</em></div></div><div style="margin:-16px 10px 10px;background:#fff;border-radius:6px;padding:10px;font-size:10px;color:#333"><div style="letter-spacing:1px;text-transform:uppercase;font-size:8px">Votre prochain trajet</div><div style="font:15px Georgia,serif;margin:6px 0">Aéroport CDG</div><div style="background:' + esc(b.primary) + ';color:#fff;text-align:center;padding:6px;border-radius:3px;font-size:8px;letter-spacing:1px">ÉCRIRE À MON CHAUFFEUR</div></div>' +
+      '<div style="display:flex;justify-content:space-around;padding:6px 0 8px;background:#fff;font-size:7px;color:' + esc(b.primary) + '"><span>MON VOYAGE</span><span>TRAJETS</span><span>PROFIL</span></div></div>';
+    box.innerHTML = '<div><div class="fcpc-note" style="margin:0 0 6px">Application</div>' + phone + '</div><div><div class="fcpc-note" style="margin:0 0 6px">Pancarte du chauffeur (écran, tablette, PDF)</div>' + sign + '</div>';
+  }
   function renderPg() {
     var P = S.pg, canEdit = CAN.manage || CAN.create, o = orgOf(P.org), h = '';
     if (P.view === 'list') {
@@ -322,8 +336,11 @@
         '<label class="fcpc-f"><span>Logo (PNG, JPEG ou WebP, fond transparent idéal)</span><input type="file" id="br-logo" accept="image/png,image/jpeg,image/webp"></label>' +
         '<label class="fcpc-f" style="grid-column:1/-1"><span>Adresse de l’hôtel ou du siège : proposée d’office au départ des courses, modifiable</span><input id="br-address" value="' + esc(b.address || '') + '" placeholder="Ex. Hôtel Le Collectionneur, 51-57 rue de Courcelles, 75008 Paris"></label></div>' +
         '<label class="fcpc-ck" style="margin:6px 0 12px"><input type="checkbox" id="br-on"' + (b.on ? ' checked' : '') + '> Activer la marque blanche pour ce compte</label>' +
-        '<div style="margin-bottom:12px">' + brandPreview({ name: b.name || o.name, logo: b.logo, primary: b.primary, accent: b.accent }) + '</div>' +
+        '<div class="fcpc-sub" style="margin:6px 0"><b>Aperçu</b> · l’application et la pancarte du chauffeur, telles que le client les verra</div>' +
+        '<label class="fcpc-f" style="max-width:360px"><span>Nom d’essai sur la pancarte</span><input id="br-test" value="M. Jean DUPONT" maxlength="60" placeholder="Une barre oblique / passe à la ligne"></label>' +
+        '<div id="br-prev" style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin:10px 0 14px"></div>' +
         (canEdit ? '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-brsave="' + esc(P.org) + '">Enregistrer la marque</button></div>' : '') + '</div>';
+      S.brDraft = { name: b.name || o.name, logo: b.logo, primary: b.primary, accent: b.accent, fallback: o.name };
       h += '<div class="fcpc-head"><div><h2 style="font-size:24px">Programmes</h2><div class="fcpc-sub">Un événement (Fashion Week, séminaire, mariage) ou un service permanent (les clients d’un hôtel, les dirigeants d’une société). Chaque invité reçoit son lien personnel.</div></div></div>';
       if (canEdit) h += '<div class="fcpc-atnew" style="margin-bottom:14px"><div class="fcpc-grid">' +
         '<label class="fcpc-f"><span>Nom du programme</span><input id="pg-name" placeholder="Ex. Paris Fashion Week · mars 2027"></label>' +
@@ -356,6 +373,7 @@
       }).join('') + '</tbody></table>' : '';
     }
     main().innerHTML = h;
+    if (P.view === 'list') brPrev();
   }
   function pgClick(t) {
     var a, P = S.pg;
@@ -1877,6 +1895,7 @@
     }
     if (t.tagName === 'TR' && (a = t.getAttribute('data-open'))) openDrawer(a);
   });
+  root.addEventListener('input', function (e) { if (/^br-(name|test|primary|accent)$/.test(e.target.id || '')) brPrev(); });
   root.addEventListener('change', function (e) {
     var t = e.target, a;
     if ((a = t.getAttribute('data-assign'))) return assign(a, t.value, t);
@@ -1891,6 +1910,12 @@
       var co = document.getElementById('dz-company'); if (co && (t.value === 'societe' || t.value === 'flotte') && !co.value) co.focus();
       return;
     }
+    if (t.id === 'br-logo' && t.files && t.files[0]) {
+      if (t.files[0].size > 1500000) { toast('Logo trop lourd (1,5 Mo au plus).'); t.value = ''; return; }
+      var rd = new FileReader(); rd.onload = function () { if (S.brDraft) { S.brDraft.logo = rd.result; brPrev(); } }; rd.readAsDataURL(t.files[0]);
+      return;
+    }
+    if (/^br-(primary|accent)$/.test(t.id || '')) { brPrev(); return; }
     if ((a = t.getAttribute('data-accrole'))) {
       t.disabled = true;
       return api('accounts', { action: 'edit', id: a, role: t.value }).then(function (r) { toast(r.ok ? 'Rôle enregistré.' : (r.message || 'Modification impossible.')); loadAccounts(); });

@@ -275,6 +275,7 @@ final class DriverController
             'reference'   => $ref,
             'sig'         => RideStatus::sign($ref, self::secret()),
             'signUrl'     => self::signLink($ref),
+            'brand'       => \FCP\Horizon\Application\Programs::brandForRow($r),
             'date'        => (string) ($d['service_date'] ?? ''),
             'time'        => substr((string) ($d['service_time'] ?? ''), 0, 5),
             'origin'      => (string) ($d['origin'] ?? ''),
@@ -698,7 +699,7 @@ final class DriverController
         if ($name === '') {
             $name = (string) $m['name'];
         }
-        $pdf = self::signPdf($name);
+        $pdf = self::signPdf($name, \FCP\Horizon\Application\Programs::brandForRow($row));
         header('Content-Type: application/pdf');
         header('Content-Disposition: inline; filename="Pancarte-' . preg_replace('/[^A-Za-z0-9-]/', '', $ref) . '.pdf"');
         header('Cache-Control: no-store');
@@ -739,17 +740,24 @@ final class DriverController
         $ref = sanitize_text_field(wp_unslash((string) ($_GET['r'] ?? '')));
         $ok = $ref !== '' && hash_equals(substr(hash_hmac('sha256', 'pancarte|' . $ref, self::secret()), 0, 16), sanitize_text_field(wp_unslash((string) ($_GET['k'] ?? ''))));
         $name = '';
+        $brand = null;
         if ($ok) {
             $name = trim(mb_substr(sanitize_text_field(wp_unslash((string) ($_GET['n'] ?? ''))), 0, 60));
-            if ($name === '') {
-                try {
-                    $row = (new ConsoleRepository(new SupabaseClient(\FCP\Horizon\Support\Config::fromEnvironment())))->byReference($ref);
-                    $m = $row !== null ? self::mission($row) : null;
+            try {
+                $row = (new ConsoleRepository(new SupabaseClient(\FCP\Horizon\Support\Config::fromEnvironment())))->byReference($ref);
+                $m = $row !== null ? self::mission($row) : null;
+                if ($name === '') {
                     $name = $m !== null && empty($m['masked']) ? mb_strtoupper((string) $m['name']) : '';
-                } catch (\Throwable $e) {
-                    $name = '';
                 }
+                $brand = $row !== null ? \FCP\Horizon\Application\Programs::brandForRow($row) : null;
+            } catch (\Throwable $e) {
+                $brand = null;
             }
+        }
+        if ($ok && $brand !== null && $name !== '') {
+            status_header(200);
+            echo self::brandedSignPage($name, $brand);
+            exit;
         }
         $lines = array_slice(array_values(array_filter(array_map('trim', preg_split('#\s*/\s*#u', $name) ?: []))), 0, 2);
         $longest = max(4, ...array_map('mb_strlen', $lines ?: ['']));
@@ -773,11 +781,37 @@ final class DriverController
      * Pancarte de la Maison (modèle habituel : cadre or, blason FCP orné, fond nuit), nom du client en lettres d'or.
      * Le nom peut tenir sur deux lignes : « M. LUAN / Mme CAROLINA » (barre oblique = retour à la ligne).
      */
-    public static function signPdf(string $name): string
+    /**
+     * Pancarte en marque blanche : fond blanc, logo du client, nom dans sa couleur, filet d'accent.
+     * @param array{name:string,logo:string,primary:string,accent:string} $b
+     */
+    public static function brandedSignPage(string $name, array $b): string
+    {
+        $lines = array_slice(array_values(array_filter(array_map('trim', preg_split('#\s*/\s*#u', $name) ?: []))), 0, 2);
+        $longest = max(4, ...array_map('mb_strlen', $lines ?: ['']));
+        $fs = min(count($lines) > 1 ? 9 : 11, 118 / $longest);
+        $top = $b['logo'] !== '' ? '<img src="' . esc_url($b['logo']) . '" alt="">' : '<span class="w">' . esc_html($b['name']) . '</span>';
+        return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">'
+            . '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#ffffff"><title>' . esc_html($b['name']) . '</title>'
+            . '<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}body{display:flex;align-items:center;justify-content:center}'
+            . '.s{width:min(100vw,calc(100vh*1.4165));aspect-ratio:1.4142;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqw;container-type:inline-size;border-top:1.4cqw solid ' . esc_attr($b['primary']) . ';box-sizing:border-box}'
+            . '.s img{max-height:16cqw;max-width:50cqw;object-fit:contain}.w{font:400 6cqw Georgia,serif;color:' . esc_attr($b['primary']) . ';letter-spacing:.04em}'
+            . '.r{width:22cqw;height:.5cqw;background:' . esc_attr($b['accent']) . '}.n{display:flex;flex-direction:column;align-items:center;color:' . esc_attr($b['primary']) . ';font:700 ' . $fs . 'cqw/1.08 Georgia,"Times New Roman",serif;text-align:center}.n span{white-space:nowrap}'
+            . '.h{position:fixed;bottom:10px;left:0;right:0;text-align:center;font:13px system-ui;color:#888;transition:opacity .6s}</style></head><body>'
+            . '<div class="s">' . $top . '<div class="r"></div><div class="n">' . implode('', array_map(static fn ($l) => '<span>' . esc_html($l) . '</span>', $lines)) . '</div></div><div class="h" id="h">Touchez l’écran pour le plein écran</div>'
+            . '<script>document.addEventListener("click",function(){var e=document.documentElement;try{(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch(x){}document.getElementById("h")&&(document.getElementById("h").style.opacity=0)});'
+            . 'try{navigator.wakeLock&&navigator.wakeLock.request("screen")}catch(x){}</script></body></html>';
+    }
+
+    /** @param array{name:string,logo:string,primary:string,accent:string}|null $brand */
+    public static function signPdf(string $name, ?array $brand = null): string
     {
         $W = 841.89;
         $H = 595.28;
         $p = new \FCP\Horizon\Support\SimplePdf($W, $H);
+        if ($brand !== null) {
+            return self::brandedSignPdf($p, $W, $H, $name, $brand);
+        }
         $p->jpeg(FCP_HORIZON_DIR . 'assets/img/sign-template.jpg', 0, 0, $W, $H);
         $gold = [0.98, 0.835, 0.33];
         $lines = array_values(array_filter(array_map('trim', preg_split('#\s*/\s*|\n#u', $name) ?: []), static fn ($l) => $l !== ''));
@@ -793,6 +827,61 @@ final class DriverController
             $p->center(285 - $size * 1.05, $lines[1], $size, 'TB', $gold);
         } else {
             $p->center(240, $lines[0], $size, 'TB', $gold);
+        }
+        return $p->output();
+    }
+
+    /** @param array{name:string,logo:string,primary:string,accent:string} $b */
+    private static function brandedSignPdf(\FCP\Horizon\Support\SimplePdf $p, float $W, float $H, string $name, array $b): string
+    {
+        $rgb = static function (string $hex): array {
+            $n = hexdec(ltrim($hex, '#'));
+            return [(($n >> 16) & 255) / 255, (($n >> 8) & 255) / 255, ($n & 255) / 255];
+        };
+        $pri = $rgb($b['primary']);
+        $acc = $rgb($b['accent']);
+        $p->rect(0, $H - 16, $W, 16, $pri);
+        // Logo : JPEG tel quel ; PNG ou WebP converti en JPEG sur fond blanc (le PDF n'embarque que du JPEG).
+        $logo = \FCP\Horizon\Application\Programs::logoPath($b['logo']);
+        $jpg = '';
+        if ($logo !== '') {
+            $info = @getimagesize($logo);
+            if (($info[2] ?? 0) === IMAGETYPE_JPEG) {
+                $jpg = $logo;
+            } elseif (function_exists('imagecreatefromstring') && ($src = @imagecreatefromstring((string) file_get_contents($logo))) !== false) {
+                $w = imagesx($src);
+                $h = imagesy($src);
+                $dst = imagecreatetruecolor($w, $h);
+                imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+                imagecopy($dst, $src, 0, 0, 0, 0, $w, $h);
+                $jpg = wp_tempnam('fcp-logo') ?: '';
+                if ($jpg !== '') {
+                    imagejpeg($dst, $jpg, 92);
+                }
+            }
+        }
+        if ($jpg !== '' && ($i = @getimagesize($jpg)) !== false) {
+            $lh = 90.0;
+            $lw = $lh * $i[0] / max(1, $i[1]);
+            if ($lw > 360) {
+                $lw = 360;
+                $lh = $lw * $i[1] / max(1, $i[0]);
+            }
+            $p->jpeg($jpg, ($W - $lw) / 2, $H - 70 - $lh, $lw, $lh);
+        } else {
+            $p->center($H - 130, $b['name'], 34, 'T', $pri, 1.5);
+        }
+        $p->line($W / 2 - 90, $H - 185, $W / 2 + 90, $H - 185, $acc, 3);
+        $lines = array_slice(array_values(array_filter(array_map('trim', preg_split('#\s*/\s*|\n#u', $name) ?: []), static fn ($l) => $l !== '')) ?: [$name], 0, 2);
+        $size = 76.0;
+        foreach ($lines as $l) {
+            $size = min($size, 720 / max(1, \FCP\Horizon\Support\SimplePdf::width($l, 1, 'TB')));
+        }
+        if (count($lines) === 2) {
+            $p->center(255, $lines[0], $size, 'TB', $pri);
+            $p->center(255 - $size * 1.08, $lines[1], $size, 'TB', $pri);
+        } else {
+            $p->center(205, $lines[0], $size, 'TB', $pri);
         }
         return $p->output();
     }

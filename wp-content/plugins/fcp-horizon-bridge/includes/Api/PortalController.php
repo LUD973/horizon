@@ -950,6 +950,29 @@ final class PortalController
     /** Manifeste : Mon espace s'installe sur l'écran d'accueil comme une application. */
     public function manifest(WP_REST_Request $request): WP_REST_Response
     {
+        // Compte en marque blanche (?b=<compte>) : l'application installée porte le nom, la couleur et l'icône du client.
+        $org = (string) $request->get_param('b');
+        $b = preg_match('/^[0-9a-f-]{36}$/', $org) ? \FCP\Horizon\Application\Programs::brand($org) : null;
+        if ($b !== null && $b['on'] && $b['name'] !== '') {
+            $icons = [];
+            foreach (['192', '512'] as $s) {
+                if (!empty($b['icon'][$s])) {
+                    $icons[] = ['src' => $b['icon'][$s], 'sizes' => $s . 'x' . $s, 'type' => 'image/png', 'purpose' => 'any'];
+                }
+            }
+            if (!empty($b['icon']['512'])) {
+                $icons[] = ['src' => $b['icon']['512'], 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'];
+            }
+            $r = new WP_REST_Response([
+                'name' => $b['name'], 'short_name' => mb_substr($b['name'], 0, 12), 'description' => $b['name'],
+                'id' => home_url('/mon-espace/?b=' . $org), 'start_url' => home_url('/mon-espace/'), 'scope' => home_url('/mon-espace/'),
+                'display' => 'standalone', 'orientation' => 'portrait', 'lang' => 'fr', 'background_color' => $b['primary'], 'theme_color' => $b['primary'],
+                'icons' => $icons !== [] ? $icons : [['src' => FCP_HORIZON_URL . 'assets/img/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any']],
+            ], 200);
+            $r->header('Content-Type', 'application/manifest+json');
+            $r->header('X-Robots-Tag', 'noindex');
+            return $r;
+        }
         $r = new WP_REST_Response([
             'name'             => 'French Class Prestige',
             'short_name'       => 'FCP',

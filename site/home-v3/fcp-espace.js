@@ -598,15 +598,26 @@
   function homeAddr() { var a = S.me && acc(); return a && a.brand && a.brand.address ? a.brand.address : ''; }
   var BRAND_KEY = '';
   function applyBrand() {
-    var b = brandOf(), key = b ? b.primary + b.accent : '';
+    var b = brandOf(), key = b ? b.primary + b.accent + (b.logo || '') + S.account : '';
     if (key === BRAND_KEY) return;
     BRAND_KEY = key;
+    brandApp(b);
     var el = document.getElementById('es-brand');
     if (!b) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('style'); el.id = 'es-brand'; document.head.appendChild(el); }
     // Les couleurs de la Maison sont remplacées par celles du partenaire, partout dans l'espace.
     el.textContent = CSS.split('#0B1F3A').join(b.primary).split('#0b1f3a').join(b.primary).split('#C6A15B').join(b.accent).split('#C9A867').join(b.accent).split('rgba(198,161,91').join('rgba(' + rgbOf(b.accent)).split('rgba(11,31,58').join('rgba(' + rgbOf(b.primary)) +
       '#fcp-espace{--navy:' + b.primary + ';--gold:' + b.accent + ';--gold-l:' + b.accent + ';--gold-t:' + b.primary + '}#fcp-espace .es-blogo{max-height:44px;max-width:200px;object-fit:contain;display:block}#fcp-espace .es-by{font-size:11px;letter-spacing:.06em;text-align:center;opacity:.6;margin:18px 0 0}';
+  }
+  /* L'application installée (écran d'accueil) porte le nom, la couleur et l'icône du partenaire. */
+  function brandApp(b) {
+    var meta = function (n, v) { var el = document.querySelector('meta[name="' + n + '"]') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: n })); el.content = v; };
+    meta('theme-color', b ? b.primary : '#0B1F3A');
+    meta('apple-mobile-web-app-title', b ? (b.name || '').slice(0, 14) : 'FCP');
+    meta('application-name', b ? b.name : 'French Class Prestige');
+    var man = document.querySelector('link[rel="manifest"]'); if (man) man.href = API + 'manifest' + (b ? '?b=' + encodeURIComponent(S.account) : '');
+    var ai = document.querySelector('link[rel="apple-touch-icon"]'); if (ai) ai.href = b && b.icon && b.icon['180'] ? b.icon['180'] : '/wp-content/plugins/fcp-horizon-bridge/assets/img/icon-180.png';
+    if (b && b.name) document.title = b.name; 
   }
   function rgbOf(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); }
   function headHome() {
