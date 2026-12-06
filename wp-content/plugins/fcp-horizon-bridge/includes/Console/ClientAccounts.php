@@ -281,6 +281,10 @@ final class ClientAccounts
                     if (mb_strlen($name) < 2) {
                         return $this->out(['ok' => false, 'message' => 'Indiquez le nom de la société.'], 422);
                     }
+                    $same = $db->select('organizations', ['name' => 'ilike.' . addcslashes($name, '\\%_*'), 'kind' => 'eq.' . $kind, 'select' => 'id', 'limit' => '1']);
+                    if (isset($same[0]['id'])) {
+                        return $this->out(['ok' => true, 'id' => (string) $same[0]['id'], 'exists' => true], 200);
+                    }
                     $row = ['name' => $name, 'kind' => $kind, 'vat_number' => $t('vat', 30) ?: null];
                     if ($kind === 'partner') {
                         $row['partner_trade'] = isset(self::TRADES[$t('trade', 20)]) ? $t('trade', 20) : 'other';
@@ -348,6 +352,29 @@ final class ClientAccounts
                         return $this->out(['ok' => false, 'message' => 'Rien à modifier.'], 422);
                     }
                     $db->update('account_members', ['id' => 'eq.' . $id], $patch);
+                    return $this->out(['ok' => true], 200);
+
+                case 'delete':
+                    // Fin de la relation : le compte, ses accès et sa marque blanche disparaissent ;
+                    // les courses passées restent dans l'historique et la comptabilité (sans rattachement au compte).
+                    if (!current_user_can(Roles::MANAGE)) {
+                        return $this->out(['ok' => false, 'message' => 'La suppression d’un compte est réservée au gérant.'], 403);
+                    }
+                    $org = $t('org', 36);
+                    if (!$uuid($org)) {
+                        return $this->out(['ok' => false, 'message' => 'Compte introuvable.'], 404);
+                    }
+                    $db->delete('organizations', ['id' => 'eq.' . $org]);
+                    $brands = get_option('fcp_brands');
+                    if (is_array($brands) && isset($brands[$org])) {
+                        unset($brands[$org]);
+                        update_option('fcp_brands', $brands, false);
+                    }
+                    $progs = get_option('fcp_programs');
+                    if (is_array($progs)) {
+                        update_option('fcp_programs', array_values(array_filter($progs, static fn ($p) => (string) ($p['org'] ?? '') !== $org)), false);
+                    }
+                    Logger::info('Compte entreprise supprimé', ['org' => $org, 'by' => get_current_user_id()]);
                     return $this->out(['ok' => true], 200);
 
                 case 'delegate':

@@ -399,7 +399,7 @@
     if (S.accNew && canCreate) {
       h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
         '<label class="fcpc-f"><span>Société</span><input id="acc-name" placeholder="Nom de la société"></label>' +
-        '<label class="fcpc-f"><span>Type</span><select id="acc-kind"><option value="company">Entreprise (Corporate)</option><option value="partner"' + (S.tab === 'partners' ? ' selected' : '') + '>Partenaire (hôtel, agence…)</option></select></label>' +
+        '<label class="fcpc-f"><span>Type</span><select id="acc-kind">' + (S.tab === 'partners' ? '' : '<option value="company">Entreprise (Corporate)</option>') + '<option value="partner"' + (S.tab === 'partners' ? ' selected' : '') + '>Partenaire (hôtel, agence…)</option></select></label>' +
         '<label class="fcpc-f"><span>Métier du partenaire</span><select id="acc-trade">' + Object.keys(r.trades).map(function (k) { return '<option value="' + k + '">' + esc(r.trades[k]) + '</option>'; }).join('') + '</select></label>' +
         '<label class="fcpc-f"><span>N° TVA · facultatif</span><input id="acc-vat"></label></div>' +
         '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="acc-save">Créer le compte</button><button class="fcpc-btn" data-act="acc-cancel">Annuler</button></div></div>';
@@ -419,7 +419,8 @@
           '<td>' + (m.status === 'suspended' ? '<span class="fcpc-tag warn">Suspendu</span>' : m.invited ? '<span class="fcpc-tag ok">Invité le ' + esc(m.invited) + '</span>' : '<span class="fcpc-note" style="margin:0">Pas encore invité</span>') + '</td>' +
           '<td style="white-space:nowrap">' + (canCreate ? '<button class="fcpc-btn sm" data-clinv="' + esc(m.contact) + '">' + (m.invited ? 'Renvoyer l’invitation' : 'Inviter') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="' + (m.status === 'active' ? 'suspended' : 'active') + '">' + (m.status === 'active' ? 'Suspendre' : 'Réactiver') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="removed">Retirer</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
-      x += '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="fcpc-btn gold" data-pgorg="' + esc(o.id) + '">Marque blanche et programmes</button><span class="fcpc-note" style="margin:0">Logo et couleurs du client, événements et services dédiés, invités, plan de mission.</span></div>';
+      x += '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="fcpc-btn gold" data-pgorg="' + esc(o.id) + '">Marque blanche et programmes</button><span class="fcpc-note" style="margin:0">Logo et couleurs du client, événements et services dédiés, invités, plan de mission.</span>' +
+        (CAN.manage ? '<button class="fcpc-btn sm" data-accdelorg="' + esc(o.id) + '" style="margin-left:auto;color:#9b2c2c;border-color:#e3b5b5">Supprimer le compte</button>' : '') + '</div>';
       if (canCreate) x += '<div class="fcpc-atnew" style="margin-top:12px"><div class="fcpc-sub" style="margin-bottom:8px"><b>Ajouter un membre</b></div><div class="fcpc-grid">' +
         ['first:Prénom', 'last:Nom', 'email:E-mail (identifiant)', 'phone:Téléphone', 'job:Fonction · facultatif'].map(function (f) { var k = f.split(':'); return '<label class="fcpc-f"><span>' + k[1] + '</span><input data-accf="' + k[0] + '" data-org="' + esc(o.id) + '"' + (k[0] === 'email' ? ' type="email"' : k[0] === 'phone' ? ' type="tel"' : '') + '></label>'; }).join('') +
         '<label class="fcpc-f"><span>Rôle</span><select data-accf="role" data-org="' + esc(o.id) + '">' + Object.keys(roles).map(function (k) { return '<option value="' + k + '">' + esc(roles[k]) + '</option>'; }).join('') + '</select></label>' +
@@ -509,7 +510,14 @@
       var v = function (k) { var el = document.getElementById('acc-' + k); return el ? el.value.trim() : ''; };
       if (v('name').length < 2) { toast('Indiquez le nom de la société.'); return true; }
       t.disabled = true;
-      api('accounts', { action: 'org', name: v('name'), kind: v('kind'), trade: v('trade'), vat: v('vat') }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Création impossible.'); return; } S.accNew = false; S.accOpen = r.id; toast('Compte créé : ajoutez maintenant ses membres.'); loadAccounts(); });
+      api('accounts', { action: 'org', name: v('name'), kind: v('kind'), trade: v('trade'), vat: v('vat') }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Création impossible.'); return; } S.accNew = false; S.accOpen = r.id; toast(r.exists ? 'Ce compte existe déjà : il est ouvert ci-dessous.' : 'Compte créé : ajoutez maintenant ses membres.'); loadAccounts(); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-accdelorg'))) {
+      var og = orgOf(a);
+      if (!window.confirm('Supprimer le compte « ' + og.name + ' » ?\n\nSes ' + og.members.length + ' membre(s) perdent leur accès, sa marque blanche et ses programmes sont effacés. Les courses passées restent dans l’historique et la comptabilité.\n\nCette suppression est définitive.')) return true;
+      t.disabled = true;
+      api('accounts', { action: 'delete', org: a }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Suppression impossible.'); return; } S.accOpen = ''; toast('Compte « ' + og.name + ' » supprimé.'); loadAccounts(); });
       return true;
     }
     if ((a = t.getAttribute('data-accopen'))) { S.accOpen = S.accOpen === a ? '' : a; renderAccounts(); return true; }
