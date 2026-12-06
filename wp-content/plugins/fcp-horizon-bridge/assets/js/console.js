@@ -472,7 +472,8 @@
           '<td style="white-space:nowrap">' + (canCreate ? '<button class="fcpc-btn sm" data-clinv="' + esc(m.contact) + '">' + (m.invited ? 'Renvoyer l’invitation' : 'Inviter') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="' + (m.status === 'active' ? 'suspended' : 'active') + '">' + (m.status === 'active' ? 'Suspendre' : 'Réactiver') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="removed">Retirer</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
       x += '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="fcpc-btn gold" data-pgorg="' + esc(o.id) + '">Marque blanche et programmes</button><span class="fcpc-note" style="margin:0">Logo et couleurs du client, événements et services dédiés, invités, plan de mission.</span>' +
-        '<button class="fcpc-btn" data-ratesopen="' + esc(o.id) + '">Tarifs négociés' + (o.rates && o.rates.on ? ' · actifs' : '') + '</button>' +
+        '<label class="fcpc-f" style="margin:0;min-width:230px"><span>Règlement des courses</span><select data-accbill="' + esc(o.id) + '"' + (r.canRates ? '' : ' disabled') + '><option value="invoice">Facture mensuelle à la société</option><option value="card"' + (o.rates && o.rates.billing === 'card' ? ' selected' : '') + '>Carte, à la réservation</option></select></label>' +
+        '<button class="fcpc-btn" data-ratesopen="' + esc(o.id) + '">Tarifs négociés' + (o.rates && o.rates.on ? ' · actifs' : ' · tarif public') + '</button>' +
         (CAN.manage ? '<button class="fcpc-btn sm" data-accdelorg="' + esc(o.id) + '" style="margin-left:auto;color:#9b2c2c;border-color:#e3b5b5">Supprimer le compte</button>' : '') + '</div>';
       if (S.ratesOpen === o.id) x += ratesForm(o, r);
       if (canCreate) x += '<div class="fcpc-atnew" style="margin-top:12px"><div class="fcpc-sub" style="margin-bottom:8px"><b>Ajouter un membre</b></div><div class="fcpc-grid">' +
@@ -560,7 +561,6 @@
     var h = '<div class="fcpc-atnew" style="margin-top:12px"><div class="fcpc-sub" style="margin-bottom:8px"><b>Tarifs négociés · ' + esc(o.name) + '</b> · appliqués automatiquement quand ses membres réservent depuis Mon espace. Un prix fixe prime sur la remise ; les options (Greeter, majorations de nuit ou de dernière minute) restent au tarif habituel.</div>' +
       '<label class="fcpc-ck" style="margin:0 0 10px"><input type="checkbox" id="rt-on"' + (R.set ? ' checked' : '') + dis + '> Activer les tarifs négociés</label><div class="fcpc-grid">' +
       '<label class="fcpc-f"><span>Remise fixe sur toute la grille (%)</span><input id="rt-pct" inputmode="decimal" value="' + (R.pct || '') + '" placeholder="Ex. 5"' + dis + '></label>' +
-      '<label class="fcpc-f"><span>Règlement</span><select id="rt-billing"' + dis + '><option value="card">Carte, à la réservation</option><option value="invoice"' + (R.billing === 'invoice' ? ' selected' : '') + '>Facture mensuelle (sans paiement en ligne)</option></select></label>' +
       '<label class="fcpc-f"><span>Commission reversée au partenaire (%)</span><input id="rt-com" inputmode="decimal" value="' + (R.commission || '') + '" placeholder="Ex. 10"' + dis + '></label>' +
       '<label class="fcpc-f"><span>Valable jusqu’au (facultatif)</span><input type="date" id="rt-until" value="' + esc(R.until || '') + '"' + dis + '></label>' +
       '<label class="fcpc-f" style="grid-column:1/-1"><span>Note interne (accord, contact, conditions)</span><input id="rt-note" value="' + esc(R.note || '') + '" maxlength="300"' + dis + '></label></div>' +
@@ -586,7 +586,7 @@
       var gv = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }, grid = {};
       [].forEach.call(main().querySelectorAll('[data-rt]'), function (el) { var k = el.getAttribute('data-rt').split('.'); if (el.value.trim()) { grid[k[0]] = grid[k[0]] || {}; grid[k[0]][k[1]] = el.value.trim(); } });
       t.disabled = true;
-      api('accounts', { action: 'rates', org: ra, rates: { on: document.getElementById('rt-on').checked, volume: document.getElementById('rt-vol').checked, pct: gv('rt-pct'), billing: gv('rt-billing'), commission: gv('rt-com'), until: gv('rt-until'), note: gv('rt-note'), grid: grid } }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; } toast('Tarifs négociés enregistrés.'); loadAccounts(); });
+      api('accounts', { action: 'rates', org: ra, rates: { on: document.getElementById('rt-on').checked, volume: document.getElementById('rt-vol').checked, pct: gv('rt-pct'), commission: gv('rt-com'), until: gv('rt-until'), note: gv('rt-note'), grid: grid } }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; } toast('Tarifs négociés enregistrés.'); loadAccounts(); });
       return true;
     }
     var a, act = t.getAttribute('data-act');
@@ -1988,6 +1988,10 @@
       return;
     }
     if (/^br-(primary|accent)$/.test(t.id || '')) { brPrev(); return; }
+    if ((a = t.getAttribute('data-accbill'))) {
+      t.disabled = true;
+      return api('accounts', { action: 'billing', org: a, mode: t.value }).then(function (r) { t.disabled = false; toast(r.ok ? (t.value === 'card' ? 'Ce compte réglera désormais par carte à la réservation.' : 'Les courses de ce compte iront désormais sur sa facture mensuelle.') : (r.message || 'Enregistrement impossible.')); loadAccounts(); });
+    }
     if ((a = t.getAttribute('data-accrole'))) {
       t.disabled = true;
       return api('accounts', { action: 'edit', id: a, role: t.value }).then(function (r) { toast(r.ok ? 'Rôle enregistré.' : (r.message || 'Modification impossible.')); loadAccounts(); });

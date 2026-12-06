@@ -860,9 +860,9 @@ final class PortalController
         // Paiement direct : tarif recalculé côté serveur, jamais celui du navigateur.
         $quote = null;
         $stripe = new StripeClient($this->config);
-        // Compte à tarifs négociés réglé sur facture mensuelle : pas de paiement en ligne, la course part confirmée au tarif du compte.
+        // Compte société ou partenaire réglé sur facture mensuelle (par défaut, tarif public ou négocié) : pas de paiement en ligne, la course part confirmée au tarif du compte.
         $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
-        $invoice = $neg !== null && $neg['on'] && $neg['billing'] === 'invoice';
+        $invoice = $neg !== null && $neg['billing'] === 'invoice';
         if ($pricing !== null && !$invoice && $this->payOn($request, $stripe)) {
             $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org, $this->volume($org)), $mod);
             $expected = (int) ($request->get_param('expected_total') ?? 0);
@@ -959,7 +959,7 @@ final class PortalController
                 $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
             }
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg !== null && $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => $neg !== null && $neg['on'] && $neg['billing'] === 'invoice', 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg !== null && $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => $neg !== null && $neg['billing'] === 'invoice', 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
     }
 
     /** Courses du compte pour le palier de volume (-1 si le palier ne s'applique pas). */

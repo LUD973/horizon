@@ -399,6 +399,19 @@ final class ClientAccounts
                     Logger::info('Tarifs négociés enregistrés', ['org' => $org, 'by' => get_current_user_id()]);
                     return $this->out(['ok' => true, 'rates' => $rates], 200);
 
+                case 'billing':
+                    // Mode de règlement du compte : facture mensuelle (défaut) ou carte à la réservation.
+                    if (!current_user_can(Roles::MANAGE) && !current_user_can(Roles::FINANCE)) {
+                        return $this->out(['ok' => false, 'message' => 'Le mode de règlement est fixé par le gérant.'], 403);
+                    }
+                    $org = $t('org', 36);
+                    if (!$uuid($org)) {
+                        return $this->out(['ok' => false, 'message' => 'Compte introuvable.'], 404);
+                    }
+                    $rates = \FCP\Horizon\Domain\Pricing\Negotiated::saveBilling($org, $t('mode', 10));
+                    Logger::info('Règlement du compte modifié', ['org' => $org, 'mode' => $rates['billing'], 'by' => get_current_user_id()]);
+                    return $this->out(['ok' => true, 'rates' => $rates], 200);
+
                 case 'volume_tiers':
                     if (!current_user_can(Roles::MANAGE)) {
                         return $this->out(['ok' => false, 'message' => 'Les paliers sont fixés par le gérant.'], 403);

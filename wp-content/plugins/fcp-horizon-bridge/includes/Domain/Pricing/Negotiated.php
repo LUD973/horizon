@@ -111,8 +111,30 @@ final class Negotiated
             }
         }
         $on = !empty($n['on']) && ($until === '' || $until >= (function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d')));
-        return ['on' => $on, 'pct' => max(0.0, min(60.0, (float) ($n['pct'] ?? 0))), 'grid' => $grid, 'billing' => ($n['billing'] ?? '') === 'invoice' ? 'invoice' : 'card', 'volume' => !empty($n['volume']),
+        return ['on' => $on, 'pct' => max(0.0, min(60.0, (float) ($n['pct'] ?? 0))), 'grid' => $grid, 'billing' => self::billingOf($n), 'volume' => !empty($n['volume']),
             'commission' => max(0.0, min(40.0, (float) ($n['commission'] ?? 0))), 'note' => (string) ($n['note'] ?? ''), 'until' => $until, 'set' => !empty($n['on'])];
+    }
+
+    /**
+     * Règlement d'un compte société ou partenaire, indépendant des tarifs négociés.
+     * Par défaut : facture mensuelle au tarif public (un collaborateur n'avance jamais les frais).
+     * @param array<string,mixed> $n
+     */
+    private static function billingOf(array $n): string
+    {
+        return ($n['billing'] ?? 'invoice') === 'card' ? 'card' : 'invoice';
+    }
+
+    /** Change uniquement le mode de règlement du compte, sans toucher aux tarifs. */
+    public static function saveBilling(string $org, string $mode): array
+    {
+        $all = get_option(self::OPTION);
+        $all = is_array($all) ? $all : [];
+        $row = is_array($all[$org] ?? null) ? $all[$org] : [];
+        $row['billing'] = $mode === 'card' ? 'card' : 'invoice';
+        $all[$org] = $row;
+        update_option(self::OPTION, $all, false);
+        return self::get($org);
     }
 
     /** @param array<string,mixed> $in */
@@ -134,7 +156,7 @@ final class Negotiated
         }
         $all[$org] = [
             'on' => !empty($in['on']), 'pct' => max(0.0, min(60.0, (float) str_replace(',', '.', (string) ($in['pct'] ?? 0)))), 'grid' => $grid,
-            'billing' => ($in['billing'] ?? '') === 'invoice' ? 'invoice' : 'card', 'volume' => !empty($in['volume']), 'commission' => max(0.0, min(40.0, (float) str_replace(',', '.', (string) ($in['commission'] ?? 0)))),
+            'billing' => isset($in['billing']) ? (($in['billing'] === 'card') ? 'card' : 'invoice') : self::billingOf(is_array($all[$org] ?? null) ? $all[$org] : []), 'volume' => !empty($in['volume']), 'commission' => max(0.0, min(40.0, (float) str_replace(',', '.', (string) ($in['commission'] ?? 0)))),
             'note' => trim(mb_substr(sanitize_text_field((string) ($in['note'] ?? '')), 0, 300)), 'until' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($in['until'] ?? '')) ? (string) $in['until'] : '',
         ];
         update_option(self::OPTION, $all, false);
