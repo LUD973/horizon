@@ -85,13 +85,13 @@ final class Programs
         update_option(self::OPT, $list, false);
     }
 
-    /** Marque blanche d'un compte. @return array{name:string,logo:string,primary:string,accent:string,on:bool} */
+    /** Marque blanche d'un compte, et son adresse (l'hôtel, le siège) proposée d'office au départ des courses. @return array{name:string,logo:string,primary:string,accent:string,on:bool,address:string} */
     public static function brand(string $org): array
     {
         $all = get_option(self::BRANDS);
         $b = is_array($all) && isset($all[$org]) && is_array($all[$org]) ? $all[$org] : [];
         return ['name' => (string) ($b['name'] ?? ''), 'logo' => (string) ($b['logo'] ?? ''), 'primary' => self::hex($b['primary'] ?? '', '#0B1F3A'),
-            'accent' => self::hex($b['accent'] ?? '', '#C6A15B'), 'on' => !empty($b['on'])];
+            'accent' => self::hex($b['accent'] ?? '', '#C6A15B'), 'on' => !empty($b['on']), 'address' => (string) ($b['address'] ?? '')];
     }
 
     /** Marque appliquée à un programme : la sienne si elle est renseignée, sinon celle du compte, sinon la Maison. @param array<string,mixed> $p */
@@ -233,7 +233,8 @@ final class Programs
                 $logo = $req->get_param('logo_data') ? $this->storeLogo($org, (string) $req->get_param('logo_data')) : ($req->has_param('logo') ? esc_url_raw($t('logo', 400)) : $b['logo']);
                 $all = get_option(self::BRANDS);
                 $all = is_array($all) ? $all : [];
-                $all[$org] = ['name' => $t('name', 80), 'logo' => $logo, 'primary' => self::hex($t('primary', 7), '#0B1F3A'), 'accent' => self::hex($t('accent', 7), '#C6A15B'), 'on' => (bool) $req->get_param('on')];
+                $all[$org] = ['name' => $t('name', 80), 'logo' => $logo, 'primary' => self::hex($t('primary', 7), '#0B1F3A'), 'accent' => self::hex($t('accent', 7), '#C6A15B'), 'on' => (bool) $req->get_param('on'),
+                    'address' => $req->has_param('address') ? $t('address', 200) : $b['address']];
                 update_option(self::BRANDS, $all, false);
                 return $this->out(['ok' => true, 'brand' => self::brand($org)], 200);
             }
@@ -352,6 +353,7 @@ final class Programs
     {
         $rows = [];
         $errors = [];
+        $home = self::brand((string) $p['org'])['address']; // l'hôtel ou le siège : départ ou arrivée laissé vide
         foreach (self::lines($text) as $n => $c) {
             $date = self::day($c[0] ?? '');
             $time = preg_match('/^(\d{1,2})[:h](\d{2})$/', str_replace(' ', '', $c[1] ?? ''), $m) ? sprintf('%02d:%02d', $m[1], $m[2]) : '';
@@ -359,8 +361,8 @@ final class Programs
                 continue; // ligne d'en-tête
             }
             $who = $c[2] ?? '';
-            $from = $c[3] ?? '';
-            $to = $c[4] ?? '';
+            $from = ($c[3] ?? '') !== '' ? $c[3] : $home;
+            $to = ($c[4] ?? '') !== '' ? $c[4] : ($from !== $home ? $home : '');
             $line = ['n' => $n + 1, 'date' => $date, 'time' => $time, 'guest' => $who, 'origin' => $from, 'dest' => $to, 'travel' => $c[5] ?? '',
                 'pax' => max(1, min(60, (int) ($c[6] ?? 1) ?: 1)), 'range' => in_array(strtolower($c[7] ?? ''), ['c', 'e', 's', 'v', 'w', 'p'], true) ? strtolower($c[7]) : 'e'];
             $miss = [];

@@ -314,7 +314,7 @@
     'Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.': 'Your chauffeur is introduced as soon as assigned, the day before at the latest.',
     'Chauffeur attribué': 'Chauffeur assigned', 'Demande reçue': 'Request received', 'En préparation': 'In preparation', 'Proposition envoyée': 'Proposal sent', 'Confirmée': 'Confirmed', 'Confirmée · chauffeur attribué': 'Confirmed · chauffeur assigned', 'Terminée': 'Completed', 'Annulée': 'Cancelled', 'Expirée': 'Expired',
     'En route': 'On the way', 'Sur place': 'On site', 'À bord': 'On board', 'Envies reçues': 'Wishes received', 'Proposition': 'Proposal', 'Accompagnement': 'Assistance',
-    'Réservations': 'Bookings', 'Événements et programmes': 'Events and programmes', 'Carte et suivi en direct ›': 'Live map and tracking ›', 'Service permanent': 'Ongoing service', 'Invités': 'Guests', 'Aucun trajet': 'No trip', 'Copier son lien personnel ›': 'Copy their personal link ›', 'Chargement du programme…': 'Loading the programme…',
+    'Réservations': 'Bookings', 'Service opéré par French Class Prestige': 'Service operated by French Class Prestige', 'Événements et programmes': 'Events and programmes', 'Carte et suivi en direct ›': 'Live map and tracking ›', 'Service permanent': 'Ongoing service', 'Invités': 'Guests', 'Aucun trajet': 'No trip', 'Copier son lien personnel ›': 'Copy their personal link ›', 'Chargement du programme…': 'Loading the programme…',
     'Les véhicules apparaissent sur la carte dès qu’un chauffeur est en route vers un invité.': 'Vehicles appear on the map as soon as a chauffeur is on the way to a guest.', 'Pour ajouter un invité ou modifier le plan de mission, écrivez à la Maison : elle ajuste et affecte les chauffeurs.': 'To add a guest or change the mission plan, message the Maison: it adjusts and assigns the chauffeurs.', 'Équipe': 'Team', 'Planning de l’équipe': 'Team schedule', 'Toute l’équipe': 'Whole team', 'Moi': 'Me', 'Un invité': 'A guest', 'Pour qui ?': 'Who is travelling?', 'Réserver pour': 'Book for', 'Réserver pour moi': 'Book for myself', 'Voyageur': 'Traveller', 'Vous-même': 'Yourself', 'Réservé par vous': 'Booked by you', 'Chauffeur bientôt confirmé': 'Chauffeur to be confirmed', '7 jours': '7 days', '14 jours': '14 days', '30 jours': '30 days', 'Aucun trajet prévu sur cette période.': 'No trips planned for this period.', 'Réservez son prochain trajet ci-dessous.': 'Book their next trip below.', 'Réservez le prochain trajet d’un collaborateur ci-dessous.': 'Book a colleague’s next trip below.',
     'Les trajets de vos collaborateurs, jour par jour. Réservez pour l’un d’eux en un geste : la Maison le prend en charge et vous tient informée.': 'Your colleagues’ trips, day by day. Book for any of them in one tap: the Maison takes care of it and keeps you informed.', 'Nouvelle réservation': 'New booking', 'Réserver pour un client': 'Book for a client', 'Réserver pour un collaborateur': 'Book for a colleague', 'Réserver à nouveau ›': 'Book again ›', 'Aucun trajet à venir': 'No upcoming journey', 'Aucun trajet passé': 'No past journey',
     'Votre prochaine demande apparaîtra ici, avec son statut.': 'Your next request will appear here, with its status.', 'Vos trajets réalisés s’afficheront ici.': 'Your completed journeys will appear here.', 'Chargement de vos trajets…': 'Loading your journeys…', 'Chargement…': 'Loading…', 'Chargement de vos préférences…': 'Loading your preferences…',
@@ -593,9 +593,26 @@
   function drvAv(t) {
     return t.chauffeur && t.chauffeur.photo ? '<img alt="" src="' + API + 'driver-photo?ref=' + encodeURIComponent(t.reference) + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover">' : esc(firstName(t.chauffeur && t.chauffeur.name).charAt(0) || 'C');
   }
+  /* Marque blanche : un compte partenaire ou entreprise voit Mon espace à ses couleurs, avec son logo. */
+  function brandOf() { var a = S.me && acc(); return a && a.brand && a.brand.on ? a.brand : null; }
+  function homeAddr() { var a = S.me && acc(); return a && a.brand && a.brand.address ? a.brand.address : ''; }
+  var BRAND_KEY = '';
+  function applyBrand() {
+    var b = brandOf(), key = b ? b.primary + b.accent : '';
+    if (key === BRAND_KEY) return;
+    BRAND_KEY = key;
+    var el = document.getElementById('es-brand');
+    if (!b) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('style'); el.id = 'es-brand'; document.head.appendChild(el); }
+    // Les couleurs de la Maison sont remplacées par celles du partenaire, partout dans l'espace.
+    el.textContent = CSS.split('#0B1F3A').join(b.primary).split('#0b1f3a').join(b.primary).split('#C6A15B').join(b.accent).split('#C9A867').join(b.accent).split('rgba(198,161,91').join('rgba(' + rgbOf(b.accent)).split('rgba(11,31,58').join('rgba(' + rgbOf(b.primary)) +
+      '#fcp-espace{--navy:' + b.primary + ';--gold:' + b.accent + ';--gold-l:' + b.accent + ';--gold-t:' + b.primary + '}#fcp-espace .es-blogo{max-height:44px;max-width:200px;object-fit:contain;display:block}#fcp-espace .es-by{font-size:11px;letter-spacing:.06em;text-align:center;opacity:.6;margin:18px 0 0}';
+  }
+  function rgbOf(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); }
   function headHome() {
     var me = S.me, first = cap(me.contact.first_name || ''), a = acc();
-    var h = '<div class="es-head"><div class="es-row"><span class="k">' + (a.kind === 'company' ? 'Mobilité · ' + esc(a.name) : a.kind === 'partner' ? 'Partenaire · ' + esc(a.name) : 'French Class Prestige') + '</span>';
+    var bd = brandOf();
+    var h = '<div class="es-head"><div class="es-row">' + (bd ? (bd.logo ? '<img class="es-blogo" src="' + esc(bd.logo) + '" alt="' + esc(bd.name || a.name) + '">' : '<span class="k">' + esc(bd.name || a.name) + '</span>') : '<span class="k">' + (a.kind === 'company' ? 'Mobilité · ' + esc(a.name) : a.kind === 'partner' ? 'Partenaire · ' + esc(a.name) : 'French Class Prestige') + '</span>');
     if (me.accounts.length > 1) h += '<span class="es-chips">' + me.accounts.map(function (x) { return '<button type="button" class="es-badge" data-acct="' + esc(x.id) + '" aria-pressed="' + (x.id === S.account) + '">' + esc(x.kind === 'personal' ? 'Personnel' : x.name) + '</button>'; }).join('') + '</span>';
     return h + '</div><h1>' + greet() + (first ? ',<br><em>' + esc(first) + '.</em>' : '.') + '</h1></div>';
   }
@@ -1171,9 +1188,11 @@
     return out;
   }
   function addrChips(field) {
-    var fav = places(), rec = recentPlaces(), B = S.bk, sug = [];
-    if (!fav.length && !rec.length && !sug.length) return '';
+    var fav = places(), rec = recentPlaces(), B = S.bk, sug = [], ha = homeAddr(), bd = brandOf();
+    if (ha) rec = rec.filter(function (x) { return x !== ha; });
+    if (!fav.length && !rec.length && !sug.length && !ha) return '';
     return '<div class="es-chips" style="margin-top:6px">' +
+      (ha ? '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(ha) + '"' + (B[field] === ha ? ' aria-pressed="true"' : '') + '>⌂ ' + esc((bd && bd.name) || acc().name) + '</button>' : '') +
       sug.map(function (k) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(PL[k][0]) + '"' + (B[field] === PL[k][0] ? ' aria-pressed="true"' : '') + '>' + esc(PL[k][2]) + '</button>'; }).join('') +
       fav.map(function (p) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(p.address) + '">★ ' + esc(p.label) + '</button>'; }).join('') +
       rec.map(function (a) { return '<button type="button" class="es-chip" data-fill="' + field + '" data-addr="' + esc(a) + '">' + esc(a.length > 28 ? a.slice(0, 27) + '…' : a) + '</button>'; }).join('') + '</div>';
@@ -1456,7 +1475,7 @@
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
-        if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + '</div>';
+        if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
         else if (S.sec === 'trips') body = secTrips();
         else if (S.sec === 'msg') body = secMsg();
         else if (S.sec === 'bill') body = secBill();
@@ -1481,6 +1500,7 @@
     root.innerHTML = dash ? body : top + hero + '</div><main class="es-main">' + body + '</main>';
     trDom(root);
     if (dash && S.sec === 'prog') setTimeout(progMap, 0);
+    if (dash) applyBrand();
     var inp = root.querySelector('input[name="email"]');
     if (inp && S.view === 'login' && !S.busy) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
     else if (keepFocus) { var el = root.querySelector('[name="' + keepFocus + '"]'); if (el) try { el.focus({ preventScroll: true }); } catch (e) {} }
@@ -1674,7 +1694,7 @@
     if (t.dataset.pglink) { try { navigator.clipboard.writeText(t.dataset.pglink); t.textContent = CL.en ? 'Link copied' : 'Lien copié'; } catch (x) { window.prompt('', t.dataset.pglink); } return; }
     if (t.dataset.teamdays) { S.teamDays = +t.dataset.teamdays; render(); return; }
     if (t.dataset.teamwho != null && t.hasAttribute('data-teamwho')) { S.teamWho = t.dataset.teamwho; render(); return; }
-    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
+    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; if (homeAddr() && S.bk.mode !== 'tour') { S.bk.origin = homeAddr(); setTimeout(function () { geocode('origin'); }, 0); } }
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); loadProgs(); return; }
     if (t.dataset.sec) { S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }

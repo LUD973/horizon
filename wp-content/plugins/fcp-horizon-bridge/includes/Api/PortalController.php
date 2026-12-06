@@ -300,6 +300,7 @@ final class PortalController
                 'role'       => (string) $m['role'],
                 'role_label' => self::ROLE_LABEL[(string) $m['role']] ?? '',
                 'job_title'  => (string) ($m['job_title'] ?? ''),
+                'brand'      => \FCP\Horizon\Application\Programs::brand((string) $org['id']),
             ];
         }
         return $this->noStore(new WP_REST_Response([
