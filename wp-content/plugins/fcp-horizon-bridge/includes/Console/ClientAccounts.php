@@ -33,12 +33,15 @@ final class ClientAccounts
         add_action('rest_api_init', function (): void {
             $view = static fn (): bool => current_user_can(Roles::MANAGE) || current_user_can(self::VIEW);
             $create = static fn (): bool => current_user_can(Roles::MANAGE) || (current_user_can(self::VIEW) && current_user_can(Roles::CREATE));
+            // Les comptes partenaires se gèrent aussi depuis l'onglet Partenaires.
+            $accView = static fn (): bool => $view() || current_user_can(PartnerHub::VIEW);
+            $accEdit = static fn (): bool => $create() || (current_user_can(PartnerHub::VIEW) && current_user_can(Roles::CREATE));
             register_rest_route(self::NS, '/console/clients', ['methods' => 'GET', 'callback' => [$this, 'list'], 'permission_callback' => $view]);
             register_rest_route(self::NS, '/console/clients', ['methods' => 'POST', 'callback' => [$this, 'create'], 'permission_callback' => $create]);
             register_rest_route(self::NS, '/console/clients/status', ['methods' => 'POST', 'callback' => [$this, 'status'], 'permission_callback' => $create]);
-            register_rest_route(self::NS, '/console/clients/invite', ['methods' => 'POST', 'callback' => [$this, 'invite'], 'permission_callback' => $create]);
-            register_rest_route(self::NS, '/console/accounts', ['methods' => 'GET', 'callback' => [$this, 'accounts'], 'permission_callback' => $view]);
-            register_rest_route(self::NS, '/console/accounts', ['methods' => 'POST', 'callback' => [$this, 'accountsSave'], 'permission_callback' => $create]);
+            register_rest_route(self::NS, '/console/clients/invite', ['methods' => 'POST', 'callback' => [$this, 'invite'], 'permission_callback' => $accEdit]);
+            register_rest_route(self::NS, '/console/accounts', ['methods' => 'GET', 'callback' => [$this, 'accounts'], 'permission_callback' => $accView]);
+            register_rest_route(self::NS, '/console/accounts', ['methods' => 'POST', 'callback' => [$this, 'accountsSave'], 'permission_callback' => $accEdit]);
         });
     }
 

@@ -34,6 +34,7 @@ final class Roles
         'fcp_view_drivers'  => ['Voir', 'Chauffeurs'],
         'fcp_view_clients'  => ['Voir', 'Clients'],
         'fcp_view_concierge' => ['Voir', 'Conciergerie (projets sur mesure des clients)'],
+        'fcp_view_partners' => ['Voir', 'Partenaires (comptes, fournisseurs, suivi de la relation)'],
         self::CREATE        => ['Agir', 'Créer des courses et des comptes clients'],
         self::DISPATCH      => ['Agir', 'Affecter les chauffeurs et suivre le jour J'],
         self::VALIDATE      => ['Agir', 'Confirmer et refuser les courses sans votre validation'],
@@ -43,13 +44,13 @@ final class Roles
 
     /** Onglets de la Console et la case qui les ouvre. */
     public const TABS = [
-        'today' => 'fcp_view_today', 'week' => 'fcp_view_planning', 'map' => 'fcp_view_map', 'list' => 'fcp_view_list', 'drivers' => 'fcp_view_drivers', 'clients' => 'fcp_view_clients', 'concierge' => 'fcp_view_concierge',
+        'today' => 'fcp_view_today', 'week' => 'fcp_view_planning', 'map' => 'fcp_view_map', 'list' => 'fcp_view_list', 'drivers' => 'fcp_view_drivers', 'clients' => 'fcp_view_clients', 'concierge' => 'fcp_view_concierge', 'partners' => 'fcp_view_partners',
         'finance' => self::FINANCE, 'selfbill' => self::FINANCE, 'pay' => self::FINANCE,
     ];
 
     /** Rôles proposés au départ (le gérant peut les modifier et en créer d'autres). */
     public const DEFAULT_PROFILES = [
-        ['id' => 'assistante', 'name' => 'Assistante', 'perms' => ['fcp_view_today', 'fcp_view_planning', 'fcp_view_list', 'fcp_view_drivers', 'fcp_view_clients', 'fcp_view_concierge', self::CREATE]],
+        ['id' => 'assistante', 'name' => 'Assistante', 'perms' => ['fcp_view_today', 'fcp_view_planning', 'fcp_view_list', 'fcp_view_drivers', 'fcp_view_clients', 'fcp_view_concierge', 'fcp_view_partners', self::CREATE]],
         ['id' => 'dispatcher', 'name' => 'Dispatcher', 'perms' => ['fcp_view_today', 'fcp_view_planning', 'fcp_view_map', 'fcp_view_list', 'fcp_view_drivers', 'fcp_view_clients', self::CREATE, self::DISPATCH]],
     ];
 
@@ -69,6 +70,23 @@ final class Roles
                     $admin->add_cap($cap);
                 }
             }
+        }
+        // Une fois : l'Assistante (profil enregistré par le gérant) reçoit le suivi des partenaires.
+        if (get_option('fcp_profiles_partners') !== '1') {
+            $saved = get_option('fcp_team_profiles');
+            if (is_array($saved)) {
+                foreach ($saved as &$p) {
+                    if (($p['id'] ?? '') === 'assistante' && !in_array('fcp_view_partners', (array) ($p['perms'] ?? []), true)) {
+                        $p['perms'][] = 'fcp_view_partners';
+                        foreach (get_users(['meta_key' => 'fcp_profile', 'meta_value' => 'assistante', 'fields' => 'all']) as $u) {
+                            $u->add_cap('fcp_view_partners', true);
+                        }
+                    }
+                }
+                unset($p);
+                update_option('fcp_team_profiles', $saved, false);
+            }
+            update_option('fcp_profiles_partners', '1', false);
         }
         if (get_option('fcp_console_roles') === self::VERSION) {
             return;

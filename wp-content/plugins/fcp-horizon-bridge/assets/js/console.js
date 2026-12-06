@@ -113,7 +113,7 @@
 
   // ---------- Shell ----------
   function shell() {
-    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['finance', 'Finances'], ['selfbill', 'Auto-factures'], ['pay', 'Paiements']];
+    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['finance', 'Finances'], ['selfbill', 'Auto-factures'], ['pay', 'Paiements']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
     if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
@@ -174,6 +174,7 @@
     else if (tab === 'team') loadTeam();
     else if (tab === 'atelier') loadAtelier();
     else if (tab === 'clients') loadClients();
+    else if (tab === 'partners') loadPartners();
   }
   function main() { return document.getElementById('fcpc-main'); }
 
@@ -293,11 +294,13 @@
   }
   /* ---------- Comptes entreprise et partenaires : membres, rôles, assistantes de direction ---------- */
   function clViewSwitch() {
+    if (S.tab === 'partners') return '<div style="margin-bottom:14px"><button class="fcpc-btn sm" data-pback="1">‹ Suivi des partenaires</button></div>';
     return '<div class="fcpc-seg" style="margin-bottom:14px">' + [['people', 'Particuliers et contacts'], ['acc', 'Comptes entreprise et partenaires']].map(function (x) { return '<button class="fcpc-btn sm' + ((S.clView || 'people') === x[0] ? ' gold' : '') + '" data-clview="' + x[0] + '">' + x[1] + '</button>'; }).join(' ') + '</div>';
   }
   function loadAccounts() {
     api('accounts').then(function (r) {
       if (!r.ok) { main().innerHTML = clViewSwitch() + '<div class="fcpc-empty">' + esc(r.message || 'Comptes indisponibles.') + '</div>'; return; }
+      if (S.tab === 'partners') r.items = r.items.filter(function (o) { return o.kind === 'partner'; });
       S.acc = r; renderAccounts();
     });
   }
@@ -308,7 +311,7 @@
     if (S.accNew && canCreate) {
       h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
         '<label class="fcpc-f"><span>Société</span><input id="acc-name" placeholder="Nom de la société"></label>' +
-        '<label class="fcpc-f"><span>Type</span><select id="acc-kind"><option value="company">Entreprise (Corporate)</option><option value="partner">Partenaire (hôtel, agence…)</option></select></label>' +
+        '<label class="fcpc-f"><span>Type</span><select id="acc-kind"><option value="company">Entreprise (Corporate)</option><option value="partner"' + (S.tab === 'partners' ? ' selected' : '') + '>Partenaire (hôtel, agence…)</option></select></label>' +
         '<label class="fcpc-f"><span>Métier du partenaire</span><select id="acc-trade">' + Object.keys(r.trades).map(function (k) { return '<option value="' + k + '">' + esc(r.trades[k]) + '</option>'; }).join('') + '</select></label>' +
         '<label class="fcpc-f"><span>N° TVA · facultatif</span><input id="acc-vat"></label></div>' +
         '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="acc-save">Créer le compte</button><button class="fcpc-btn" data-act="acc-cancel">Annuler</button></div></div>';
@@ -338,10 +341,78 @@
     }).join('');
     main().innerHTML = h;
   }
+  /* ---------- Partenaires : activité des apporteurs, fournisseurs, journal de suivi ---------- */
+  function loadPartners() {
+    if (S.pView === 'acc') { loadAccounts(); return; }
+    api('partner-hub').then(function (r) {
+      if (!r.ok) { main().innerHTML = '<div class="fcpc-empty">' + esc(r.message || 'Partenaires indisponibles.') + '</div>'; return; }
+      S.ph = r; renderPartners();
+    });
+  }
+  function pNotes(target) { return ((S.ph && S.ph.notes) || []).filter(function (n) { return n.target === target; }).sort(function (a, b) { return b.at.localeCompare(a.at); }); }
+  function pNoteBlock(target, name) {
+    var L = pNotes(target), open = S.pNote === target, last = L[0];
+    var h = last ? '<div class="fcpc-note" style="margin:0">' + esc(last.when) + ' · ' + esc(last.by) + ' : ' + esc(last.note.length > 110 ? last.note.slice(0, 110) + '…' : last.note) + (last.next && !last.done ? ' <span class="fcpc-tag' + (last.next <= S.ph.today ? ' warn' : '') + '">Relance ' + esc(fmtD(last.next)) + '</span>' : '') + '</div>' : '<div class="fcpc-note" style="margin:0">Aucun suivi pour l’instant.</div>';
+    h += '<button class="fcpc-btn sm" data-pnote="' + esc(target) + '" style="margin-top:6px">' + (open ? 'Fermer' : '+ Note de suivi') + '</button>' + (L.length > 1 && !open ? ' <button class="fcpc-btn sm" data-pnote="' + esc(target) + '">Historique (' + L.length + ')</button>' : '');
+    if (open) {
+      h += '<div class="fcpc-atnew" style="margin-top:8px"><textarea id="pn-text" rows="3" maxlength="1200" placeholder="Appel, rendez-vous, relance, tarif négocié… avec ' + esc(name) + '"></textarea>' +
+        '<div class="fcpc-atbar"><label class="fcpc-f" style="margin:0"><span>Prochaine action le (facultatif)</span><input type="date" id="pn-next"></label><button class="fcpc-btn gold" data-pnsave="' + esc(target) + '">Enregistrer</button></div>' +
+        (L.length ? '<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">' + L.map(function (n) { return '<div class="fcpc-note" style="margin:0;padding:8px 10px;background:#faf7f0;border-radius:4px"><b>' + esc(n.when) + ' · ' + esc(n.by) + '</b><br>' + esc(n.note) + (n.next ? '<br>Prochaine action : ' + esc(fmtD(n.next)) + (n.done ? ' · faite' : ' <button class="fcpc-btn sm" data-pndone="' + esc(n.id) + '">Marquer faite</button>') : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
+    }
+    return h;
+  }
+  function fmtD(iso) { var d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function renderPartners() {
+    var r = S.ph, seg = S.pSeg || 'acc', canEdit = CAN.manage || CAN.create;
+    var due = (r.notes || []).filter(function (n) { return n.next && !n.done && n.next <= r.today; });
+    var nameOf = function (target) { var k = target.split(':'), L = k[0] === 'acc' ? r.accounts : r.suppliers, x = L.filter(function (y) { return y.id === k[1]; })[0]; return x ? x.name : 'Partenaire'; };
+    var month = r.accounts.reduce(function (a, x) { return a + x.month; }, 0), quiet = r.accounts.filter(function (x) { return x.lastDays === null || x.lastDays > 30; }).length;
+    var h = '<div class="fcpc-head"><div><h2>Partenaires</h2><div class="fcpc-sub">Hôtels, agences et conciergeries qui vous confient leurs clients ; fournisseurs et transporteurs de la conciergerie. Leur activité, et le suivi de chaque relation : notes d’échange et relances datées.</div></div>' +
+      (canEdit ? '<div class="fcpc-nav"><button class="fcpc-btn gold" data-pacc="new">+ Nouveau partenaire</button><button class="fcpc-btn" data-pacc="list">Gérer les comptes et leurs membres</button></div>' : '') + '</div>';
+    h += '<div class="fcpc-kpis">' + kpi(r.accounts.length, 'Partenaires apporteurs') + kpi(month, 'Réservations ce mois') + kpi(quiet, 'Sans réservation depuis 30 jours', quiet > 0) + kpi(due.length, 'Relances à faire', due.length > 0) + kpi(r.suppliers.length, 'Fournisseurs et transporteurs') + '</div>';
+    if (due.length) h += '<div class="fcpc-atnew" style="margin-bottom:16px"><div class="fcpc-sub" style="margin-bottom:6px"><b>À relancer</b></div>' + due.map(function (n) { return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(11,31,58,.08)"><span><b>' + esc(nameOf(n.target)) + '</b> · prévu le ' + esc(fmtD(n.next)) + '<br><span class="fcpc-note" style="margin:0">' + esc(n.note) + '</span></span><span style="white-space:nowrap"><button class="fcpc-btn sm" data-pnote="' + esc(n.target) + '" data-pseg="' + (n.target.indexOf('acc:') === 0 ? 'acc' : 'sup') + '">Suivi</button> <button class="fcpc-btn sm" data-pndone="' + esc(n.id) + '">Marquer faite</button></span></div>'; }).join('') + '</div>';
+    h += '<div class="fcpc-seg" style="margin-bottom:12px">' + [['acc', 'Apporteurs d’affaires (' + r.accounts.length + ')'], ['sup', 'Fournisseurs et transporteurs (' + r.suppliers.length + ')']].map(function (x) { return '<button class="fcpc-btn sm' + (seg === x[0] ? ' gold' : '') + '" data-pseg="' + x[0] + '">' + x[1] + '</button>'; }).join(' ') + '</div>';
+    if (seg === 'acc') {
+      if (!r.accounts.length) h += '<div class="fcpc-empty">Aucun partenaire apporteur pour l’instant. Créez le compte d’un hôtel ou d’une agence : ses équipes réservent pour leurs clients depuis Mon espace.</div>';
+      else h += '<table class="fcpc-table"><thead><tr><th>Partenaire</th><th>Membres</th><th>Réservations</th><th>À venir</th><th>Dernière réservation</th><th style="width:38%">Suivi</th></tr></thead><tbody>' + r.accounts.map(function (a) {
+        return '<tr><td><b>' + esc(a.name) + '</b><br><span class="fcpc-note" style="margin:0">' + esc(a.trade) + (a.since ? ' · depuis le ' + esc(a.since) : '') + '</span></td>' +
+          '<td>' + a.members + (a.members ? '<br><span class="fcpc-note" style="margin:0">' + a.invited + ' invité' + (a.invited > 1 ? 's' : '') + '</span>' : '<br><span class="fcpc-tag warn">Aucun membre</span>') + '</td>' +
+          '<td><b>' + a.month + '</b> ce mois<br><span class="fcpc-note" style="margin:0">' + a.total + ' au total</span></td><td>' + a.upcoming + '</td>' +
+          '<td>' + (a.last ? esc(a.last) + (a.lastDays > 30 ? '<br><span class="fcpc-tag warn">À relancer</span>' : '') : '<span class="fcpc-note" style="margin:0">Jamais</span>') + '</td>' +
+          '<td>' + pNoteBlock('acc:' + a.id, a.name) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    } else {
+      if (!r.suppliers.length) h += '<div class="fcpc-empty">Aucun fournisseur. Ajoutez agences, conciergeries, restaurants et transporteurs depuis l’onglet Conciergerie (annuaire des partenaires).</div>';
+      else h += '<table class="fcpc-table"><thead><tr><th>Fournisseur</th><th>Contact</th><th>Demandes reçues</th><th>Propositions</th><th>Retenues</th><th style="width:38%">Suivi</th></tr></thead><tbody>' + r.suppliers.map(function (p) {
+        var rate = p.sent ? Math.round(100 * p.quotes / p.sent) : null;
+        return '<tr><td><b>' + esc(p.name) + '</b>' + (p.city ? '<br><span class="fcpc-note" style="margin:0">' + esc(p.city) + '</span>' : '') + '</td><td>' + esc(p.email || '—') + '<br><span class="fcpc-note" style="margin:0">' + esc(p.phone || '') + '</span></td>' +
+          '<td>' + p.sent + (p.last ? '<br><span class="fcpc-note" style="margin:0">dernière le ' + esc(p.last) + '</span>' : '') + '</td><td>' + p.quotes + (rate !== null ? '<br><span class="fcpc-note" style="margin:0">' + rate + ' % de réponses</span>' : '') + '</td><td>' + p.won + '</td>' +
+          '<td>' + pNoteBlock('sup:' + p.id, p.name) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    }
+    main().innerHTML = h;
+  }
+  function partnersClick(t) {
+    var a;
+    if (t.getAttribute('data-pback')) { S.pView = ''; S.accNew = false; loadPartners(); return true; }
+    if ((a = t.getAttribute('data-pacc'))) { S.pView = 'acc'; S.accNew = a === 'new'; loadAccounts(); return true; }
+    if (S.pView === 'acc') return accountsClick(t);
+    if ((a = t.getAttribute('data-pnote'))) { if (t.getAttribute('data-pseg')) S.pSeg = t.getAttribute('data-pseg'); S.pNote = S.pNote === a ? '' : a; renderPartners(); var x = document.getElementById('pn-text'); if (x) x.focus(); return true; }
+    if ((a = t.getAttribute('data-pseg'))) { S.pSeg = a; renderPartners(); return true; }
+    if ((a = t.getAttribute('data-pnsave'))) {
+      var tx = document.getElementById('pn-text'), nx = document.getElementById('pn-next');
+      if (!tx || !tx.value.trim()) { toast('Écrivez la note de suivi.'); return true; }
+      t.disabled = true;
+      api('partner-hub/note', { target: a, note: tx.value.trim(), next: nx ? nx.value : '' }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; } S.ph.notes = r.notes; S.pNote = ''; renderPartners(); toast('Suivi enregistré.'); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-pndone'))) { api('partner-hub/note', { done: a }).then(function (r) { if (r.ok) { S.ph.notes = r.notes; renderPartners(); } }); return true; }
+    return false;
+  }
   function accountsClick(t) {
     var a, act = t.getAttribute('data-act');
     if ((a = t.getAttribute('data-clview'))) { S.clView = a; if (a === 'acc') loadAccounts(); else loadClients(S.cq); return true; }
-    if (S.clView !== 'acc') return false;
+    if (S.clView !== 'acc' && !(S.tab === 'partners' && S.pView === 'acc')) return false;
     if (act === 'acc-new') { S.accNew = true; renderAccounts(); var n = document.getElementById('acc-name'); if (n) n.focus(); return true; }
     if (act === 'acc-cancel') { S.accNew = false; renderAccounts(); return true; }
     if (act === 'acc-save') {
@@ -1634,6 +1705,7 @@
       });
     }
     if (S.tab === 'clients' && clientsClick(t)) return;
+    if (S.tab === 'partners' && partnersClick(t)) return;
     if (findClick(t)) return;
     if (S.tab === 'team' && teamClick(t)) return;
     if (S.tab === 'atelier' && atelierClick(t)) return;

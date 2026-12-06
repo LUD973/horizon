@@ -143,6 +143,7 @@ final class Plugin
         (new \FCP\Horizon\Console\Atelier())->register();
         // Onglet Clients : comptes créés par l'équipe, invitation à Mon espace.
         (new \FCP\Horizon\Console\ClientAccounts($this->config))->register();
+        (new \FCP\Horizon\Console\PartnerHub($this->config))->register();
         $console = new \FCP\Horizon\Console\ConsoleController($this->config);
         add_action('rest_api_init', [$console, 'registerRoutes']);
 
