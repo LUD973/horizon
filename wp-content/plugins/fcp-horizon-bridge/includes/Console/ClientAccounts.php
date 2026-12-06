@@ -265,7 +265,8 @@ final class ClientAccounts
             $public[$r] = $r === 'ville' ? ($g['zones']['paris'] ?? []) : ($r === 'hourly' ? ($g['hourly'] ?? []) : ($g['prices'][$r] ?? []));
         }
         return $this->out(['ok' => true, 'items' => $items, 'roles' => self::MEMBER_ROLES, 'trades' => self::TRADES,
-            'routes' => \FCP\Horizon\Domain\Pricing\Negotiated::ROUTES, 'public' => $public, 'canRates' => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE)], 200);
+            'routes' => \FCP\Horizon\Domain\Pricing\Negotiated::ROUTES, 'public' => $public, 'canRates' => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE),
+            'volumeTiers' => \FCP\Horizon\Domain\Pricing\Negotiated::volumeTiers(), 'volumeMax' => \FCP\Horizon\Domain\Pricing\Negotiated::VOLUME_MAX], 200);
     }
 
     /**
@@ -397,6 +398,13 @@ final class ClientAccounts
                     $rates = \FCP\Horizon\Domain\Pricing\Negotiated::save($org, is_array($in['rates'] ?? null) ? $in['rates'] : []);
                     Logger::info('Tarifs négociés enregistrés', ['org' => $org, 'by' => get_current_user_id()]);
                     return $this->out(['ok' => true, 'rates' => $rates], 200);
+
+                case 'volume_tiers':
+                    if (!current_user_can(Roles::MANAGE)) {
+                        return $this->out(['ok' => false, 'message' => 'Les paliers sont fixés par le gérant.'], 403);
+                    }
+                    $in = (array) $req->get_json_params();
+                    return $this->out(['ok' => true, 'tiers' => \FCP\Horizon\Domain\Pricing\Negotiated::saveVolumeTiers(is_array($in['tiers'] ?? null) ? $in['tiers'] : [])], 200);
 
                 case 'delegate':
                     $id = $t('id', 36);

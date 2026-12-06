@@ -22,6 +22,77 @@ final class Negotiated
         'gare' => 'Gare (dans Paris)', 'ville' => 'Trajet dans Paris', 'half' => 'Mise à disposition · demi-journée', 'day' => 'Mise à disposition · journée', 'hourly' => 'Mise à disposition · par heure',
     ];
     public const TIERS = ['c', 'e', 's', 'v'];
+    /** Paliers de volume (communs à tous les comptes) : nombre de courses dans le mois → remise. Modifiables par le gérant. */
+    public const VOLUME_OPTION = 'fcp_volume_tiers';
+    public const VOLUME_DEFAULT = [[1, 5.0], [10, 8.0], [25, 10.0], [50, 12.0]];
+    public const VOLUME_MAX = 15.0;
+
+    /** @return array<int,array{0:int,1:float}> paliers triés par nombre de courses */
+    public static function volumeTiers(): array
+    {
+        $o = function_exists('get_option') ? get_option(self::VOLUME_OPTION) : null;
+        $rows = is_array($o) && $o !== [] ? $o : self::VOLUME_DEFAULT;
+        $out = [];
+        foreach ($rows as $r) {
+            $n = max(1, (int) ($r[0] ?? 0));
+            $p = max(0.0, min(self::VOLUME_MAX, (float) ($r[1] ?? 0)));
+            if ($p > 0) {
+                $out[$n] = [$n, $p];
+            }
+        }
+        ksort($out);
+        return array_values($out);
+    }
+
+    /** @param array<int,array<int,mixed>> $rows */
+    public static function saveVolumeTiers(array $rows): array
+    {
+        $clean = [];
+        foreach (array_slice($rows, 0, 8) as $r) {
+            $n = (int) ($r[0] ?? 0);
+            $p = (float) str_replace(',', '.', (string) ($r[1] ?? ''));
+            if ($n >= 1 && $p > 0) {
+                $clean[] = [$n, min(self::VOLUME_MAX, $p)];
+            }
+        }
+        update_option(self::VOLUME_OPTION, $clean, false);
+        return self::volumeTiers();
+    }
+
+    /** Remise du palier atteint pour un nombre de courses. @return array{pct:float,count:int,next:?array{0:int,1:float}} */
+    public static function volumePct(int $count): array
+    {
+        $pct = 0.0;
+        $next = null;
+        foreach (self::volumeTiers() as [$n, $p]) {
+            if ($count >= $n) {
+                $pct = $p;
+            } elseif ($next === null) {
+                $next = [$n, $p];
+            }
+        }
+        return ['pct' => $pct, 'count' => $count, 'next' => $next];
+    }
+
+    /**
+     * Courses du compte retenues pour le palier : le mois en cours ou le mois précédent, le plus favorable des deux
+     * (un client fidèle garde son palier en début de mois). Gardé 10 minutes en cache.
+     */
+    public static function monthlyCount(string $org, callable $count): int
+    {
+        $key = 'fcp_vol_' . md5($org);
+        $c = function_exists('get_transient') ? get_transient($key) : false;
+        if ($c !== false) {
+            return (int) $c;
+        }
+        $first = wp_date('Y-m-01');
+        $prev = gmdate('Y-m-01', (int) strtotime($first . ' -1 month'));
+        $n = max((int) $count($first, null), (int) $count($prev, $first));
+        if (function_exists('set_transient')) {
+            set_transient($key, $n, 10 * MINUTE_IN_SECONDS);
+        }
+        return $n;
+    }
 
     /** @return array{on:bool,pct:float,grid:array<string,array<string,int>>,billing:string,commission:float,note:string,until:string} */
     public static function get(string $org): array
@@ -40,7 +111,7 @@ final class Negotiated
             }
         }
         $on = !empty($n['on']) && ($until === '' || $until >= (function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d')));
-        return ['on' => $on, 'pct' => max(0.0, min(60.0, (float) ($n['pct'] ?? 0))), 'grid' => $grid, 'billing' => ($n['billing'] ?? '') === 'invoice' ? 'invoice' : 'card',
+        return ['on' => $on, 'pct' => max(0.0, min(60.0, (float) ($n['pct'] ?? 0))), 'grid' => $grid, 'billing' => ($n['billing'] ?? '') === 'invoice' ? 'invoice' : 'card', 'volume' => !empty($n['volume']),
             'commission' => max(0.0, min(40.0, (float) ($n['commission'] ?? 0))), 'note' => (string) ($n['note'] ?? ''), 'until' => $until, 'set' => !empty($n['on'])];
     }
 
@@ -63,7 +134,7 @@ final class Negotiated
         }
         $all[$org] = [
             'on' => !empty($in['on']), 'pct' => max(0.0, min(60.0, (float) str_replace(',', '.', (string) ($in['pct'] ?? 0)))), 'grid' => $grid,
-            'billing' => ($in['billing'] ?? '') === 'invoice' ? 'invoice' : 'card', 'commission' => max(0.0, min(40.0, (float) str_replace(',', '.', (string) ($in['commission'] ?? 0)))),
+            'billing' => ($in['billing'] ?? '') === 'invoice' ? 'invoice' : 'card', 'volume' => !empty($in['volume']), 'commission' => max(0.0, min(40.0, (float) str_replace(',', '.', (string) ($in['commission'] ?? 0)))),
             'note' => trim(mb_substr(sanitize_text_field((string) ($in['note'] ?? '')), 0, 300)), 'until' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($in['until'] ?? '')) ? (string) $in['until'] : '',
         ];
         update_option(self::OPTION, $all, false);
@@ -75,7 +146,7 @@ final class Negotiated
      * @param array<string,mixed>|null $quote
      * @return array<string,mixed>|null
      */
-    public static function apply(?array $quote, string $org): ?array
+    public static function apply(?array $quote, string $org, int $volumeCount = -1): ?array
     {
         if ($quote === null || $org === '') {
             return $quote;
@@ -83,6 +154,15 @@ final class Negotiated
         $n = self::get($org);
         if (!$n['on']) {
             return $quote;
+        }
+        // Palier de volume : la remise la plus favorable entre celle de l'accord et celle du palier atteint.
+        $tierLine = '';
+        if ($n['volume'] && $volumeCount >= 0) {
+            $v = self::volumePct($volumeCount);
+            if ($v['pct'] > $n['pct']) {
+                $n['pct'] = $v['pct'];
+                $tierLine = 'Palier ' . rtrim(rtrim(number_format($v['pct'], 1, ',', ''), '0'), ',') . ' %';
+            }
         }
         $tier = (string) ($quote['tier'] ?? '');
         $route = (string) ($quote['route'] ?? '');
@@ -104,7 +184,7 @@ final class Negotiated
         $quote['public_amount'] = (int) $quote['amount'];
         $quote['amount'] = $new;
         $quote['negotiated'] = true;
-        $quote['lines'] = array_merge($quote['lines'] ?? [], ['Tarif négocié']);
+        $quote['lines'] = array_merge($quote['lines'] ?? [], [$tierLine !== '' && $fixed === null ? 'Tarif négocié · ' . $tierLine : 'Tarif négocié']);
         return $quote;
     }
 }

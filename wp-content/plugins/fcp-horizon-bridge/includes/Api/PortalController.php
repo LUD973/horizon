@@ -864,7 +864,7 @@ final class PortalController
         $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
         $invoice = $neg !== null && $neg['on'] && $neg['billing'] === 'invoice';
         if ($pricing !== null && !$invoice && $this->payOn($request, $stripe)) {
-            $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org), $mod);
+            $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org, $this->volume($org)), $mod);
             $expected = (int) ($request->get_param('expected_total') ?? 0);
             if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
                 $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
@@ -944,12 +944,13 @@ final class PortalController
             $org = $account;
         }
         $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
+        $vol = $neg !== null && $neg['on'] && $neg['volume'] ? $this->volume($org) : -1;
         $mod = PriceModifiers::for((string) $request->get_param('date'), (string) $request->get_param('time'));
         foreach (array_keys(PriceCalculator::TIERS) as $t) {
             // Prix de la gamme seule (comme sur la page d'accueil) et total avec retour et Greeter, ajustements compris.
             $raw = $calc->quote(['tier' => $t] + $pricing, $origin, $dest);
-            $base = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $org), $mod);
-            $full = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($raw, $org), $mod);
+            $base = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $org, $vol), $mod);
+            $full = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($raw, $org, $vol), $mod);
             $pub = PriceModifiers::apply($raw, $mod);
             $tiers[$t] = $base !== null && $base['tier'] === $t ? $base['amount'] : null;
             $totals[$t] = $full !== null && $full['tier'] === $t ? $full['amount'] : null;
@@ -958,10 +959,31 @@ final class PortalController
                 $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
             }
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg !== null && $neg['on'], 'invoice' => $neg !== null && $neg['on'] && $neg['billing'] === 'invoice', 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg !== null && $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => $neg !== null && $neg['on'] && $neg['billing'] === 'invoice', 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
     }
 
-    /** Manifeste : Mon espace s'installe sur l'écran d'accueil comme une application. */
+    /** Courses du compte pour le palier de volume (-1 si le palier ne s'applique pas). */
+    private function volume(string $org): int
+    {
+        if ($org === '') {
+            return -1;
+        }
+        $n = \FCP\Horizon\Domain\Pricing\Negotiated::get($org);
+        if (!$n['on'] || !$n['volume']) {
+            return -1;
+        }
+        $db = new \FCP\Horizon\Data\SupabaseClient($this->config);
+        try {
+            return \FCP\Horizon\Domain\Pricing\Negotiated::monthlyCount($org, static function (string $from, ?string $to) use ($db, $org): int {
+                $q = ['organization_id' => 'eq.' . $org, 'status' => 'not.in.(rejected,expired)', 'select' => 'id', 'limit' => '1000', 'and' => '(created_at.gte.' . $from . ($to !== null ? ',created_at.lt.' . $to : '') . ')'];
+                return count($db->select('enquiries', $q));
+            });
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+        /** Manifeste : Mon espace s'installe sur l'écran d'accueil comme une application. */
     public function manifest(WP_REST_Request $request): WP_REST_Response
     {
         // Compte en marque blanche (?b=<compte>) : l'application installée porte le nom, la couleur et l'icône du client.
