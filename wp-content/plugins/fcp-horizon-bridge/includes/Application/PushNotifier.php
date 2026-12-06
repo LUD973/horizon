@@ -151,9 +151,10 @@ final class PushNotifier
                 return;
             }
             set_transient($once, 1, 30 * DAY_IN_SECONDS);
+            $en = ($c['lang'] ?? 'fr') !== 'fr'; // chauffeur non francophone : notification en anglais
             $this->notify('d:' . $id, [
-                'title' => 'Nouvelle course · ' . $this->when($d),
-                'body'  => $this->route($d) . $this->extra($row) . $this->pay($row),
+                'title' => ($en ? 'New job · ' : 'Nouvelle course · ') . $this->when($d, $en),
+                'body'  => $this->route($d) . $this->extra($row) . $this->pay($row, $en),
                 'url'   => DriverController::appLink($c) . '&m=' . rawurlencode($ref),
                 'tag'   => 'ride-' . $ref,
                 'ring'  => true,
@@ -177,9 +178,10 @@ final class PushNotifier
                 return;
             }
             delete_transient('fcp_pdrv_' . md5($ref . '|' . $driverId . '|' . ($d['service_date'] ?? '') . ($d['service_time'] ?? '')));
+            $en = ($c['lang'] ?? 'fr') !== 'fr';
             $this->notify('d:' . $driverId, [
-                'title' => 'Course retirée · ' . $this->when($d),
-                'body'  => $this->route($d) . ' · La Maison l’a confiée à un autre chauffeur.',
+                'title' => ($en ? 'Job withdrawn · ' : 'Course retirée · ') . $this->when($d, $en),
+                'body'  => $this->route($d) . ($en ? ' · The Maison has assigned it to another chauffeur.' : ' · La Maison l’a confiée à un autre chauffeur.'),
                 'url'   => DriverController::appLink($c),
                 'tag'   => 'ride-' . $ref,
                 'ref'   => $ref,
@@ -377,12 +379,12 @@ JS;
     }
 
     /** @param array<string,mixed> $row */
-    private function pay(array $row): string
+    private function pay(array $row, bool $en = false): string
     {
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
         $fin = \FCP\Horizon\Console\Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($row['details']['notes'] ?? ''), is_array($row['details'] ?? null) ? $row['details'] : []);
         $c = $fin['cost'];
-        return $c !== null ? ' · Pour vous : ' . number_format((float) $c, (float) $c == floor((float) $c) ? 0 : 2, ',', ' ') . ' €' . ($fin['bonus'] > 0 ? ' (prime incluse)' : '') : '';
+        return $c !== null ? ($en ? ' · For you: ' : ' · Pour vous : ') . number_format((float) $c, (float) $c == floor((float) $c) ? 0 : 2, ',', ' ') . ' €' . ($fin['bonus'] > 0 ? ($en ? ' (bonus included)' : ' (prime incluse)') : '') : '';
     }
 
     /** @param array<string,mixed> $row */

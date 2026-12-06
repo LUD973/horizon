@@ -169,6 +169,24 @@ final class Chauffeurs
         return $found;
     }
 
+    /** Langue choisie par le chauffeur dans son application (interface et messagerie traduite). */
+    public static function setLang(string $id, string $lang): ?array
+    {
+        $list = self::all();
+        $found = null;
+        foreach ($list as &$c) {
+            if ($c['id'] === $id) {
+                $c['lang'] = \FCP\Horizon\Application\Translator::lang($lang);
+                $found = $c;
+            }
+        }
+        unset($c);
+        if ($found !== null) {
+            update_option(self::OPTION, $list, false);
+        }
+        return $found;
+    }
+
     /** Valide la photo proposée : elle remplace la photo actuelle. */
     public static function approvePhoto(string $id): ?array
     {

@@ -82,6 +82,7 @@ final class DriverController
         register_rest_route(self::NS, '/driver/arrival/photo', ['methods' => 'GET', 'callback' => [$this, 'arrivalPhoto'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/close', ['methods' => 'POST', 'callback' => [$this, 'close'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/app', ['methods' => 'GET', 'callback' => [$this, 'app'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/driver/lang', ['methods' => 'POST', 'callback' => [$this, 'lang'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/live', ['methods' => 'POST', 'callback' => [$this, 'live'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/confirm', ['methods' => 'POST', 'callback' => [$this, 'confirm'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/driver/sign', ['methods' => 'GET', 'callback' => [$this, 'sign'], 'permission_callback' => '__return_true']);
@@ -703,6 +704,17 @@ final class DriverController
         header('Cache-Control: no-store');
         echo $pdf;
         exit;
+    }
+
+    /** Langue du chauffeur (application et messagerie) : POST { lang }. */
+    public function lang(WP_REST_Request $request): WP_REST_Response
+    {
+        $c = $this->driverFromRequest($request);
+        if ($c === null) {
+            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide.'], 403);
+        }
+        Chauffeurs::setLang($c['id'], (string) $request->get_param('lang'));
+        return $this->out(['ok' => true], 200);
     }
 
     /** Lien de la pancarte pour une tablette (AirDrop, partage Wi-Fi ou Bluetooth) : page plein écran, signature propre à la pancarte. */

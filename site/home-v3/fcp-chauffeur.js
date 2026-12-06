@@ -20,6 +20,113 @@
   var NEXT = ['Partir vers la prise en charge', 'Je suis sur place · photo', 'Passager à bord', 'Passager déposé'];
   var CHECKS = ['Véhicule propre, intérieur et extérieur', 'Eau fraîche et mouchoirs à bord', 'Panneau nominatif prêt', 'Chargeurs et câbles disponibles', 'Tenue conforme à la charte', 'Siège enfant installé si prévu'];
   var INCIDENTS = ['Retard important (trafic, accident sur la route)', 'Passager absent au rendez-vous', 'Problème avec le véhicule', 'Accident', 'Urgence médicale à bord', 'Autre incident'];
+  /* ---------- Langue du chauffeur ----------
+     Choix fait dans le Profil > langue enregistrée par la Maison > langue du téléphone. Français ou anglais pour l'interface ;
+     la messagerie avec le passager reste traduite dans la langue du chauffeur (français, anglais, portugais, espagnol, arabe, italien, allemand). */
+  var CL = (function () {
+    var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'fr').slice(0, 2).toLowerCase(), st = '';
+    try { st = localStorage.getItem('fcpd_lang') || ''; } catch (e) {}
+    var l = st === 'fr' || st === 'en' ? st : (nav === 'fr' ? 'fr' : 'en');
+    return { lang: l, en: l === 'en', set: !!st };
+  })();
+  var EN = {
+    'Missions': 'Jobs', 'Planning': 'Schedule', 'Revenus': 'Earnings', 'Documents': 'Documents', 'Profil': 'Profile', 'Navigation chauffeur': 'Chauffeur navigation', 'French Class Prestige · Chauffeur': 'French Class Prestige · Chauffeur', 'FCP Chauffeur': 'FCP Chauffeur',
+    'En service': 'On duty', 'Hors service': 'Off duty', 'Passez en service pour recevoir les courses proposées par la Maison.': 'Go on duty to receive jobs offered by the Maison.', 'Vous êtes en service.': 'You are on duty.', 'Vous êtes hors service.': 'You are off duty.',
+    'Installez l’application': 'Install the app', 'Aujourd’hui': 'Today', 'Demain': 'Tomorrow', 'Prochaine': 'Next', 'Terminée': 'Completed', 'Annulée': 'Cancelled', 'Confirmée': 'Confirmed', 'Clôturée': 'Closed', 'À accepter': 'To accept', 'À préparer': 'To prepare',
+    'Transfert': 'Transfer', 'Mise à disposition': 'Chauffeur at disposal', 'City tour': 'City tour', 'Excursion': 'Excursion', 'Confort': 'Comfort', 'Business': 'Business', 'Signature': 'Signature', 'Van': 'Van', 'Van VIP': 'VIP Van', 'Sprinter VIP': 'VIP Sprinter', 'Groupe': 'Group',
+    'Course proposée': 'Job offered', 'J’accepte la course': 'I accept the job', 'Je ne peux pas': 'I can’t', 'Confirmer : je ne peux pas la faire': 'Confirm: I can’t do it', 'J’accepte la mission': 'I accept the job', 'Mission confiée par la Maison': 'Job assigned by the Maison',
+    'Confirmez que vous la prenez : la Maison et le client comptent sur vous. Le nom du client, son vol, ses préférences et la messagerie s’affichent dès que vous acceptez.': 'Confirm you are taking it: the Maison and the client are counting on you. The client’s name, flight, preferences and messaging appear once you accept.',
+    'Pour vous :': 'For you:', 'Nouvelle course': 'New job', 'Voir la course': 'View the job', 'Plus tard': 'Later',
+    'La mission': 'The job', 'Prestation': 'Service', 'Passagers · bagages': 'Passengers · luggage', 'Préférences du passager': 'Passenger preferences', 'Aucune préférence enregistrée.': 'No preference recorded.', 'Accueil nominatif': 'Name-board welcome', 'Passager': 'Passenger',
+    'Numéro du passager masqué : écrivez-lui par la messagerie traduite, ou passez par la Maison.': 'Passenger’s number hidden: message them through the translated chat, or go through the Maison.', 'Écrire au passager': 'Message the passenger', 'Écrire au dispatch': 'Message dispatch', 'Appeler la Maison': 'Call the Maison', 'Google Maps': 'Google Maps', 'Waze': 'Waze', 'Retour': 'Back', 'Fermer': 'Close',
+    'Partir vers la prise en charge': 'Head to the pick-up', 'En route vers la prise en charge': 'On the way to the pick-up', 'Je suis sur place · photo': 'I’m on site · photo', 'Envoyer · Je suis sur place': 'Send · I’m on site', 'Sur place · en attente du passager': 'On site · waiting for the passenger', 'Passager à bord': 'Passenger on board', 'Passager déposé': 'Passenger dropped off',
+    'En route': 'On the way', 'Sur place': 'On site', 'À bord': 'On board', 'Prendre la photo': 'Take the photo', 'Reprendre la photo': 'Retake the photo', 'Relevé de votre position…': 'Getting your position…', 'Position enregistrée': 'Position saved', 'Position non disponible': 'Position unavailable',
+    'Arrivée enregistrée · la Maison et le passager sont informés.': 'Arrival saved · the Maison and the passenger are informed.',
+    'Check-list avant départ · obligatoire': 'Pre-departure checklist · mandatory', 'Check-list à compléter': 'Checklist to complete', 'Véhicule propre, intérieur et extérieur': 'Vehicle clean, inside and out', 'Eau fraîche et mouchoirs à bord': 'Fresh water and tissues on board', 'Chargeurs et câbles disponibles': 'Chargers and cables available',
+    'Tenue conforme à la charte': 'Dress code respected', 'Siège enfant installé si prévu': 'Child seat installed if booked', 'Panneau nominatif prêt': 'Name board ready',
+    'Clôture de la mission': 'Job closure', 'Clôturer la mission': 'Close the job', 'Mission clôturée': 'Job closed', 'Mission clôturée. Merci.': 'Job closed. Thank you.', 'Mission terminée': 'Job completed', 'Mission annulée': 'Job cancelled', 'Attente (min)': 'Waiting (min)', 'Péage (€)': 'Tolls (€)', 'Parking (€)': 'Parking (€)', 'Note pour la Maison': 'Note for the Maison',
+    'Une attention remarquée, une préférence nouvelle…': 'A noticed detail, a new preference…', 'Objet oublié dans le véhicule': 'Item left in the vehicle', 'Gardez les tickets de péage et de parking : la Maison peut vous les demander.': 'Keep toll and parking receipts: the Maison may ask for them.',
+    'SOS': 'SOS', 'Incident ou urgence': 'Incident or emergency', 'Attention': 'Warning', 'Accident': 'Accident', 'Urgence médicale à bord': 'Medical emergency on board', 'Problème avec le véhicule': 'Vehicle problem', 'Passager absent au rendez-vous': 'Passenger no-show', 'Retard important (trafic, accident sur la route)': 'Major delay (traffic, accident on the road)', 'Autre incident': 'Other incident',
+    'Accueil nominatif': 'Name-board welcome', 'Pancarte à la marque de la Maison, au nom du client.': 'Maison-branded sign with the client’s name.', 'Afficher la pancarte': 'Show the sign', 'Modifier': 'Edit', 'Envoyer sur ma tablette': 'Send to my tablet', 'QR code': 'QR code', 'PDF à imprimer': 'Printable PDF', 'Masquer ces boutons': 'Hide these buttons',
+    'Avec l’appareil photo de la tablette, visez ce code :': 'With the tablet’s camera, scan this code:', 'la pancarte s’ouvre en plein écran.': 'the sign opens full screen.', 'Copier le lien': 'Copy link', 'Lien copié': 'Link copied', 'Une barre oblique / passe à la ligne': 'A slash / starts a new line', 'Pancarte d’accueil · French Class Prestige': 'Welcome sign · French Class Prestige',
+    'Objet oublié par le client': 'Item left by the client', 'Je l’ai retrouvé': 'I found it', 'Il n’est pas dans mon véhicule': 'It isn’t in my vehicle', 'Objet rendu': 'Item returned', 'Merci : le client est prévenu.': 'Thank you: the client has been informed.', 'C’est noté : le client est prévenu.': 'Noted: the client has been informed.', 'Merci, c’est noté.': 'Thank you, noted.',
+    'Mon planning': 'My schedule', 'Vos missions confiées par la Maison sur les 30 prochains jours.': 'Your jobs assigned by the Maison over the next 30 days.', 'Semaine': 'Week',
+    'Mes revenus': 'My earnings', 'Missions ce mois': 'Jobs this month', 'Auto-factures hebdomadaires': 'Weekly self-billing invoices', 'Aucun relevé pour l’instant': 'No statement yet', 'Votre premier relevé arrivera après votre première semaine de missions.': 'Your first statement will arrive after your first week of jobs.',
+    'Le montant de chaque mission, affiché sur sa fiche, est fixé par la Maison. Il figure sur votre auto-facture de la semaine.': 'Each job’s amount, shown on its card, is set by the Maison. It appears on your weekly self-billing invoice.',
+    'Le mandat d’auto-facturation n’est pas encore signé : la Maison vous le transmet pour que vos relevés puissent être émis.': 'The self-billing mandate is not signed yet: the Maison will send it to you so your statements can be issued.',
+    'Mes documents': 'My documents', 'Dossier complet et validé par la Maison.': 'File complete and approved by the Maison.', 'Vos pièces sont en cours de validation par la Maison.': 'Your documents are being reviewed by the Maison.', 'Une pièce a expiré : vous ne recevez plus de courses tant qu’elle n’est pas renouvelée.': 'A document has expired: you will not receive jobs until it is renewed.',
+    'Prenez la pièce en photo, bien à plat et lisible, ou envoyez le PDF. La Maison la valide, puis vous êtes prévenu ici 30 jours, puis 7 jours avant chaque échéance.': 'Photograph the document flat and legible, or send the PDF. The Maison approves it, then you are reminded here 30 days and 7 days before each expiry.',
+    'Envoyer à la Maison': 'Send to the Maison', 'Envoyée · la Maison la vérifie': 'Sent · the Maison is checking it', 'En validation': 'Under review', 'Reçue par la Maison': 'Received by the Maison', 'Remplacer': 'Replace', 'Mettre à jour': 'Update', 'Expire bientôt': 'Expires soon', 'Pièce expirée': 'Expired document', 'Pièce à renouveler': 'Document to renew',
+    'Indiquez la date d’échéance de la pièce.': 'Enter the document’s expiry date.', 'Choisissez la photo ou le PDF de la pièce.': 'Choose the photo or PDF of the document.', 'Pièce envoyée : la Maison la valide.': 'Document sent: the Maison will approve it.', 'Fichier illisible.': 'Unreadable file.', 'PDF trop lourd (8 Mo au plus).': 'PDF too large (8 MB max).',
+    'Carte professionnelle VTC': 'VTC professional card', 'Inscription au registre VTC': 'VTC register registration', 'Permis de conduire': 'Driving licence', 'Assurance RC pro et transport de personnes': 'Professional liability & passenger insurance', 'Attestation d’assurance du véhicule': 'Vehicle insurance certificate', 'Carte grise du véhicule': 'Vehicle registration', 'Contrôle technique': 'Roadworthiness test', 'Kbis ou avis INSEE': 'Company registration (Kbis/INSEE)', 'RIB': 'Bank details',
+    'Chauffeur de la Maison': 'Maison chauffeur', 'Photo de profil': 'Profile photo', 'Prendre une photo': 'Take a photo', 'Choisir dans mes photos': 'Choose from my photos', 'Le passager vous reconnaît avant même votre arrivée. Photo de face, en tenue, fond neutre ; validée par la Maison avant d’être montrée.': 'The passenger recognises you before you arrive. Front-facing photo, in uniform, neutral background; approved by the Maison before being shown.',
+    'Photo envoyée : la Maison la valide avant de la montrer aux passagers.': 'Photo sent: the Maison approves it before showing it to passengers.', 'Nouvelle photo envoyée : en attente de validation par la Maison.': 'New photo sent: awaiting the Maison’s approval.', 'Validée. Le passager la voit avec votre prénom et votre véhicule.': 'Approved. The passenger sees it with your first name and vehicle.', 'Photo illisible.': 'Unreadable photo.', 'Photo illisible. Reprenez la photo.': 'Unreadable photo. Please retake it.',
+    'Véhicule': 'Vehicle', 'Immatriculation': 'Registration', 'Langue de la messagerie': 'Messaging language', 'Statut': 'Status', 'Zone': 'Area', 'Paris et Île-de-France': 'Paris and Île-de-France', 'Langue': 'Language', 'Langue · Language': 'Langue · Language',
+    'Ce lien est personnel : ne le partagez pas. Pour changer de véhicule ou de langue, écrivez au dispatch.': 'This link is personal: do not share it. To change your vehicle, message dispatch.', 'Ce lien est personnel : ne le partagez pas. Pour changer de véhicule, écrivez au dispatch.': 'This link is personal: do not share it. To change your vehicle, message dispatch.',
+    'L’application et la messagerie s’affichent dans cette langue.': 'The app and messaging appear in this language.', 'Français': 'Français', 'English': 'English', 'Anglais': 'English', 'Portugais': 'Portuguese', 'Espagnol': 'Spanish', 'Arabe': 'Arabic', 'Italien': 'Italian', 'Allemand': 'German',
+    'Notification': 'Notification', 'Activer': 'Enable', 'Activation…': 'Enabling…', 'Activé. Une notification d’essai arrive dans un instant.': 'Enabled. A test notification will arrive shortly.', 'Activées sur ce téléphone : un son doux et une vibration brève à chaque nouvelle course.': 'Enabled on this phone: a soft sound and a short vibration for each new job.', 'Coupées sur ce téléphone.': 'Off on this phone.', 'Notifications coupées sur ce téléphone.': 'Notifications off on this phone.', 'Activation impossible pour le moment.': 'Cannot enable right now.',
+    'Écrivez dans votre langue : le passager lit dans la sienne, et ses réponses vous arrivent traduites.': 'Write in your language: the passenger reads it in theirs, and their replies reach you translated.', 'Envoyer': 'Send', 'Message non envoyé.': 'Message not sent.',
+    'Pas de connexion.': 'No connection.', 'Pas de connexion. Réessayez.': 'No connection. Please try again.', 'Pas de connexion. Réessayez dans un instant.': 'No connection. Try again in a moment.', 'Pas de connexion. Réessayez : la photo est conservée.': 'No connection. Try again: the photo is kept.', 'Action impossible.': 'Action not possible.', 'Changement impossible.': 'Change not possible.', 'Envoi impossible.': 'Sending failed.', 'Lien indisponible': 'Link unavailable', 'Lien invalide.': 'Invalid link.', 'Chargement…': 'Loading…',
+    'Appareil photo non pris en charge sur ce téléphone.': 'Camera not supported on this phone.', 'Photo non prise en charge sur ce téléphone.': 'Photo not supported on this phone.', 'Copiez ce lien :': 'Copy this link:', 'Date': 'Date', 'Chauffeur': 'Chauffeur', 'La Maison': 'The Maison',
+    'Dans Safari : touchez Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».': 'In Safari: tap Share (the square with an arrow), then “Add to Home Screen”.', 'Dans Safari : menu Fichier › « Ajouter au Dock ».': 'In Safari: File menu › “Add to Dock”.',
+    'Dans Chrome : cliquez l’icône d’installation à droite de la barre d’adresse, ou menu ⋮ › « Enregistrer et partager » › « Installer ».': 'In Chrome: click the install icon on the right of the address bar, or menu ⋮ › “Save and share” › “Install”.',
+    'Dans Edge : touchez le menu ⋯ en bas, puis « Partager », puis « Sur l’écran d’accueil ».': 'In Edge: tap the ⋯ menu at the bottom, then “Share”, then “Add to Home Screen”.', 'Dans Firefox : touchez le menu ⋮, puis « Installer » (ou « Ajouter à l’écran d’accueil »).': 'In Firefox: tap the ⋮ menu, then “Install” (or “Add to Home Screen”).',
+    'Dans Firefox : touchez le menu ☰, puis « Partager », puis « Sur l’écran d’accueil ».': 'In Firefox: tap the ☰ menu, then “Share”, then “Add to Home Screen”.', 'Dans Opera : touchez le menu ⋮, puis « Écran d’accueil ».': 'In Opera: tap the ⋮ menu, then “Home screen”.',
+    'Particulier': 'Private client', 'Entreprise': 'Corporate', 'Client': 'Client', 'Client habitué': 'Regular client', 'VIP': 'VIP', 'Membre Silver': 'Silver member', 'Membre Gold': 'Gold member', 'Membre Black': 'Black member',
+    'Client habitué de la Maison : il connaît nos standards, soyez à la hauteur de ses habitudes.': 'Regular client of the Maison: they know our standards, live up to their habits.',
+    'Client VIP : accueil irréprochable, discrétion absolue, 15 minutes d’avance.': 'VIP client: impeccable welcome, absolute discretion, 15 minutes early.',
+    'Membre Silver de la Maison : appliquez les attentions du membership.': 'Silver member of the Maison: apply the membership touches.', 'Membre Gold de la Maison : appliquez les attentions du membership.': 'Gold member of the Maison: apply the membership touches.',
+    'Membre Black de la Maison : le plus haut niveau d’attention, discrétion absolue.': 'Black member of the Maison: the highest level of attention, absolute discretion.',
+    'Température': 'Temperature', 'Ambiance': 'Ambience', 'Silence': 'Silence', 'Conversation': 'Conversation', 'Musique douce': 'Soft music', 'Jazz': 'Jazz', 'Eau à bord': 'Water on board', 'Plate': 'Still', 'Pétillante': 'Sparkling', 'Aucune': 'None',
+    'Langue du chauffeur': 'Chauffeur’s language', 'Ouverture de porte': 'Door opening', 'Oui, toujours': 'Yes, always', 'Seulement à l’hôtel': 'Only at the hotel', 'Non merci': 'No thank you', 'Presse à bord': 'Press on board'
+  };
+  var EN_RX = [
+    [/^Bonjour, (.+)\.$/, 'Hello, $1.'], [/^Bonsoir, (.+)\.$/, 'Good evening, $1.'], [/^Aujourd’hui · (\d+) missions?$/, function (m, n) { return 'Today · ' + n + ' job' + (+n > 1 ? 's' : ''); }], [/^Demain · (\d+) missions?$/, function (m, n) { return 'Tomorrow · ' + n + ' job' + (+n > 1 ? 's' : ''); }],
+    [/^Aujourd’hui à (.+)$/, 'Today at $1'], [/^Demain à (.+)$/, 'Tomorrow at $1'], [/^Mission · (.+)$/, 'Job · $1'], [/^(\d+) pass\.$/, '$1 pax'], [/^(\d+) passagers?$/, function (m, n) { return n + ' passenger' + (+n > 1 ? 's' : ''); }], [/^(\d+) bagages?$/, function (m, n) { return n + ' bag' + (+n > 1 ? 's' : ''); }],
+    [/^(\d+) missions? confiées?, d’ici 30 jours$/, function (m, n) { return n + ' job' + (+n > 1 ? 's' : '') + ' assigned, within 30 days'; }], [/^À venir : (.+)$/, 'Upcoming: $1'], [/^\(dont prime (.+)\)$/, '(incl. bonus $1)'], [/^dont prime (.+)$/, 'incl. bonus $1'],
+    [/^Course proposée · répondez sous (.+)$/, 'Job offered · reply within $1'], [/^Course proposée · délai écoulé$/, 'Job offered · time is up'], [/^Consigne de la Maison : (.+)$/, 'Maison’s instruction: $1'], [/^Pour vous : (.+)$/, 'For you: $1'],
+    [/^Regardez dans votre véhicule\. Si vous le retrouvez, la restitution vous rapporte (.+)\.$/, 'Check your vehicle. If you find it, the return earns you $1.'], [/^Valide jusqu’au (.+)$/, 'Valid until $1'], [/^Expire le (.+)$/, 'Expires on $1'], [/^Expirée le (.+)$/, 'Expired on $1'], [/^Position relevée \(± (.+)\)$/, 'Position taken (± $1)'],
+    [/^Mission terminée · (.+)$/, 'Job completed · $1'], [/^Pancarte · (.+)$/, 'Sign · $1'], [/^Vous êtes dans le navigateur d’une autre application\. Ouvrez ce lien dans (.+)$/, 'You are in another app’s browser. Open this link in $1'], [/^Vol (.+)$/, 'Flight $1'], [/^Train (.+)$/, 'Train $1'],
+    [/^([^:]+) : (.+)$/, function (m, k, v) { return EN[k] ? EN[k] + ': ' + (EN[v] || v) : m; }],
+        [/^★ Ce client vous a choisi comme chauffeur préféré$/, '★ This client chose you as preferred chauffeur'], [/^Client : (.+)$/, 'Client: $1']
+  ];
+  var DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var FR_DL = { dimanche: 'Sunday', lundi: 'Monday', mardi: 'Tuesday', mercredi: 'Wednesday', jeudi: 'Thursday', vendredi: 'Friday', samedi: 'Saturday' };
+  var FR_ML = { janvier: 'January', 'février': 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', 'août': 'August', septembre: 'September', octobre: 'October', novembre: 'November', 'décembre': 'December' };
+  function trDate(s) {
+    return s.replace(/\b(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)\b/g, function (m) { return FR_DL[m]; }).replace(/\b(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b/g, function (m) { return FR_ML[m]; })
+      .replace(/\b(dim|lun|mar|mer|jeu|ven|sam)\. /g, function (m, d) { return DAYS_EN[['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].indexOf(d)] + ' '; });
+  }
+  function trSeg(t) {
+    var pre = (t.match(/^[★·\s]+/) || [''])[0];
+    if (pre) { var r = trSeg(t.slice(pre.length)); return r == null ? null : pre + r; }
+    if (EN[t] != null) return EN[t];
+    for (var i = 0; i < EN_RX.length; i++) if (EN_RX[i][0].test(t)) return t.replace(EN_RX[i][0], EN_RX[i][1]);
+    return null;
+  }
+  function tr(s) {
+    if (!CL.en || !s) return s;
+    var t = s.trim(); if (!t) return s;
+    var out = trSeg(t);
+    if (out == null && /^· /.test(t)) { var r0 = trSeg(t.slice(2)); if (r0 != null) out = '· ' + r0; }
+    if (out == null && / · | → /.test(t)) { var sep = t.indexOf(' · ') > 0 ? ' · ' : ' → ', any = false, parts = t.split(sep).map(function (p) { var x = p ? trSeg(p) : null; if (x != null) { any = true; return x; } return p; }); if (any) out = parts.join(sep); }
+    if (out == null) out = t;
+    out = trDate(out);
+    return out === t ? s : s.replace(t, out);
+  }
+  function trDom(el) {
+    if (!CL.en || !el) return;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(function (x) { if (x.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode.nodeName)) return; var v = tr(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; });
+    (el.querySelectorAll ? el.querySelectorAll('[placeholder],[aria-label],[title]') : []).forEach(function (e) { ['placeholder', 'aria-label', 'title'].forEach(function (a) { var v = e.getAttribute(a); if (v) { var t2 = tr(v); if (t2 !== v) e.setAttribute(a, t2); } }); });
+  }
+  if (CL.en) {
+    document.documentElement.lang = 'en';
+    var _cf = window.confirm; window.confirm = function (m) { return _cf.call(window, tr(m)); };
+    var _al = window.alert; window.alert = function (m) { return _al.call(window, tr(m)); };
+    try { new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (x) { if (x.nodeType === 1) trDom(x); else if (x.nodeType === 3 && x.parentNode) { var v = tr(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; } }); if (m.type === 'characterData') { var v2 = tr(m.target.nodeValue); if (v2 !== m.target.nodeValue) m.target.nodeValue = v2; } }); }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+  }
   var TABS = [
     ['missions', 'Missions', 'M4 6h16M4 12h16M4 18h10'],
     ['planning', 'Planning', 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V20H4zM4 10h16M9 3v4M15 3v4'],
@@ -130,6 +237,7 @@
       '#fcpd .fees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
       '#fcpd .ov{position:absolute;inset:0;background:rgba(5,14,31,.6);z-index:10;display:flex;align-items:flex-end}',
       '#fcpd .bs{width:100%;max-height:92%;overflow-y:auto;background:#F6F1E7;color:#0B1F3A;border-radius:22px 22px 0 0;padding:18px 20px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}',
+      '#fcpd .bs .wide{background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A}#fcpd .bs .ghost{color:#0B1F3A}',
       '#fcpd .inc{min-height:50px;padding:0 14px;border:1px solid rgba(122,46,34,.35);border-radius:6px;background:#fff;color:#7A2E22;font:inherit;font-size:14px;text-align:left;cursor:pointer}',
       '#fcpd .link{height:44px;background:transparent;border:0;font:inherit;font-size:13px;color:#0B1F3A;text-decoration:underline;cursor:pointer}',
       '#fcpd .msgs{display:flex;flex-direction:column;gap:8px;min-height:120px}',
@@ -323,7 +431,8 @@
     h += pushRow();
     h += '<a class="wide" style="margin-top:8px" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, ici ' + D.name + '. ')) + '">Écrire au dispatch</a>';
     h += '<a class="wide" href="tel:' + MAISON + '">Appeler la Maison</a>';
-    h += '<span class="note">Ce lien est personnel : ne le partagez pas. Pour changer de véhicule ou de langue, écrivez au dispatch.</span>';
+    h += '<div class="white" style="gap:8px"><span class="kd">Langue · Language</span><div style="display:flex;gap:8px"><button type="button" class="' + (CL.en ? 'ghost' : 'wide') + '" data-lang="fr" style="flex:1">Français</button><button type="button" class="' + (CL.en ? 'wide' : 'ghost') + '" data-lang="en" style="flex:1">English</button></div><span style="font-size:12px;opacity:.75">L’application et la messagerie s’affichent dans cette langue.</span></div>';
+    h += '<span class="note">Ce lien est personnel : ne le partagez pas. Pour changer de véhicule, écrivez au dispatch.</span>';
     return h + '</div>';
   }
   // Installation guidée selon le téléphone et le navigateur (Safari, Chrome, Edge, Firefox, Samsung, Opera…).
@@ -604,7 +713,7 @@
       (o.note ? '<span style="font-size:13px;opacity:.9">Consigne de la Maison : ' + esc(o.note) + '</span>' : '') +
       '<span style="font-size:13px;opacity:.8">' + esc([RANGE[o.range] || '', o.passengers ? o.passengers + ' passager' + (o.passengers > 1 ? 's' : '') : '', o.luggage ? o.luggage + ' bagage' + (o.luggage > 1 ? 's' : '') : '', o.flight ? 'Vol ' + o.flight : ''].filter(Boolean).join(' · ')) + '</span>' +
       (o.pay != null ? '<span style="font-size:16px">Pour vous : <b style="font-weight:500">' + esc(eur(o.pay)) + '</b></span>' : '') +
-      '<button type="button" class="wide" data-offer="1" data-ref="' + esc(o.reference) + '"' + (S.busy || left <= 0 ? ' disabled' : '') + '>J’accepte la course</button><button type="button" class="ghost" data-offer="0" data-ref="' + esc(o.reference) + '"' + (S.busy ? ' disabled' : '') + '>Je ne peux pas</button></div></div>';
+      '<button type="button" class="wide" data-offer="1" data-ref="' + esc(o.reference) + '" style="background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A"' + (S.busy || left <= 0 ? ' disabled' : '') + '>J’accepte la course</button><button type="button" class="ghost" data-offer="0" data-ref="' + esc(o.reference) + '"' + (S.busy ? ' disabled' : '') + '>Je ne peux pas</button></div></div>';
   }
   function answerOffer(ref, yes) {
     S.busy = true; render();
@@ -798,6 +907,7 @@
     }
     if (S.msg) h += '<div class="toast">' + esc(S.msg) + '</div>';
     app.innerHTML = h + '</div>';
+    trDom(app);
     var nd = document.getElementById('fcpd-msg'); if (nd && dv) nd.value = dv;
     var sc = document.querySelector('#fcpd .scroll'); if (sc) sc.scrollTop = keepScroll;
     var sh = document.getElementById('fcpd-sheet'); if (sh) sh.scrollTop = keepSheet;
@@ -837,7 +947,7 @@
   function loadApp(silent) {
     fetch(API + 'driver/app?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.ok) { S.app = j; S.err = ''; rtConnect(j.rt, function () { if (!S.busy && !S.photo && !S.up) loadApp(true); if (S.chatOpen) loadChat(); }); if (j.maison) MAISON = j.maison; if (S.goto && find(S.goto)) { S.open = S.goto; S.goto = ''; } if (liveOn() && LIVE.watch === null) liveStart(); if (!liveOn() && LIVE.watch !== null) liveStop(); var prevO = (S._of || ''), nowO = (j.offers || []).map(function (o) { return o.reference; }).join(','); if (nowO && nowO !== prevO) { LIVE.ring = 0; } S._of = nowO; checkNew(); } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
+      .then(function (j) { if (j && j.ok && !CL.set && j.driver && j.driver.lang) { var dl = j.driver.lang === 'fr' ? 'fr' : 'en'; if (dl !== CL.lang) { try { localStorage.setItem('fcpd_lang', dl); } catch (x) {} location.reload(); return; } } if (j && j.ok) { S.app = j; S.err = ''; rtConnect(j.rt, function () { if (!S.busy && !S.photo && !S.up) loadApp(true); if (S.chatOpen) loadChat(); }); if (j.maison) MAISON = j.maison; if (S.goto && find(S.goto)) { S.open = S.goto; S.goto = ''; } if (liveOn() && LIVE.watch === null) liveStart(); if (!liveOn() && LIVE.watch !== null) liveStop(); var prevO = (S._of || ''), nowO = (j.offers || []).map(function (o) { return o.reference; }).join(','); if (nowO && nowO !== prevO) { LIVE.ring = 0; } S._of = nowO; checkNew(); } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
       .catch(function () { if (!silent) { S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); } });
   }
   function loadSingle() {
@@ -895,6 +1005,14 @@
     var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
     var a;
     if (t.hasAttribute('data-copylink')) { copyLink(t); return; }
+    if ((a = t.getAttribute('data-lang'))) {
+      try { localStorage.setItem('fcpd_lang', a); } catch (x) {}
+      var cur = (S.app && S.app.driver && S.app.driver.lang) || 'fr';
+      // un chauffeur lusophone ou hispanophone garde sa langue de messagerie quand il choisit l'interface anglaise
+      if (a === 'en' && cur !== 'fr') { location.reload(); return; }
+      fetch(API + 'driver/lang?' + pcreds(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: a }) }).catch(function () {}).then(function () { location.reload(); });
+      return;
+    }
     if ((a = t.getAttribute('data-sign'))) { signOpen(a); return; }
     if ((a = t.getAttribute('data-lost'))) { lostStep(t.getAttribute('data-ref'), t.getAttribute('data-sig'), a); return; }
     if ((a = t.getAttribute('data-confirm'))) { confirmMission(t.getAttribute('data-ref'), a === '1'); return; }
