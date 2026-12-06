@@ -156,6 +156,12 @@
     '#fcp-espace .es-th .es-cdot{top:50%;right:16px;margin-top:-5px}',
     '#fcp-espace .es-k8{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold-t);margin:0 8px}',
     '#fcp-espace .es-tabs{position:fixed;left:0;right:0;bottom:0;z-index:99990;height:calc(82px + env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center}',
+    '#fcp-espace a.es-chip{text-decoration:none;display:inline-flex;align-items:center}',
+    '#fcp-espace .es-svc{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+    '#fcp-espace .es-svct{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px;color:var(--navy);min-height:112px}',
+    '#fcp-espace .es-svct svg{color:var(--gold-t);margin-bottom:4px}#fcp-espace .es-svct b{font:400 20px/1.1 "Cormorant Garamond",Georgia,serif}#fcp-espace .es-svct small{font-size:12px;color:rgba(11,31,58,.6);line-height:1.35}',
+    '#fcp-espace .es-svct:active{background:#F6F1E7}#fcp-espace .es-again{display:flex;flex-direction:column;gap:6px;margin-top:4px}',
+    '#fcp-espace .es-todo{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}#fcp-espace .es-todo .t{font-size:15px}',
     '#fcp-espace .es-lost{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--line);background:#fbf8f1;border-radius:8px}',
     '#fcp-espace .es-lost label{display:flex;flex-direction:column;gap:4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-t)}',
     '#fcp-espace .es-lost textarea,#fcp-espace .es-lost input{font:16px Jost,sans-serif;padding:10px;border:1px solid var(--line);border-radius:6px;text-transform:none;letter-spacing:0;color:var(--navy);background:#fff}',
@@ -281,6 +287,142 @@
   var MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var MONTHS_L = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  // Langue de l'application : choix du client (Profil) > adresse /en/ > langue du téléphone. La messagerie garde la langue du téléphone.
+  var CL = (function () {
+    var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'fr').slice(0, 2).toLowerCase(), st = '';
+    try { st = localStorage.getItem('fcp_lang') || ''; } catch (e) {}
+    var l = st === 'fr' || st === 'en' ? st : (/^\/en(\/|$)/.test(location.pathname) ? 'en' : (nav === 'fr' ? 'fr' : 'en'));
+    return { lang: l, en: l === 'en', chat: st === 'fr' || st === 'en' ? st : nav };
+  })();
+  /* ---------- Langue du client ----------
+     Choix enregistré (Profil) > adresse /en/ > langue du téléphone. Tout l'affichage suit : textes, dates, formulaires, messages.
+     La traduction s'applique à l'écran rendu (dictionnaire ci-dessous), y compris aux fenêtres ouvertes par-dessus. */
+  var EN = {
+    'Mon voyage': 'My journey', 'Trajets': 'Trips', 'Messages': 'Messages', 'Factures': 'Invoices', 'Profil': 'Profile', 'Mon espace': 'My space', 'Navigation': 'Navigation',
+    'Bonsoir,': 'Good evening,', 'Bonjour,': 'Hello,', 'Bonsoir': 'Good evening', 'Bonjour': 'Hello', 'Se déconnecter': 'Sign out', 'Retour au site': 'Back to the website',
+    'Votre prochain trajet': 'Your next journey', 'Votre prochaine prise en charge': 'Your next pick-up', 'Prochaine prise en charge': 'Next pick-up', 'Prise en charge': 'Pick-up', 'Destination': 'Destination', 'Prestation': 'Service',
+    'Réserver': 'Book', 'Réserver votre prochain trajet': 'Book your next journey', 'Refaire un trajet': 'Book again', 'À suivre': 'To follow up', 'Écrire à la Maison…': 'Write to the Maison…', 'Écrire à la Maison': 'Write to the Maison', 'Écrivez à la Maison': 'Write to the Maison',
+    'Transfert': 'Transfer', 'Mise à disposition': 'Chauffeur at disposal', 'Excursion': 'Excursion', 'Sur mesure': 'Bespoke', 'City tour': 'City tour',
+    'Aéroport, gare, hôtel': 'Airport, station, hotel', 'Votre chauffeur, à l’heure ou à la journée': 'Your chauffeur, by the hour or the day', 'Versailles, Giverny, Paris…': 'Versailles, Giverny, Paris…', 'Voyage, conciergerie, événement': 'Travel, concierge, events',
+    'Écrire à mon chauffeur': 'Message my chauffeur', 'Voir mon reçu': 'View my receipt', 'Mon reçu': 'My receipt', '★ Noter ce trajet': '★ Rate this journey', 'Noter mon trajet': 'Rate my journey', 'J’ai oublié un objet': 'I left something behind', 'J’ai oublié un objet ›': 'I left something behind ›',
+    'Projet en cours': 'Project in progress', 'Suivre ›': 'Follow ›', 'Propositions reçues': 'Proposals received', 'Voir et choisir ›': 'View and choose ›', 'À régler': 'To be paid', 'Régler ›': 'Pay ›',
+    'Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.': 'Your chauffeur is introduced as soon as assigned, the day before at the latest.',
+    'Chauffeur attribué': 'Chauffeur assigned', 'Demande reçue': 'Request received', 'En préparation': 'In preparation', 'Proposition envoyée': 'Proposal sent', 'Confirmée': 'Confirmed', 'Confirmée · chauffeur attribué': 'Confirmed · chauffeur assigned', 'Terminée': 'Completed', 'Annulée': 'Cancelled', 'Expirée': 'Expired',
+    'En route': 'On the way', 'Sur place': 'On site', 'À bord': 'On board', 'Envies reçues': 'Wishes received', 'Proposition': 'Proposal', 'Accompagnement': 'Assistance',
+    'Réservations': 'Bookings', 'Nouvelle réservation': 'New booking', 'Réserver pour un client': 'Book for a client', 'Réserver pour un collaborateur': 'Book for a colleague', 'Réserver à nouveau ›': 'Book again ›', 'Aucun trajet à venir': 'No upcoming journey', 'Aucun trajet passé': 'No past journey',
+    'Votre prochaine demande apparaîtra ici, avec son statut.': 'Your next request will appear here, with its status.', 'Vos trajets réalisés s’afficheront ici.': 'Your completed journeys will appear here.', 'Chargement de vos trajets…': 'Loading your journeys…', 'Chargement…': 'Loading…', 'Chargement de vos préférences…': 'Loading your preferences…',
+    'Mes projets sur mesure': 'My bespoke projects', 'Mes projets': 'My projects', 'Nouveau projet': 'New project', 'Composer un projet': 'Compose a project', 'Composez un projet sur mesure': 'compose a bespoke project', 'Aucun projet pour le moment': 'No project yet',
+    'Voyages, expériences, conciergerie : tout ce que la Maison compose pour vous.': 'Travel, experiences, concierge: everything the Maison composes for you.', 'Un séjour, une soirée, une surprise : dites-nous votre envie, nous composons le reste.': 'A stay, an evening, a surprise: tell us your wish, we compose the rest.',
+    'Type de projet': 'Type of project', 'Voyage sur mesure': 'Bespoke travel', 'Expérience privée': 'Private experience', 'Conciergerie': 'Concierge', 'Événement': 'Event', 'Hébergement': 'Accommodation',
+    'Destination ou lieu': 'Destination or place', 'Du': 'From', 'Au (facultatif)': 'To (optional)', 'Nombre de personnes': 'Number of guests', 'Vos envies': 'Your wishes', 'Rythme, adresses, occasion, budget indicatif…': 'Pace, places, occasion, indicative budget…',
+    'Quelques mots suffisent. La Maison compose votre programme et vous adresse une proposition personnalisée.': 'A few words are enough. The Maison composes your programme and sends you a personalised proposal.',
+    'Confier mon projet à la Maison': 'Entrust my project to the Maison', 'Votre projet est entre nos mains.': 'Your project is in our hands.', 'Un membre de la Maison vous recontacte, en général sous 30 minutes, puis vous adresse une proposition personnalisée.': 'A member of the Maison will contact you, usually within 30 minutes, then send you a personalised proposal.',
+    'Ex. Cannes et la Riviera': 'E.g. Cannes and the Riviera', 'Choisir cette proposition': 'Choose this proposal', 'Votre choix': 'Your choice', 'Choix impossible': 'Choice unavailable', 'Paiement indisponible': 'Payment unavailable', 'Ouverture du paiement…': 'Opening payment…',
+    'Réserver votre chauffeur': 'Book your chauffeur', 'Paris': 'Paris', 'Votre excursion': 'Your excursion', 'Avec un guide-conférencier': 'With a licensed guide', 'Un guide-conférencier vous accompagne pendant le circuit': 'A licensed guide accompanies you throughout the tour',
+    'Une autre envie (Champagne, Loire, Normandie, Fontainebleau…) ?': 'Another wish (Champagne, Loire Valley, Normandy, Fontainebleau…)?',
+    'Adresse ou hôtel à Paris': 'Address or hotel in Paris', 'Adresse, hôtel, aéroport ou gare': 'Address, hotel, airport or station', 'Date': 'Date', 'Heure': 'Time', 'Durée': 'Duration', 'Passagers': 'Passengers', 'Bagages': 'Luggage', 'Gamme': 'Class',
+    'En soute': 'Hold luggage', 'Grandes valises': 'Large suitcases', 'En cabine': 'Cabin', 'Bagages à main': 'Hand luggage', 'Plus : En soute': 'More: hold luggage', 'Moins : En soute': 'Less: hold luggage', 'Plus : En cabine': 'More: cabin', 'Moins : En cabine': 'Less: cabin',
+    'Au-delà de 2 bagages en soute et 2 en cabine, nous vous réservons un Van.': 'Beyond 2 hold and 2 cabin bags, we book you a Van.',
+    'Confort': 'Comfort', 'Business': 'Business', 'Signature': 'Signature', 'Van': 'Van', 'Van VIP': 'VIP Van', 'Sprinter VIP': 'VIP Sprinter', 'Groupe': 'Group',
+    'Tesla ou Mercedes Classe C · 3 passagers · 2 soute + 2 cabine': 'Tesla or Mercedes C-Class · 3 passengers · 2 hold + 2 cabin', 'Mercedes Classe E · 3 passagers · 2 soute + 2 cabine': 'Mercedes E-Class · 3 passengers · 2 hold + 2 cabin',
+    'Mercedes Classe S récente · 3 passagers · 2 soute + 2 cabine': 'Latest Mercedes S-Class · 3 passengers · 2 hold + 2 cabin', 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux': 'Mercedes V-Class · up to 7 passengers · bulky luggage',
+    'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · tarif sur mesure': 'VIP-fitted Mercedes V-Class · up to 7 passengers · bespoke rate', 'Mercedes Sprinter aménagé VIP · groupes et délégations · tarif sur mesure': 'VIP-fitted Mercedes Sprinter · groups and delegations · bespoke rate',
+    'Tarif sur mesure': 'Bespoke rate', 'Tarif sur mesure, confirmé par la Maison.': 'Bespoke rate, confirmed by the Maison.', 'Retour au tarif sur mesure.': 'Back to bespoke rate.', 'Tarif fixe dès que l’adresse est reconnue. Sinon, la Maison vous adresse un tarif sur mesure.': 'Fixed rate as soon as the address is recognised. Otherwise, the Maison sends you a bespoke rate.',
+    'Et votre retour ?': 'And your return?', 'Réservez-le maintenant : même gamme, votre chauffeur si disponible, prix garanti. Une seule réservation, l’esprit libre.': 'Book it now: same class, your chauffeur if available, guaranteed price. One booking, peace of mind.',
+    'Date du retour': 'Return date', 'Vol retour': 'Return flight', 'Numéro de vol': 'Flight number', 'Votre chauffeur suit votre vol et s’adapte à l’heure réelle d’arrivée.': 'Your chauffeur follows your flight and adapts to the actual arrival time.',
+    'Je voyage avec des enfants': 'I am travelling with children', 'Indiquez l’âge de chaque enfant : nous installons le siège adapté avant votre arrivée.': 'Indicate each child’s age: we install the right seat before you arrive.', '+ Ajouter un enfant': '+ Add a child', 'Retirer cet enfant': 'Remove this child',
+    'Âges indicatifs : le siège est ajusté à la taille et au poids de l’enfant, conformément à la réglementation.': 'Indicative ages: the seat is adjusted to the child’s height and weight, in line with regulations.', 'Moins de 1 an': 'Under 1', '1 an': '1 year', '11 ans et +': '11 and over',
+    'Je réserve pour quelqu’un d’autre': 'I am booking for someone else', 'Accueil avec panneau nominatif': 'Name-board welcome', 'Nom du passager': 'Passenger’s name', 'Nom de la personne accueillie': 'Name of the person welcomed', 'Téléphone du passager': 'Passenger’s phone', 'E-mail du passager · facultatif': 'Passenger’s e-mail · optional',
+    'Pour que le chauffeur puisse le joindre': 'So the chauffeur can reach them', 'Pour lui envoyer son accès à Mon espace': 'To send them access to My space', 'Un mot pour votre chauffeur (facultatif)': 'A word for your chauffeur (optional)', 'Code d’accès, étage, arrêt en route…': 'Door code, floor, stop on the way…',
+    'Vérifier ma réservation': 'Review my booking', 'Récapitulatif': 'Summary', 'Votre réservation': 'Your booking', 'Total TTC': 'Total incl. VAT', 'Modifier': 'Edit', 'Date et heure': 'Date and time', 'Retour': 'Return', 'Oui': 'Yes', 'Non': 'No', 'Panneau nominatif': 'Name board', 'Pour un tiers': 'For someone else', 'Sièges enfants': 'Child seats', 'Aucun': 'None',
+    'Paiement sécurisé par Stripe : Apple Pay, Google Pay ou carte bancaire. Votre carte peut être enregistrée pour vos prochaines réservations.': 'Secure payment by Stripe: Apple Pay, Google Pay or card. Your card can be saved for future bookings.', '🔒 Paiement chiffré · 3D Secure': '🔒 Encrypted payment · 3D Secure',
+    '· Sans frais jusqu’à 24 h avant un transfert, 48 h avant une mise à disposition ou un groupe.': '· Free of charge up to 24 h before a transfer, 48 h before a chauffeur-at-disposal booking or a group.', '· Remboursement en avoir valable un an, ou sur le moyen de paiement si vous le demandez.': '· Refund as a credit valid one year, or to your payment method on request.', '· Vol retardé : suivi sans frais. Vol annulé : report sans frais ou avoir.': '· Delayed flight: tracked free of charge. Cancelled flight: free rescheduling or credit.',
+    'Voir mes trajets': 'View my journeys', 'Réserver un autre trajet': 'Book another journey', 'Vérifiez les champs indiqués.': 'Please check the highlighted fields.', 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.': 'Connection lost. Try again, or write to us on WhatsApp.', 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.': 'Sending failed. Try again, or write to us on WhatsApp.',
+    '⇅ Inverser le départ et l’arrivée': '⇅ Swap pick-up and destination', '★ Ajouter à mes adresses': '★ Add to my addresses', 'Suivi de vol, accueil nominatif et temps d’attente offert inclus.': 'Flight tracking, name-board welcome and complimentary waiting time included.',
+    'Votre chauffeur reste à vos côtés': 'Your chauffeur stays by your side', 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.': 'He waits for you between each stop. You can change the programme or extend it from your space, at any time.',
+    'Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, Signature 140 €, Van 100 €.': 'Hours run from the scheduled pick-up to the final drop-off. Beyond the package, 15 minutes’ grace is offered; after that, each hour started is charged at the class hourly rate: Comfort €75, Business €90, Signature €140, Van €100.',
+    'À l’heure': 'By the hour', 'Demi-journée': 'Half day', 'Journée': 'Full day', 'Plusieurs jours': 'Several days', 'dès 3 h': 'from 3 h', '8 h par jour': '8 h per day', 'Le même chauffeur, du premier au dernier jour': 'The same chauffeur, from first to last day',
+    'Sprinter, minibus ou autocar, avec une berline pour vos invités d’honneur si vous le souhaitez. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.': 'Sprinter, minibus or coach, with a sedan for your guests of honour if you wish. Your quote usually arrives within 30 minutes, by WhatsApp and e-mail.',
+    'Messages': 'Messages', 'Écrivez à votre chauffeur dans votre langue : il lit votre message traduit, et ses réponses vous arrivent traduites. Aucun numéro n’est échangé.': 'Write to your chauffeur in your language: they read your message translated, and their replies reach you translated. No phone numbers are exchanged.',
+    'Une question, un changement ? Réponse en général sous 30 minutes.': 'A question, a change? Reply usually within 30 minutes.', 'Conciergerie French Class Prestige · WhatsApp': 'French Class Prestige Concierge · WhatsApp', 'Modifier ou poser une question': 'Change or ask a question', 'Fermer': 'Close', 'Envoi…': 'Sending…', 'Envoyer': 'Send',
+    'Facturation': 'Invoicing', 'À la fin de chaque course, votre reçu vous est envoyé par e-mail. Il détaille le montant hors taxes, la TVA et le total : il convient à vos notes de frais.': 'After each journey, your receipt is e-mailed to you. It details the amount before tax, VAT and the total: suitable for expense claims.',
+    'Aucun reçu pour le moment': 'No receipt yet', 'Le reçu d’un trajet apparaît ici dès que votre chauffeur l’a terminé.': 'A journey’s receipt appears here as soon as your chauffeur has completed it.', 'Voir': 'View', 'Recevoir par e-mail': 'Receive by e-mail', 'Envoyé ✓': 'Sent ✓', 'Envoi impossible': 'Sending failed',
+    'Besoin d’une facture au nom de votre société ?': 'Need an invoice in your company’s name?', 'Vos factures et relevés': 'Your invoices and statements', 'Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.': 'They are coming soon to this space. Meanwhile, the Maison e-mails them to you every month.',
+    'Objet oublié': 'Item left behind', 'Quel objet ?': 'What item?', 'Où vous le rapporter ?': 'Where should we return it?', 'Quand (facultatif)': 'When (optional)', 'Adresse à Paris ou en Île-de-France': 'Address in Paris or Île-de-France', 'Ex. demain après 18 h': 'E.g. tomorrow after 6 pm', 'Ex. écharpe en cachemire beige, sur la banquette arrière': 'E.g. beige cashmere scarf, on the back seat',
+    'Prévenir mon chauffeur': 'Alert my chauffeur', 'Annuler': 'Cancel', 'Signalé, le chauffeur vérifie': 'Reported, the chauffeur is checking', 'Retrouvé, restitution à régler': 'Found, return to be paid', 'Pas retrouvé dans le véhicule': 'Not found in the vehicle', 'Restitution réglée, en cours': 'Return paid, on its way', 'Objet rendu': 'Item returned',
+    'Mes préférences': 'My preferences', 'Les indiquer ›': 'Set them ›', 'Aucune préférence enregistrée.': 'No preference saved yet.', 'Vos préférences sont transmises à chaque chauffeur, sans que vous ayez à les répéter.': 'Your preferences are passed to every chauffeur, so you never have to repeat them.',
+    'Dites-le une fois. La Maison les transmet à chaque chauffeur, à chaque trajet. Visibles uniquement par votre chauffeur et la Maison.': 'Say it once. The Maison passes them on to every chauffeur, on every journey. Visible only to your chauffeur and the Maison.',
+    'À bord, comme vous l’aimez': 'On board, just as you like it', 'Température': 'Temperature', 'Ambiance': 'Ambience', 'Silence': 'Silence', 'Conversation': 'Conversation', 'Musique douce': 'Soft music', 'Jazz': 'Jazz', 'Eau à bord': 'Water on board', 'Plate': 'Still', 'Pétillante': 'Sparkling', 'Aucune': 'None',
+    'Langue du chauffeur': 'Chauffeur’s language', 'Ouverture de porte': 'Door opening', 'Oui, toujours': 'Yes, always', 'Seulement à l’hôtel': 'Only at the hotel', 'Non merci': 'No thank you', 'Presse à bord': 'Press on board', 'Équipement': 'Equipment', 'Siège auto': 'Child seat',
+    'Mon chauffeur préféré': 'My preferred chauffeur', 'Choisissez un chauffeur qui vous a déjà conduit. À chaque réservation, la Maison le sollicite en premier ; s’il n’est pas disponible, un autre chauffeur de la Maison vous est confié.': 'Choose a chauffeur who has already driven you. For every booking, the Maison asks them first; if unavailable, another Maison chauffeur is assigned.',
+    'Après votre premier trajet, vous pourrez choisir ici le chauffeur qui vous a conduit.': 'After your first journey, you can choose here the chauffeur who drove you.', 'Mes adresses': 'My addresses', 'Aucune adresse enregistrée pour le moment.': 'No address saved yet.', 'Proposées en un geste quand vous réservez. Ajoutez-en depuis l’écran Réserver.': 'Offered in one tap when you book. Add some from the Book screen.',
+    'Les dates qui comptent': 'Dates that matter', 'Occasion': 'Occasion', 'Ex. Anniversaire de mariage': 'E.g. Wedding anniversary', 'Jour': 'Day', 'Mois': 'Month', 'Ajouter': 'Add', 'Si vous voyagez avec nous ce jour-là, la Maison prévoit une attention discrète.': 'If you travel with us that day, the Maison plans a discreet touch.',
+    'Enregistrer': 'Save', 'Enregistré': 'Saved', 'Enregistrement…': 'Saving…', 'Modifications non enregistrées': 'Unsaved changes', 'Un mot pour votre chauffeur (facultatif)': 'A word for your chauffeur (optional)', 'Ex. siège avant reculé, arrêt fleuriste possible': 'E.g. front seat pushed back, florist stop possible', 'Note': 'Note',
+    'Adresses et dates qui comptent': 'Addresses and dates that matter', 'Mon compte': 'My account', 'E-mail': 'E-mail', 'Téléphone': 'Phone', 'Enregistré': 'Saved', 'À indiquer lors d’une réservation': 'To be given when booking', 'Compte personnel': 'Personal account', 'Actif': 'Active', 'Basculer ›': 'Switch ›', 'Client de la Maison': 'Client of the Maison', 'Personnel': 'Personal',
+    'Notifications': 'Notifications', 'Ce navigateur ne permet pas les notifications. Le suivi reste visible ici et par e-mail.': 'This browser does not support notifications. Tracking remains visible here and by e-mail.', 'Installez l’application French Class Prestige': 'Install the French Class Prestige app', 'Installer': 'Install', 'Masquer': 'Hide', 'Copier le lien': 'Copy link', 'Lien copié': 'Link copied',
+    'Vos trajets, votre chauffeur et la Maison, en un geste depuis votre écran d’accueil.': 'Your journeys, your chauffeur and the Maison, one tap from your home screen.',
+    'Accédez à votre espace': 'Access your space', 'Indiquez l’adresse e-mail utilisée pour vos demandes. Nous vous envoyons un code de connexion, sans mot de passe.': 'Enter the e-mail address used for your requests. We send you a sign-in code, no password needed.', 'Adresse e-mail': 'E-mail address', 'vous@exemple.com': 'you@example.com',
+    'Recevoir mon code': 'Receive my code', 'Me connecter': 'Sign in', 'Première fois ?': 'First time?', 'Créer mon compte': 'Create my account', 'Déjà client ?': 'Already a client?', 'Code reçu par e-mail': 'Code received by e-mail', 'Votre code est parti.': 'Your code is on its way.', 'Utiliser une autre adresse': 'Use another address', 'Recevoir un nouveau lien': 'Get a new link',
+    'Rien reçu ? Regardez dans les indésirables, ou écrivez-nous sur WhatsApp.': 'Nothing received? Check your spam folder, or write to us on WhatsApp.', 'Saisissez les 6 chiffres reçus par e-mail.': 'Enter the 6 digits received by e-mail.', 'Indiquez une adresse e-mail valide.': 'Please enter a valid e-mail address.',
+    'Vous pouvez aussi toucher le bouton de l’e-mail. Sur iPhone, pour installer l’application, préférez le code : il vous garde dans Safari.': 'You can also tap the button in the e-mail. On iPhone, to install the app, use the code: it keeps you in Safari.',
+    'Quelques informations, et votre espace est prêt : réservations, suivi de votre chauffeur, reçus et préférences à bord. Sans mot de passe : vous vous connectez avec un code reçu par e-mail.': 'A few details and your space is ready: bookings, chauffeur tracking, receipts and on-board preferences. No password: you sign in with a code received by e-mail.',
+    'Prénom': 'First name', 'Nom': 'Last name', 'Téléphone (WhatsApp de préférence)': 'Phone (WhatsApp preferred)', 'J’accepte les': 'I accept the', 'conditions de réservation': 'booking terms', 'et la politique de confidentialité de la Maison.': 'and the Maison’s privacy policy.', 'politique de confidentialité': 'privacy policy',
+    'Recevoir, de temps en temps, les nouvelles de la Maison (facultatif).': 'Receive news from the Maison from time to time (optional).', 'en une minute. Votre espace s’ouvre aussi dès votre première demande.': 'in one minute. Your space also opens with your first request.', '. Entreprises : votre accès peut aussi être créé par la Maison.': '. Companies: your access can also be created by the Maison.',
+    'J’accepte que French Class Prestige utilise ces informations pour préparer ma proposition, conformément à la': 'I agree that French Class Prestige uses this information to prepare my proposal, in accordance with the',
+    'Vos trajets,': 'Your journeys,', 'en un seul endroit.': 'in one place.', 'Où vous emmène-t-on ?': 'Where shall we take you?', 'Connexion impossible pour le moment. Réessayez.': 'Sign-in unavailable for now. Please try again.', 'Connexion impossible pour le moment.': 'Sign-in unavailable for now.', 'Connexion…': 'Signing in…', 'Un instant.': 'One moment.',
+    'Date à confirmer': 'Date to be confirmed', 'Votre chauffeur vous attend': 'Your chauffeur is waiting for you', 'Votre véhicule sur place': 'Your vehicle on site', 'Aucun trajet prévu pour le moment.': 'No journey planned yet.', 'Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.': 'Book in moments: the Maison confirms, usually within 30 minutes.', 'Réserver un trajet': 'Book a journey',
+    '8 et +': '8 and more', 'Château de Versailles': 'Palace of Versailles', 'Giverny · jardins de Monet': 'Giverny · Monet’s gardens', 'Paris en profondeur': 'Paris in depth', 'Versailles & Giverny': 'Versailles & Giverny', 'Avec un guide-conférencier': 'With a licensed guide',
+    'Langue': 'Language', 'Français': 'Français', 'English': 'English', 'Votre espace et nos messages s’affichent dans cette langue.': 'Your space and our messages appear in this language.'
+  };
+  var EN_RX = [
+    [/^(\d+) autres? trajets? à venir ›$/, function (m, n) { return n + ' more upcoming journey' + (+n > 1 ? 's' : '') + ' ›'; }],
+    [/^À venir · (\d+)$/, 'Upcoming · $1'], [/^Passées · (\d+)$/, 'Past · $1'], [/^À venir$/, 'Upcoming'], [/^Passées$/, 'Past'],
+    [/^(.+), votre chauffeur$/, 'Your chauffeur, $1'], [/^Chauffeur : (.+)$/, 'Chauffeur: $1'], [/^Votre dernier trajet · (.+)$/, 'Your last journey · $1'], [/^Votre chauffeur · (.+)$/, 'Your chauffeur · $1'],
+    [/^(\d+) passagers?$/, function (m, n) { return n + ' passenger' + (+n > 1 ? 's' : ''); }], [/^(\d+) personnes?$/, function (m, n) { return n + ' guest' + (+n > 1 ? 's' : ''); }], [/^(\d+) pers\.$/, '$1 guests'],
+    [/^Vol (.+)$/, 'Flight $1'], [/^Train (.+)$/, 'Train $1'], [/^Pour (.+)$/, 'For $1'], [/^avec (.+)$/, 'with $1'], [/^dès (.+)$/, 'from $1'], [/^Enfant (\d+)$/, 'Child $1'], [/^(\d+) ans$/, '$1 years'], [/^(\d+) ans et \+$/, '$1 and over'],
+    [/^↺ Retour : (.+)$/, '↺ Return: $1'], [/^♡ (.+) en chauffeur préféré$/, '♡ $1 as preferred chauffeur'], [/^★ (.+), mon chauffeur préféré$/, '★ $1, my preferred chauffeur'],
+    [/^Régler la restitution · (.+)$/, 'Pay for the return · $1'], [/^Régler (.+)$/, 'Pay $1'], [/^Payer (.+) et confirmer$/, 'Pay $1 and confirm'], [/^(.+) TTC$/, '$1 incl. VAT'],
+    [/^(\d+) propositions? de la Maison, à découvrir$/, function (m, n) { return n + ' proposal' + (+n > 1 ? 's' : '') + ' from the Maison to discover'; }], [/^(\d+) propositions pour vous$/, '$1 proposals for you'], [/^Votre proposition$/, 'Your proposal'],
+    [/^Annulation sans frais jusqu’à (.+) avant · détails$/, 'Free cancellation up to $1 before · details'], [/^Tarif ajusté pour cette date : (.+)$/, 'Rate adjusted for this date: $1'], [/^✓ (.+) · tarif calculé automatiquement$/, '✓ $1 · rate calculated automatically'],
+    [/^(City tour|Excursion) · (\d+) h · dès (.+)$/, function (m, k, h, p) { return k + ' · ' + h + ' h · from ' + p; }], [/^Votre chauffeur est prévenu tout de suite et vérifie son véhicule\. S’il retrouve l’objet, la restitution vous est proposée en ligne \((.+) TTC\)\. Rien à payer s’il n’est pas retrouvé\.$/, 'Your chauffeur is alerted right away and checks the vehicle. If the item is found, its return is offered online ($1 incl. VAT). Nothing to pay if it is not found.'],
+    [/^Visite commentée et billets coupe-file \(\+(.+)\)$/, 'Guided visit and skip-the-line tickets (+$1)'], [/^Mise à disposition · (\d+) h$/, 'Chauffeur at disposal · $1 h'], [/^(\d+) ans$/, '$1 years']
+  ];
+  var DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var FR_D = { 'dim.': 0, 'lun.': 1, 'mar.': 2, 'mer.': 3, 'jeu.': 4, 'ven.': 5, 'sam.': 6 }, FR_M = { 'janv.': 0, 'févr.': 1, 'mars': 2, 'avr.': 3, 'mai': 4, 'juin': 5, 'juil.': 6, 'août': 7, 'sept.': 8, 'oct.': 9, 'nov.': 10, 'déc.': 11 };
+  var FR_ML = { janvier: 'January', 'février': 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', 'août': 'August', septembre: 'September', octobre: 'October', novembre: 'November', 'décembre': 'December' };
+  function trDate(s) {
+    // « lun. 7 déc. 2026 · 09 h 30 » → « Mon 7 Dec 2026 · 09:30 » ; « 16 déc. 2026 » → « 16 Dec 2026 »
+    return s.replace(/(dim\.|lun\.|mar\.|mer\.|jeu\.|ven\.|sam\.) (\d{1,2}) (janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.)/g, function (m, d, n, mo) { return DAYS_EN[FR_D[d]] + ' ' + n + ' ' + MONTHS_EN[FR_M[mo]]; })
+      .replace(/\b(\d{1,2}) (janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.) (\d{4})/g, function (m, n, mo, y) { return n + ' ' + MONTHS_EN[FR_M[mo]] + ' ' + y; })
+      .replace(/(\d{2}) h (\d{2})/g, '$1:$2');
+  }
+  function trSeg(t) {
+    if (EN[t] != null) return EN[t];
+    for (var i = 0; i < EN_RX.length; i++) if (EN_RX[i][0].test(t)) return t.replace(EN_RX[i][0], EN_RX[i][1]);
+    if (FR_ML[t]) return FR_ML[t];
+    return null;
+  }
+  function tr(s) {
+    if (!CL.en || !s) return s;
+    var t = s.trim(); if (!t) return s;
+    var out = trSeg(t);
+    if (out == null && t.indexOf(' · ') > 0) { var parts = t.split(' · '), any = false; parts = parts.map(function (p) { var x = trSeg(p); if (x != null) { any = true; return x; } return p; }); if (any) out = parts.join(' · '); }
+    if (out == null) out = t;
+    out = trDate(out);
+    return out === t ? s : s.replace(t, out);
+  }
+  function trDom(el) {
+    if (!CL.en || !el) return;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(function (x) { if (x.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode.nodeName)) return; var v = tr(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; });
+    (el.querySelectorAll ? el.querySelectorAll('[placeholder],[aria-label],[title]') : []).forEach(function (e) { ['placeholder', 'aria-label', 'title'].forEach(function (a) { var v = e.getAttribute(a); if (v) { var t2 = tr(v); if (t2 !== v) e.setAttribute(a, t2); } }); });
+  }
+  if (CL.en) {
+    document.documentElement.lang = 'en';
+    var _cf = window.confirm; window.confirm = function (m) { return _cf.call(window, tr(m)); };
+    try { new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (x) { if (x.nodeType === 1) trDom(x); else if (x.nodeType === 3 && x.parentNode) { var v = tr(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; } }); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  }
 
   var S = { view: 'loading', me: null, account: 'perso', sec: 'home', tab: 'up', trips: null, role: '', email: '', err: '', busy: false,
     prefs: null, dates: [], choices: null, prefsDirty: false, prefsMsg: '', pj: null, pjErr: {}, pjMsg: '', pjDone: '' };
@@ -432,7 +574,7 @@
   }
   function headHome() {
     var me = S.me, first = cap(me.contact.first_name || ''), a = acc();
-    var h = '<div class="es-head"><div class="es-row"><span class="k">' + (a.kind === 'company' ? 'Mobilité · ' + esc(a.name) : a.kind === 'partner' ? 'Partenaire · ' + esc(a.name) : 'Mon voyage') + '</span>';
+    var h = '<div class="es-head"><div class="es-row"><span class="k">' + (a.kind === 'company' ? 'Mobilité · ' + esc(a.name) : a.kind === 'partner' ? 'Partenaire · ' + esc(a.name) : 'French Class Prestige') + '</span>';
     if (me.accounts.length > 1) h += '<span class="es-chips">' + me.accounts.map(function (x) { return '<button type="button" class="es-badge" data-acct="' + esc(x.id) + '" aria-pressed="' + (x.id === S.account) + '">' + esc(x.kind === 'personal' ? 'Personnel' : x.name) + '</button>'; }).join('') + '</span>';
     return h + '</div><h1>' + greet() + (first ? ',<br><em>' + esc(first) + '.</em>' : '.') + '</h1></div>';
   }
@@ -558,37 +700,60 @@
       '<button type="button" class="x" data-pushclose="1" aria-label="' + (CL.en ? 'No thanks' : 'Non merci') + '">✕</button></div>';
   }
 
+  /* Mon voyage : réserver d'un geste, le prochain trajet, ce qui demande une action. Rien n'y apparaît deux fois. */
+  var SERVICES = [['transfer', 'Transfert', 'Aéroport, gare, hôtel', 'M4 17h16M7 17l3-6h4l3 6M9 11l1-3h4l1 3'], ['dispo', 'Mise à disposition', 'Votre chauffeur, à l’heure ou à la journée', 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],
+    ['tour', 'Excursion', 'Versailles, Giverny, Paris…', 'M3 20l6-12 4 7 3-4 5 9z'], ['custom', 'Sur mesure', 'Voyage, conciergerie, événement', 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z']];
+  function bookTiles() {
+    var perso = S.account === 'perso';
+    return '<div class="es-svc">' + SERVICES.filter(function (x) { return x[0] !== 'custom' || perso; }).filter(function (x) { return x[0] !== 'tour' || catalog().length; }).map(function (x) {
+      var attrs = x[0] === 'custom' ? 'data-sec="projects" data-new="1"' : 'data-sec="book" data-newbk="1" data-mode="' + x[0] + '"';
+      return '<button type="button" class="es-svct" ' + attrs + '><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="' + x[3] + '"/></svg><b>' + x[1] + '</b><small>' + x[2] + '</small></button>';
+    }).join('') + '</div>';
+  }
+  function againChips() {
+    if (!canBook()) return '';
+    var hb = habits(), last = hb[0], chips = [];
+    hb.forEach(function (t) { chips.push('<button type="button" class="es-chip" data-again="' + esc(t.reference) + '">' + esc(shortRoute(t)) + '</button>'); });
+    if (last) chips.push('<button type="button" class="es-chip" data-again="' + esc(last.reference) + '" data-rev="1">↺ Retour : ' + esc(shortRoute({ origin: last.destination, destination: last.origin })) + '</button>');
+    return chips.length ? '<div class="es-again"><span class="es-k8">Refaire un trajet</span><div class="es-chips">' + chips.join('') + '</div></div>' : '';
+  }
+  function todo() {
+    var rows = [], done = trips().filter(function (t) { return rideDone(t) || (!t.upcoming && /closed|mission|accepted/.test(t.status)); }).sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; });
+    var last = done[0], recent = last && last.date && (Date.now() - new Date(last.date + 'T12:00:00').getTime()) < 8 * 86400000;
+    var row = function (k, title, sub, act) { return '<div class="es-todo"><span class="es-k">' + k + '</span><span class="t">' + title + '</span>' + (sub ? '<span class="es-meta">' + sub + '</span>' : '') + (act ? '<div class="es-chips">' + act + '</div>' : '') + '</div>'; };
+    if (last && recent) {
+      var acts = [];
+      if (last.reviewUrl && !last.review) acts.push('<a class="es-chip" href="' + esc(last.reviewUrl) + '" target="_blank" rel="noopener">★ Noter ce trajet</a>');
+      if (last.receipt) acts.push('<a class="es-chip" href="' + esc(last.receipt) + '" target="_blank" rel="noopener">Mon reçu</a>');
+      if (last.chauffeur && last.chauffeur.id && !(S.prefs && S.prefs.driver === last.chauffeur.id) && S.choices && S.choices !== 'off') acts.push('<button type="button" class="es-chip" data-favdrv="' + esc(last.chauffeur.id) + '">♡ ' + esc(firstName(last.chauffeur.name)) + ' en chauffeur préféré</button>');
+      if (last.canLost) acts.push('<button type="button" class="es-chip" data-sec="trips" data-tab="past">J’ai oublié un objet</button>');
+      if (acts.length || last.lost) rows.push(row('Votre dernier trajet · ' + esc(fmtDate(last.date, last.time)), esc(shortRoute(last)) + (last.chauffeur ? ' · avec ' + esc(firstName(last.chauffeur.name)) : ''), last.lost ? 'Objet oublié : ' + esc(last.lost.label) : '', acts.join('')));
+    }
+    trips().forEach(function (t) { if (t !== last && t.lost && ['found'].indexOf(t.lost.state) >= 0) rows.push(row('Objet oublié', esc(t.lost.object), esc(t.lost.label), '<button type="button" class="es-chip" data-act="lostpay" data-ref="' + esc(t.reference) + '">Régler la restitution · ' + t.lost.price + ' €</button>')); });
+    projects().concat(trips().filter(function (t) { return t.proposals; })).forEach(function (p) {
+      var P = p.proposals;
+      if (P && P.offers && P.offers.length && P.pick == null) rows.push(row('Propositions reçues', esc(p.destination || shortRoute(p)), P.offers.length + ' proposition' + (P.offers.length > 1 ? 's' : '') + ' de la Maison, à découvrir', '<button type="button" class="es-chip" data-sec="' + (p.kind === 'project' ? 'projects' : 'trips') + '">Voir et choisir ›</button>'));
+      else if (P && P.pick != null && !P.paid && !(P.offers[P.pick] || {}).agency) rows.push(row('À régler', esc(P.offers[P.pick].title), '', '<button type="button" class="es-chip" data-act="payoffer" data-ref="' + esc(p.reference) + '">Régler ›</button>'));
+      else if (p.kind === 'project' && !isDone(p.status) && !P) rows.push(row('Projet en cours', esc((KIND_L[p.subcategory] || 'Projet') + ' · ' + (p.destination || '')), esc(p.statusLabel), '<button type="button" class="es-chip" data-sec="projects">Suivre ›</button>'));
+    });
+    return rows.length ? '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">À suivre</span>' + rows.join('') + '</div>' : '';
+  }
   function secHome() {
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
     var up = upcoming(), n = up[0], h = '';
     if (n) {
-      h += '<div class="es-next"><div class="es-row"><span class="es-k">Prochaine prise en charge</span><span class="es-chipst' + (n.chauffeur ? '' : ' n') + '">' + esc(n.chauffeur ? 'Chauffeur attribué' : n.statusLabel) + '</span></div>' +
+      h += '<div class="es-next"><div class="es-row"><span class="es-k">Votre prochain trajet</span>' + (n.chauffeur ? '' : '<span class="es-chipst n">' + esc(n.statusLabel) + '</span>') + '</div>' +
         '<span class="es-when2">' + esc(fmtDate(n.date, n.time)) + '</span>' + itin(n) +
         ([n.flight ? 'Vol ' + n.flight : '', n.train ? 'Train ' + n.train : '', n.traveller ? 'Pour ' + n.traveller : ''].filter(Boolean).length ? '<span class="es-meta">' + esc([n.flight ? 'Vol ' + n.flight : '', n.train ? 'Train ' + n.train : '', n.traveller ? 'Pour ' + n.traveller : ''].filter(Boolean).join(' · ')) + '</span>' : '') +
         (n.ride && n.ride.status ? rideHtml(n.ride) : '') +
         (n.arrival ? '<span class="es-k">' + (CL.en ? 'Your chauffeur is waiting for you' : 'Votre chauffeur vous attend') + '</span><img alt="' + (CL.en ? 'Your vehicle on site' : 'Votre véhicule sur place') + '" src="' + API + 'arrival?ref=' + encodeURIComponent(n.reference) + '" style="width:100%;border-radius:6px;display:block">' : '') +
         (n.chauffeur ? '<div class="es-drv"><span class="es-av">' + drvAv(n) + '</span><span style="display:flex;flex-direction:column;gap:2px;flex:1"><span style="font-size:14px">' + esc(firstName(n.chauffeur.name)) + ', votre chauffeur</span><span class="es-meta" style="font-size:12px">' + esc([n.chauffeur.vehicle, n.chauffeur.plate].filter(Boolean).join(' · ')) + '</span></span></div>' : '<span class="es-meta">Votre chauffeur vous est présenté dès qu’il est attribué, la veille au plus tard.</span>') +
-        (n.receipt ? '<a class="es-main-btn" href="' + esc(n.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a>' : '') +
-        (n.receipt ? '' : chatOk(n) ? '<button type="button" class="es-main-btn" data-act="chat" data-ref="' + esc(n.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (n.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '<a class="es-main-btn" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + n.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a>') + '</div>';
-    } else {
-      h += '<div class="es-next"><span class="es-k">Votre prochain trajet</span><span class="t">Aucun trajet prévu pour le moment.</span><span class="es-meta">Réservez en quelques instants : la Maison vous confirme, en général sous 30 minutes.</span>' + bookBtn('es-main-btn', 'Réserver un trajet') + '</div>';
+        (n.receipt ? '<a class="es-main-btn" href="' + esc(n.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a>' : chatOk(n) ? '<button type="button" class="es-main-btn" data-act="chat" data-ref="' + esc(n.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (n.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '') +
+        (up.length > 1 ? '<button type="button" class="es-link" data-sec="trips" style="align-self:center;color:var(--gold-t)">' + (up.length - 1) + ' autre' + (up.length > 2 ? 's' : '') + ' trajet' + (up.length > 2 ? 's' : '') + ' à venir ›</button>' : '') + '</div>';
     }
-    h += '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Demandez à la Maison…</span><i>›</i></a>';
-    if (up.length > 1) {
-      h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Ensuite</span>' + up.slice(1, 3).map(function (t) { return '<button type="button" class="es-hab" data-sec="trips"><span>' + esc(shortRoute(t)) + '<small>' + esc(fmtDate(t.date, t.time)) + '</small></span><em>' + esc(t.statusLabel) + '</em></button>'; }).join('') + '</div>';
-    }
-    var hb = canBook() ? habits() : [];
-    if (hb.length) {
-      h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Vos trajets habituels</span>' + hb.map(function (t) { return '<button type="button" class="es-hab" data-again="' + esc(t.reference) + '"><span>' + esc(shortRoute(t)) + '<small>' + esc(t.passengers ? t.passengers + (t.passengers > 1 ? ' passagers' : ' passager') : 'Même trajet, mêmes préférences') + '</small></span><em>Réserver ›</em></button>'; }).join('') + '</div>';
-    }
-    var pj = projects().filter(function (p) { return !isDone(p.status); })[0];
-    if (pj) h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Mon projet en cours</span>' + projectCard(pj) + '</div>';
-    else if (S.account === 'perso') h += '<button type="button" class="es-hab" data-sec="projects" data-new="1" style="border-color:#B08D4F;background:#F6F1E7"><span><b style="font-family:\'Cormorant Garamond\',Georgia,serif;font-weight:400;font-size:21px">Composer un projet</b><small>Voyage, expérience, conciergerie, hébergement</small></span><em>›</em></button>';
-    var last = trips().filter(function (t) { return (!t.upcoming || rideDone(t)) && /closed|mission|accepted/.test(t.status); }).sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; })[0];
-    if (last) h += '<div class="es-wc"><span class="es-k">Votre dernier trajet · ' + esc(fmtDate(last.date, last.time)) + '</span><span style="font-size:14px">' + esc(shortRoute(last)) + (last.chauffeur ? ' · avec ' + esc(firstName(last.chauffeur.name)) : '') + '</span>' +
-      '<div class="es-chips">' + (last.chauffeur && last.chauffeur.id && !(S.prefs && S.prefs.driver === last.chauffeur.id) && S.choices && S.choices !== 'off' ? '<button type="button" class="es-chip" data-favdrv="' + esc(last.chauffeur.id) + '">★ ' + esc(firstName(last.chauffeur.name)) + ', mon chauffeur préféré</button>' : '') + (canBook() && last.origin && last.destination && last.origin !== 'Mise à disposition' ? '<button type="button" class="es-chip" data-again="' + esc(last.reference) + '" data-rev="1">Trajet retour</button>' : '') + '<a class="es-chip" style="display:inline-flex;align-items:center;text-decoration:none" href="' + wa('Bonjour, au sujet de mon trajet ' + last.reference + '.') + '" target="_blank" rel="noopener">Un mot à la Maison</a></div></div>';
-    h += pushCard();
-    h += installCard();
+    if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
+    h += todo();
+    h += '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
     return h;
   }
 
@@ -669,7 +834,9 @@
       '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-row" style="margin:0 8px"><span class="es-k">Mes préférences</span><button type="button" class="es-link" data-sec="prefs" style="color:var(--gold-t);text-decoration:underline;padding:0;font-size:12px">Modifier</button></span>' +
       '<div class="es-list">' + (rows.length ? rows.map(function (r) { return '<div class="es-li"><span>' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') : '<div class="es-li"><span class="es-note">Aucune préférence enregistrée.</span><button type="button" class="es-link" data-sec="prefs" style="color:var(--gold-t)">Les indiquer ›</button></div>') + '</div>' +
       '<span class="es-note" style="margin:0 8px;font-size:12px">Vos préférences sont transmises à chaque chauffeur, sans que vous ayez à les répéter.</span></div>';
+    h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Langue · Language</span><div class="es-seg" role="group" aria-label="Langue"><button type="button" data-lang="fr" aria-pressed="' + !CL.en + '">Français</button><button type="button" data-lang="en" aria-pressed="' + CL.en + '">English</button></div><span class="es-note" style="margin:0 8px;font-size:12px">Votre espace et nos messages s’affichent dans cette langue.</span></div>';
     h += pushRow();
+    h += installCard();
     if (pl.length || (S.dates || []).length) {
       h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Adresses et dates qui comptent</span><div class="es-list">' +
         pl.map(function (p) { return '<div class="es-li"><span>★ ' + esc(p.label) + '</span><span class="v m">' + esc(p.address.length > 32 ? p.address.slice(0, 31) + '…' : p.address) + '</span></div>'; }).join('') +
@@ -760,7 +927,7 @@
   function newBk() {
     return { step: 'form', mode: 'transfer', route: '', date: '', time: '', origin: '', destination: '', origin_ll: null, origin_pc: null, destination_ll: null, destination_pc: null,
       flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', gPax: 12, bagS: 1, bagC: 1, tier: 'e', ret: false, ret_date: '', ret_time: '', ret_flight: '',
-      greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', note: '', phone: '' };
+      greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', note: '', phone: '', exc: '', guide: false };
   }
   function readBk() {
     var f = root.querySelector('form[data-form="book"]'); if (!f || !S.bk) return;
@@ -777,7 +944,11 @@
     var total = ['c', 'e', 's', 'v'].indexOf(tier) >= 0 && T[tier] ? T[tier] : 0;
     return { vanOnly: vanOnly, big: big, tier: tier, air: air, gare: gare, greeterOk: greeterOk, total: total };
   }
+  /* City tours et excursions à prix fixe (catalogue de la Maison, mêmes tarifs que le site). */
+  function catalog() { return (S.me && S.me.catalog) || []; }
+  function excOf(B) { return catalog().filter(function (x) { return x.kind + ':' + x.k === B.exc; })[0] || null; }
   function pricingOf(B, d) {
+    if (B.mode === 'tour') { var X = excOf(B) || {}; return { mode: X.kind === 'excursion' ? 'excursion' : 'tour', tour: X.k || '', exc: X.k || '', guide: !!B.guide && !!X.guide, tier: d.tier, pax: B.pax, bag_s: B.bagS, bag_c: B.bagC }; }
     return { mode: B.mode === 'dispo' ? 'dispo' : 'transfer', tier: d.tier, pax: B.pax, bag_s: B.bagS, bag_c: B.bagC, ret: B.mode === 'transfer' && !!B.ret, greeter: !!B.greeter && d.greeterOk,
       dur: B.dur, mad_h: B.madH, mad_d: B.madD, origin_ll: B.origin_ll, dest_ll: B.destination_ll, origin_pc: B.origin_pc, dest_pc: B.destination_pc };
   }
@@ -787,7 +958,7 @@
     clearTimeout(qTimer);
     qTimer = setTimeout(function () {
       var d = bkDerived(B), body = { pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination, date: B.date || '', time: B.time || '' };
-      if (d.big || (B.mode === 'transfer' && (B.origin.trim().length < 3 || B.destination.trim().length < 3))) { S.bkQ = { tiers: {}, totals: {}, label: '' }; render(); return; }
+      if (d.big || (B.mode === 'tour' && !excOf(B)) || (B.mode === 'transfer' && (B.origin.trim().length < 3 || B.destination.trim().length < 3))) { S.bkQ = { tiers: {}, totals: {}, label: '' }; render(); return; }
       var key = JSON.stringify(body); if (S.bkQ && S.bkQ.key === key) return;
       S.bkQ = { key: key, tiers: (S.bkQ && S.bkQ.tiers) || {}, totals: (S.bkQ && S.bkQ.totals) || {}, loading: true }; render();
       api('quote', { method: 'POST', body: body }).then(function (j) {
@@ -877,10 +1048,12 @@
   }
   function bkRecap(B, d) {
     var rows = [], tr = B.mode === 'transfer';
-    rows.push(['Prestation', tr ? 'Transfert' : 'Mise à disposition']);
+    var X = B.mode === 'tour' ? excOf(B) : null;
+    rows.push(['Prestation', tr ? 'Transfert' : X ? (X.kind === 'excursion' ? 'Excursion · ' : 'City tour · ') + X.n + ' · ' + X.h + ' h' + (B.guide && X.guide ? ' · avec guide-conférencier' : '') : 'Mise à disposition']);
     rows.push(['Prise en charge', B.origin || 'À préciser']);
     if (tr) rows.push(['Destination', B.destination || 'À préciser']);
-    else rows.push(['Durée', B.dur === 'hour' ? B.madH + ' h' : B.dur === 'days' ? B.madD + ' jours · 8 h par jour' : B.dur === 'half' ? 'Demi-journée · 4 h' : 'Journée · 8 h']);
+    else if (X) {}
+    else if (B.mode !== 'tour') rows.push(['Durée', B.dur === 'hour' ? B.madH + ' h' : B.dur === 'days' ? B.madD + ' jours · 8 h par jour' : B.dur === 'half' ? 'Demi-journée · 4 h' : 'Journée · 8 h']);
     rows.push(['Date et heure', (B.date ? fmtDate(B.date, B.time) : 'À préciser')]);
     var pdb = prefDriver(); if (pdb) rows.push(['Chauffeur', '★ ' + pdb.name + ' (préféré), sollicité en premier']);
     if (B.flight && d.air) rows.push(['Vol', B.flight.toUpperCase()]);
@@ -923,7 +1096,15 @@
     }
     var h = '<form class="es-card es-bk" data-form="book" novalidate>' +
       '<span class="es-k">Paris</span><h2>Réserver votre chauffeur</h2>' +
-      '<div class="es-seg" role="group" aria-label="Prestation"><button type="button" data-bk="mode" data-v="transfer" aria-pressed="' + tr + '">Transfert</button><button type="button" data-bk="mode" data-v="dispo" aria-pressed="' + !tr + '">Mise à disposition</button></div>';
+      '<div class="es-seg' + (catalog().length ? ' three' : '') + '" role="group" aria-label="Prestation"><button type="button" data-bk="mode" data-v="transfer" aria-pressed="' + tr + '">Transfert</button><button type="button" data-bk="mode" data-v="dispo" aria-pressed="' + (B.mode === 'dispo') + '">Mise à disposition</button>' + (catalog().length ? '<button type="button" data-bk="mode" data-v="tour" aria-pressed="' + (B.mode === 'tour') + '">Excursion</button>' : '') + '</div>';
+    if (B.mode === 'tour') {
+      var X0 = excOf(B);
+      h += '<div class="es-grp"><span class="es-lb">Votre excursion</span><div class="es-dur">' + catalog().map(function (x) {
+        var key = x.kind + ':' + x.k;
+        return '<button type="button" data-bk="exc" data-v="' + key + '" aria-pressed="' + (B.exc === key) + '"><span>' + esc(x.n) + '</span><span class="sub">' + (x.kind === 'excursion' ? 'Excursion' : 'City tour') + ' · ' + x.h + ' h · dès ' + fmtE(x.from) + '</span></button>';
+      }).join('') + '</div>' + (X0 && X0.guide ? tg('guide', B.guide, 'Avec un guide-conférencier', X0.kind === 'excursion' ? 'Visite commentée et billets coupe-file (+' + fmtE(X0.guideFee) + ')' : 'Un guide-conférencier vous accompagne pendant le circuit') : '') +
+        '<span class="es-note" style="font-size:12px">Une autre envie (Champagne, Loire, Normandie, Fontainebleau…) ? <a href="#" data-sec="projects" data-new="1" style="color:var(--gold-t)">Composez un projet sur mesure</a>.</span></div>';
+    }
     h += '<div class="es-form">' +
       '<label class="full">Prise en charge<input name="origin" value="' + esc(B.origin) + '" placeholder="' + (tr ? 'Adresse, hôtel, aéroport ou gare' : 'Adresse ou hôtel à Paris') + '" autocomplete="off" data-addr-in="origin"><div class="es-sug" data-sug="origin">' + sugHtml('origin') + '</div>' + addrChips('origin') + favBtn('origin') + err('origin') + '</label>' +
       (tr ? '<label class="full">Destination<input name="destination" value="' + esc(B.destination) + '" placeholder="Adresse, hôtel, aéroport ou gare" autocomplete="off" data-addr-in="destination"><div class="es-sug" data-sug="destination">' + sugHtml('destination') + '</div>' + addrChips('destination') + favBtn('destination') + err('destination') + '</label>' +
@@ -935,7 +1116,7 @@
       (d.gare ? '<label class="full">Numéro de train (facultatif)<input name="train" value="' + esc(B.train) + '" placeholder="Ex. TGV 6201"></label>' : '') +
       '</div>';
     if (d.greeterOk) h += '<button type="button" class="es-tg gold" data-bk="greeter" aria-pressed="' + !!B.greeter + '"><span class="tx"><span>Service Greeter · CDG &amp; Orly</span><span class="sub">Un agent d’accueil spécialisé vous attend à la porte de l’avion : passage accéléré des contrôles, bagages, remise à votre chauffeur. 250 € + 50 € par personne supplémentaire.</span></span><span class="sw"><i></i></span></button>';
-    if (!tr) {
+    if (B.mode === 'dispo') {
       h += '<div class="es-grp"><span class="es-lb">Durée</span><div class="es-dur">' + DURS.map(function (x) { return '<button type="button" data-bk="dur" data-v="' + x[0] + '" aria-pressed="' + (B.dur === x[0]) + '"><span>' + x[1] + '</span><span class="sub">' + x[2] + '</span></button>'; }).join('') + '</div>' +
         (B.dur === 'hour' ? stepper('madH', B.madH + ' h', 'Nombre d’heures') : '') + (B.dur === 'days' ? stepper('madD', B.madD + ' j', 'Nombre de jours') : '') +
         '<div class="es-promise"><span class="st">✦</span><span><b>' + (B.dur === 'days' ? 'Le même chauffeur, du premier au dernier jour' : 'Votre chauffeur reste à vos côtés') + '</b><span>' + (B.dur === 'days' ? 'Il connaît votre programme et vos préférences. En cas d’imprévu, la Maison désigne aussitôt un remplaçant, déjà informé de tout : vous êtes prévenu, rien ne s’interrompt.' : 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.') + '</span></span></div>' +
@@ -1004,13 +1185,14 @@
   }
   function submitBk() {
     var B = S.bk, d = bkDerived(B), tr = B.mode === 'transfer';
-    var hours = !tr ? (B.dur === 'hour' ? B.madH : B.dur === 'half' ? 4 : 8) : 0;
+    var X = B.mode === 'tour' ? excOf(B) : null;
+    var hours = X ? X.h : !tr ? (B.dur === 'hour' ? B.madH : B.dur === 'half' ? 4 : 8) : 0;
     var lines = bkRecap(B, d).filter(function (r) { return ['Prise en charge', 'Destination', 'Date et heure'].indexOf(r[0]) < 0; }).map(function (r) { return r[0] + ' : ' + r[1]; });
     lines.push('Total indiqué : ' + (d.total ? fmtE(d.total) : 'tarif sur mesure'));
     var paxN = d.big ? B.gPax : ({ '1-3': 3, '4-7': 7 })[B.pax] || 1;
     var pay = payOn() && d.total;
-    var body = { mode: tr ? 'transfer' : 'hourly', date: B.date, time: B.time, origin: B.origin, destination: tr ? B.destination : 'Mise à disposition', hours: hours, passengers: paxN, luggage: B.bagS + B.bagC,
-      flight: d.air ? B.flight : '', train: d.gare ? B.train : '', range: d.big ? 'p' : d.tier, for_other: !!B.other, pax_name: B.pax_name, pax_phone: B.pax_phone, pax_email: B.pax_email, note: B.note, phone: B.phone, locale: 'fr', summary: lines };
+    var body = { mode: X ? 'tour' : tr ? 'transfer' : 'hourly', date: B.date, time: B.time, origin: B.origin, destination: X ? (X.kind === 'excursion' ? 'Excursion · ' : 'City tour · ') + X.n : tr ? B.destination : 'Mise à disposition', hours: hours, passengers: paxN, luggage: B.bagS + B.bagC,
+      flight: d.air ? B.flight : '', train: d.gare ? B.train : '', range: d.big ? 'p' : d.tier, for_other: !!B.other, pax_name: B.pax_name, pax_phone: B.pax_phone, pax_email: B.pax_email, note: B.note, phone: B.phone, locale: CL.lang, summary: lines };
     if (pay) { body.pricing = pricingOf(B, d); body.expected_total = d.total; if (PAYTEST) body.paytest = 1; }
     set({ busy: true, bkMsg: '' });
     api('book', { method: 'POST', body: body }).then(function (j) {
@@ -1141,6 +1323,7 @@
     }
     var keepFocus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.name : null;
     root.innerHTML = dash ? body : top + hero + '</div><main class="es-main">' + body + '</main>';
+    trDom(root);
     var inp = root.querySelector('input[name="email"]');
     if (inp && S.view === 'login' && !S.busy) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
     else if (keepFocus) { var el = root.querySelector('[name="' + keepFocus + '"]'); if (el) try { el.focus({ preventScroll: true }); } catch (e) {} }
@@ -1216,6 +1399,8 @@
       try { saved = localStorage.getItem('fcp_espace_acct') || ''; } catch (e) {}
       var ids = j.accounts.map(function (a) { return a.id; });
       var acct = ids.indexOf(saved) > -1 ? saved : (j.accounts.length > 1 ? j.accounts[1].id : 'perso');
+      var stl = ''; try { stl = localStorage.getItem('fcp_lang') || ''; } catch (x) {}
+      if (!stl && (j.lang === 'fr' || j.lang === 'en') && j.lang !== CL.lang) { try { localStorage.setItem('fcp_lang', j.lang); } catch (x) {} location.reload(); return; }
       S.me = j; S.account = acct; S.view = 'dash';
       rtConnect(j.live, function () { refreshTrips(); if (typeof CH !== 'undefined' && CH.ref) chatLoad(); });
       var m = /#(trajets|projets|preferences)/.exec(location.hash);
@@ -1232,7 +1417,7 @@
 
 
   // ---------- Messagerie avec le chauffeur (traduite, sans échange de numéros) ----------
-  var CL = (function () { var l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'fr').slice(0, 2).toLowerCase(); return { lang: l, en: l !== 'fr' }; })();
+
   var CH = { ref: '', data: null, timer: null, sending: false, err: '' };
   (function () {
     var st = document.createElement('style');
@@ -1274,7 +1459,7 @@
   }
   function chatLoad() {
     if (!CH.ref) return;
-    api('chat?ref=' + encodeURIComponent(CH.ref) + '&lang=' + CL.lang).then(function (j) {
+    api('chat?ref=' + encodeURIComponent(CH.ref) + '&lang=' + CL.chat).then(function (j) {
       if (j.ok) { var changed = !CH.data || CH.data.msgs.length !== j.msgs.length; CH.data = j; if (changed) chatRender(); }
       else { CH.err = j.message || chatT('Messagerie indisponible.', 'Messaging unavailable.'); chatRender(); }
     });
@@ -1299,7 +1484,7 @@
     var el = document.getElementById('es-chat'); var ta = el && el.querySelector('textarea'); var t = ta ? ta.value.trim() : '';
     if (!t || CH.sending) return;
     CH.sending = true; CH.err = '';
-    api('chat', { method: 'POST', body: { ref: CH.ref, text: t, lang: CL.lang } }).then(function (j) {
+    api('chat', { method: 'POST', body: { ref: CH.ref, text: t, lang: CL.chat } }).then(function (j) {
       CH.sending = false;
       if (j.ok) { CH.data = j; ta.value = ''; } else CH.err = j.message || chatT('Message non envoyé.', 'Message not sent.');
       chatRender();
@@ -1307,7 +1492,7 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
     readPj(); readNote(); readBk();
     if (t.dataset.again) {
@@ -1328,15 +1513,20 @@
     if (t.dataset.fill) { S.bk[t.dataset.fill] = t.dataset.addr; render(); geocode(t.dataset.fill); return; }
     if (t.dataset.fav) { saveFav(t.dataset.fav); return; }
     if (t.dataset.delplace != null) { S.prefs.places.splice(+t.dataset.delplace, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
-    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
+    if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; }
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); return; }
-    if (t.dataset.sec) { S.sec = t.dataset.sec; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
+    if (t.dataset.sec) { S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
     if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }
     if (t.dataset.pref) { var k = t.dataset.pref, v = t.dataset.val; S.prefs = S.prefs || {}; S.prefs[k] = S.prefs[k] === v ? '' : v; set({ prefsDirty: true, prefsMsg: '' }); return; }
     if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     var act = t.dataset.act;
     if (act === 'chat') { openChat(t.dataset.ref); return; }
+    if (t.dataset.lang) {
+      var lg = t.dataset.lang; try { localStorage.setItem('fcp_lang', lg); } catch (x) {}
+      api('lang', { method: 'POST', body: { lang: lg } }).then(function () { location.reload(); }).catch(function () { location.reload(); });
+      return;
+    }
     if (act === 'pickoffer') {
       if (!confirm(t.dataset.ag ? 'Confirmer ce choix ? Vos coordonnées sont transmises à l’agence, qui vous contacte pour finaliser et régler votre voyage.' : 'Confirmer ce choix ? Vous serez dirigé vers le paiement sécurisé.')) return;
       t.disabled = true; t.textContent = 'Enregistrement…';
@@ -1409,7 +1599,7 @@
       if (!P.consent) E.consent = 'Merci d’accepter le traitement de votre demande.';
       if (Object.keys(E).length) { set({ pjErr: E, pjMsg: '' }); return; }
       set({ busy: true, pjErr: {}, pjMsg: '' });
-      api('project', { method: 'POST', body: { kind: P.kind, destination: P.destination, date_start: P.date_start, date_end: P.date_end || '', travellers: +P.travellers, wishes: P.wishes || '', phone: P.phone || '', consent: true, locale: 'fr' } }).then(function (j) {
+      api('project', { method: 'POST', body: { kind: P.kind, destination: P.destination, date_start: P.date_start, date_end: P.date_end || '', travellers: +P.travellers, wishes: P.wishes || '', phone: P.phone || '', consent: true, locale: CL.lang } }).then(function (j) {
         if (j.ok) { S.busy = false; S.pj = null; S.pjDone = j.reference || ''; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} }
         else if (j.__status === 401) set({ busy: false, view: 'login', me: null });
         else set({ busy: false, pjErr: j.errors || {}, pjMsg: j.message || (j.errors ? 'Vérifiez les champs indiqués.' : 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.') });
@@ -1436,6 +1626,7 @@
       if (!su.terms) er.terms = 'Acceptez les conditions de réservation pour continuer.';
       if (Object.keys(er).length) { set({ su: su, suErr: er, err: '' }); return; }
       set({ su: su, suErr: {}, busy: true, err: '', email: su.email });
+      su.locale = CL.lang;
       api('signup', { method: 'POST', body: su }).then(function (j) {
         if (j.ok) set({ busy: false, view: 'sent', welcome: true });
         else set({ busy: false, suErr: j.errors || {}, err: j.errors ? '' : (j.message || 'La création n’a pas abouti. Réessayez.') });

@@ -50,6 +50,21 @@ final class PriceCalculator
     ];
     public const GREETER = 250;
 
+    /** Catalogue des city tours et excursions à prix fixe (Mon espace), mêmes tarifs que le site. @return array<int,array<string,mixed>> */
+    public static function catalog(): array
+    {
+        $out = [];
+        foreach (self::TOURS as $k => $t) {
+            if ($t['P'] !== null) {
+                $out[] = ['k' => $k, 'kind' => 'tour', 'n' => $t['n'], 'h' => $t['h'], 'from' => $t['P']['c'], 'guide' => $t['G'] !== null];
+            }
+        }
+        foreach (self::EXCS as $k => $x) {
+            $out[] = ['k' => $k, 'kind' => 'excursion', 'n' => $x['n'], 'h' => $x['h'], 'from' => $x['P']['c'], 'guide' => true, 'guideFee' => $x['h'] <= 6 ? 300 : 450];
+        }
+        return $out;
+    }
+
     public const GRID_OPTION = 'fcp_price_grid';
     /** Libellés de la grille modifiable dans la Console (onglet Finances). */
     public const GRID_ROWS = [

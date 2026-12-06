@@ -102,6 +102,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/quote', ['methods' => 'POST', 'callback' => [$this, 'quote'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/push', ['methods' => 'GET,POST', 'callback' => [$this, 'push'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/manifest', ['methods' => 'GET', 'callback' => [$this, 'manifest'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/lang', ['methods' => 'POST', 'callback' => [$this, 'lang'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/offer', ['methods' => 'POST', 'callback' => [$this, 'pickOffer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/lost', ['methods' => 'POST', 'callback' => [$this, 'lost'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
@@ -304,8 +305,26 @@ final class PortalController
             'features' => ['book' => true, 'chat' => true, 'pay' => $this->payLive()],
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== ''],
             'accounts' => $accounts,
+            'catalog'  => \FCP\Horizon\Domain\Pricing\PriceCalculator::catalog(),
+            'lang'     => in_array((string) ($contact['preferred_language'] ?? ''), ['fr', 'en'], true) ? (string) $contact['preferred_language'] : '',
             'live'     => \FCP\Horizon\Support\Live::client('c', $contactId),
         ], 200));
+    }
+
+    /** Langue du client (Mon espace, e-mails, notifications) : POST { lang: fr | en }. */
+    public function lang(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $l = (string) $request->get_param('lang') === 'en' ? 'en' : 'fr';
+        try {
+            (new \FCP\Horizon\Data\SupabaseClient($this->config))->update('contacts', ['id' => 'eq.' . $contactId], ['preferred_language' => $l]);
+        } catch (\Throwable $e) {
+            Logger::error('Langue non enregistrée', ['error' => $e->getMessage()]);
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'lang' => $l], 200));
     }
 
     /** Projet sur mesure : le client choisit l'une des propositions de la Maison. POST { ref, account, i } */
@@ -669,7 +688,7 @@ final class PortalController
             return $this->noStore(new WP_REST_Response(['ok' => false], 401));
         }
         $p = static fn (string $k): string => trim((string) $request->get_param($k));
-        $mode = $p('mode') === 'hourly' ? 'hourly' : 'transfer';
+        $mode = in_array($p('mode'), ['hourly', 'tour'], true) ? $p('mode') : 'transfer';
         $hours = max(0, min(24, (int) $p('hours')));
         $pricing = $request->get_param('pricing');
         $pricing = is_array($pricing) ? self::cleanPricing($pricing) : null;
@@ -715,12 +734,12 @@ final class PortalController
             'preferred_channel'  => 'whatsapp',
             'locale'             => $p('locale') === 'en' ? 'en' : 'fr',
             'category'           => 'mobility',
-            'subcategory'        => $mode,
+            'subcategory'        => $mode === 'tour' ? (($pricing['mode'] ?? '') === 'excursion' ? 'excursion' : 'city_tour') : $mode,
             'source'             => 'espace',
             'service_date'       => $p('date'),
             'service_time'       => $p('time'),
             'origin'             => mb_substr($p('origin'), 0, 160),
-            'destination'        => $mode === 'hourly' && $p('destination') === '' ? 'Mise à disposition' : mb_substr($p('destination'), 0, 160),
+            'destination'        => $mode !== 'transfer' && $p('destination') === '' ? 'Mise à disposition' : mb_substr($p('destination'), 0, 160),
             'passengers'         => (int) $p('passengers'),
             'luggage'            => $p('luggage') === '' ? 0 : (int) $p('luggage'),
             'flight_number'      => mb_substr(strtoupper(preg_replace('/\s+/', '', $p('flight')) ?? ''), 0, 12),
@@ -897,7 +916,10 @@ final class PortalController
         };
         $pc = static fn ($v): ?string => is_string($v) && preg_match('/^\d{5}$/', $v) ? $v : null;
         return [
-            'mode'      => in_array($p['mode'] ?? '', ['transfer', 'dispo'], true) ? (string) $p['mode'] : 'transfer',
+            'mode'      => in_array($p['mode'] ?? '', ['transfer', 'dispo', 'tour', 'excursion'], true) ? (string) $p['mode'] : 'transfer',
+            'tour'      => sanitize_key((string) ($p['tour'] ?? '')),
+            'exc'       => sanitize_key((string) ($p['exc'] ?? '')),
+            'guide'     => !empty($p['guide']),
             'tier'      => in_array($p['tier'] ?? '', ['c', 'e', 's', 'v'], true) ? (string) $p['tier'] : 'g',
             'pax'       => in_array($p['pax'] ?? '', ['1-3', '4-7', '8+'], true) ? (string) $p['pax'] : '1-3',
             'bag_s'     => max(0, min(20, (int) ($p['bag_s'] ?? 0))),

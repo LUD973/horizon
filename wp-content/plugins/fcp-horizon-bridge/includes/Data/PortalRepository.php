@@ -37,7 +37,7 @@ final class PortalRepository
     {
         $rows = $this->client->select('contacts', [
             'id'     => 'eq.' . $id,
-            'select' => 'id,first_name,last_name,email,phone,portal_preferences,important_dates',
+            'select' => 'id,first_name,last_name,email,phone,portal_preferences,important_dates,preferred_language',
             'limit'  => '1',
         ]);
         return $rows[0] ?? null;
