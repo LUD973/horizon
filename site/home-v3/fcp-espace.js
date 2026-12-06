@@ -244,6 +244,8 @@
     '#fcp-espace .es-tier .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}',
     '#fcp-espace .es-tier .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;line-height:1}',
     '#fcp-espace .es-tier .sub{font-size:11px}',
+    '#fcp-espace .es-fleet{align-items:flex-start;padding:12px 14px}#fcp-espace .es-fleet .fl{flex:0 0 auto;color:var(--navy);margin-top:4px}#fcp-espace .es-fleet[aria-pressed="true"] .fl{color:#C9A867}',
+    '#fcp-espace .es-fleet .tg{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-t)}#fcp-espace .es-fleet[aria-pressed="true"] .tg{color:#C9A867}',
     '#fcp-espace .es-tier .p{font-size:15px;white-space:nowrap}',
     '#fcp-espace .es-tier[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--ivory)}',
     '#fcp-espace .es-tier[aria-pressed="true"] .sub{color:rgba(246,241,231,.75)}',
@@ -374,7 +376,20 @@
     '8 et +': '8 and more', 'Château de Versailles': 'Palace of Versailles', 'Giverny · jardins de Monet': 'Giverny · Monet’s gardens', 'Paris en profondeur': 'Paris in depth', 'Versailles & Giverny': 'Versailles & Giverny', 'Avec un guide-conférencier': 'With a licensed guide',
     'Langue': 'Language', 'Français': 'Français', 'English': 'English', 'Votre espace et nos messages s’affichent dans cette langue.': 'Your space and our messages appear in this language.'
   };
+  Object.assign(EN, {
+    'Le plus convivial': 'The most convivial', 'Le plus souple': 'The most flexible', 'Pour vos invités d’honneur': 'For your guests of honour', 'Gamme souhaitée': 'Preferred range', 'Berline des invités d’honneur': 'Sedan for guests of honour',
+    'Le groupe voyage en peu de véhicules, avec un chef de convoi.': 'The group travels in few vehicles, with a convoy leader.', 'Tout le groupe voyage ensemble : un seul chauffeur, un seul point de rendez-vous.': 'The whole group travels together: one chauffeur, one meeting point.',
+    'Plusieurs véhicules : horaires ou destinations différents, et un confort de berline pour chacun.': 'Several vehicles: different times or destinations, and sedan comfort for everyone.',
+    'Un Sprinter VIP, un autocar, un convoi sur mesure ?': 'A VIP Sprinter, a coach, a bespoke convoy?', 'Précisez-le en note : la Maison compose la flotte exacte avec vous. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.': 'Mention it in the note: the Maison composes the exact fleet with you. Your quote usually arrives within 30 minutes, by WhatsApp and email.'
+  });
+  var G_EN = { 'Berline Confort': 'Comfort sedan', 'Berlines Confort': 'Comfort sedans', 'Berline Business': 'Business sedan', 'Berlines Business': 'Business sedans', 'Berline Signature': 'Signature sedan', 'Berlines Signature': 'Signature sedans', 'Vans': 'Vans', 'Sprinters': 'Sprinters', 'Autocar': 'Coach', 'Autocars': 'Coaches' };
+  function fleetEn(t) { return t.replace(/Berlines? (Confort|Business|Signature)|Autocars?/g, function (m) { return G_EN[m] || m; }); }
   var EN_RX = [
+    [/^Pour (\d+) passagers, trois compositions possibles\. Choisissez celle qui vous ressemble : la Maison l’ajuste avec vous\.$/, 'For $1 passengers, three possible line-ups. Choose the one that suits you: the Maison fine-tunes it with you.'],
+    [/^Le groupe ensemble, et une berline (\w+) pour les personnes que vous souhaitez distinguer\.$/, function (m, b) { return 'The group together, and a ' + b + ' sedan for the people you wish to distinguish.'; }],
+    [/^(\d+) places · tarif sur mesure$/, '$1 seats · bespoke rate'],
+    [/^(\d+ (?:Berlines?|Vans?|Sprinters?|Minibus|Autocars?)[^]*)$/, function (m) { return fleetEn(m); }],
+    [/^Groupe · (.+)$/, function (m, x) { return 'Group · ' + fleetEn(x).replace(' · gamme ', ' · range ').replace(' · tarif sur mesure', ' · bespoke rate'); }],
     [/^(\d+) autres? trajets? à venir ›$/, function (m, n) { return n + ' more upcoming journey' + (+n > 1 ? 's' : '') + ' ›'; }],
     [/^À venir · (\d+)$/, 'Upcoming · $1'], [/^Passées · (\d+)$/, 'Past · $1'], [/^À venir$/, 'Upcoming'], [/^Passées$/, 'Past'],
     [/^(.+), votre chauffeur$/, 'Your chauffeur, $1'], [/^Chauffeur : (.+)$/, 'Chauffeur: $1'], [/^Votre dernier trajet · (.+)$/, 'Your last journey · $1'], [/^Votre chauffeur · (.+)$/, 'Your chauffeur · $1'],
@@ -926,13 +941,43 @@
   }
   function newBk() {
     return { step: 'form', mode: 'transfer', route: '', date: '', time: '', origin: '', destination: '', origin_ll: null, origin_pc: null, destination_ll: null, destination_pc: null,
-      flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', gPax: 12, bagS: 1, bagC: 1, tier: 'e', ret: false, ret_date: '', ret_time: '', ret_flight: '',
+      flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', gPax: 12, gOpt: 'one', gBer: 'e', bagS: 1, bagC: 1, tier: 'e', ret: false, ret_date: '', ret_time: '', ret_flight: '',
       greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', note: '', phone: '', exc: '', guide: false };
   }
   function readBk() {
     var f = root.querySelector('form[data-form="book"]'); if (!f || !S.bk) return;
     ['date', 'time', 'origin', 'destination', 'flight', 'train', 'pax_name', 'pax_phone', 'pax_email', 'note', 'phone', 'ret_date', 'ret_time', 'ret_flight'].forEach(function (n) { var el = f.querySelector('[name="' + n + '"]'); if (el) S.bk[n] = el.value; });
     [].forEach.call(f.querySelectorAll('select[data-kid]'), function (el) { S.bk.kids[+el.dataset.kid] = +el.value; });
+  }
+  /* Groupes (8 passagers et plus) : la Maison propose trois compositions de flotte, comme sur le site. */
+  var G_CAP = { c: 3, e: 3, s: 3, v: 7, sp: 16, mb: 30, ac: 50 };
+  var G_NAME = { c: ['Berline Confort', 'Berlines Confort'], e: ['Berline Business', 'Berlines Business'], s: ['Berline Signature', 'Berlines Signature'], v: ['Van', 'Vans'], sp: ['Sprinter', 'Sprinters'], mb: ['Minibus', 'Minibus'], ac: ['Autocar', 'Autocars'] };
+  var G_PATH = {
+    c: 'M10 60 L11 50 Q13 45 22 44 L50 41 Q66 28 88 25 L118 25 Q140 27 166 40 L180 43 Q189 45 190 52 L190 60', e: 'M10 60 L11 50 Q13 45 22 44 L54 41 Q68 29 86 26 L120 26 Q136 27 150 39 L178 42 Q189 44 190 52 L190 60',
+    s: 'M6 60 L7 50 Q9 44 20 43 L52 40 Q68 26 88 23 L128 23 Q146 24 160 38 L184 41 Q194 43 195 51 L195 60', v: 'M8 60 L9 34 Q10 22 24 21 L160 20 Q172 20 178 30 L188 44 Q192 47 192 54 L192 60',
+    sp: 'M6 60 L7 20 Q8 11 20 11 L146 11 Q158 11 164 22 L184 40 Q192 44 192 52 L192 60', mb: 'M3 60 L4 22 Q5 12 18 12 L176 12 Q190 12 194 26 L197 46 L197 60', ac: 'M2 60 L2 14 Q3 6 14 6 L186 6 Q196 6 197 18 L198 60'
+  };
+  function fleetOf(list) { var c = {}, o = []; list.forEach(function (k) { if (!c[k]) o.push(k); c[k] = (c[k] || 0) + 1; }); return o.map(function (k) { return c[k] + ' ' + G_NAME[k][c[k] > 1 ? 1 : 0]; }).join(' + '); }
+  function groupOpts(B) {
+    var need = Math.max(+B.gPax || 8, (+B.bagS || 0) + (+B.bagC || 0));
+    var one = need <= 16 ? ['sp'] : need <= 30 ? ['mb'] : need <= 50 ? ['ac'] : Array(Math.ceil(need / 50)).fill('ac');
+    var nv = Math.ceil(need / 7);
+    var multi = nv <= 6 ? Array(nv).fill('v') : (need <= 32 ? ['sp', 'sp'] : ['mb'].concat(Array(Math.ceil((need - 30) / 16)).fill('sp')));
+    var rest = Math.max((+B.gPax || 8) - 3, 0), mix = (rest <= 7 ? ['v'] : rest <= 16 ? ['sp'] : rest <= 30 ? ['mb'] : Array(Math.ceil(rest / 50)).fill('ac')).concat([B.gBer || 'e']);
+    var BER = { c: 'Confort', e: 'Business', s: 'Signature' }[B.gBer || 'e'];
+    return [
+      { k: 'one', list: one, tag: 'Le plus convivial', why: one.length > 1 ? 'Le groupe voyage en peu de véhicules, avec un chef de convoi.' : 'Tout le groupe voyage ensemble : un seul chauffeur, un seul point de rendez-vous.' },
+      { k: 'multi', list: multi, tag: 'Le plus souple', why: 'Plusieurs véhicules : horaires ou destinations différents, et un confort de berline pour chacun.' },
+      { k: 'mix', list: mix, tag: 'Pour vos invités d’honneur', why: 'Le groupe ensemble, et une berline ' + BER + ' pour les personnes que vous souhaitez distinguer.' }
+    ];
+  }
+  function groupPick(B) { var o = groupOpts(B); return o.filter(function (x) { return x.k === B.gOpt; })[0] || o[0]; }
+  function fleetSvg(list) {
+    var l = list.slice(0, 4), w = 66, hh = 44, n = l.length, sc = n > 1 ? 0.62 : 0.3;
+    return '<svg class="fl" viewBox="0 0 ' + w + ' ' + hh + '" width="66" height="44" aria-hidden="true">' + l.map(function (k, i) {
+      var x = n > 1 ? (i % 2) * 31 + 1 : 3, y = n > 1 ? Math.floor(i / 2) * 22 + (n > 2 ? 1 : 11) : 12;
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + (n > 1 ? 0.155 : 0.3) + ')"><path d="' + G_PATH[k] + ' Z" fill="currentColor" opacity=".85"/><circle cx="50" cy="60" r="9" fill="currentColor"/><circle cx="160" cy="60" r="9" fill="currentColor"/></g>';
+    }).join('') + '</svg>';
   }
   function bkDerived(B) {
     var vanOnly = B.pax === '4-7' || B.bagS > 2 || B.bagC > 2, big = B.pax === '8+';
@@ -1058,7 +1103,7 @@
     var pdb = prefDriver(); if (pdb) rows.push(['Chauffeur', '★ ' + pdb.name + ' (préféré), sollicité en premier']);
     if (B.flight && d.air) rows.push(['Vol', B.flight.toUpperCase()]);
     if (B.train && d.gare) rows.push(['Train', B.train]);
-    rows.push(['Gamme', d.big ? 'Groupe · ' + B.gPax + ' passagers · tarif sur mesure' : TIER_L[d.tier]]);
+    rows.push(['Gamme', d.big ? 'Groupe · ' + fleetOf(groupPick(B).list) + (B.gOpt === 'mix' ? '' : ' · gamme ' + { c: 'Confort', e: 'Business', s: 'Signature' }[B.gBer || 'e']) + ' · tarif sur mesure' : TIER_L[d.tier]]);
     rows.push(['Passagers', d.big ? B.gPax + ' passagers' : (PAXS.filter(function (x) { return x[0] === B.pax; })[0] || ['', '1 – 3'])[1]]);
     rows.push(['Bagages', B.bagS + ' en soute · ' + B.bagC + ' en cabine']);
     if (tr) rows.push(['Retour', B.ret ? 'Oui · ' + [B.ret_date, B.ret_time, B.ret_flight].filter(Boolean).join(' · ') : 'Non']);
@@ -1129,7 +1174,14 @@
     h += '<div class="es-grp"><span class="es-lb">Bagages</span>' + stepper('bagS', B.bagS, 'En soute', 'Grandes valises') + stepper('bagC', B.bagC, 'En cabine', 'Bagages à main') +
       (B.bagS > 2 || B.bagC > 2 ? '<span class="es-note" style="font-size:12px;color:var(--gold-t)">Au-delà de 2 bagages en soute et 2 en cabine, nous vous réservons un Van.</span>' : '') + '</div>';
     h += '<div class="es-grp"><span class="es-lb">Gamme</span>';
-    if (d.big) h += '<div class="es-promise"><span class="st">✦</span><span><b>Pour ' + B.gPax + ' passagers, la Maison compose votre flotte</b><span>Sprinter, minibus ou autocar, avec une berline pour vos invités d’honneur si vous le souhaitez. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.</span></span></div>';
+    if (d.big) {
+      h += '<span class="es-note" style="font-size:13px">Pour ' + B.gPax + ' passagers, trois compositions possibles. Choisissez celle qui vous ressemble : la Maison l’ajuste avec vous.</span><div class="es-tiers">' + groupOpts(B).map(function (o) {
+        var cap = o.list.reduce(function (a, k) { return a + G_CAP[k]; }, 0);
+        return '<button type="button" class="es-tier es-fleet" data-bk="gOpt" data-v="' + o.k + '" aria-pressed="' + (B.gOpt === o.k) + '">' + fleetSvg(o.list) + '<span class="tx"><span class="tg">' + o.tag + '</span><span class="n" style="font-size:18px">' + fleetOf(o.list) + '</span><span class="sub">' + o.why + '</span><span class="sub" style="opacity:.7">' + cap + ' places · tarif sur mesure</span></span></button>';
+      }).join('') + '</div>';
+      h += '<span class="es-lb" style="margin-top:6px">' + (B.gOpt === 'mix' ? 'Berline des invités d’honneur' : 'Gamme souhaitée') + '</span><div class="es-seg three">' + [['c', 'Confort'], ['e', 'Business'], ['s', 'Signature']].map(function (x) { return '<button type="button" data-bk="gBer" data-v="' + x[0] + '" aria-pressed="' + ((B.gBer || 'e') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      h += '<div class="es-promise"><span class="st">✦</span><span><b>Un Sprinter VIP, un autocar, un convoi sur mesure ?</b><span>Précisez-le en note : la Maison compose la flotte exacte avec vous. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.</span></span></div>';
+    }
     else h += '<div class="es-tiers">' + TIERS.filter(function (t) { return t[0] !== 'g'; }).map(function (t) {
       var dis = d.vanOnly && ['c', 'e', 's'].indexOf(t[0]) >= 0, on = d.tier === t[0];
       var price = ['w', 'p'].indexOf(t[0]) >= 0 ? 'Sur mesure' : Q[t[0]] ? fmtE(Q[t[0]]) : (loading ? '…' : '—');
