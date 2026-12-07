@@ -142,7 +142,24 @@ final class EnquiryValidator
             'notes'             => mb_substr($this->str($raw['message'] ?? ''), 0, 1500),
             'consent_marketing' => $this->bool($raw['consent_marketing'] ?? false),
             'passenger'         => $passenger,
+            'dispo'             => $this->dispo($raw),
         ]));
+    }
+
+    /**
+     * Forfait de mise à disposition réservé (durée et kilomètres inclus), gardé avec la course pour le relevé de fin de mission.
+     *
+     * @param array<string,mixed> $raw
+     * @return array{dur:string,days:int,hours:int,km:int}|null
+     */
+    private function dispo(array $raw): ?array
+    {
+        if ($this->str($raw['subcategory'] ?? '') !== 'hourly') {
+            return null;
+        }
+        $p = is_array($raw['pricing'] ?? null) ? $raw['pricing'] : [];
+        return \FCP\Horizon\Application\DispoExtra::fromPricing($p)
+            ?? \FCP\Horizon\Application\DispoExtra::fromText($this->str($raw['message'] ?? ''));
     }
 
     private function str(mixed $value): string

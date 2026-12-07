@@ -104,6 +104,17 @@
     }
     if (csClick(t)) return true;
     if ((a = t.getAttribute('data-lost'))) { t.disabled = true; api('lost', { ref: a, step: t.getAttribute('data-step') }).then(function (r) { t.disabled = false; toast(r.ok ? 'C’est noté : le client est prévenu.' : (r.message || 'Action impossible.')); if (r.ok) { if (S.tab === 'concierge') loadConcierge(true); else if (S.tab === 'list') loadList(); else loadBoard(true); } }); return true; }
+    if ((a = t.getAttribute('data-extra'))) {
+      var st = t.getAttribute('data-step'), v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+      if (st === 'waive' && !window.confirm('Ne rien facturer au client pour ce dépassement ?')) return true;
+      t.disabled = true;
+      api('extra', { ref: a, step: st, km_start: v('fx-ks'), km_end: v('fx-ke'), amount: v('fx-amt'), pay: v('fx-pay') }).then(function (r) {
+        t.disabled = false;
+        toast(r.ok ? (st === 'send' ? 'Supplément envoyé : le client reçoit le détail et le lien de paiement.' : st === 'waive' ? 'C’est noté : rien n’est facturé.' : 'Calcul enregistré.') : (r.message || 'Action impossible.'));
+        if (r.ok) { if (S.tab === 'list') loadList(); else loadBoard(true); }
+      });
+      return true;
+    }
     if ((a = t.getAttribute('data-bon'))) { t.disabled = true; api('mission-order', { ref: a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Bon de mission renvoyé au chauffeur.' : (r.message || 'Envoi impossible.')); }); return true; }
     return false;
   }
@@ -908,6 +919,7 @@
     if (x.sub) meta.push('<span class="fcpc-tag">' + esc(SUB[x.sub] || x.sub) + '</span>');
     if (x.dispatch && !x.dispatch.accepted_at && cardClass(x) !== 'done') meta.unshift('<span class="fcpc-tag warn">Réponse du chauffeur attendue</span>');
     if (x.review && x.review.n <= 3) meta.unshift('<span class="fcpc-tag bad">Avis ' + x.review.n + '/5</span>');
+    if (x.extra && ['proposed', 'sent'].indexOf(x.extra.state) >= 0) meta.unshift('<span class="fcpc-tag gold">' + esc(x.extra.label) + (x.extra.amount ? ' · ' + x.extra.amount + ' €' : '') + '</span>');
     if (x.lost && ['requested', 'found', 'paid'].indexOf(x.lost.state) >= 0) meta.unshift('<span class="fcpc-tag gold">Objet oublié · ' + esc(x.lost.label) + '</span>');
     if (x.tier && x.tier !== 'standard') meta.unshift('<span class="fcpc-tag gold">' + esc((x.clientKind || '').split(' · ').pop()) + '</span>');
     else if (x.clientType === 'company') meta.unshift('<span class="fcpc-tag">Entreprise</span>');
@@ -1179,6 +1191,33 @@
       (CAN.finance ? kv('Montants', money(L.price * 100) + ' payés par le client · ' + money(L.pay * 100) + ' pour le chauffeur') : '') + '</dl>' +
       (CAN.dispatch ? '<div class="fcpc-acts">' + (L.state === 'requested' ? act('found', 'Le chauffeur l’a trouvé', true) + act('not_found', 'Pas trouvé') : '') + (L.state === 'found' ? act('not_found', 'Finalement pas trouvé') : '') + (L.state === 'paid' ? act('returned', 'Objet rendu', true) : '') + '</div>' : '');
   }
+  // Supplément de mise à disposition : relevé du compteur, détail du calcul, validation du gérant.
+  function extraBlock(x) {
+    var E = x.extra, P = x.dispo; if (!P) return '';
+    var n = function (v) { return Number(v || 0).toLocaleString('fr-FR'); };
+    var h = '<h3>Mise à disposition · forfait</h3><dl class="fcpc-kv">' + kv('Forfait', (P.days > 1 ? P.days + ' jours × ' + P.hours + ' h' : P.hours + ' h') + ' · ' + n(P.km) + ' km inclus');
+    if (!E) {
+      h += kv('Compteur', 'Pas encore relevé par le chauffeur') + '</dl>';
+      if (CAN.dispatch) h += '<div class="fcpc-acts" style="align-items:flex-end"><label class="fcpc-f" style="max-width:150px"><span>Compteur départ</span><input inputmode="numeric" id="fx-ks"></label><label class="fcpc-f" style="max-width:150px"><span>Compteur arrivée</span><input inputmode="numeric" id="fx-ke"></label><button class="fcpc-btn sm" data-extra="' + esc(x.ref) + '" data-step="record">Calculer</button></div>';
+      return h;
+    }
+    h += kv('Compteur', n(E.km_start) + ' → ' + n(E.km_end) + ' km · ' + n(E.km_driven) + ' km parcourus') +
+      (E.minutes ? kv('Durée réelle', Math.floor(E.minutes / 60) + ' h ' + ('0' + E.minutes % 60).slice(-2) + (E.over_min ? ' · ' + E.over_min + ' min au-delà du forfait' : '')) : '') +
+      kv('Calcul', (E.lines && E.lines.length ? E.lines.join(' · ') : 'Dans le forfait (tolérances : 10 km et 15 min)')) +
+      kv('Suivi', E.label + (E.by ? ' · relevé par ' + E.by : '')) + '</dl>';
+    if (E.photo) h += '<a href="' + esc(C.api + 'extra-photo?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '" target="_blank" rel="noopener"><img alt="Compteur à l’arrivée" style="width:100%;max-height:200px;object-fit:cover;border-radius:6px;display:block" src="' + esc(C.api + 'extra-photo?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '"></a>';
+    if ((E.state === 'proposed' || E.state === 'none') && CAN.manage) {
+      h += '<div class="fcpc-acts" style="align-items:flex-end"><label class="fcpc-f" style="max-width:150px"><span>Montant client TTC (€)</span><input inputmode="decimal" id="fx-amt" value="' + (E.amount || '') + '"></label><label class="fcpc-f" style="max-width:150px"><span>Part du chauffeur (€)</span><input inputmode="decimal" id="fx-pay" value="' + (E.pay || 0) + '"></label>' +
+        '<button class="fcpc-btn sm pri" data-extra="' + esc(x.ref) + '" data-step="send">Envoyer au client</button>' + (E.state === 'proposed' ? '<button class="fcpc-btn sm" data-extra="' + esc(x.ref) + '" data-step="waive">Ne rien facturer</button>' : '') + '</div>' +
+        '<p class="fcpc-note">Rien ne part sans vous. Le client reçoit le détail et règle en ligne ; la part du chauffeur s’ajoute à sa course une fois le supplément réglé.</p>';
+    } else if (E.state === 'proposed') {
+      h += '<p class="fcpc-note">En attente de la validation du gérant.</p>';
+    } else if (E.state === 'sent' || E.state === 'paid') {
+      h += '<dl class="fcpc-kv">' + kv('Envoyé au client', money((E.amount || 0) * 100) + (CAN.finance || CAN.manage ? ' · ' + money((E.pay || 0) * 100) + ' pour le chauffeur' : '')) + '</dl>' +
+        (E.state === 'sent' && CAN.manage ? '<div class="fcpc-acts"><button class="fcpc-btn sm" data-extra="' + esc(x.ref) + '" data-step="waive">Annuler · ne rien facturer</button></div>' : '');
+    }
+    return h;
+  }
   function openDrawer(ref) {
     var x = findItem(ref); if (!x) return;
     S.open = ref;
@@ -1205,7 +1244,7 @@
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
       (x.dispatch ? '<span class="fcpc-note" style="margin:0 8px 0 0">' + (x.dispatch.accepted_at ? '✓ Acceptée par ' + esc(x.dispatch.name.split(' ')[0]) : 'En attente de l’acceptation de ' + esc(x.dispatch.name.split(' ')[0])) + '</span>' : '') +
       '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>' + (x.dispatch && CAN.dispatch ? '<button class="fcpc-btn sm" data-bon="' + esc(x.ref) + '">Renvoyer le bon de mission</button>' : '') + '</div></div>' +
-      (x.category === 'private' ? '' : findBlock(x)) + (x.category === 'private' ? '</div>' : '') + lostBlock(x) +
+      (x.category === 'private' ? '' : findBlock(x)) + (x.category === 'private' ? '</div>' : '') + lostBlock(x) + extraBlock(x) +
       (x.review ? '<h3>Avis du client</h3><dl class="fcpc-kv">' + kv('Note', '★★★★★'.slice(0, x.review.n) + '☆☆☆☆☆'.slice(0, 5 - x.review.n) + ' · ' + x.review.n + '/5') + (x.review.comment ? kv('Commentaire', x.review.comment) : '') + '</dl>' : '') +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
       (x.arrival ? '<h3>Arrivée du chauffeur</h3><a href="' + esc(C.api + 'arrival?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '" target="_blank" rel="noopener"><img alt="Véhicule sur place" style="width:100%;max-height:260px;object-fit:cover;border-radius:6px;display:block" src="' + esc(C.api + 'arrival?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '"></a><dl class="fcpc-kv">' +

@@ -89,7 +89,7 @@ final class EnquiryInput
                 'range'          => $this->data['range'],
                 'organization'   => $this->data['organization_name'],
                 'passenger'      => $this->passenger(),
-            ],
+            ] + (is_array($this->data['dispo'] ?? null) ? ['dispo' => $this->data['dispo'], 'hours' => (int) $this->data['dispo']['hours'] * max(1, (int) ($this->data['dispo']['days'] ?? 1))] : []),
         ];
     }
 

@@ -557,6 +557,8 @@ final class RestController
                 ]);
                 if ($row !== null && str_ends_with((string) ($row['public_reference'] ?? ''), \FCP\Horizon\Application\LostItem::SUFFIX)) {
                     (new \FCP\Horizon\Application\LostItem($this->config))->paid((string) $row['public_reference']);
+                } elseif ($row !== null && str_ends_with((string) ($row['public_reference'] ?? ''), \FCP\Horizon\Application\DispoExtra::SUFFIX)) {
+                    (new \FCP\Horizon\Application\DispoExtra($this->config))->paid((string) $row['public_reference']);
                 } elseif ($row !== null) {
                     $pricing = is_array($row['pricing'] ?? null) ? $row['pricing'] : [];
                     (new NotificationService(new MessageRepository($client), $this->config->get('FCP_MAIL_INTERNAL')))

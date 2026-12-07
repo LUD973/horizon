@@ -107,6 +107,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/lang', ['methods' => 'POST', 'callback' => [$this, 'lang'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/offer', ['methods' => 'POST', 'callback' => [$this, 'pickOffer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/lost', ['methods' => 'POST', 'callback' => [$this, 'lost'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/extra', ['methods' => 'POST', 'callback' => [$this, 'extra'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
     }
@@ -378,6 +379,45 @@ final class PortalController
         return $this->noStore(new WP_REST_Response(['ok' => true], 200));
     }
 
+    /** Supplément de mise à disposition validé par la Maison : POST { ref, account } → page de paiement Stripe. */
+    public function extra(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(10))->allow('extra_' . $contactId)) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429));
+        }
+        $ref = (string) $request->get_param('ref');
+        $account = (string) $request->get_param('account');
+        if ($account !== 'perso' && !preg_match('/^[0-9a-f-]{36}$/', $account)) {
+            $account = 'perso';
+        }
+        $mine = false;
+        foreach ($this->repo()->trips($contactId, $account)['rows'] ?? [] as $r) {
+            $mine = $mine || (string) $r['public_reference'] === $ref;
+        }
+        $contact = $this->repo()->findContact($contactId);
+        if (!$mine || $contact === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Course introuvable.'], 403));
+        }
+        if (!(new StripeClient($this->config))->isConfigured()) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Le paiement en ligne n’est pas encore ouvert : la Maison vous envoie un lien de paiement.'], 409));
+        }
+        try {
+            $row = (new \FCP\Horizon\Console\ConsoleRepository(new \FCP\Horizon\Data\SupabaseClient($this->config)))->byReference($ref);
+            if ($row === null) {
+                return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Course introuvable.'], 404));
+            }
+            $url = (new \FCP\Horizon\Application\DispoExtra($this->config))->checkout($row, (string) $contact['email']);
+        } catch (\Throwable $e) {
+            Logger::error('Supplément : paiement impossible', ['ref' => $ref, 'error' => $e->getMessage()]);
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $e->getMessage() === 'state' ? 'Ce supplément est déjà réglé.' : 'Le paiement n’a pas pu s’ouvrir. Réessayez, ou écrivez à la Maison sur WhatsApp.'], 409));
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'checkout_url' => $url], 200));
+    }
+
     /**
      * Objet oublié : POST { ref, account, action: report | pay, object, address, when }.
      * report → le chauffeur est prévenu ; pay → page de paiement Stripe (une fois l'objet retrouvé).
@@ -535,6 +575,7 @@ final class PortalController
                 'review'      => \FCP\Horizon\Application\Review::of(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []),
                 'reviewUrl'   => \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Review::link((string) $r['public_reference']) : '',
                 'lost'        => \FCP\Horizon\Application\LostItem::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], 'client'),
+                'extra'       => \FCP\Horizon\Application\DispoExtra::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], 'client'),
                 'canLost'     => (string) $r['category'] !== 'private' && \FCP\Horizon\Application\LostItem::canReport(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], $date),
                 'receipt'     => $res['can_see_prices'] && \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Receipt::link((string) $r['public_reference']) : '',
                 'upcoming'    => $date === '' || $date >= $today,
@@ -838,6 +879,7 @@ final class PortalController
             'pax_name'           => $other ? $p('pax_name') : '',
             'pax_phone'          => $other ? $p('pax_phone') : '',
             'pax_email'          => $other ? sanitize_email($p('pax_email')) : '',
+            'pricing'            => $mode === 'hourly' && is_array($pricing) ? $pricing : null,
         ];
         $result = (new EnquiryValidator())->validate($params);
         $mod = PriceModifiers::for($params['service_date'], $params['service_time'], null, $params['locale'] === 'en');

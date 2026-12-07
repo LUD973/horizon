@@ -44,6 +44,7 @@
     'Arrivée enregistrée · la Maison et le passager sont informés.': 'Arrival saved · the Maison and the passenger are informed.',
     'Check-list avant départ · obligatoire': 'Pre-departure checklist · mandatory', 'Check-list à compléter': 'Checklist to complete', 'Véhicule propre, intérieur et extérieur': 'Vehicle clean, inside and out', 'Eau fraîche et mouchoirs à bord': 'Fresh water and tissues on board', 'Chargeurs et câbles disponibles': 'Chargers and cables available',
     'Tenue conforme à la charte': 'Dress code respected', 'Siège enfant installé si prévu': 'Child seat installed if booked', 'Panneau nominatif prêt': 'Name board ready',
+    'Compteur du véhicule · obligatoire': 'Vehicle odometer · required', 'Départ (km)': 'Start (km)', 'Arrivée (km)': 'End (km)', 'Photographier le compteur': 'Photograph the odometer', 'Reprendre la photo du compteur': 'Retake the odometer photo', 'Photographiez le compteur à l’arrivée.': 'Photograph the odometer at the end.', 'Indiquez le compteur au départ et à l’arrivée (en km). L’arrivée doit être supérieure au départ.': 'Enter the odometer at the start and at the end (km). The end reading must be higher than the start.',
     'Clôture de la mission': 'Job closure', 'Clôturer la mission': 'Close the job', 'Mission clôturée': 'Job closed', 'Mission clôturée. Merci.': 'Job closed. Thank you.', 'Mission terminée': 'Job completed', 'Mission annulée': 'Job cancelled', 'Attente (min)': 'Waiting (min)', 'Péage (€)': 'Tolls (€)', 'Parking (€)': 'Parking (€)', 'Note pour la Maison': 'Note for the Maison',
     'Une attention remarquée, une préférence nouvelle…': 'A noticed detail, a new preference…', 'Objet oublié dans le véhicule': 'Item left in the vehicle', 'Gardez les tickets de péage et de parking : la Maison peut vous les demander.': 'Keep toll and parking receipts: the Maison may ask for them.',
     'SOS': 'SOS', 'Incident ou urgence': 'Incident or emergency', 'Attention': 'Warning', 'Accident': 'Accident', 'Urgence médicale à bord': 'Medical emergency on board', 'Problème avec le véhicule': 'Vehicle problem', 'Passager absent au rendez-vous': 'Passenger no-show', 'Retard important (trafic, accident sur la route)': 'Major delay (traffic, accident on the road)', 'Autre incident': 'Other incident',
@@ -777,10 +778,18 @@
       h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="kd">Clôture de la mission</span>' +
         '<button type="button" class="chk' + (C.lost ? ' on' : '') + '" data-lost="1"><i>' + (C.lost ? '✓' : '') + '</i>Objet oublié dans le véhicule</button>' +
         '<div class="fees"><label class="fld">Attente (min)<input inputmode="numeric" id="fcpd-wait" value="' + esc(C.wait) + '"></label><label class="fld">Péage (€)<input inputmode="decimal" id="fcpd-toll" value="' + esc(C.toll) + '"></label><label class="fld">Parking (€)<input inputmode="decimal" id="fcpd-park" value="' + esc(C.parking) + '"></label></div>' +
+        (m.dispo ? '<div style="display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #C9A867;border-radius:6px"><span class="kd" style="margin:0">Compteur du véhicule · obligatoire</span>' +
+          '<span style="font-size:12px;font-weight:300">Forfait : ' + (m.dispo.days > 1 ? m.dispo.days + ' jours × ' + m.dispo.hours + ' h' : m.dispo.hours + ' h') + ', ' + m.dispo.km + ' km inclus. Relevez le compteur au départ et à l’arrivée, puis photographiez-le.</span>' +
+          '<div class="fees" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="fld">Départ (km)<input inputmode="numeric" id="fcpd-ks" value="' + esc(C.ks || '') + '"></label><label class="fld">Arrivée (km)<input inputmode="numeric" id="fcpd-ke" value="' + esc(C.ke || '') + '"></label></div>' +
+          (C.odo ? '<img class="prev" alt="Compteur à l’arrivée" src="' + C.odo + '">' : '') +
+          '<label class="ghost" style="position:relative;overflow:hidden;min-height:44px;display:inline-flex;align-items:center;justify-content:center">' + (C.odo ? 'Reprendre la photo du compteur' : 'Photographier le compteur') + '<input type="file" accept="image/*" capture="environment" data-odo="1" style="position:absolute;inset:0;opacity:0"></label>' +
+          (C.ks && C.ke && +C.ke >= +C.ks ? '<span style="font-size:12px">' + (+C.ke - +C.ks) + ' km parcourus · ' + m.dispo.km + ' km inclus</span>' : '') + '</div>' : '') +
         '<label class="fld">Note pour la Maison<textarea rows="3" id="fcpd-note" placeholder="Une attention remarquée, une préférence nouvelle…">' + esc(C.note) + '</textarea></label>' +
         '<span style="font-size:11px;font-weight:300;color:rgba(11,31,58,.65)">Gardez les tickets de péage et de parking : la Maison peut vous les demander.</span></div>';
     }
-    if (s === 4 && closed(m)) h += '<div class="white"><span class="kd">Mission clôturée</span><span>Merci. Votre compte rendu est transmis à la Maison.</span></div>';
+    if (s === 4 && closed(m)) h += '<div class="white"><span class="kd">Mission clôturée</span><span>Merci. Votre compte rendu est transmis à la Maison.</span>' +
+      (m.ride.close.km_end ? '<span style="font-size:12px">Compteur : ' + m.ride.close.km_start + ' → ' + m.ride.close.km_end + ' km · ' + (m.ride.close.km_end - m.ride.close.km_start) + ' km parcourus</span>' : '') +
+      (m.extra && m.extra.state === 'paid' && m.extra.pay > 0 ? '<span style="font-size:12px">Dépassement réglé par le client : ' + esc(eur(m.extra.pay)) + ' de plus pour vous.</span>' : '') + '</div>';
     h += '<div class="grid2">' +
       '<a class="act" target="_blank" rel="noopener" href="https://waze.com/ul?q=' + encodeURIComponent(target) + '&navigate=yes">Waze</a>' +
       '<a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(target) + '">Google Maps</a>' +
@@ -926,6 +935,7 @@
   function readClose() {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
     var w = g('fcpd-wait'); if (w !== null) { S.close.wait = w; S.close.toll = g('fcpd-toll'); S.close.parking = g('fcpd-park'); S.close.note = g('fcpd-note'); }
+    var ks = g('fcpd-ks'); if (ks !== null) { S.close.ks = ks.replace(/\D/g, ''); S.close.ke = (g('fcpd-ke') || '').replace(/\D/g, ''); }
   }
 
   // ---------- Données ----------
@@ -975,10 +985,28 @@
       .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = j.ride; toast('Étape enregistrée · la Maison et le passager sont informés.'); } else { S.err = (j && j.message) || 'Échec de l’envoi.'; render(); } })
       .catch(function () { S.busy = false; S.err = 'Pas de connexion. Réessayez.'; render(); });
   }
+  /* Photo du compteur (mise à disposition) : réduite en JPEG avant l'envoi. */
+  function onOdo(file) {
+    if (!file) return;
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var w = im.naturalWidth || im.width, hh = im.naturalHeight || im.height, k = Math.min(1, 1600 / Math.max(w, hh));
+      var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(hh * k);
+      var cx = cv.getContext('2d'); URL.revokeObjectURL(url); if (!cx) { S.err = 'Photo non prise en charge sur ce téléphone.'; render(); return; }
+      cx.drawImage(im, 0, 0, cv.width, cv.height); S.close.odo = cv.toDataURL('image/jpeg', 0.82); S.err = ''; render();
+    };
+    im.onerror = function () { S.err = 'Photo illisible. Reprenez la photo.'; render(); };
+    im.src = url;
+  }
   function sendClose(m) {
     readClose();
-    var c = creds(m), C = S.close; S.busy = true; S.err = ''; render();
-    fetch(API + 'driver/close', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: c.r, s: c.s, lost: C.lost, note: C.note, fees: { wait: C.wait, toll: C.toll, parking: C.parking } }) })
+    var c = creds(m), C = S.close;
+    if (m.dispo) {
+      if (!C.ks || !C.ke || +C.ke < +C.ks) { S.err = 'Indiquez le compteur au départ et à l’arrivée (en km). L’arrivée doit être supérieure au départ.'; render(); return; }
+      if (!C.odo) { S.err = 'Photographiez le compteur à l’arrivée.'; render(); return; }
+    }
+    S.busy = true; S.err = ''; render();
+    fetch(API + 'driver/close', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: c.r, s: c.s, lost: C.lost, note: C.note, fees: { wait: C.wait, toll: C.toll, parking: C.parking }, km_start: C.ks || '', km_end: C.ke || '', odo_photo: C.odo || '' }) })
       .then(function (r) { return r.json(); })
       .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = m.ride || { status: 'done', at: {} }; m.ride.close = j.close; S.close = { lost: false, wait: '', toll: '', parking: '', note: '' }; toast('Mission clôturée. Merci.'); } else { S.err = (j && j.message) || 'Échec de l’envoi.'; render(); } })
       .catch(function () { S.busy = false; S.err = 'Pas de connexion. Réessayez.'; render(); });
@@ -1054,7 +1082,7 @@
     if (t.hasAttribute('data-chatclose')) { S.chatOpen = false; render(); return; }
     if (t.hasAttribute('data-send')) { sendChat(); return; }
   });
-  app.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-photo')) onPhoto(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-avatar')) onAvatar(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-docfile')) pickDoc(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-docexp') && S.up) S.up.exp = e.target.value; });
+  app.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-odo')) { readClose(); onOdo(e.target.files && e.target.files[0]); } if (e.target.hasAttribute && e.target.hasAttribute('data-photo')) onPhoto(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-avatar')) onAvatar(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-docfile')) pickDoc(e.target.files && e.target.files[0]); if (e.target.hasAttribute && e.target.hasAttribute('data-docexp') && S.up) S.up.exp = e.target.value; });
   app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'fcpd-msg') { e.preventDefault(); sendChat(); } });
 
   setInterval(function () { if (!document.hidden && S.chatOpen) loadChat(); }, 20000);

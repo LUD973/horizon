@@ -348,6 +348,7 @@
     '⇅ Inverser le départ et l’arrivée': '⇅ Swap pick-up and destination', '★ Ajouter à mes adresses': '★ Add to my addresses', 'Suivi de vol, accueil nominatif et temps d’attente offert inclus.': 'Flight tracking, name-board welcome and complimentary waiting time included.',
     'Votre chauffeur reste à vos côtés': 'Your chauffeur stays by your side', 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.': 'He waits for you between each stop. You can change the programme or extend it from your space, at any time.',
     '20 km inclus par heure : 100 km la demi-journée, 200 km par jour. Au-delà, le kilomètre est facturé au tarif de la gamme : Confort 2,50 €, Business 3,13 €, Signature 5,63 €, Van 3,50 €.': '20 km included per hour: 100 km for a half day, 200 km per day. Beyond that, each kilometre is charged at the range rate: Comfort €2.50, Business €3.13, Signature €5.63, Van €3.50.',
+    'Supplément': 'Supplement', 'Supplément · mise à disposition': 'Supplement · chauffeur service',
     'Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, Signature 140 €, Van 100 €.': 'Hours run from the scheduled pick-up to the final drop-off. Beyond the package, 15 minutes’ grace is offered; after that, each hour started is charged at the class hourly rate: Comfort €75, Business €90, Signature €140, Van €100.',
     'À l’heure': 'By the hour', 'Demi-journée': 'Half day', 'Journée': 'Full day', 'Plusieurs jours': 'Several days', 'dès 3 h': 'from 3 h', '10 h · 200 km / jour': '10 h · 200 km / day', 'Le même chauffeur, du premier au dernier jour': 'The same chauffeur, from first to last day',
     'Sprinter, minibus ou autocar, avec une berline pour vos invités d’honneur si vous le souhaitez. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.': 'Sprinter, minibus or coach, with a sedan for your guests of honour if you wish. Your quote usually arrives within 30 minutes, by WhatsApp and e-mail.',
@@ -403,7 +404,7 @@
     [/^(\d+) passagers?$/, function (m, n) { return n + ' passenger' + (+n > 1 ? 's' : ''); }], [/^(\d+) personnes?$/, function (m, n) { return n + ' guest' + (+n > 1 ? 's' : ''); }], [/^(\d+) pers\.$/, '$1 guests'],
     [/^Vol (.+)$/, 'Flight $1'], [/^Train (.+)$/, 'Train $1'], [/^Pour (.+)$/, 'For $1'], [/^avec (.+)$/, 'with $1'], [/^dès (.+)$/, 'from $1'], [/^Enfant (\d+)$/, 'Child $1'], [/^(\d+) ans$/, '$1 years'], [/^(\d+) ans et \+$/, '$1 and over'],
     [/^↺ Retour : (.+)$/, '↺ Return: $1'], [/^♡ (.+) en chauffeur préféré$/, '♡ $1 as preferred chauffeur'], [/^★ (.+), mon chauffeur préféré$/, '★ $1, my preferred chauffeur'],
-    [/^Régler la restitution · (.+)$/, 'Pay for the return · $1'], [/^Régler (.+)$/, 'Pay $1'], [/^Payer (.+) et confirmer$/, 'Pay $1 and confirm'], [/^(.+) TTC$/, '$1 incl. VAT'],
+    [/^Régler la restitution · (.+)$/, 'Pay for the return · $1'], [/^Régler le supplément · (.+)$/, 'Settle the supplement · $1'], [/^(Supplément à régler|Supplément réglé) · (.+) € TTC$/, function (m, a, n) { return (a === 'Supplément réglé' ? 'Supplement settled' : 'Supplement to settle') + ' · €' + n + ' incl. VAT'; }], [/^(\d[\d  ]*) km parcourus pour (\d[\d  ]*) km inclus : (.+)$/, '$1 km driven for $2 km included: $3'], [/^(\d+) heures? au-delà du forfait de (\d+) h (.+)$/, '$1 h beyond the $2 h package $3'], [/^Régler (.+)$/, 'Pay $1'], [/^Payer (.+) et confirmer$/, 'Pay $1 and confirm'], [/^(.+) TTC$/, '$1 incl. VAT'],
     [/^(\d+) propositions? de la Maison, à découvrir$/, function (m, n) { return n + ' proposal' + (+n > 1 ? 's' : '') + ' from the Maison to discover'; }], [/^(\d+) propositions pour vous$/, '$1 proposals for you'], [/^Votre proposition$/, 'Your proposal'],
     [/^Annulation sans frais jusqu’à (.+) avant · détails$/, 'Free cancellation up to $1 before · details'], [/^Tarif ajusté pour cette date : (.+)$/, 'Rate adjusted for this date: $1'], [/^✓ (.+) · tarif calculé automatiquement$/, '✓ $1 · rate calculated automatically'],
     [/^(City tour|Excursion) · (\d+) h · dès (.+)$/, function (m, k, h, p) { return k + ' · ' + h + ' h · from ' + p; }], [/^Votre chauffeur est prévenu tout de suite et vérifie son véhicule\. S’il retrouve l’objet, la restitution vous est proposée en ligne \((.+) TTC\)\. Rien à payer s’il n’est pas retrouvé\.$/, 'Your chauffeur is alerted right away and checks the vehicle. If the item is found, its return is offered online ($1 incl. VAT). Nothing to pay if it is not found.'],
@@ -779,6 +780,7 @@
       if (last.canLost) acts.push('<button type="button" class="es-chip" data-sec="trips" data-tab="past">J’ai oublié un objet</button>');
       if (acts.length || last.lost) rows.push(row('Votre dernier trajet · ' + esc(fmtDate(last.date, last.time)), esc(shortRoute(last)) + (last.chauffeur ? ' · avec ' + esc(firstName(last.chauffeur.name)) : ''), last.lost ? 'Objet oublié : ' + esc(last.lost.label) : '', acts.join('')));
     }
+    trips().forEach(function (t) { if (t.extra && t.extra.state === 'sent') rows.push(row('Supplément · mise à disposition', esc(fmtDate(t.date, t.time)), esc((t.extra.lines || []).join(' · ')), '<button type="button" class="es-chip" data-act="extrapay" data-ref="' + esc(t.reference) + '">Régler le supplément · ' + t.extra.amount + ' €</button>')); });
     trips().forEach(function (t) { if (t !== last && t.lost && ['found'].indexOf(t.lost.state) >= 0) rows.push(row('Objet oublié', esc(t.lost.object), esc(t.lost.label), '<button type="button" class="es-chip" data-act="lostpay" data-ref="' + esc(t.reference) + '">Régler la restitution · ' + t.lost.price + ' €</button>')); });
     projects().concat(trips().filter(function (t) { return t.proposals; })).forEach(function (p) {
       var P = p.proposals;
@@ -814,7 +816,14 @@
       '<span class="es-meta">' + esc([t.reference, t.passengers ? t.passengers + (t.passengers > 1 ? ' passagers' : ' passager') : '', t.flight ? 'Vol ' + t.flight : '', t.traveller ? 'Pour ' + t.traveller : '', t.total || ''].filter(Boolean).join(' · ')) + '</span>' +
       (t.chauffeur && t.upcoming ? '<span class="es-meta">Chauffeur : ' + esc([firstName(t.chauffeur.name), t.chauffeur.vehicle, t.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') + rideHtml(t.ride) +
       (chatOk(t) ? '<button type="button" class="es-btn ghost es-chatbtn" data-act="chat" data-ref="' + esc(t.reference) + '" style="height:42px">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '') +
-      (past && canBook() && t.origin && t.destination && t.origin !== 'Mise à disposition' ? '<button type="button" class="es-link" data-again="' + esc(t.reference) + '" style="align-self:flex-start;color:var(--gold-t)">Réserver à nouveau ›</button>' : '') + proposalsHtml(t) + lostHtml(t) + '</div>';
+      (past && canBook() && t.origin && t.destination && t.origin !== 'Mise à disposition' ? '<button type="button" class="es-link" data-again="' + esc(t.reference) + '" style="align-self:flex-start;color:var(--gold-t)">Réserver à nouveau ›</button>' : '') + proposalsHtml(t) + extraHtml(t) + lostHtml(t) + '</div>';
+  }
+  /* Supplément de mise à disposition (kilomètres ou heures au-delà du forfait), validé par la Maison. */
+  function extraHtml(t) {
+    var X = t.extra; if (!X) return '';
+    return '<div class="es-lost"><span class="es-k">Supplément</span>' + (X.lines || []).map(function (l) { return '<span class="es-meta">' + esc(l) + '</span>'; }).join('') +
+      '<span>' + esc(X.label) + ' · ' + X.amount + ' € TTC</span>' +
+      (X.state === 'sent' ? '<button type="button" class="es-main-btn" data-act="extrapay" data-ref="' + esc(t.reference) + '">Régler le supplément · ' + X.amount + ' €</button>' : '') + '</div>';
   }
   /* Objet oublié dans le véhicule : signalement, suivi, règlement de la restitution. */
   function lostHtml(t) {
@@ -1748,6 +1757,14 @@
         t.disabled = false;
         if (j && j.ok) { set({ lostOpen: '', lostF: {}, lostMsg: '' }); refreshTrips(); } else set({ lostMsg: (j && j.message) || 'Envoi impossible. Réessayez.' });
       }).catch(function () { t.disabled = false; set({ lostMsg: 'Envoi impossible. Réessayez.' }); });
+      return;
+    }
+    if (act === 'extrapay') {
+      t.disabled = true; t.textContent = 'Ouverture du paiement…';
+      api('extra', { method: 'POST', body: { ref: t.dataset.ref, account: S.account } }).then(function (j) {
+        if (j && j.ok && j.checkout_url) { location.href = j.checkout_url; return; }
+        t.disabled = false; t.textContent = (j && j.message) || 'Paiement indisponible';
+      }).catch(function () { t.disabled = false; t.textContent = 'Paiement indisponible'; });
       return;
     }
     if (act === 'lostpay') {

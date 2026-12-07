@@ -209,6 +209,16 @@ final class Finance
             $cost = round($cost + $lostPay, 2);
             $costSource = trim($costSource . ' + objet oublié ' . rtrim(rtrim(number_format($lostPay, 2, ',', ''), '0'), ',') . ' €');
         }
+        // Supplément de mise à disposition réglé : le prix et la part du chauffeur s'ajoutent à la course.
+        [$xPrice, $xPay] = \FCP\Horizon\Application\DispoExtra::finance($flex);
+        if ($xPrice > 0 && $price !== null) {
+            $price = round($price + $xPrice, 2);
+            $source .= ' + supplément';
+        }
+        if ($xPay > 0 && $cost !== null) {
+            $cost = round($cost + $xPay, 2);
+            $costSource = trim($costSource . ' + supplément ' . rtrim(rtrim(number_format($xPay, 2, ',', ''), '0'), ',') . ' €');
+        }
         // Prime de la Maison sur une course difficile à pourvoir : s'ajoute à la part du chauffeur.
         $bonus = isset($f['bonus']) && is_numeric($f['bonus']) && (float) $f['bonus'] > 0 ? round((float) $f['bonus'], 2) : 0.0;
         if ($bonus > 0 && $cost !== null) {

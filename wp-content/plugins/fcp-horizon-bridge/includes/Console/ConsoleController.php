@@ -45,6 +45,8 @@ final class ConsoleController
         };
         $r('board', 'GET', 'board', BackOffice::CAP);
         $r('lost', 'POST', 'lostStep', Roles::DISPATCH);
+        $r('extra', 'POST', 'extraStep', Roles::DISPATCH);
+        $r('extra-photo', 'GET', 'extraPhoto', BackOffice::CAP);
         $r('concierge/partners', 'GET', 'csPartners', 'fcp_view_concierge');
         $r('concierge/partners', 'POST', 'csSavePartner', 'fcp_view_concierge');
         $r('concierge/send', 'POST', 'csSend', 'fcp_view_concierge');
@@ -632,6 +634,64 @@ final class ConsoleController
         return $this->out(['ok' => true]);
     }
 
+    /** Supplément de mise à disposition : relevé du compteur (Maison), envoi au client ou rien à facturer (gérant). */
+    public function extraStep(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        $step = (string) $req->get_param('step');
+        $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
+        if ($row === null || !in_array($step, ['record', 'send', 'waive'], true)) {
+            return $this->out(['ok' => false, 'message' => 'Action impossible.'], 409);
+        }
+        if ($step !== 'record' && !current_user_can(Roles::MANAGE)) {
+            return $this->out(['ok' => false, 'message' => 'Seul le gérant valide un supplément.'], 403);
+        }
+        $x = new \FCP\Horizon\Application\DispoExtra($this->config);
+        $who = wp_get_current_user()->display_name ?: 'Maison';
+        try {
+            if ($step === 'record') {
+                $n = static fn ($v): int => (int) preg_replace('/\D/', '', (string) $v);
+                if (\FCP\Horizon\Application\DispoExtra::package($row) === null) {
+                    return $this->out(['ok' => false, 'message' => 'Forfait de mise à disposition introuvable pour cette course.'], 409);
+                }
+                $x->record($row, $n($req->get_param('km_start')), $n($req->get_param('km_end')), '', $who);
+            } elseif ($step === 'send') {
+                $amount = (int) round((float) str_replace(',', '.', (string) $req->get_param('amount')));
+                $pay = (float) str_replace(',', '.', (string) $req->get_param('pay'));
+                if ($amount < 1 || $amount > 20000) {
+                    return $this->out(['ok' => false, 'message' => 'Montant invalide.'], 422);
+                }
+                $x->send($row, $amount, $pay, $who);
+            } else {
+                $x->waive($row, $who);
+            }
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => 'Compteur invalide : l’arrivée doit être supérieure au départ.'], 422);
+        } catch (\RuntimeException $e) {
+            return $this->out(['ok' => false, 'message' => 'Cette étape n’est plus possible (supplément déjà envoyé ou réglé).'], 409);
+        }
+        $this->audit('extra.' . $step, (string) $row['id'], ['ref' => $ref]);
+        return $this->out(['ok' => true]);
+    }
+
+    /** Supplément vu dans la Console : les montants restent réservés au gérant (et à qui il ouvre les finances). @param array<string,mixed> $flex */
+    private static function extraFor(array $flex): ?array
+    {
+        $v = \FCP\Horizon\Application\DispoExtra::view($flex, 'console');
+        if ($v !== null && !current_user_can(Roles::MANAGE) && !current_user_can(Roles::FINANCE)) {
+            unset($v['amount'], $v['pay'], $v['calc'], $v['km_amount'], $v['h_amount'], $v['km_rate'], $v['h_rate']);
+            $v['lines'] = [];
+        }
+        return $v;
+    }
+
+    public function extraPhoto(WP_REST_Request $req): void
+    {
+        $ref = (string) $req->get_param('ref');
+        $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
+        \FCP\Horizon\Application\ArrivalPhoto::serve((string) ($row['details']['flexible_json']['extra']['photo'] ?? ''));
+    }
+
     public function lostSettings(): WP_REST_Response
     {
         return $this->out(['ok' => true, 'lost' => \FCP\Horizon\Application\LostItem::settings()]);
@@ -945,6 +1005,8 @@ final class ConsoleController
             'paid'        => $paid,
             'ride'        => $ride ? ['status' => (string) ($ride['status'] ?? ''), 'at' => (array) ($ride['at'] ?? []), 'close' => is_array($ride['close'] ?? null) ? $ride['close'] : null] : null,
             'arrival'     => \FCP\Horizon\Application\ArrivalPhoto::present($flex),
+            'extra'       => self::extraFor($flex),
+            'dispo'       => \FCP\Horizon\Application\DispoExtra::package($r),
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
             'pending'     => !empty($flex['console']['pending']),
             'finance'     => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE) ? Finance::course($flex, $r['payments'] ?? [], $notes, $d) : null,

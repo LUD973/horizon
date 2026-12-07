@@ -272,6 +272,8 @@ final class DriverController
         $prefs = ClientPreferences::lines(ClientPreferences::normalize($ct['portal_preferences'] ?? []));
         $m = [
             'lost'        => \FCP\Horizon\Application\LostItem::view($flex, 'driver'),
+            'dispo'       => \FCP\Horizon\Application\DispoExtra::package($r),
+            'extra'       => \FCP\Horizon\Application\DispoExtra::view($flex, 'driver'),
             'reference'   => $ref,
             'sig'         => RideStatus::sign($ref, self::secret()),
             'signUrl'     => self::signLink($ref),
@@ -569,22 +571,51 @@ final class DriverController
             'note'    => trim(mb_substr(wp_strip_all_tags((string) $request->get_param('note')), 0, 800)),
             'at'      => gmdate('c'),
         ];
+        // Mise à disposition : relevé du compteur, au départ et à l'arrivée (kilomètres entiers).
+        $km = static fn ($v): ?int => is_numeric(str_replace([' ', ' '], '', (string) $v)) ? (int) str_replace([' ', ' '], '', (string) $v) : null;
+        $kmStart = $km($request->get_param('km_start'));
+        $kmEnd = $km($request->get_param('km_end'));
+        $odo = (string) $request->get_param('odo_photo');
+        $extra = null;
         try {
             $client = new SupabaseClient($this->config);
             $row = (new ConsoleRepository($client))->byReference($ref);
             if ($row === null || empty($row['details']['id'])) {
                 return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
             }
+            $pkg = \FCP\Horizon\Application\DispoExtra::package($row);
+            if ($pkg !== null) {
+                if ($kmStart === null || $kmEnd === null || $kmStart < 0 || $kmEnd < $kmStart || $kmEnd - $kmStart > 5000) {
+                    return $this->out(['ok' => false, 'message' => 'Indiquez le compteur au départ et à l’arrivée (en km). L’arrivée doit être supérieure au départ.'], 422);
+                }
+                if ($odo === '') {
+                    return $this->out(['ok' => false, 'message' => 'Photographiez le compteur à l’arrivée.'], 422);
+                }
+            }
             $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
             $flex['ride'] = (is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []]) + [];
+            if ($pkg !== null) {
+                $close['km_start'] = $kmStart;
+                $close['km_end'] = $kmEnd;
+            }
             $flex['ride']['close'] = $close;
             $client->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
             (new AuditLogRepository($client))->record('ride.closed', 'enquiries', (string) $row['id'], ['ref' => $ref] + $close);
+            if ($pkg !== null) {
+                $file = '';
+                try {
+                    $file = ArrivalPhoto::store($ref . '-KM', $odo);
+                } catch (\Throwable $e) {
+                    Logger::error('Photo du compteur refusée', ['ref' => $ref, 'error' => $e->getMessage()]);
+                }
+                $row['details']['flexible_json'] = $flex;
+                $extra = (new \FCP\Horizon\Application\DispoExtra($this->config))->record($row, $kmStart, $kmEnd, $file, 'chauffeur');
+            }
         } catch (\Throwable $e) {
             Logger::error('Driver close failed', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Envoi impossible pour le moment.'], 503);
         }
-        return $this->out(['ok' => true, 'close' => $close], 200);
+        return $this->out(['ok' => true, 'close' => $close, 'extra' => $extra !== null ? ['state' => $extra['state'], 'km_driven' => $extra['km_driven']] : null], 200);
     }
 
     /** @param array<string,mixed> $flex */
