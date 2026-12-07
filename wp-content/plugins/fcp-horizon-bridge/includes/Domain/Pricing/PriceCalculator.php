@@ -50,6 +50,16 @@ final class PriceCalculator
     ];
     public const GREETER = 250;
 
+    /** Mise à disposition : durées des forfaits et kilomètres inclus (20 km par heure). */
+    public const DISPO_HOURS = ['half' => 5, 'day' => 10];
+    public const KM_PER_HOUR = 20;
+
+    /** Kilomètres inclus pour une durée en heures (20 km par heure). */
+    public static function includedKm(int $hours): int
+    {
+        return max(0, $hours) * self::KM_PER_HOUR;
+    }
+
     /** Catalogue des city tours et excursions à prix fixe (Mon espace), mêmes tarifs que le site. @return array<int,array<string,mixed>> */
     public static function catalog(): array
     {
@@ -68,7 +78,7 @@ final class PriceCalculator
     public const GRID_OPTION = 'fcp_price_grid';
     /** Libellés de la grille modifiable dans la Console (onglet Finances). */
     public const GRID_ROWS = [
-        'prices' => ['ville' => 'Trajet dans Paris', 'airport' => 'Paris ↔ CDG, Orly, Le Bourget', 'cdgorly' => 'CDG ↔ Orly', 'beauvais' => 'Paris ↔ Beauvais', 'disney' => 'Paris ↔ Disneyland', 'gare' => 'Gare (dans Paris)', 'half' => 'Demi-journée (4 h)', 'day' => 'Journée (8 h)'],
+        'prices' => ['ville' => 'Trajet dans Paris', 'airport' => 'Paris ↔ CDG, Orly, Le Bourget', 'cdgorly' => 'CDG ↔ Orly', 'beauvais' => 'Paris ↔ Beauvais', 'disney' => 'Paris ↔ Disneyland', 'gare' => 'Gare (dans Paris)', 'half' => 'Demi-journée (5 h · 100 km inclus)', 'day' => 'Journée (10 h · 200 km inclus)'],
         'zones'  => ['paris' => 'Zone Paris', 'petite' => 'Zone petite couronne', 'grande' => 'Zone grande couronne'],
     ];
 
@@ -162,6 +172,8 @@ final class PriceCalculator
         $km = 0;
         $label = '';
         $route = $mode;
+        $hours = 0;
+        $kmIncl = 0;
         $unit = 0.0; // prix unitaire de la grille publique (pour les tarifs négociés)
         $mult = 1;
 
@@ -196,6 +208,7 @@ final class PriceCalculator
                     }
                     $amount = self::g('hourly')[$tier] * $h;
                     [$route, $unit, $mult] = ['hourly', (float) self::g('hourly')[$tier], $h];
+                    $hours = $h;
                     $label = 'Mise à disposition · ' . $h . ' h';
                 } elseif ($dur === 'days') {
                     $d = (int) ($p['mad_d'] ?? 0);
@@ -204,14 +217,20 @@ final class PriceCalculator
                     }
                     $amount = self::g('prices')['day'][$tier] * $d;
                     [$route, $unit, $mult] = ['day', (float) self::g('prices')['day'][$tier], $d];
-                    $label = 'Mise à disposition · ' . $d . ' jours';
+                    $hours = self::DISPO_HOURS['day'] * $d;
+                    $label = 'Mise à disposition · ' . $d . ' jours (' . self::DISPO_HOURS['day'] . ' h par jour)';
                 } elseif ($dur === 'half' || $dur === 'day') {
                     $amount = self::g('prices')[$dur][$tier];
                     [$route, $unit, $mult] = [$dur, (float) $amount, 1];
-                    $label = 'Mise à disposition · ' . ($dur === 'half' ? 'demi-journée (4 h)' : 'journée (8 h)');
+                    $hours = self::DISPO_HOURS[$dur];
+                    $label = 'Mise à disposition · ' . ($dur === 'half' ? 'demi-journée' : 'journée') . ' (' . $hours . ' h)';
                 } else {
                     return null;
                 }
+                $kmIncl = self::includedKm($hours);
+                $lines[] = number_format($kmIncl, 0, ',', ' ') . ' km inclus'
+                    . ($dur === 'days' ? ' (' . self::includedKm(self::DISPO_HOURS['day']) . ' km par jour)' : '')
+                    . ' · au-delà, ' . number_format((float) self::g('rates')[$tier], 2, ',', ' ') . ' € le km';
                 break;
 
             case 'tour':
@@ -247,6 +266,8 @@ final class PriceCalculator
             'route'  => $route,
             'unit'   => $unit,
             'mult'   => $mult,
+            'hours'  => $hours,
+            'km_incl' => $kmIncl,
         ];
     }
 

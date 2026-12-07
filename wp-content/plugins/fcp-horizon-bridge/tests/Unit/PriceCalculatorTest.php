@@ -55,4 +55,31 @@ final class PriceCalculatorTest extends TestCase
         self::assertSame(835, $this->q(['mode' => 'tour', 'tier' => 'e', 'tour' => 'nuit', 'guide' => 1, 'pax' => '4-7'], '75001 Paris', '')['amount']);
         self::assertSame(270, $this->q(['mode' => 'dispo', 'tier' => 'e', 'dur' => 'hour', 'mad_h' => 3], '75001 Paris', '')['amount']);
     }
+
+    public function testDisposalDurationsAndIncludedKm(): void
+    {
+        $half = $this->q(['mode' => 'dispo', 'tier' => 'e', 'dur' => 'half'], '75001 Paris', '');
+        self::assertSame(340, $half['amount']);
+        self::assertSame(5, $half['hours']);
+        self::assertSame(100, $half['km_incl']);
+        self::assertStringContainsString('demi-journée (5 h)', $half['label']);
+        self::assertSame('100 km inclus · au-delà, 3,13 € le km', $half['lines'][0]);
+
+        $day = $this->q(['mode' => 'dispo', 'tier' => 's', 'dur' => 'day'], '75001 Paris', '');
+        self::assertSame(1050, $day['amount']);
+        self::assertSame(10, $day['hours']);
+        self::assertSame(200, $day['km_incl']);
+        self::assertStringContainsString('journée (10 h)', $day['label']);
+
+        $days = $this->q(['mode' => 'dispo', 'tier' => 'c', 'dur' => 'days', 'mad_d' => 3], '75001 Paris', '');
+        self::assertSame(1620, $days['amount']);
+        self::assertSame(30, $days['hours']);
+        self::assertSame(600, $days['km_incl']);
+        self::assertStringContainsString('3 jours (10 h par jour)', $days['label']);
+        self::assertSame('600 km inclus (200 km par jour) · au-delà, 2,50 € le km', $days['lines'][0]);
+
+        $hour = $this->q(['mode' => 'dispo', 'tier' => 'v', 'dur' => 'hour', 'mad_h' => 4], '75001 Paris', '');
+        self::assertSame(400, $hour['amount']);
+        self::assertSame(80, $hour['km_incl']);
+    }
 }

@@ -347,8 +347,9 @@
     'Voir mes trajets': 'View my journeys', 'Réserver un autre trajet': 'Book another journey', 'Vérifiez les champs indiqués.': 'Please check the highlighted fields.', 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.': 'Connection lost. Try again, or write to us on WhatsApp.', 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.': 'Sending failed. Try again, or write to us on WhatsApp.',
     '⇅ Inverser le départ et l’arrivée': '⇅ Swap pick-up and destination', '★ Ajouter à mes adresses': '★ Add to my addresses', 'Suivi de vol, accueil nominatif et temps d’attente offert inclus.': 'Flight tracking, name-board welcome and complimentary waiting time included.',
     'Votre chauffeur reste à vos côtés': 'Your chauffeur stays by your side', 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.': 'He waits for you between each stop. You can change the programme or extend it from your space, at any time.',
+    '20 km inclus par heure : 100 km la demi-journée, 200 km par jour. Au-delà, le kilomètre est facturé au tarif de la gamme : Confort 2,50 €, Business 3,13 €, Signature 5,63 €, Van 3,50 €.': '20 km included per hour: 100 km for a half day, 200 km per day. Beyond that, each kilometre is charged at the range rate: Comfort €2.50, Business €3.13, Signature €5.63, Van €3.50.',
     'Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, Signature 140 €, Van 100 €.': 'Hours run from the scheduled pick-up to the final drop-off. Beyond the package, 15 minutes’ grace is offered; after that, each hour started is charged at the class hourly rate: Comfort €75, Business €90, Signature €140, Van €100.',
-    'À l’heure': 'By the hour', 'Demi-journée': 'Half day', 'Journée': 'Full day', 'Plusieurs jours': 'Several days', 'dès 3 h': 'from 3 h', '8 h par jour': '8 h per day', 'Le même chauffeur, du premier au dernier jour': 'The same chauffeur, from first to last day',
+    'À l’heure': 'By the hour', 'Demi-journée': 'Half day', 'Journée': 'Full day', 'Plusieurs jours': 'Several days', 'dès 3 h': 'from 3 h', '10 h · 200 km / jour': '10 h · 200 km / day', 'Le même chauffeur, du premier au dernier jour': 'The same chauffeur, from first to last day',
     'Sprinter, minibus ou autocar, avec une berline pour vos invités d’honneur si vous le souhaitez. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.': 'Sprinter, minibus or coach, with a sedan for your guests of honour if you wish. Your quote usually arrives within 30 minutes, by WhatsApp and e-mail.',
     'Messages': 'Messages', 'Écrivez à votre chauffeur dans votre langue : il lit votre message traduit, et ses réponses vous arrivent traduites. Aucun numéro n’est échangé.': 'Write to your chauffeur in your language: they read your message translated, and their replies reach you translated. No phone numbers are exchanged.',
     'Une question, un changement ? Réponse en général sous 30 minutes.': 'A question, a change? Reply usually within 30 minutes.', 'Conciergerie French Class Prestige · WhatsApp': 'French Class Prestige Concierge · WhatsApp', 'Modifier ou poser une question': 'Change or ask a question', 'Fermer': 'Close', 'Envoi…': 'Sending…', 'Envoyer': 'Send',
@@ -406,7 +407,7 @@
     [/^(\d+) propositions? de la Maison, à découvrir$/, function (m, n) { return n + ' proposal' + (+n > 1 ? 's' : '') + ' from the Maison to discover'; }], [/^(\d+) propositions pour vous$/, '$1 proposals for you'], [/^Votre proposition$/, 'Your proposal'],
     [/^Annulation sans frais jusqu’à (.+) avant · détails$/, 'Free cancellation up to $1 before · details'], [/^Tarif ajusté pour cette date : (.+)$/, 'Rate adjusted for this date: $1'], [/^✓ (.+) · tarif calculé automatiquement$/, '✓ $1 · rate calculated automatically'],
     [/^(City tour|Excursion) · (\d+) h · dès (.+)$/, function (m, k, h, p) { return k + ' · ' + h + ' h · from ' + p; }], [/^Votre chauffeur est prévenu tout de suite et vérifie son véhicule\. S’il retrouve l’objet, la restitution vous est proposée en ligne \((.+) TTC\)\. Rien à payer s’il n’est pas retrouvé\.$/, 'Your chauffeur is alerted right away and checks the vehicle. If the item is found, its return is offered online ($1 incl. VAT). Nothing to pay if it is not found.'],
-    [/^Visite commentée et billets coupe-file \(\+(.+)\)$/, 'Guided visit and skip-the-line tickets (+$1)'], [/^Mise à disposition · (\d+) h$/, 'Chauffeur at disposal · $1 h'], [/^(\d+) ans$/, '$1 years']
+    [/^Visite commentée et billets coupe-file \(\+(.+)\)$/, 'Guided visit and skip-the-line tickets (+$1)'], [/^Mise à disposition · (\d+) h$/, 'Chauffeur at disposal · $1 h'], [/^(\d+) h · (\d+) km inclus$/, '$1 h · $2 km included'], [/^(\d+) jours · 10 h et 200 km par jour$/, '$1 days · 10 h and 200 km per day'], [/^Demi-journée · 5 h · 100 km inclus$/, 'Half day · 5 h · 100 km included'], [/^Journée · 10 h · 200 km inclus$/, 'Full day · 10 h · 200 km included'], [/^(\d+) ans$/, '$1 years']
   ];
   var DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var FR_D = { 'dim.': 0, 'lun.': 1, 'mar.': 2, 'mer.': 3, 'jeu.': 4, 'ven.': 5, 'sam.': 6 }, FR_M = { 'janv.': 0, 'févr.': 1, 'mars': 2, 'avr.': 3, 'mai': 4, 'juin': 5, 'juil.': 6, 'août': 7, 'sept.': 8, 'oct.': 9, 'nov.': 10, 'déc.': 11 };
@@ -948,7 +949,7 @@
   var ROUTE_PL = { airport: ['cdg', 'orly', 'lbg'], cdgorly: ['cdg', 'orly'], beauvais: ['bva'], disney: ['disney'], gare: ['nord', 'lyon', 'mtp', 'est', 'stl', 'aus'] };
   var TIERS = [['c', 'Confort', 'Tesla ou Mercedes Classe C · 3 passagers · 2 soute + 2 cabine', 'g-confort.jpg'], ['e', 'Business', 'Mercedes Classe E · 3 passagers · 2 soute + 2 cabine', 'g-business.jpg'], ['s', 'Signature', 'Mercedes Classe S récente · 3 passagers · 2 soute + 2 cabine', 'g-signature.jpg'], ['v', 'Van', 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux', 'g-van.jpg'], ['w', 'Van VIP', 'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · tarif sur mesure', 'g-van.jpg'], ['p', 'Sprinter VIP', 'Mercedes Sprinter aménagé VIP · groupes et délégations · tarif sur mesure', ''], ['g', 'Groupe', 'Sprinter, minibus ou autocar · 8 passagers et plus', '']];
   var TIER_L = {}; TIERS.forEach(function (t) { TIER_L[t[0]] = t[1]; });
-  var DURS = [['hour', 'À l’heure', 'dès 3 h'], ['half', 'Demi-journée', '4 h'], ['day', 'Journée', '8 h'], ['days', 'Plusieurs jours', '8 h par jour']];
+  var DURS = [['hour', 'À l’heure', 'dès 3 h'], ['half', 'Demi-journée', '5 h · 100 km'], ['day', 'Journée', '10 h · 200 km'], ['days', 'Plusieurs jours', '10 h · 200 km / jour']];
   var PAXS = [['1-3', '1 – 3'], ['4-7', '4 – 7'], ['8+', '8 et +']];
   var AGES = [['0', 'Moins de 1 an']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return [String(n), n + (n > 1 ? ' ans' : ' an')]; })).concat([['11', '11 ans et +']]);
   function seatFor(a) { return a < 1 ? 'Siège bébé (coque)' : a <= 3 ? 'Siège auto' : a <= 10 ? 'Réhausseur' : 'Ceinture adulte'; }
@@ -1221,7 +1222,7 @@
     rows.push(['Prise en charge', B.origin || 'À préciser']);
     if (tr) rows.push(['Destination', B.destination || 'À préciser']);
     else if (X) {}
-    else if (B.mode !== 'tour') rows.push(['Durée', B.dur === 'hour' ? B.madH + ' h' : B.dur === 'days' ? B.madD + ' jours · 8 h par jour' : B.dur === 'half' ? 'Demi-journée · 4 h' : 'Journée · 8 h']);
+    else if (B.mode !== 'tour') rows.push(['Durée', B.dur === 'hour' ? B.madH + ' h · ' + 20 * B.madH + ' km inclus' : B.dur === 'days' ? B.madD + ' jours · 10 h et 200 km par jour' : B.dur === 'half' ? 'Demi-journée · 5 h · 100 km inclus' : 'Journée · 10 h · 200 km inclus']);
     rows.push(['Date et heure', (B.date ? fmtDate(B.date, B.time) : 'À préciser')]);
     var pdb = prefDriver(); if (pdb) rows.push(['Chauffeur', '★ ' + pdb.name + ' (préféré), sollicité en premier']);
     if (B.flight && d.air) rows.push(['Vol', B.flight.toUpperCase()]);
@@ -1294,7 +1295,8 @@
       h += '<div class="es-grp"><span class="es-lb">Durée</span><div class="es-dur">' + DURS.map(function (x) { return '<button type="button" data-bk="dur" data-v="' + x[0] + '" aria-pressed="' + (B.dur === x[0]) + '"><span>' + x[1] + '</span><span class="sub">' + x[2] + '</span></button>'; }).join('') + '</div>' +
         (B.dur === 'hour' ? stepper('madH', B.madH + ' h', 'Nombre d’heures') : '') + (B.dur === 'days' ? stepper('madD', B.madD + ' j', 'Nombre de jours') : '') +
         '<div class="es-promise"><span class="st">✦</span><span><b>' + (B.dur === 'days' ? 'Le même chauffeur, du premier au dernier jour' : 'Votre chauffeur reste à vos côtés') + '</b><span>' + (B.dur === 'days' ? 'Il connaît votre programme et vos préférences. En cas d’imprévu, la Maison désigne aussitôt un remplaçant, déjà informé de tout : vous êtes prévenu, rien ne s’interrompt.' : 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.') + '</span></span></div>' +
-        '<span class="es-note" style="font-size:12px">Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, Signature 140 €, Van 100 €.</span></div>';
+        '<span class="es-note" style="font-size:12px">Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, Signature 140 €, Van 100 €.</span>' +
+        '<span class="es-note" style="font-size:12px;display:block;margin-top:6px">20 km inclus par heure : 100 km la demi-journée, 200 km par jour. Au-delà, le kilomètre est facturé au tarif de la gamme : Confort 2,50 €, Business 3,13 €, Signature 5,63 €, Van 3,50 €.</span></div>';
     }
     h += '<div class="es-form"><label>Date<input type="date" name="date" min="' + min + '" value="' + esc(B.date) + '">' + err('date') + '</label>' +
       '<label>Heure<input type="time" name="time" value="' + esc(B.time) + '">' + err('time') + '</label></div>';
@@ -1371,7 +1373,7 @@
   function submitBk() {
     var B = S.bk, d = bkDerived(B), tr = B.mode === 'transfer';
     var X = B.mode === 'tour' ? excOf(B) : null;
-    var hours = X ? X.h : !tr ? (B.dur === 'hour' ? B.madH : B.dur === 'half' ? 4 : 8) : 0;
+    var hours = X ? X.h : !tr ? (B.dur === 'hour' ? B.madH : B.dur === 'half' ? 5 : 10) : 0;
     var lines = bkRecap(B, d).filter(function (r) { return ['Prise en charge', 'Destination', 'Date et heure'].indexOf(r[0]) < 0; }).map(function (r) { return r[0] + ' : ' + r[1]; });
     lines.push('Total indiqué : ' + (d.total ? fmtE(d.total) : 'tarif sur mesure'));
     var paxN = d.big ? B.gPax : ({ '1-3': 3, '4-7': 7 })[B.pax] || 1;
