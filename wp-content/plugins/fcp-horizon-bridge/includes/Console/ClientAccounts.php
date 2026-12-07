@@ -408,6 +408,19 @@ final class ClientAccounts
                     Logger::info('Tarifs négociés enregistrés', ['org' => $org, 'by' => get_current_user_id()]);
                     return $this->out(['ok' => true, 'rates' => $rates], 200);
 
+                case 'trade':
+                    // Métier d'un partenaire existant (hôtel, agence, conciergerie…).
+                    if (!current_user_can(Roles::MANAGE) && !current_user_can(Roles::CREATE)) {
+                        return $this->out(['ok' => false, 'message' => 'Modification réservée au gérant.'], 403);
+                    }
+                    $org = $t('org', 36);
+                    $trade = $t('trade', 20);
+                    if (!$uuid($org) || !isset(self::TRADES[$trade])) {
+                        return $this->out(['ok' => false, 'message' => 'Type inconnu.'], 422);
+                    }
+                    $db->update('organizations', ['id' => 'eq.' . $org, 'kind' => 'eq.partner'], ['partner_trade' => $trade]);
+                    return $this->out(['ok' => true], 200);
+
                 case 'billing':
                     // Mode de règlement du compte : facture mensuelle (défaut) ou carte à la réservation.
                     if (!current_user_can(Roles::MANAGE) && !current_user_can(Roles::FINANCE)) {

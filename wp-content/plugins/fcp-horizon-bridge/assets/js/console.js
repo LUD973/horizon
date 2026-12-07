@@ -463,8 +463,8 @@
     if (S.accNew && canCreate) {
       h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
         '<label class="fcpc-f"><span>Société</span><input id="acc-name" placeholder="Nom de la société"></label>' +
-        '<label class="fcpc-f"><span>Type</span><select id="acc-kind">' + (S.tab === 'partners' ? '' : '<option value="company">Entreprise (Corporate)</option>') + '<option value="partner"' + (S.tab === 'partners' ? ' selected' : '') + '>Partenaire (hôtel, agence…)</option></select></label>' +
-        '<label class="fcpc-f"><span>Métier du partenaire</span><select id="acc-trade">' + Object.keys(r.trades).map(function (k) { return '<option value="' + k + '">' + esc(r.trades[k]) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="fcpc-f"><span>Type</span><select id="acc-kind">' + (S.tab === 'partners' ? '' : '<option value="company">Entreprise (Corporate)</option>') +
+          '<optgroup label="Partenaire">' + Object.keys(r.trades).map(function (k) { return '<option value="partner:' + k + '"' + (S.tab === 'partners' && k === 'hotel' ? ' selected' : '') + '>' + esc(k === 'other' ? 'Autre partenaire' : r.trades[k]) + '</option>'; }).join('') + '</optgroup></select></label>' +
         '<label class="fcpc-f"><span>N° TVA · facultatif</span><input id="acc-vat"></label></div>' +
         '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="acc-save">Créer le compte</button><button class="fcpc-btn" data-act="acc-cancel">Annuler</button></div></div>';
     }
@@ -472,7 +472,7 @@
     h += r.items.map(function (o) {
       var roles = r.roles[o.kind] || r.roles.company, on = open === o.id, act = o.members.filter(function (m) { return m.status === 'active'; }).length;
       var x = '<div class="fcpc-acc" style="margin-bottom:12px;padding:14px 16px;border:1px solid rgba(11,31,58,.15);border-radius:6px;background:#fff">' +
-        '<button type="button" style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit" data-accopen="' + esc(o.id) + '"><div><b style="font-size:16px">' + esc(o.name) + '</b> <span class="fcpc-tag' + (o.kind === 'partner' ? ' gold' : '') + '">' + (o.kind === 'partner' ? 'Partenaire · ' + esc(r.trades[o.trade] || '') : 'Entreprise') + '</span><div class="fcpc-note" style="margin:2px 0 0">' + act + ' membre' + (act > 1 ? 's' : '') + ' actif' + (act > 1 ? 's' : '') + (o.vat ? ' · TVA ' + esc(o.vat) : '') + '</div></div><span>' + (on ? '▴' : '▾') + '</span></button>';
+        '<button type="button" style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit" data-accopen="' + esc(o.id) + '"><div><b style="font-size:16px">' + esc(o.name) + '</b> <span class="fcpc-tag' + (o.kind === 'partner' ? ' gold' : '') + '">' + (o.kind === 'partner' ? 'Partenaire · ' + esc(r.trades[o.trade] || 'type à préciser') : 'Entreprise') + '</span><div class="fcpc-note" style="margin:2px 0 0">' + act + ' membre' + (act > 1 ? 's' : '') + ' actif' + (act > 1 ? 's' : '') + (o.vat ? ' · TVA ' + esc(o.vat) : '') + '</div></div><span>' + (on ? '▴' : '▾') + '</span></button>';
       if (!on) return x + '</div>';
       var execs = o.members.filter(function (m) { return m.status === 'active' && ['executive', 'traveller', 'travel_manager', 'admin'].indexOf(m.role) >= 0; });
       x += '<table class="fcpc-table" style="margin-top:12px"><thead><tr><th>Membre</th><th>Rôle</th><th>Contact</th><th>Mon espace</th><th></th></tr></thead><tbody>' + o.members.map(function (m) {
@@ -484,6 +484,7 @@
           '<td style="white-space:nowrap">' + (canCreate ? '<button class="fcpc-btn sm" data-clinv="' + esc(m.contact) + '">' + (m.invited ? 'Renvoyer l’invitation' : 'Inviter') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="' + (m.status === 'active' ? 'suspended' : 'active') + '">' + (m.status === 'active' ? 'Suspendre' : 'Réactiver') + '</button> <button class="fcpc-btn sm" data-accst="' + esc(m.id) + '" data-v="removed">Retirer</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
       x += '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="fcpc-btn gold" data-pgorg="' + esc(o.id) + '">Marque blanche et programmes</button><span class="fcpc-note" style="margin:0">Logo et couleurs du client, événements et services dédiés, invités, plan de mission.</span>' +
+        (o.kind === 'partner' ? '<label class="fcpc-f" style="margin:0;min-width:200px"><span>Type de partenaire</span><select data-acctrade="' + esc(o.id) + '"' + (canCreate ? '' : ' disabled') + '>' + Object.keys(r.trades).map(function (k) { return '<option value="' + k + '"' + (k === (o.trade || 'other') ? ' selected' : '') + '>' + esc(r.trades[k]) + '</option>'; }).join('') + '</select></label>' : '') +
         '<label class="fcpc-f" style="margin:0;min-width:230px"><span>Règlement des courses</span><select data-accbill="' + esc(o.id) + '"' + (r.canRates ? '' : ' disabled') + '><option value="invoice">Facture mensuelle à la société</option><option value="card"' + (o.rates && o.rates.billing === 'card' ? ' selected' : '') + '>Carte, à la réservation</option></select></label>' +
         '<button class="fcpc-btn" data-ratesopen="' + esc(o.id) + '">Tarifs négociés' + (o.rates && o.rates.on ? ' · actifs' : ' · tarif public') + '</button>' +
         (CAN.manage ? '<button class="fcpc-btn sm" data-accdelorg="' + esc(o.id) + '" style="margin-left:auto;color:#9b2c2c;border-color:#e3b5b5">Supprimer le compte</button>' : '') + '</div>';
@@ -610,7 +611,7 @@
       var v = function (k) { var el = document.getElementById('acc-' + k); return el ? el.value.trim() : ''; };
       if (v('name').length < 2) { toast('Indiquez le nom de la société.'); return true; }
       t.disabled = true;
-      api('accounts', { action: 'org', name: v('name'), kind: v('kind'), trade: v('trade'), vat: v('vat') }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Création impossible.'); return; } S.accNew = false; S.accOpen = r.id; toast(r.exists ? 'Ce compte existe déjà : il est ouvert ci-dessous.' : 'Compte créé : ajoutez maintenant ses membres.'); loadAccounts(); });
+      api('accounts', { action: 'org', name: v('name'), kind: v('kind').split(':')[0], trade: v('kind').split(':')[1] || '', vat: v('vat') }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Création impossible.'); return; } S.accNew = false; S.accOpen = r.id; toast(r.exists ? 'Ce compte existe déjà : il est ouvert ci-dessous.' : 'Compte créé : ajoutez maintenant ses membres.'); loadAccounts(); });
       return true;
     }
     if ((a = t.getAttribute('data-accdelorg'))) {
@@ -2137,6 +2138,10 @@
       return;
     }
     if (/^br-(primary|accent)$/.test(t.id || '')) { brPrev(); return; }
+    if ((a = t.getAttribute('data-acctrade'))) {
+      t.disabled = true;
+      return api('accounts', { action: 'trade', org: a, trade: t.value }).then(function (r) { t.disabled = false; toast(r.ok ? 'Type de partenaire enregistré.' : (r.message || 'Enregistrement impossible.')); loadAccounts(); });
+    }
     if ((a = t.getAttribute('data-accbill'))) {
       t.disabled = true;
       return api('accounts', { action: 'billing', org: a, mode: t.value }).then(function (r) { t.disabled = false; toast(r.ok ? (t.value === 'card' ? 'Ce compte réglera désormais par carte à la réservation.' : 'Les courses de ce compte iront désormais sur sa facture mensuelle.') : (r.message || 'Enregistrement impossible.')); loadAccounts(); });
