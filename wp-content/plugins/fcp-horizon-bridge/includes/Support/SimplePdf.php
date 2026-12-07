@@ -108,7 +108,7 @@ final class SimplePdf
 
     private function enc(string $s): string
     {
-        $s = strtr($s, ["\u{202F}" => ' ', "\u{00A0}" => ' ', '’' => "'", '—' => '-', '–' => '-', '→' => '->', '↔' => '<->']);
+        $s = strtr($s, ["\u{202F}" => ' ', "\u{00A0}" => ' ', '’' => "'", '—' => '-', '–' => '-', '→' => '->', '↔' => '<->', '₂' => '2']);
         $w = @iconv('UTF-8', 'Windows-1252//TRANSLIT', $s);
         if ($w === false) {
             $w = (string) mb_convert_encoding($s, 'Windows-1252', 'UTF-8');

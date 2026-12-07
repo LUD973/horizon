@@ -212,6 +212,9 @@ final class ClientJourney
             $pax !== '' ? ($en ? 'Passenger: ' : 'Passager : ') . $pax : '',
         ]));
         $espace = $en ? 'Open my space' : 'Ouvrir mon espace';
+        // Information GES (art. L1431-3 du Code des transports) : estimation à la confirmation, valeur définitive sur le reçu.
+        $co2 = CarbonService::line(is_array($d['flexible_json']['co2'] ?? null) ? $d['flexible_json']['co2'] : null, $en);
+        $co2Lines = $co2 !== '' ? [$co2] : [];
 
         if ($step === 'done') {
             return [
@@ -219,6 +222,7 @@ final class ClientJourney
                 array_merge(
                     [$en ? 'Thank you for travelling with the Maison. Your receipt is ready: you can view it, print it or save it as a PDF.' : 'Merci d’avoir voyagé avec la Maison. Votre reçu est prêt : vous pouvez le consulter, l’imprimer ou l’enregistrer en PDF.', ''],
                     $trip,
+                    $co2Lines,
                     ['', $en ? 'How was your journey? Tap a star:' : 'Comment s’est passé votre trajet ? Touchez une étoile :', Review::starsHtml($ref)],
                     ['', $en ? 'It is also kept in your personal space. An invoice in your name or your company’s name is available on request.' : 'Il reste disponible dans votre espace. Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande.']
                 ),
@@ -232,6 +236,7 @@ final class ClientJourney
                 array_merge(
                     [$en ? 'We are delighted to confirm your booking.' : 'Nous avons le plaisir de vous confirmer votre réservation.', ''],
                     $trip,
+                    $co2Lines,
                     ['', $en ? 'The evening before, you will receive the name of your chauffeur and the details of the vehicle. Everything is also in your personal space.' : 'La veille, vous recevrez le nom de votre chauffeur et le véhicule qui vous attend. Tout est également dans votre espace.']
                 ),
                 $espace,

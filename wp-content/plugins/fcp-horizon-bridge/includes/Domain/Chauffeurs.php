@@ -12,7 +12,7 @@ final class Chauffeurs
 {
     public const OPTION = 'fcp_chauffeurs';
 
-    /** @return array<int,array{id:string,name:string,phone:string,vehicle:string,plate:string,lang:string,active:bool,key:string,dossier:array<string,mixed>}> */
+    /** @return array<int,array{id:string,name:string,phone:string,vehicle:string,energy:string,plate:string,lang:string,active:bool,key:string,dossier:array<string,mixed>}> */
     public static function all(): array
     {
         $raw = get_option(self::OPTION, []);
@@ -26,7 +26,7 @@ final class Chauffeurs
         return $out;
     }
 
-    /** @return array{id:string,name:string,phone:string,vehicle:string,plate:string,lang:string,active:bool,key:string,dossier:array<string,mixed>}|null */
+    /** @return array{id:string,name:string,phone:string,vehicle:string,energy:string,plate:string,lang:string,active:bool,key:string,dossier:array<string,mixed>}|null */
     public static function find(string $id): ?array
     {
         foreach (self::all() as $c) {
@@ -102,6 +102,7 @@ final class Chauffeurs
             'email'   => is_email(trim((string) ($c['email'] ?? ''))) ? strtolower(trim((string) $c['email'])) : '',
             'source'  => in_array($c['source'] ?? '', ['team', 'partner'], true) ? (string) $c['source'] : 'team',
             'vehicle' => trim(mb_substr(wp_strip_all_tags((string) ($c['vehicle'] ?? '')), 0, 60)),
+            'energy'  => isset(\FCP\Horizon\Domain\Carbon::ENERGIES[(string) ($c['energy'] ?? '')]) ? (string) $c['energy'] : '',
             'plate'   => strtoupper(trim(mb_substr(preg_replace('/[^A-Za-z0-9\- ]/', '', (string) ($c['plate'] ?? '')) ?? '', 0, 16))),
             'lang'    => \FCP\Horizon\Application\Translator::lang((string) ($c['lang'] ?? 'fr')),
             'active'  => !isset($c['active']) || (bool) $c['active'],

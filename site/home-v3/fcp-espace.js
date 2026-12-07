@@ -543,12 +543,30 @@
       '<span class="es-route">' + esc(t.origin || 'Départ à préciser') + ' → ' + esc(t.destination || 'À préciser') + '</span>' +
       (t.traveller ? '<span class="es-meta">Pour ' + esc(t.traveller) + '</span>' : '') +
       '<span class="es-meta">' + esc(meta) + (t.total ? ' · ' + esc(t.total) : '') + '</span>' +
+      co2Html(t) +
       '<span class="es-pill' + (isDone(t.status) ? ' done' : '') + '">' + esc(t.statusLabel) + '</span>' +
       (t.chauffeur && t.upcoming ? '<span class="es-meta">' + (/^en/i.test(document.documentElement.lang || '') ? 'Your chauffeur: ' : 'Votre chauffeur : ') + esc([t.chauffeur.name, t.chauffeur.vehicle, t.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') + rideHtml(t.ride) +
       (t.chauffeur && t.upcoming ? '<div class="es-row" style="justify-content:flex-start;margin-top:8px"><button type="button" class="es-btn ghost es-chatbtn" data-act="chat" data-ref="' + esc(t.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button></div>' : '') +
       (dark ? '<div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + t.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a></div>' : '') +
       receiptBtn(t, 'es-btn ghost') +
       '</article>';
+  }
+  /* CO₂ du trajet (information GES, art. L1431-3 du Code des transports) : estimé, puis définitif en fin de course. */
+  function co2Html(t) {
+    if (!t.co2 || !t.co2.label) return '';
+    var lb = CL.en ? (t.co2.final ? 'CO₂ emissions: ' : 'Estimated CO₂ emissions: ') : (t.co2.final ? 'Émissions de CO₂ : ' : 'Émissions de CO₂ estimées : ');
+    return '<span class="es-meta">' + lb + esc(t.co2.label) + (t.co2.km ? ' · ' + t.co2.km + ' km' : '') + '</span>';
+  }
+  function co2Fmt(kg) { var v = Math.round(kg * 10) / 10; return (CL.en ? v.toFixed(1) : v.toFixed(1).replace('.', ',')) + ' kg CO₂e'; }
+  /* Relevé CO₂ de l'année (bilan carbone, rapport RSE) : une ligne par trajet terminé. */
+  function co2Csv(list, year) {
+    var rows = [['Référence', 'Date', 'Départ', 'Arrivée', 'Voyageur', 'Distance (km)', 'Émissions (kg CO2e)']];
+    list.forEach(function (t) { rows.push([t.reference, t.date, t.origin, t.destination, t.traveller || '', t.co2.km || '', String(t.co2.kg).replace('.', ',')]); });
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[";\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'Releve-CO2-French-Class-Prestige-' + year + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   /* Reçu de course : prêt dès que le chauffeur termine le trajet. */
   function receiptBtn(t, cls) {
@@ -975,10 +993,16 @@
     if (S.trips === null) h += '<p class="es-note" style="margin:0 8px">Chargement…</p>';
     else if (!list.length) h += '<div class="es-wc es-empty"><span class="t">Aucun reçu pour le moment</span><p class="es-note">Le reçu d’un trajet apparaît ici dès que votre chauffeur l’a terminé.</p></div>';
     else h += '<div class="es-list">' + list.map(function (t) {
-      return '<div class="es-li" style="flex-wrap:wrap;gap:6px 12px"><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:180px"><span>' + esc(shortRoute(t)) + '</span><small class="es-note" style="font-size:12px">' + esc(fmtDate(t.date, t.time)) + ' · ' + esc(t.reference) + (t.total ? ' · ' + esc(t.total) : '') + '</small></span>' +
+      return '<div class="es-li" style="flex-wrap:wrap;gap:6px 12px"><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:180px"><span>' + esc(shortRoute(t)) + '</span><small class="es-note" style="font-size:12px">' + esc(fmtDate(t.date, t.time)) + ' · ' + esc(t.reference) + (t.total ? ' · ' + esc(t.total) : '') + (t.co2 && t.co2.final ? ' · ' + esc(t.co2.label) : '') + '</small></span>' +
         '<span style="display:flex;gap:12px;align-items:center"><a class="es-link" style="color:var(--gold-t);text-decoration:underline" href="' + esc(t.receipt) + '" target="_blank" rel="noopener">Voir</a>' +
         '<button type="button" class="es-link" style="color:var(--gold-t);text-decoration:underline" data-act="rcptmail" data-ref="' + esc(t.reference) + '">' + (S.rcptSent === t.reference ? 'Envoyé ✓' : 'Recevoir par e-mail') + '</button></span></div>';
     }).join('') + '</div>';
+    var yr = String(new Date().getFullYear()), cy = list.filter(function (t) { return t.co2 && t.co2.final && (t.date || '').slice(0, 4) === yr; });
+    if (cy.length) {
+      var kg = cy.reduce(function (s, t) { return s + (+t.co2.kg || 0); }, 0), km = cy.reduce(function (s, t) { return s + (+t.co2.km || 0); }, 0);
+      h += '<div class="es-li" style="flex-wrap:wrap;gap:6px 12px"><span style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:180px"><span>Émissions de CO₂ en ' + yr + ' : ' + esc(co2Fmt(kg)) + '</span><small class="es-note" style="font-size:12px">' + cy.length + ' trajet' + (cy.length > 1 ? 's' : '') + ' · ' + km + ' km · utile pour votre bilan carbone</small></span>' +
+        '<button type="button" class="es-link" style="color:var(--gold-t);text-decoration:underline" data-act="co2csv" data-year="' + yr + '">Télécharger le relevé</button></div>';
+    }
     h += '<p class="es-note" style="margin:0 8px;font-size:12px">Besoin d’une facture au nom de votre société ? <a href="' + wa('Bonjour French Class Prestige, je souhaite une facture au nom de ma société.') + '" target="_blank" rel="noopener" style="color:var(--gold-t)">Écrivez à la Maison</a>.</p>';
     return h + '</div>';
   }
@@ -1876,6 +1900,11 @@
         if (j && j.ok && j.checkout_url) { location.href = j.checkout_url; return; }
         t.disabled = false; t.textContent = (j && j.message) || 'Paiement indisponible';
       }).catch(function () { t.disabled = false; t.textContent = 'Paiement indisponible'; });
+      return;
+    }
+    if (act === 'co2csv') {
+      var y = t.dataset.year;
+      co2Csv(trips().filter(function (x) { return x.receipt && x.co2 && x.co2.final && (x.date || '').slice(0, 4) === y; }), y);
       return;
     }
     if (act === 'rcptmail') {

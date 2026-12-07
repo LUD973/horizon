@@ -2,6 +2,20 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.64.0] — CO₂ de chaque course (information GES, art. L1431-3 du Code des transports)
+
+- **Calcul** (`Domain/Carbon`) : distance × consommation réelle moyenne du véhicule × facteurs ADEME
+  Base Empreinte (gazole B7 3,10 kg/L, essence E10 2,70 kg/L, électricité 0,052 kg/kWh).
+  Gabarit berline ou van selon la gamme ; énergie du véhicule renseignée dans la Console
+  (onglet Chauffeurs), sinon devinée d'après le modèle (300e, EQV…), sinon diesel (prudent).
+- **Distance** (`Application/CarbonService`) : compteur relevé en fin de mise à disposition ;
+  sinon distance routière du trajet (Géoplateforme IGN + OSRM) ; sinon kilomètres inclus du forfait.
+- **Moments** : estimation à la confirmation et à l'affectation du chauffeur ; valeur définitive
+  à la fin de la course. Enregistrée dans `flexible_json.co2`.
+- **Affichage** : reçu (page et PDF, avec la mention de méthode), e-mails de confirmation et de reçu,
+  Mon espace (chaque trajet, onglet Facturation : total de l'année et relevé CSV pour le bilan
+  carbone), Console (détail de la course). Rien dans l'application chauffeur.
+
 ## [1.1.0] — Contrôle des numéros de vol (plugin v0.9.0)
 
 - Nouvelle route `GET /fcp/v1/flight-check?flight=&date=&airport=&dir=` : le vol doit

@@ -598,6 +598,7 @@ final class PortalController
                 'reviewUrl'   => \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Review::link((string) $r['public_reference']) : '',
                 'lost'        => \FCP\Horizon\Application\LostItem::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], 'client'),
                 'extra'       => \FCP\Horizon\Application\DispoExtra::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], 'client'),
+                'co2'         => \FCP\Horizon\Application\CarbonService::view(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], (string) $request->get_param('lang') === 'en'),
                 'canLost'     => (string) $r['category'] !== 'private' && \FCP\Horizon\Application\LostItem::canReport(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [], $date),
                 'receipt'     => $res['can_see_prices'] && \FCP\Horizon\Application\Receipt::ready(is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : []) ? \FCP\Horizon\Application\Receipt::link((string) $r['public_reference']) : '',
                 'upcoming'    => $date === '' || $date >= $today,

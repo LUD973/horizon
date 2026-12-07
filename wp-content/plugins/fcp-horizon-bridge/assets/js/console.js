@@ -1288,7 +1288,7 @@
       kv('Date', longDate(x.date) + (x.time ? ' à ' + x.time : '')) + kv('Prise en charge', x.origin) + kv('Destination', x.destination) +
       kv('Prestation', (SUB[x.sub] || x.sub || x.category) + (x.range ? ' · ' + rg(x.range) : '') + (x.hours ? ' · ' + x.hours + ' h' : '')) +
       kv('Passagers', (x.pax || '—') + (x.bags ? ' · ' + x.bags + ' bagage(s)' : '')) +
-      (x.flight ? kv('Vol', x.flight) : '') + (x.train ? kv('Train', x.train) : '') + (x.total ? kv('Tarif', x.total) : '') + (x.note ? kv('Note', x.note) : '') + (x.by ? kv('Saisie par', x.by) : '') + '</dl>' +
+      (x.flight ? kv('Vol', x.flight) : '') + (x.train ? kv('Train', x.train) : '') + (x.total ? kv('Tarif', x.total) : '') + (x.co2 ? kv(x.co2.final ? 'CO₂' : 'CO₂ estimé', x.co2.label + (x.co2.km ? ' · ' + x.co2.km + ' km' : '')) : '') + (x.note ? kv('Note', x.note) : '') + (x.by ? kv('Saisie par', x.by) : '') + '</dl>' +
       (x.pending && (CAN.manage || CAN.validate) ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-validate="' + esc(x.ref) + '">Valider la course</button></div>' : '') +
       (x.pending && !(CAN.manage || CAN.validate) ? '<p class="fcpc-note">Course en attente de validation par le gérant.</p>' : '') +
       (x.phone ? '<div class="fcpc-acts" style="margin-top:10px"><button class="fcpc-btn sm gold" data-wa-client="' + esc(x.ref) + '">Confirmation au client sur WhatsApp</button></div>' : '') +
@@ -1361,7 +1361,8 @@
   function drvRow(d, i) {
     return '<tr data-id="' + esc(d.id) + '"><td><input type="text" data-f="name" value="' + esc(d.name) + '" placeholder="Prénom Nom"></td>' +
       '<td><input type="tel" data-f="phone" value="' + esc(d.phone) + '" placeholder="06 12 34 56 78"><input type="email" data-f="email" value="' + esc(d.email || '') + '" placeholder="E-mail (bon de mission)" style="margin-top:4px"></td>' +
-      '<td><input type="text" data-f="vehicle" value="' + esc(d.vehicle) + '" placeholder="Mercedes Classe E"></td>' +
+      '<td><input type="text" data-f="vehicle" value="' + esc(d.vehicle) + '" placeholder="Mercedes Classe E">' +
+      '<select data-f="energy" title="Énergie du véhicule : sert au calcul du CO₂ de chaque course" style="margin-top:4px">' + [['', 'Énergie : d’après le modèle'], ['diesel', 'Diesel'], ['petrol', 'Essence'], ['hybrid', 'Hybride'], ['phev', 'Hybride rechargeable'], ['electric', 'Électrique']].map(function (o) { return '<option value="' + o[0] + '"' + ((d.energy || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
       '<td><input type="text" data-f="plate" value="' + esc(d.plate) + '" placeholder="AB-123-CD"></td>' +
       '<td><select data-f="lang">' + [['fr', 'Français'], ['en', 'Anglais'], ['pt', 'Portugais'], ['es', 'Espagnol'], ['ar', 'Arabe'], ['it', 'Italien'], ['de', 'Allemand']].map(function (l) { return '<option value="' + l[0] + '"' + ((d.lang || 'fr') === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></td>' +
       '<td>' + (d.id ? '<button class="fcpc-btn sm" data-dossier="' + esc(d.id) + '">' + dossierPill(d) + '</button>' : '<small>Après enregistrement</small>') + '</td>' +
