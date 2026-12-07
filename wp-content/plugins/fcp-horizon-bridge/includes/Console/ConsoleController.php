@@ -69,6 +69,7 @@ final class ConsoleController
         $r('drivers', 'POST', 'saveDrivers', Roles::DRIVERS);
         $r('payments', 'GET', 'payments', Roles::FINANCE);
         $r('payments/status', 'POST', 'paymentStatus', Roles::FINANCE);
+        $r('collect', 'POST', 'collect', Roles::FINANCE);
         $r('finance', 'GET', 'finance', Roles::FINANCE);
         $r('finance/course', 'POST', 'courseFinance', Roles::FINANCE);
         $r('autodispatch', 'POST', 'autoDispatch', Roles::DISPATCH);
@@ -419,6 +420,53 @@ final class ConsoleController
             return $this->fail($e);
         }
         return $this->out(['ok' => true, 'items' => $rows]);
+    }
+
+    /**
+     * Encaisser une course depuis la Console : lien de paiement Stripe (e-mail, WhatsApp, SMS)
+     * ou règlement reçu hors ligne (virement, espèces, terminal…).
+     */
+    public function collect(WP_REST_Request $req): WP_REST_Response
+    {
+        $ref = (string) $req->get_param('ref');
+        $step = (string) $req->get_param('step');
+        $row = PublicReference::isValid($ref) ? $this->repo()->byReference($ref) : null;
+        if ($row === null || !in_array($step, ['link', 'manual'], true)) {
+            return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+        }
+        $cents = (int) round((float) str_replace([',', ' ', ' ', '€'], ['.', '', '', ''], (string) $req->get_param('amount')) * 100);
+        if ($cents < 100 || $cents > 5000000) {
+            return $this->out(['ok' => false, 'message' => 'Indiquez le montant TTC à encaisser (en euros).'], 422);
+        }
+        $pay = new \FCP\Horizon\Application\ConsolePayment($this->config);
+        $by = $this->actor();
+        try {
+            if ($step === 'link') {
+                $email = strtolower(trim(sanitize_text_field((string) $req->get_param('email'))));
+                if ($email !== '' && !is_email($email)) {
+                    return $this->out(['ok' => false, 'message' => 'Adresse e-mail invalide.'], 422);
+                }
+                $r = $pay->link($row, $cents, $email, (bool) $req->get_param('mail'), $by);
+                $this->audit('payment.link', (string) $row['id'], ['ref' => $ref, 'amount_cents' => $cents, 'mailed' => $r['mailed']]);
+                return $this->out(['ok' => true] + $r);
+            }
+            $method = (string) $req->get_param('method');
+            if (!isset(\FCP\Horizon\Application\ConsolePayment::METHODS[$method])) {
+                return $this->out(['ok' => false, 'message' => 'Choisissez le moyen de paiement.'], 422);
+            }
+            $note = trim(mb_substr(sanitize_text_field((string) $req->get_param('note')), 0, 200));
+            $pay->manual($row, $cents, $method, $note, $by);
+            $this->audit('payment.manual', (string) $row['id'], ['ref' => $ref, 'amount_cents' => $cents, 'method' => $method, 'note' => $note]);
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage() === 'stripe_off') {
+                return $this->out(['ok' => false, 'message' => 'Le paiement en ligne n’est pas configuré (clé Stripe manquante).'], 409);
+            }
+            return $this->fail($e);
+        } catch (\Throwable $e) {
+            return $this->fail($e);
+        }
+        $fresh = $this->repo()->byReference($ref);
+        return $this->out(['ok' => true, 'item' => $fresh ? $this->present($fresh) : null]);
     }
 
     /**
@@ -1036,7 +1084,8 @@ final class ConsoleController
         $paid = null;
         foreach ($r['payments'] ?? [] as $p) {
             if (($p['status'] ?? '') === 'paid') {
-                $paid = ['amount' => (int) $p['amount_cents'], 'live' => (bool) ($p['livemode'] ?? false)];
+                // Plusieurs règlements possibles (acompte au téléphone, solde en ligne) : on les additionne.
+                $paid = ['amount' => ($paid['amount'] ?? 0) + (int) $p['amount_cents'], 'live' => ($paid['live'] ?? false) || (bool) ($p['livemode'] ?? false)];
             }
         }
         $ride = is_array($flex['ride'] ?? null) ? $flex['ride'] : null;
@@ -1085,6 +1134,7 @@ final class ConsoleController
             'dispatch'    => is_array($flex['dispatch'] ?? null) ? $flex['dispatch'] : null,
             'pending'     => !empty($flex['console']['pending']),
             'finance'     => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE) ? Finance::course($flex, $r['payments'] ?? [], $notes, $d) : null,
+            'payments'    => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE) ? \FCP\Horizon\Application\ConsolePayment::view($r['payments'] ?? []) : [],
             'auto'        => \FCP\Horizon\Application\AutoDispatch::present($flex),
             'prefDriver'  => \FCP\Horizon\Application\AutoDispatch::preferredOf($r),
             'clientType'  => \FCP\Horizon\Domain\ClientTier::type($r['contact']['type'] ?? null),

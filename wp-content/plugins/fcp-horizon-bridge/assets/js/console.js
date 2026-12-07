@@ -103,6 +103,7 @@
       return true;
     }
     if (csClick(t)) return true;
+    if (collectClick(t)) return true;
     if ((a = t.getAttribute('data-lost'))) { t.disabled = true; api('lost', { ref: a, step: t.getAttribute('data-step') }).then(function (r) { t.disabled = false; toast(r.ok ? 'C’est noté : le client est prévenu.' : (r.message || 'Action impossible.')); if (r.ok) { if (S.tab === 'concierge') loadConcierge(true); else if (S.tab === 'list') loadList(); else loadBoard(true); } }); return true; }
     if ((a = t.getAttribute('data-extra'))) {
       var st = t.getAttribute('data-step'), v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
@@ -1192,6 +1193,61 @@
       (CAN.dispatch ? '<div class="fcpc-acts">' + (L.state === 'requested' ? act('found', 'Le chauffeur l’a trouvé', true) + act('not_found', 'Pas trouvé') : '') + (L.state === 'found' ? act('not_found', 'Finalement pas trouvé') : '') + (L.state === 'paid' ? act('returned', 'Objet rendu', true) : '') + '</div>' : '');
   }
   // Supplément de mise à disposition : relevé du compteur, détail du calcul, validation du gérant.
+  // ---------- Encaisser : course réservée par téléphone, WhatsApp ou sur place ----------
+  var PAY_HOW = [['transfer', 'Virement'], ['cash', 'Espèces'], ['terminal', 'Terminal de paiement'], ['cheque', 'Chèque'], ['other', 'Autre']];
+  var COL_ST = { paid: ['Payé', 'ok'], pending: ['Lien envoyé · en attente', 'warn'], expired: ['Lien expiré', ''], failed: ['Échoué', 'bad'], refunded: ['Remboursé', ''], partially_refunded: ['Remboursé en partie', 'warn'], offered: ['Offert', 'gold'], cancelled: ['Annulé', ''] };
+  function collectBlock(x) {
+    if (!(CAN.finance || CAN.manage)) return '';
+    var f = x.finance || {}, P = x.payments || [], paid = x.paid ? x.paid.amount : 0;
+    var due = f.price != null ? Math.round(f.price * 100) - paid : 0;
+    var val = due > 0 ? String(due / 100).replace('.', ',') : '';
+    var h = '<h3>Encaisser</h3>';
+    if (P.length) {
+      h += '<dl class="fcpc-kv">' + P.map(function (p) { var st = COL_ST[p.status] || [p.status, '']; return '<dt>' + esc(money(p.amount)) + '</dt><dd><span class="fcpc-tag ' + st[1] + '">' + esc(st[0]) + '</span> ' + esc(p.how) + (p.live ? '' : ' (test)') + (p.at ? ' · ' + esc(shortStamp(p.at)) : '') + '</dd>'; }).join('') + '</dl>';
+    }
+    if (paid && f.price != null && due <= 0) return h + '<p class="fcpc-note">La course est réglée.</p>';
+    if (paid && due > 0) h += '<p class="fcpc-note">Déjà réglé : ' + esc(money(paid)) + '. Reste à encaisser : ' + esc(money(due)) + '.</p>';
+    h += '<div class="fcpc-grid"><label class="fcpc-f"><span>Montant TTC (€)</span><input type="text" inputmode="decimal" id="col-amt" value="' + esc(val) + '" placeholder="Ex. 120"></label>' +
+      '<label class="fcpc-f"><span>E-mail du client</span><input type="email" id="col-mail" value="' + esc(x.email || '') + '" placeholder="Pour recevoir le lien"></label></div>' +
+      '<div class="fcpc-acts"><button class="fcpc-btn sm pri" data-collect="' + esc(x.ref) + '" data-step="link">Envoyer le lien de paiement</button>' +
+      '<button class="fcpc-btn sm" data-collect="' + esc(x.ref) + '" data-step="manualopen">Déjà réglé autrement</button></div>' +
+      '<p class="fcpc-note">Le client reçoit un lien Stripe sécurisé, valable 24 heures, par e-mail et sur WhatsApp. Il saisit sa carte lui-même : personne à la Maison ne voit ses données. La course passe « Payé » d’elle-même dès le règlement.</p>';
+    if (S.colManual === x.ref) {
+      h += '<div class="fcpc-payout" style="padding:14px"><div class="fcpc-grid"><label class="fcpc-f"><span>Moyen de paiement</span><select id="col-how">' + PAY_HOW.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('') + '</select></label>' +
+        '<label class="fcpc-f"><span>Précision (facultatif)</span><input id="col-note" maxlength="200" placeholder="Ex. virement reçu le 7/12, réf. banque…"></label></div>' +
+        '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-collect="' + esc(x.ref) + '" data-step="manual">Enregistrer comme payé</button></div></div>';
+    }
+    if (S.colLink && S.colLink.ref === x.ref) {
+      h += '<div class="fcpc-payout" style="padding:14px"><p class="fcpc-note" style="margin-top:0">' + (S.colLink.mailed ? 'E-mail envoyé au client. ' : 'Aucun e-mail envoyé (adresse manquante). ') + 'Vous pouvez aussi lui transmettre le lien :</p>' +
+        '<div class="fcpc-acts">' + (/wa\.me\/\d{8,}/.test(S.colLink.wa) ? '<a class="fcpc-btn sm gold" target="_blank" rel="noopener" href="' + esc(S.colLink.wa) + '">Envoyer sur WhatsApp</a>' : '') +
+        '<button class="fcpc-btn sm" data-copied="Message copié : collez-le dans un SMS." data-copy="' + esc(S.colLink.text) + '">Copier le message (SMS)</button>' +
+        '<button class="fcpc-btn sm" data-copied="Lien de paiement copié." data-copy="' + esc(S.colLink.url) + '">Copier le lien seul</button></div></div>';
+    }
+    return h;
+  }
+  function shortStamp(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  function collectClick(t) {
+    var a = t.getAttribute('data-collect'); if (!a) return false;
+    var st = t.getAttribute('data-step'), v = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+    if (st === 'manualopen') { S.colManual = S.colManual === a ? '' : a; openDrawer(a); return true; }
+    var amt = v('col-amt');
+    if (!amt) { toast('Indiquez le montant TTC.'); return true; }
+    if (st === 'manual' && !window.confirm('Enregistrer ' + amt + ' € comme déjà réglés par le client ? Le montant compte dans les finances.')) return true;
+    t.disabled = true;
+    var body = st === 'link' ? { ref: a, step: 'link', amount: amt, email: v('col-mail'), mail: !!v('col-mail') } : { ref: a, step: 'manual', amount: amt, method: v('col-how'), note: v('col-note') };
+    api('collect', body).then(function (r) {
+      t.disabled = false;
+      if (!r.ok) { toast(r.message || 'Action impossible.'); return; }
+      if (st === 'link') {
+        S.colLink = { ref: a, url: r.url, wa: r.wa, text: r.text, mailed: r.mailed };
+        toast(r.mailed ? 'Lien envoyé par e-mail. Vous pouvez aussi l’envoyer sur WhatsApp.' : 'Lien créé : envoyez-le sur WhatsApp ou par SMS.');
+      } else { S.colManual = ''; toast('Règlement enregistré.'); }
+      if (r.item) replaceItem(r.item);
+      if (S.tab === 'list') loadList(); else loadBoard(true);
+      setTimeout(function () { openDrawer(a); }, 500);
+    });
+    return true;
+  }
   function extraBlock(x) {
     var E = x.extra, P = x.dispo; if (!P) return '';
     var n = function (v) { return Number(v || 0).toLocaleString('fr-FR'); };
@@ -1234,7 +1290,7 @@
       (x.pending && (CAN.manage || CAN.validate) ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-validate="' + esc(x.ref) + '">Valider la course</button></div>' : '') +
       (x.pending && !(CAN.manage || CAN.validate) ? '<p class="fcpc-note">Course en attente de validation par le gérant.</p>' : '') +
       (x.phone ? '<div class="fcpc-acts" style="margin-top:10px"><button class="fcpc-btn sm gold" data-wa-client="' + esc(x.ref) + '">Confirmation au client sur WhatsApp</button></div>' : '') +
-      (CAN.finance ? finBlock(x) : '') +
+      (CAN.finance ? finBlock(x) : '') + collectBlock(x) +
       '<h3>Client</h3><dl class="fcpc-kv">' + kv('Statut', x.clientKind || '') + kv('Téléphone', x.phone) + kv('E-mail', x.email) + (x.booker ? kv('Réservé par', x.booker) : '') + '</dl>' +
       '<div class="fcpc-acts">' + (x.phone ? '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler</a><a class="fcpc-btn sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits(x.phone) + '">WhatsApp</a>' : '') +
       (x.email ? '<a class="fcpc-btn sm" href="mailto:' + esc(x.email) + '">E-mail</a>' : '') + '</div>' +
@@ -1341,7 +1397,7 @@
   function renderPay(err) {
     var live = S.pay.filter(function (p) { return p.livemode && (p.status === 'paid' || p.status === 'partially_refunded'); });
     var tot = live.reduce(function (s, p) { return s + p.amount_cents - (p.status === 'partially_refunded' ? (p.refunded_cents || 0) : 0); }, 0);
-    var h = '<div class="fcpc-head"><div><h2>Paiements</h2><div class="fcpc-sub">Paiements en ligne (Stripe). Les paiements « test » ne sont pas de l’argent réel.</div></div></div>';
+    var h = '<div class="fcpc-head"><div><h2>Paiements</h2><div class="fcpc-sub">Paiements en ligne (Stripe) et règlements enregistrés à la main (virement, espèces, terminal). Pour encaisser une course réservée par téléphone, ouvrez-la : bloc « Encaisser ». Les paiements « test » ne sont pas de l’argent réel.</div></div></div>';
     h += '<div class="fcpc-kpis">' + kpi(live.length, 'Paiements réels') + kpi(tot ? money(tot) : '—', 'Encaissé net (réel)') +
       kpi(S.pay.filter(function (p) { return !p.livemode; }).length, 'Essais (test)') + kpi(S.pay.filter(function (p) { return p.status === 'pending'; }).length, 'En attente') +
       kpi(S.pay.filter(function (p) { return p.status === 'failed'; }).length, 'Échoués', true) + '</div>';
@@ -1354,7 +1410,7 @@
         h += '<tr><td>' + esc(shortDate((p.paid_at || p.created_at || '').slice(0, 10))) + ' ' + hm(p.paid_at || p.created_at) + '</td><td><code>' + esc(p.public_reference) + '</code></td>' +
           '<td><b>' + money(p.amount_cents || 0) + '</b>' + (p.refunded_cents && p.status === 'partially_refunded' ? '<br><span class="fcpc-note" style="margin:0">dont ' + money(p.refunded_cents) + ' remboursés</span>' : '') + '</td>' +
           '<td><span class="fcpc-tag ' + st[1] + '">' + esc(st[0]) + '</span>' + (p.status_note ? '<br><span class="fcpc-note" style="margin:0">' + esc(p.status_note) + (p.status_set_by ? ' · ' + esc(p.status_set_by) : '') + '</span>' : '') + '</td>' +
-          '<td>' + (p.livemode ? '<span class="fcpc-tag ok">Réel</span>' : '<span class="fcpc-tag">Test</span>') + '</td><td>' + esc(p.customer_email || '—') + '</td>' +
+          '<td>' + (p.provider === 'manual' ? '<span class="fcpc-tag gold">Hors ligne</span>' : p.livemode ? '<span class="fcpc-tag ok">Réel</span>' : '<span class="fcpc-tag">Test</span>') + '</td><td>' + esc(p.customer_email || '—') + '</td>' +
           '<td style="white-space:nowrap">' + (p.id ? '<button class="fcpc-btn sm" data-payedit="' + esc(p.id) + '">' + (open ? 'Fermer' : 'Changer le statut') + '</button>' : '') + '</td></tr>';
         if (open) h += '<tr><td colspan="7"><div class="fcpc-atnew"><div class="fcpc-grid">' +
           '<label class="fcpc-f"><span>Nouveau statut</span><select id="pay-st">' + ['paid', 'pending', 'refunded', 'partially_refunded', 'offered', 'cancelled'].map(function (k) { return '<option value="' + k + '"' + (k === p.status ? ' selected' : '') + '>' + PAY_ST[k][0] + '</option>'; }).join('') + '</select></label>' +
@@ -2016,7 +2072,7 @@
     if ((a = t.getAttribute('data-team-del'))) { if (!confirm('Retirer ' + t.getAttribute('data-name') + ' de l’équipe ? Son accès à la Console est coupé immédiatement.')) return; return api('team/remove', { id: +a }).then(function (r) { if (r.ok) { S.team = r; renderTeam(); toast('Accès retiré.'); } else toast(r.message || 'Impossible.'); }); }
     if ((a = t.getAttribute('data-wa-client'))) return waClient(a);
     if ((a = t.getAttribute('data-pick'))) { var g = t.parentNode; g.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t); }); g.setAttribute('data-val', a); if (g.id === 'nc-sub') syncForm(); return; }
-    if ((a = t.getAttribute('data-copy'))) { (navigator.clipboard ? navigator.clipboard.writeText(a) : Promise.reject()).then(function () { toast('Lien chauffeur copié.'); }, function () { prompt('Lien chauffeur :', a); }); return; }
+    if ((a = t.getAttribute('data-copy'))) { (navigator.clipboard ? navigator.clipboard.writeText(a) : Promise.reject()).then(function () { toast(t.getAttribute('data-copied') || 'Lien chauffeur copié.'); }, function () { prompt('À copier :', a); }); return; }
     switch (t.getAttribute('data-act')) {
       case 'prev': S.date = addDays(S.date, S.tab === 'week' ? -7 : -1); return loadBoard();
       case 'next': S.date = addDays(S.date, S.tab === 'week' ? 7 : 1); return loadBoard();

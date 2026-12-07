@@ -43,7 +43,7 @@ final class StripeClient
             'client_reference_id'  => (string) $o['reference'],
             'success_url'          => (string) $o['success_url'],
             'cancel_url'           => (string) $o['cancel_url'],
-            'expires_at'           => time() + 3600,
+            'expires_at'           => time() + max(1800, min(86000, (int) ($o['ttl'] ?? 3600))),
             'payment_method_types' => ['card'],
             'line_items'           => [[
                 'quantity'   => 1,
@@ -68,7 +68,7 @@ final class StripeClient
             'headers' => [
                 'Authorization'   => 'Bearer ' . $this->config->get('STRIPE_SECRET_KEY'),
                 'Content-Type'    => 'application/x-www-form-urlencoded',
-                'Idempotency-Key' => 'fcp-' . md5((string) $o['reference'] . '|' . (int) $o['amount_cents']),
+                'Idempotency-Key' => 'fcp-' . md5((string) $o['reference'] . '|' . (int) $o['amount_cents'] . (isset($o['idem']) ? '|' . $o['idem'] : '')),
                 'Stripe-Version'  => '2024-06-20',
             ],
             'body' => http_build_query($body, '', '&'),

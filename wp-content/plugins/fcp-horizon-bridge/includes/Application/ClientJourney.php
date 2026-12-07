@@ -139,14 +139,17 @@ final class ClientJourney
     }
 
     /** Message ponctuel au client (objet oublié…), à la marque de la Maison. @param array<string,mixed> $row @param array<int,string> $lines */
-    public function notice(array $row, string $subject, array $lines, string $cta): void
+    public function notice(array $row, string $subject, array $lines, string $cta, string $link = ''): int
     {
         $en = str_starts_with(strtolower((string) ($row['locale'] ?? 'fr')), 'en');
         $lines[] = '';
-        $lines[] = 'Référence : ' . (string) $row['public_reference'];
+        $lines[] = ($en ? 'Reference: ' : 'Référence : ') . (string) $row['public_reference'];
+        $n = 0;
         foreach ($this->recipients($row) as $email => $first) {
-            $this->mail($email, $subject, $this->greet($first, $en), $lines, $cta, $en);
+            $this->mail($email, $subject, $this->greet($first, $en), $lines, $cta, $en, $link);
+            $n++;
         }
+        return $n;
     }
 
     /** Justificatif demandé depuis l'onglet Factures de Mon espace. @param array<string,mixed> $row */

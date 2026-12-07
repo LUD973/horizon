@@ -179,7 +179,7 @@ final class Finance
         } else {
             foreach ($payments as $p) {
                 if (($p['status'] ?? '') === 'paid') {
-                    $price = ((int) $p['amount_cents']) / 100;
+                    $price = ($price ?? 0) + ((int) $p['amount_cents']) / 100;
                     $source = 'payé';
                 }
             }
