@@ -107,6 +107,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/lang', ['methods' => 'POST', 'callback' => [$this, 'lang'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/offer', ['methods' => 'POST', 'callback' => [$this, 'pickOffer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/lost', ['methods' => 'POST', 'callback' => [$this, 'lost'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/understand', ['methods' => 'POST', 'callback' => [$this, 'understand'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/extra', ['methods' => 'POST', 'callback' => [$this, 'extra'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
@@ -377,6 +378,27 @@ final class PortalController
             return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Votre choix n’a pas pu être enregistré. Réessayez, ou écrivez à la Maison.'], 503));
         }
         return $this->noStore(new WP_REST_Response(['ok' => true], 200));
+    }
+
+    /** Demande dictée ou écrite : POST { text, lang } → la demande rangée (rien n'est réservé, aucun prix fixé par l'IA). */
+    public function understand(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $lang = (string) $request->get_param('lang') === 'en' ? 'en' : 'fr';
+        if (!(new RateLimiter(8))->allow('understand_' . $contactId)) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $lang === 'en' ? 'Too many requests. Try again in a minute.' : 'Trop de demandes. Réessayez dans une minute.'], 429));
+        }
+        if (!\FCP\Horizon\Application\VoiceRequest::available()) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'fallback' => true], 503));
+        }
+        [$r, $err] = \FCP\Horizon\Application\VoiceRequest::understand((string) $request->get_param('text'), $lang);
+        if ($r === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $err, 'fallback' => true], 422));
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'request' => $r], 200));
     }
 
     /** Supplément de mise à disposition validé par la Maison : POST { ref, account } → page de paiement Stripe. */

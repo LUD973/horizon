@@ -130,6 +130,21 @@
     '#fcp-espace .es-drv{display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--line)}',
     '#fcp-espace .es-av{overflow:hidden;width:44px;height:44px;flex:0 0 auto;border-radius:22px;background:var(--navy);color:#C9A867;display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:19px}',
     '#fcp-espace .es-main-btn{height:50px;width:100%;background:var(--navy);color:var(--ivory);border:0;border-radius:2px;font-family:inherit;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;position:relative}',
+    '#fcp-espace .es-vc{background:var(--navy,#0B1F3A);color:#F6F1E7;border-radius:14px;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 26px rgba(5,14,31,.18)}',
+    '#fcp-espace .es-vc .q{font-family:"Cormorant Garamond",Georgia,serif;font-size:23px;line-height:1.15;color:#F6F1E7}',
+    '#fcp-espace .es-vc .h{font-size:12px;font-weight:300;color:rgba(246,241,231,.72);line-height:1.5}',
+    '#fcp-espace .es-vc .w{display:flex;gap:10px;align-items:flex-end}',
+    '#fcp-espace .es-vc textarea{flex:1;min-height:86px;max-height:180px;resize:vertical;border:1px solid rgba(198,161,91,.45);border-radius:10px;background:rgba(246,241,231,.06);color:#F6F1E7;font:inherit;font-size:15px;line-height:1.45;padding:10px 12px}',
+    '#fcp-espace .es-vc textarea::placeholder{color:rgba(246,241,231,.45)}',
+    '#fcp-espace .es-vc .mic{flex:0 0 56px;width:56px;height:56px;border-radius:50%;border:0;background:#C6A15B;color:#0B1F3A;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+    '#fcp-espace .es-vc .mic.on{animation:esPulse 1.4s infinite;background:#F6F1E7}',
+    '#fcp-espace .es-vc .mic svg{width:24px;height:24px}',
+    '#fcp-espace .es-vc .go{height:46px;border:0;border-radius:23px;background:#C6A15B;color:#0B1F3A;font:inherit;font-size:12px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;cursor:pointer}',
+    '#fcp-espace .es-vc .go[disabled]{opacity:.55}',
+    '#fcp-espace .es-vc .alt{display:flex;flex-wrap:wrap;gap:8px}',
+    '#fcp-espace .es-vc .alt button{height:38px;padding:0 14px;border-radius:19px;border:1px solid rgba(246,241,231,.35);background:transparent;color:#F6F1E7;font:inherit;font-size:12px;cursor:pointer}',
+    '#fcp-espace .es-vc .err{font-size:13px;color:#F2C9A0}',
+    '#fcp-espace .es-vcn{border:1px solid #C6A15B;border-radius:10px;background:#FBF8F1;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.5;color:var(--navy,#0B1F3A)}',
     '#fcp-espace .es-ask{min-height:56px;padding:0 8px 0 18px;border:1px solid #B08D4F;border-radius:28px;background:#fff;color:var(--navy);font-family:inherit;text-align:left;display:flex;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(5,14,31,.08);text-decoration:none}',
     '#fcp-espace .es-ask b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:20px;color:#B08D4F}',
     '#fcp-espace .es-ask span{flex:1;font-size:14px;color:rgba(11,31,58,.7)}',
@@ -790,6 +805,89 @@
     });
     return rows.length ? '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">À suivre</span>' + rows.join('') + '</div>' : '';
   }
+  /* ---------- Demande dictée : le client parle (ou écrit), la demande est rangée par l'IA ----------
+     L'IA ne fixe aucun prix et ne réserve rien : un trajet ouvre le formulaire habituel prérempli (prix de la grille),
+     le client vérifie et confirme ; une autre demande ouvre le formulaire de projet, prérempli, à envoyer à la Maison. */
+  var VC = { phase: 'idle', text: '', err: '', rec: null, base: '' };
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
+  function voiceCard() {
+    var on = VC.phase === 'listen', busy = VC.phase === 'think';
+    return '<div class="es-vc"><span class="q">' + (CL.en ? 'What can we arrange for you?' : 'Que pouvons-nous organiser pour vous ?') + '</span>' +
+      '<span class="h">' + (on ? (CL.en ? 'We are listening… Tap the microphone when you have finished.' : 'Nous vous écoutons… Touchez le micro quand vous avez terminé.') : (CL.en ? 'Speak or write as you would to your concierge: a ride, a flight to meet, a table, a stay.' : 'Parlez ou écrivez comme à votre concierge : un trajet, un vol à accueillir, une table, un séjour.')) + '</span>' +
+      '<div class="w"><textarea name="vctext" rows="2" aria-label="' + (CL.en ? 'Your request' : 'Votre demande') + '" placeholder="' + (CL.en ? 'e.g. Tomorrow I land at Orly on flight AF1234 at 9:40, I am going to rue de Rivoli.' : 'Ex. : Demain j’arrive à Orly par le vol AF1234 à 9 h 40, je vais rue de Rivoli.') + '"' + (busy ? ' disabled' : '') + '>' + esc(VC.text) + '</textarea>' +
+      '<button type="button" class="mic' + (on ? ' on' : '') + '" data-act="vcmic" aria-label="' + (on ? (CL.en ? 'Stop dictation' : 'Arrêter la dictée') : (CL.en ? 'Dictate my request' : 'Dicter ma demande')) + '"' + (busy ? ' disabled' : '') + '>' + MIC + '</button></div>' +
+      (VC.err ? '<span class="err" role="alert">' + esc(VC.err) + '</span>' : '') +
+      (VC.fallback ? '<div class="alt"><button type="button" data-act="vcraw">' + (CL.en ? 'Send it to the Maison as is' : 'L’envoyer tel quel à la Maison') + '</button><button type="button" data-act="vcform">' + (CL.en ? 'Book with the form' : 'Réserver avec le formulaire') + '</button></div>' : '') +
+      '<button type="button" class="go" data-act="vcgo"' + (busy || on ? ' disabled' : '') + '>' + (busy ? (CL.en ? 'Preparing your request…' : 'Nous préparons votre demande…') : (CL.en ? 'Continue' : 'Continuer')) + '</button></div>';
+  }
+  function readVc() { var t = root.querySelector('textarea[name="vctext"]'); if (t) VC.text = t.value; }
+  function vcMic() {
+    readVc();
+    if (VC.phase === 'listen') { try { VC.rec && VC.rec.stop(); } catch (e) {} return; }
+    if (!SR) {
+      VC.err = CL.en ? 'Dictation is not available in this browser: tap the microphone on your keyboard to speak.' : 'La dictée n’est pas disponible dans ce navigateur : touchez le micro de votre clavier pour parler.';
+      render(); var ta = root.querySelector('textarea[name="vctext"]'); if (ta) try { ta.focus(); } catch (e) {} return;
+    }
+    var rec = new SR(); VC.rec = rec; VC.base = VC.text ? VC.text.replace(/\s*$/, ' ') : ''; VC.err = ''; VC.fallback = false;
+    rec.lang = CL.en ? 'en-GB' : 'fr-FR'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+    rec.onresult = function (ev) {
+      var fin = '', tmp = '';
+      for (var i = 0; i < ev.results.length; i++) { if (ev.results[i].isFinal) fin += ev.results[i][0].transcript; else tmp += ev.results[i][0].transcript; }
+      VC.text = (VC.base + fin + tmp).replace(/\s+/g, ' ').replace(/^\s+/, '');
+      var ta = root.querySelector('textarea[name="vctext"]'); if (ta) ta.value = VC.text;
+    };
+    rec.onerror = function (ev) {
+      VC.err = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? (CL.en ? 'Please allow the microphone for this site, or write your request.' : 'Autorisez le micro pour ce site, ou écrivez votre demande.')
+        : ev.error === 'no-speech' ? (CL.en ? 'We did not hear anything. Tap the microphone and speak.' : 'Nous n’avons rien entendu. Touchez le micro et parlez.') : '';
+    };
+    rec.onend = function () { VC.rec = null; VC.phase = 'idle'; render(); };
+    try { rec.start(); VC.phase = 'listen'; } catch (e) { VC.phase = 'idle'; }
+    render();
+  }
+  function vcGo() {
+    readVc();
+    var text = (VC.text || '').trim();
+    if (text.length < 4) { VC.err = CL.en ? 'Tell us what you need, by voice or in writing.' : 'Dites-nous ce qu’il vous faut, à la voix ou par écrit.'; render(); return; }
+    VC.phase = 'think'; VC.err = ''; VC.fallback = false; render();
+    api('understand', { method: 'POST', body: { text: text, lang: CL.lang } }).then(function (j) {
+      VC.phase = 'idle';
+      if (!j || !j.ok || !j.request) { VC.err = (j && j.message) || (CL.en ? 'Your request could not be prepared automatically.' : 'Votre demande n’a pas pu être préparée automatiquement.'); VC.fallback = true; render(); return; }
+      vcApply(j.request);
+    }).catch(function () { VC.phase = 'idle'; VC.err = CL.en ? 'No connection. Try again.' : 'Pas de connexion. Réessayez.'; render(); });
+  }
+  function vcPlace(key, txt) { return key && PL[key] ? PL[key][0] : (txt || ''); }
+  function vcApply(r) {
+    if (r.intent === 'transfer' || r.intent === 'dispo') {
+      var B = newBk(); S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; S.bkQ = null;
+      B.mode = r.intent === 'dispo' ? 'dispo' : 'transfer';
+      B.origin = vcPlace(r.origin_place, r.origin); B.destination = B.mode === 'dispo' ? '' : vcPlace(r.destination_place, r.destination);
+      if (B.mode === 'dispo') { if (r.dur) B.dur = r.dur; if (r.hours) B.madH = Math.max(3, r.hours); if (r.days) B.madD = r.days; }
+      B.date = r.date || ''; B.time = r.time || ''; B.flight = r.flight || ''; B.train = r.train || '';
+      var n = +r.passengers || 0; if (n >= 8) { B.pax = '8+'; B.gPax = n; } else if (n >= 4) B.pax = '4-7';
+      if (r.bags != null) { B.bagS = Math.min(8, Math.max(0, +r.bags)); B.bagC = Math.min(B.bagC, 2); }
+      if (r.tier) B.tier = r.tier;
+      if (r.return_date) { B.ret = true; B.ret_date = r.return_date; B.ret_time = r.return_time || ''; B.ret_flight = r.return_flight || ''; }
+      if (r.children_ages && r.children_ages.length) { B.kidsOn = true; B.kids = r.children_ages.slice(0, 6); }
+      if (r.note) B.note = r.note;
+      S.bk = B; S.bkVoice = { summary: r.summary || '', missing: r.missing || [] };
+      VC.text = ''; S.sec = 'book'; render(); geocode('origin'); if (B.destination) geocode('destination');
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {}
+      return;
+    }
+    var C = r.concierge || {};
+    vcProject({ kind: C.kind || 'conciergerie', destination: C.destination || '', date_start: C.date_start || '', date_end: C.date_end || '', travellers: String(C.travellers || 2), wishes: C.wishes || r.said || '' }, r.summary || '');
+  }
+  function vcProject(pj, summary) {
+    S.pj = pj; S.pjErr = {}; S.pjMsg = ''; S.pjDone = ''; S.pjVoice = summary || (CL.en ? 'Your request is ready: check it, then send it to the Maison.' : 'Votre demande est prête : vérifiez-la, puis envoyez-la à la Maison.');
+    VC.text = ''; S.sec = 'projects'; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {}
+  }
+  function vcNote(v) {
+    if (!v) return '';
+    var miss = (v.missing || []).map(function (k) { return { date: CL.en ? 'the date' : 'la date', time: CL.en ? 'the time' : 'l’heure', origin: CL.en ? 'the pick-up address' : 'l’adresse de départ', destination: CL.en ? 'the destination' : 'la destination' }[k]; }).filter(Boolean);
+    return '<div class="es-vcn"><span class="es-k" style="font-size:10px">' + (CL.en ? 'From your request' : 'D’après votre demande') + '</span>' + (v.summary ? '<span>« ' + esc(v.summary) + ' »</span>' : '') +
+      '<span style="font-size:12px;color:rgba(11,31,58,.7)">' + (miss.length ? (CL.en ? 'Please add ' : 'Il manque ') + esc(miss.join(CL.en ? ', ' : ', ')) + (CL.en ? '. ' : '. ') : '') + (CL.en ? 'Check every detail, then confirm: the price shown is the Maison’s rate.' : 'Vérifiez chaque détail, puis confirmez : le prix affiché est le tarif de la Maison.') + '</span></div>';
+  }
   function secHome() {
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
     var up = upcoming(), n = up[0], h = '';
@@ -803,6 +901,7 @@
         (n.receipt ? '<a class="es-main-btn" href="' + esc(n.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a>' : chatOk(n) ? '<button type="button" class="es-main-btn" data-act="chat" data-ref="' + esc(n.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (n.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '') +
         (up.length > 1 ? '<button type="button" class="es-link" data-sec="trips" style="align-self:center;color:var(--gold-t)">' + (up.length - 1) + ' autre' + (up.length > 2 ? 's' : '') + ' trajet' + (up.length > 2 ? 's' : '') + ' à venir ›</button>' : '') + '</div>';
     }
+    if (canBook()) h += voiceCard();
     if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
     h += todo();
     h += '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
@@ -935,7 +1034,7 @@
   function secProjects() {
     var list = projects(), h = '';
     if (S.pjDone) h += '<div class="es-card gold"><span class="es-k">Demande ' + esc(S.pjDone) + '</span><span class="es-serif">Votre projet est entre nos mains.</span><p class="es-note">Un membre de la Maison vous recontacte, en général sous 30 minutes, puis vous adresse une proposition personnalisée.</p></div>';
-    if (S.pj) h += pjForm();
+    if (S.pj) h += (S.pjVoice ? '<div class="es-vcn"><span class="es-k" style="font-size:10px">' + (CL.en ? 'From your request' : 'D’après votre demande') + '</span><span>' + esc(S.pjVoice) + '</span><span style="font-size:12px;color:rgba(11,31,58,.7)">' + (CL.en ? 'Complete what is missing, then send it: the Maison replies with a tailored proposal.' : 'Complétez ce qui manque, puis envoyez : la Maison vous répond avec une proposition sur mesure.') + '</span></div>' : '') + pjForm();
     else h += '<div class="es-row"><span class="es-note">Voyages, expériences, conciergerie : tout ce que la Maison compose pour vous.</span><button type="button" class="es-btn" data-act="pjnew">Nouveau projet</button></div>';
     if (S.trips === null) return h + '<p class="es-note">Chargement…</p>';
     if (!list.length && !S.pj) h += '<div class="es-card es-empty"><span class="es-serif">Aucun projet pour le moment</span><p>Un séjour, une soirée, une surprise : dites-nous votre envie, nous composons le reste.</p></div>';
@@ -1278,7 +1377,7 @@
         (pay ? '<span class="es-note" style="text-align:center">🔒 Paiement chiffré · 3D Secure</span>' : '') +
         '<button type="button" class="es-link" data-bkact="edit" style="color:var(--navy);text-decoration:underline;align-self:center">Modifier</button></div>';
     }
-    var h = '<form class="es-card es-bk" data-form="book" novalidate>' +
+    var h = vcNote(S.bkVoice) + '<form class="es-card es-bk" data-form="book" novalidate>' +
       '<span class="es-k">Paris</span><h2>Réserver votre chauffeur</h2>' +
       '<div class="es-seg' + (catalog().length ? ' three' : '') + '" role="group" aria-label="Prestation"><button type="button" data-bk="mode" data-v="transfer" aria-pressed="' + tr + '">Transfert</button><button type="button" data-bk="mode" data-v="dispo" aria-pressed="' + (B.mode === 'dispo') + '">Mise à disposition</button>' + (catalog().length ? '<button type="button" data-bk="mode" data-v="tour" aria-pressed="' + (B.mode === 'tour') + '">Excursion</button>' : '') + '</div>';
     if (B.mode === 'tour') {
@@ -1396,7 +1495,7 @@
     set({ busy: true, bkMsg: '' });
     api('book', { method: 'POST', body: body }).then(function (j) {
       if (j.ok && j.checkout_url) { location.href = j.checkout_url; return; }
-      if (j.ok) { S.busy = false; S.bk = null; S.bkQ = null; S.bkDone = { ref: j.reference || '', paid: false }; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} render(); return; }
+      if (j.ok) { S.busy = false; S.bk = null; S.bkQ = null; S.bkVoice = null; S.bkDone = { ref: j.reference || '', paid: false }; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} render(); return; }
       if (j.__status === 401) { set({ busy: false, view: 'login', me: null }); return; }
       if (j.__status === 409 && j.code === 'price_changed') { S.bkQ = null; B.step = 'form'; requote(); set({ busy: false, bkMsg: j.message }); return; }
       if (j.errors) { B.step = 'form'; set({ busy: false, bkErr: j.errors, bkMsg: 'Vérifiez les champs indiqués.' }); return; }
@@ -1700,7 +1799,7 @@
   function onClick(e) {
     var t = e.target.closest('[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
-    readPj(); readNote(); readBk();
+    readPj(); readNote(); readBk(); readVc();
     if (t.dataset.again) {
       var src = trips().filter(function (x) { return x.reference === t.dataset.again; })[0]; if (!src) return;
       S.bk = newBk(); S.bkDone = ''; S.bkErr = {}; S.bkMsg = '';
@@ -1725,12 +1824,16 @@
     if (t.dataset.teamwho != null && t.hasAttribute('data-teamwho')) { S.teamWho = t.dataset.teamwho; render(); return; }
     if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; if (homeAddr() && S.bk.mode !== 'tour') { S.bk.origin = homeAddr(); setTimeout(function () { geocode('origin'); }, 0); } }
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); loadProgs(); return; }
-    if (t.dataset.sec) { S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
+    if (t.dataset.sec) { if (t.dataset.sec !== 'book' || t.dataset.newbk) S.bkVoice = null; if (t.dataset.sec !== 'projects') S.pjVoice = ''; S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
     if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }
     if (t.dataset.pref) { var k = t.dataset.pref, v = t.dataset.val; S.prefs = S.prefs || {}; S.prefs[k] = S.prefs[k] === v ? '' : v; set({ prefsDirty: true, prefsMsg: '' }); return; }
     if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     var act = t.dataset.act;
+    if (act === 'vcmic') { vcMic(); return; }
+    if (act === 'vcgo') { vcGo(); return; }
+    if (act === 'vcform') { VC.err = ''; VC.fallback = false; S.bk = newBk(); S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkVoice = null; S.sec = 'book'; render(); return; }
+    if (act === 'vcraw') { VC.err = ''; VC.fallback = false; vcProject({ kind: 'conciergerie', destination: '', date_start: '', date_end: '', travellers: '1', wishes: VC.text }, ''); return; }
     if (act === 'chat') { openChat(t.dataset.ref); return; }
     if (t.dataset.lang) {
       var lg = t.dataset.lang; try { localStorage.setItem('fcp_lang', lg); } catch (x) {}
@@ -1818,7 +1921,7 @@
       if (Object.keys(E).length) { set({ pjErr: E, pjMsg: '' }); return; }
       set({ busy: true, pjErr: {}, pjMsg: '' });
       api('project', { method: 'POST', body: { kind: P.kind, destination: P.destination, date_start: P.date_start, date_end: P.date_end || '', travellers: +P.travellers, wishes: P.wishes || '', phone: P.phone || '', consent: true, locale: CL.lang } }).then(function (j) {
-        if (j.ok) { S.busy = false; S.pj = null; S.pjDone = j.reference || ''; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} }
+        if (j.ok) { S.busy = false; S.pj = null; S.pjVoice = ''; S.pjDone = j.reference || ''; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} }
         else if (j.__status === 401) set({ busy: false, view: 'login', me: null });
         else set({ busy: false, pjErr: j.errors || {}, pjMsg: j.message || (j.errors ? 'Vérifiez les champs indiqués.' : 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.') });
       }).catch(function () { set({ busy: false, pjMsg: 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.' }); });
