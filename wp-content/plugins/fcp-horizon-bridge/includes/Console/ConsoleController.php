@@ -127,7 +127,8 @@ final class ConsoleController
         }
         $pax = max(1, min(60, (int) ($p['pax'] ?? 1)));
         $bags = max(0, min(99, (int) ($p['bags'] ?? 0)));
-        $hours = max(0, min(24, (float) str_replace(',', '.', (string) ($p['hours'] ?? 0))));
+        // La durée ne compte que pour une mise à disposition (le champ caché du formulaire vaut 3 par défaut).
+        $hours = $sub === 'hourly' ? max(0, min(24, (float) str_replace(',', '.', (string) ($p['hours'] ?? 0)))) : 0.0;
         $price = (float) str_replace([',', ' ', '€'], ['.', '', ''], (string) ($p['price'] ?? ''));
         $range = in_array($p['range'] ?? '', ['c', 'e', 's', 'v', 'w', 'p', 'g'], true) ? (string) $p['range'] : '';
         $channel = in_array($p['channel'] ?? '', ['phone', 'whatsapp', 'email', 'onsite', 'partner'], true) ? (string) $p['channel'] : 'phone';
@@ -553,6 +554,15 @@ final class ConsoleController
                     } else {
                         $fin[$k] = $v;
                     }
+                }
+            }
+            if ($req->has_param('offered')) {
+                // Course offerte au client (geste commercial) : il ne paie rien, la Maison règle le chauffeur.
+                if ($req->get_param('offered') && $req->get_param('offered') !== 'false') {
+                    $fin['offered'] = true;
+                    $fin['price'] = 0.0;
+                } else {
+                    unset($fin['offered']);
                 }
             }
             $fin['by'] = $this->actor();

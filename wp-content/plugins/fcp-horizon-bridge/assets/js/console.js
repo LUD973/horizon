@@ -1202,6 +1202,7 @@
     var f = x.finance || {}, P = x.payments || [], paid = x.paid ? x.paid.amount : 0;
     var due = f.price != null ? Math.round(f.price * 100) - paid : 0;
     var val = due > 0 ? String(due / 100).replace('.', ',') : '';
+    if (f.offered) return '<h3>Encaisser</h3><p class="fcpc-note"><span class="fcpc-tag gold">Offerte au client</span> Rien à encaisser : la Maison règle le chauffeur (' + esc(f.cost != null ? money(Math.round(f.cost * 100)) : 'montant à saisir') + ').</p>';
     var h = '<h3>Encaisser</h3>';
     if (P.length) {
       h += '<dl class="fcpc-kv">' + P.map(function (p) { var st = COL_ST[p.status] || [p.status, '']; return '<dt>' + esc(money(p.amount)) + '</dt><dd><span class="fcpc-tag ' + st[1] + '">' + esc(st[0]) + '</span> ' + esc(p.how) + (p.live ? '' : ' (test)') + (p.at ? ' · ' + esc(shortStamp(p.at)) : '') + '</dd>'; }).join('') + '</dl>';
@@ -1492,7 +1493,7 @@
       channel: document.getElementById('nc-ch').getAttribute('data-val'), first_name: v('nc-first'), last_name: v('nc-last'), phone: v('nc-phone'), email: v('nc-email'),
       pax_name: other ? v('nc-pname') : '', pax_phone: other ? v('nc-pphone') : '',
       sub: document.getElementById('nc-sub').getAttribute('data-val'), date: v('nc-date'), time: v('nc-time'), origin: v('nc-origin'), destination: v('nc-dest'),
-      hours: v('nc-hours'), pax: v('nc-pax'), bags: v('nc-bags'), flight: v('nc-flight'), train: v('nc-train'),
+      hours: document.getElementById('nc-hwrap').hidden ? '' : v('nc-hours'), pax: v('nc-pax'), bags: v('nc-bags'), flight: v('nc-flight'), train: v('nc-train'),
       range: document.getElementById('nc-range').getAttribute('data-val'), price: v('nc-price'), driver: v('nc-driver'), note: v('nc-note')
     };
     btn.disabled = true;
@@ -1514,13 +1515,14 @@
     var cls = f.pct == null ? '' : (f.pct < 20 ? 'bad' : 'ok');
     var auto = f.cost != null && f.costSource && f.costSource !== 'saisi';
     return '<h3>Finances</h3><div class="fcpc-grid">' +
-      '<label class="fcpc-f"><span>Prix client TTC (€)</span><input type="text" inputmode="decimal" id="fin-price" value="' + (f.price != null ? String(f.price).replace('.', ',') : '') + '"></label>' +
+      '<label class="fcpc-f"><span>Prix client TTC (€)</span><input type="text" inputmode="decimal" id="fin-price" value="' + (f.price != null ? String(f.price).replace('.', ',') : '') + '"' + (f.offered ? ' disabled' : '') + '></label>' +
       '<label class="fcpc-f"><span>Pour le chauffeur (€)</span><input type="text" inputmode="decimal" id="fin-cost" value="' + (f.cost != null && !auto && !(f.bonus > 0) ? String(f.cost).replace('.', ',') : '') + '" placeholder="' + (auto ? esc(String(f.cost).replace('.', ',') + ' · ' + f.costSource) : 'Montant de la sous-traitance') + '"></label>' +
       '<label class="fcpc-f"><span>Prime chauffeur (€)</span><input type="text" inputmode="decimal" id="fin-bonus" value="' + (f.bonus > 0 ? String(f.bonus).replace('.', ',') : '') + '" placeholder="0"></label></div>' +
+      '<label class="fcpc-ck" style="margin:0 0 10px"><input type="checkbox" id="fin-off"' + (f.offered ? ' checked' : '') + '> Course offerte au client (geste commercial) : il ne paie rien, la Maison règle le chauffeur</label>' +
       '<div class="fcpc-meta" style="margin:0 0 8px">' +
       (f.cost != null ? '<span class="fcpc-tag g">Chauffeur ' + eur(f.cost) + (auto ? ' · ' + esc(f.costSource) : '') + '</span>' : '') +
       (f.marginTtc != null ? '<span class="fcpc-tag ' + cls + '">Maison ' + eur(f.marginTtc) + ' TTC</span>' : '') +
-      (f.margin != null ? '<span class="fcpc-tag">Après TVA ' + eur(f.margin) + ' · ' + f.pct + ' %</span>' : '<span class="fcpc-tag warn">Marge non calculée</span>') +
+      (f.offered ? '<span class="fcpc-tag gold">Offerte au client · geste commercial</span>' : f.margin != null ? '<span class="fcpc-tag">Après TVA ' + eur(f.margin) + ' · ' + f.pct + ' %</span>' : '<span class="fcpc-tag warn">Marge non calculée</span>') +
       (f.source && f.source !== 'saisi' ? '<span class="fcpc-tag">Prix ' + esc(f.source) + '</span>' : '') + '</div>' +
       (f.marginTtc != null && f.vat != null ? '<p class="fcpc-note" style="margin:0 0 8px">Sur ' + eur(f.price) + ' payés par le client : ' + eur(f.cost) + ' pour le chauffeur, ' + eur(f.marginTtc) + ' pour la Maison, dont ' + eur(f.vat) + ' de TVA (10 %) à reverser. Il reste ' + eur(f.margin) + '.</p>' : '') +
       (auto ? '<p class="fcpc-note" style="margin:0 0 8px">Montant calculé par votre règle de sous-traitance (onglet Finances). Saisissez un montant pour cette course seulement si elle fait exception.</p>' : '') +
@@ -1530,7 +1532,7 @@
   function saveFin(btn) {
     var ref = btn.getAttribute('data-ref');
     btn.disabled = true;
-    api('finance/course', { ref: ref, price: document.getElementById('fin-price').value, cost: document.getElementById('fin-cost').value, bonus: (document.getElementById('fin-bonus') || {}).value || '' }).then(function (r) {
+    api('finance/course', { ref: ref, offered: !!(document.getElementById('fin-off') || {}).checked, price: (document.getElementById('fin-off') || {}).checked ? '0' : document.getElementById('fin-price').value, cost: document.getElementById('fin-cost').value, bonus: (document.getElementById('fin-bonus') || {}).value || '' }).then(function (r) {
       btn.disabled = false;
       if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; }
       if (r.item) replaceItem(r.item);

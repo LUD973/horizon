@@ -230,7 +230,7 @@ final class Finance
         $pct = ($margin !== null && $ht > 0) ? round($margin / $ht * 100, 1) : null;
         // Ce qui reste à la Maison sur le prix payé par le client (TVA comprise), et ce qu'elle garde après la TVA à reverser.
         $marginTtc = ($price !== null && $cost !== null) ? round($price - $cost, 2) : null;
-        return ['price' => $price, 'cost' => $cost, 'ht' => $ht, 'margin' => $margin, 'pct' => $pct, 'marginTtc' => $marginTtc, 'bonus' => $bonus, 'vat' => $price !== null ? round($price - (float) $ht, 2) : null, 'source' => $source, 'costSource' => $costSource];
+        return ['offered' => !empty($f['offered']), 'price' => $price, 'cost' => $cost, 'ht' => $ht, 'margin' => $margin, 'pct' => $pct, 'marginTtc' => $marginTtc, 'bonus' => $bonus, 'vat' => $price !== null ? round($price - (float) $ht, 2) : null, 'source' => $source, 'costSource' => $costSource];
     }
 
     /**
