@@ -52,7 +52,7 @@
     'Avec l’appareil photo de la tablette, visez ce code :': 'With the tablet’s camera, scan this code:', 'la pancarte s’ouvre en plein écran.': 'the sign opens full screen.', 'Copier le lien': 'Copy link', 'Lien copié': 'Link copied', 'Une barre oblique / passe à la ligne': 'A slash / starts a new line', 'Pancarte d’accueil · French Class Prestige': 'Welcome sign · French Class Prestige',
     'Objet oublié par le client': 'Item left by the client', 'Je l’ai retrouvé': 'I found it', 'Il n’est pas dans mon véhicule': 'It isn’t in my vehicle', 'Objet rendu': 'Item returned', 'Merci : le client est prévenu.': 'Thank you: the client has been informed.', 'C’est noté : le client est prévenu.': 'Noted: the client has been informed.', 'Merci, c’est noté.': 'Thank you, noted.',
     'Mon planning': 'My schedule', 'Vos missions confiées par la Maison sur les 30 prochains jours.': 'Your jobs assigned by the Maison over the next 30 days.', 'Semaine': 'Week',
-    'Mes revenus': 'My earnings', 'Missions ce mois': 'Jobs this month', 'Auto-factures hebdomadaires': 'Weekly self-billing invoices', 'Aucun relevé pour l’instant': 'No statement yet', 'Votre premier relevé arrivera après votre première semaine de missions.': 'Your first statement will arrive after your first week of jobs.',
+    'Mes revenus': 'My earnings', 'Missions ce mois': 'Jobs this month', 'Auto-factures hebdomadaires': 'Weekly self-billing invoices', 'Aucun relevé pour l’instant': 'No statement yet', 'Récapitulatifs mensuels': 'Monthly statements', 'Aucun récapitulatif pour l’instant': 'No statement yet', 'La Maison vous envoie chaque début de mois le récapitulatif du mois écoulé, par e-mail et ici.': 'At the start of each month, the Maison sends you last month’s statement, by email and here.', 'Récapitulatif d’activité : ce document n’est pas une facture. Un écart ? Écrivez à la Maison.': 'Activity statement: this is not an invoice. A discrepancy? Message the Maison.', 'Le montant de chaque mission, affiché sur sa fiche, est fixé par la Maison. Il figure sur votre récapitulatif du mois.': 'Each job’s amount, shown on its card, is set by the Maison. It appears on your monthly statement.', 'Votre premier relevé arrivera après votre première semaine de missions.': 'Your first statement will arrive after your first week of jobs.',
     'Le montant de chaque mission, affiché sur sa fiche, est fixé par la Maison. Il figure sur votre auto-facture de la semaine.': 'Each job’s amount, shown on its card, is set by the Maison. It appears on your weekly self-billing invoice.',
     'Le mandat d’auto-facturation n’est pas encore signé : la Maison vous le transmet pour que vos relevés puissent être émis.': 'The self-billing mandate is not signed yet: the Maison will send it to you so your statements can be issued.',
     'Mes documents': 'My documents', 'Dossier complet et validé par la Maison.': 'File complete and approved by the Maison.', 'Vos pièces sont en cours de validation par la Maison.': 'Your documents are being reviewed by the Maison.', 'Une pièce a expiré : vous ne recevez plus de courses tant qu’elle n’est pas renouvelée.': 'A document has expired: you will not receive jobs until it is renewed.',
@@ -137,7 +137,7 @@
     ['profil', 'Profil', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6']
   ];
 
-  var S = { app: null, err: '', tab: 'missions', open: null, single: null, busy: false, msg: '', chat: null, chatOpen: false, sending: false, chatErr: '', sos: false, close: { lost: false, wait: '', toll: '', parking: '', note: '' }, prompt: null, photo: null };
+  var S = { app: null, err: '', tab: ['missions', 'planning', 'revenus', 'docs', 'profil'].indexOf(q.get('tab')) >= 0 ? q.get('tab') : 'missions', open: null, single: null, busy: false, msg: '', chat: null, chatOpen: false, sending: false, chatErr: '', sos: false, close: { lost: false, wait: '', toll: '', parking: '', note: '' }, prompt: null, photo: null };
 
   // ---------- Page : l'application prend tout l'écran ----------
   (function () {
@@ -351,11 +351,22 @@
       '<div class="kpi"><span class="k">Semaine</span><b>' + n(function (m) { return m.date >= wk && m.date <= t; }) + '</b><small>' + (sum(function (m) { return m.date >= wk && m.date <= t; }) || 'missions') + '</small></div>' +
       '<div class="kpi"><span class="k">' + esc(MONTHS[new Date(t + 'T12:00:00').getMonth()]) + '</span><b>' + n(function (m) { return m.date.slice(0, 7) === mo; }) + '</b><small>' + (sum(function (m) { return m.date.slice(0, 7) === mo; }) || 'missions') + '</small></div></div>' +
       (ahead.length ? '<div class="row"><div class="l"><span>À venir : ' + esc(eur(aheadV)) + '</span><small>' + ahead.length + ' mission' + (ahead.length > 1 ? 's' : '') + ' confiée' + (ahead.length > 1 ? 's' : '') + ', d’ici 30 jours</small></div></div>' : '') +
-      '<span class="note">Le montant de chaque mission, affiché sur sa fiche, est fixé par la Maison. Il figure sur votre auto-facture de la semaine.</span>' +
-      '<span class="k" style="margin-top:6px">Auto-factures hebdomadaires</span>';
-    if (!st.length) h += '<div class="row"><div class="l"><span>Aucun relevé pour l’instant</span><small>Votre premier relevé arrivera après votre première semaine de missions.</small></div></div>';
-    st.forEach(function (x) { h += '<div class="row"><div class="l"><span>Semaine ' + esc(x.week.replace(/^\d{4}-W/, '')) + ' · ' + esc(x.number) + '</span><small>' + x.courses + ' mission' + (x.courses > 1 ? 's' : '') + ' · émis le ' + esc(shortDate(x.issued_at.slice(0, 10))) + '</small></div><span style="font-size:14px;color:#C9A867">' + eur(x.ttc) + '</span></div>'; });
-    h += '<span class="note">' + (S.app.driver.mandate ? 'Facture établie chaque semaine au nom de votre société, en vertu du mandat d’auto-facturation. Le PDF vous est transmis par la Maison, virement sous 7 jours.' : 'Le mandat d’auto-facturation n’est pas encore signé : la Maison vous le transmet pour que vos relevés puissent être émis.') + '</span>';
+      '<span class="note">Le montant de chaque mission, affiché sur sa fiche, est fixé par la Maison. Il figure sur votre récapitulatif du mois.</span>' +
+      '<span class="k" style="margin-top:6px">Récapitulatifs mensuels</span>';
+    var rc = S.app.recaps || [];
+    if (!rc.length) h += '<div class="row"><div class="l"><span>Aucun récapitulatif pour l’instant</span><small>La Maison vous envoie chaque début de mois le récapitulatif du mois écoulé, par e-mail et ici.</small></div></div>';
+    rc.forEach(function (x) {
+      var open = S.rcOpen === x.month;
+      h += '<button type="button" class="row" data-rc="' + esc(x.month) + '" style="width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit"><div class="l"><span>' + esc(x.label.charAt(0).toUpperCase() + x.label.slice(1)) + '</span><small>' + x.count + ' mission' + (x.count > 1 ? 's' : '') + ' · reçu le ' + esc(shortDate(x.sent_at.slice(0, 10))) + '</small></div><span style="font-size:14px;color:#C9A867">' + eur(x.total) + '</span></button>';
+      if (open) {
+        (x.lines || []).forEach(function (l) {
+          var more = []; if (l.fees && l.fees.toll) more.push('péage ' + eur(l.fees.toll)); if (l.fees && l.fees.parking) more.push('parking ' + eur(l.fees.parking)); if (l.fees && l.fees.wait) more.push('attente ' + l.fees.wait + ' min');
+          more = more.concat(l.extras || []);
+          h += '<div class="row" style="padding-left:14px"><div class="l"><span style="font-size:13px">' + esc(shortDate(l.date)) + ' · ' + esc(l.time) + ' · ' + esc(l.type + (l.range ? ' · ' + l.range : '')) + '</span><small>' + esc(l.route) + (more.length ? ' · ' + esc(more.join(' · ')) : '') + '</small></div><span style="font-size:13px">' + eur(l.amount) + '</span></div>';
+        });
+      }
+    });
+    h += '<span class="note">Récapitulatif d’activité : ce document n’est pas une facture. Un écart ? Écrivez à la Maison.</span>';
     return h + '</div>';
   }
   function tabDocs() {
@@ -1059,6 +1070,7 @@
     if ((a = t.getAttribute('data-push'))) { if (a === 'off') pushOff(); else pushOn(); return; }
     if (t.hasAttribute('data-alertclose') || (S.alert && t.hasAttribute('data-ovclose') && t === e.target)) { S.alert = null; render(); return; }
     if ((a = t.getAttribute('data-tab'))) { S.tab = a; S.open = null; render(); var sc = document.querySelector('#fcpd .scroll'); if (sc) sc.scrollTop = 0; return; }
+    if ((a = t.getAttribute('data-rc'))) { S.rcOpen = S.rcOpen === a ? '' : a; render(); return; }
     if ((a = t.getAttribute('data-open'))) { S.alert = null; S.open = a; S.err = ''; S.chat = null; S.close = { lost: false, wait: '', toll: '', parking: '', note: '' }; render(); var sh = document.getElementById('fcpd-sheet'); if (sh) sh.scrollTop = 0; return; }
     if (t.hasAttribute('data-back')) { S.open = null; S.chatOpen = false; S.sos = false; render(); return; }
     if (t.hasAttribute('data-updoc')) { var dk = t.getAttribute('data-updoc'); S.up = dk ? { doc: dk } : null; render(); return; }

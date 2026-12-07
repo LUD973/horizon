@@ -81,6 +81,9 @@ final class Plugin
             }
         });
 
+        // Récapitulatif mensuel des chauffeurs : la Maison est prévenue le 1er du mois, relit et envoie depuis la Console.
+        (new \FCP\Horizon\Console\MonthlyRecap($this->config))->register();
+
         // Back-office Horizon (accès protégé par capacité).
         add_action('admin_init', [$this, 'ensureCapability']);
         (new BackOffice($this->config))->register();

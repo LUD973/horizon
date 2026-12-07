@@ -19,7 +19,7 @@ final class Roles
     public const CREATE   = 'fcp_create';     // créer une course
     public const VALIDATE = 'fcp_validate';   // confirmer, refuser, clôturer sans validation du gérant
     public const DRIVERS  = 'fcp_drivers';    // fiches chauffeurs, documents, photos
-    public const FINANCE  = 'fcp_finance';    // montants, finances, paiements, auto-factures
+    public const FINANCE  = 'fcp_finance';    // montants, finances, paiements, récapitulatifs chauffeurs
     private const VERSION = '4';
 
     /**
@@ -39,7 +39,7 @@ final class Roles
         self::DISPATCH      => ['Agir', 'Affecter les chauffeurs et suivre le jour J'],
         self::VALIDATE      => ['Agir', 'Confirmer et refuser les courses sans votre validation'],
         self::DRIVERS       => ['Agir', 'Gérer les chauffeurs et leurs documents'],
-        self::FINANCE       => ['Agir', 'Voir les montants, finances, paiements et auto-factures'],
+        self::FINANCE       => ['Agir', 'Voir les montants, finances, paiements et récapitulatifs chauffeurs'],
     ];
 
     /** Onglets de la Console et la case qui les ouvre. */

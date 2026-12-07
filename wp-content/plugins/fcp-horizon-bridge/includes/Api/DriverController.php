@@ -378,7 +378,8 @@ final class DriverController
             'driver' => self::profile($c),
             'maison' => self::MAISON_PHONE,
             'rt'     => \FCP\Horizon\Support\Live::client('d', (string) $c['id']),
-            'statements' => array_values(array_filter(SelfBilling::history(200), static fn ($x) => $x['driverId'] === $c['id'])),
+            'statements' => \FCP\Horizon\Console\MonthlyRecap::SELFBILLING ? array_values(array_filter(SelfBilling::history(200), static fn ($x) => $x['driverId'] === $c['id'])) : [],
+            'recaps' => \FCP\Horizon\Console\MonthlyRecap::forDriver((string) $c['id']),
             'today'  => wp_date('Y-m-d'),
             'items'  => $items,
         ], 200);

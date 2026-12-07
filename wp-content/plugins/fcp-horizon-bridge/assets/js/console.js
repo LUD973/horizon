@@ -124,7 +124,7 @@
 
   // ---------- Shell ----------
   function shell() {
-    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['finance', 'Finances'], ['selfbill', 'Auto-factures'], ['pay', 'Paiements']];
+    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
     if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
@@ -181,7 +181,7 @@
     else if (tab === 'drivers') loadDrivers();
     else if (tab === 'pay') loadPay();
     else if (tab === 'finance') loadFinance();
-    else if (tab === 'selfbill') loadSelfbills();
+    else if (tab === 'selfbill') loadRecaps(); // l'onglet garde son identifiant : les droits d'équipe déjà donnés restent valables
     else if (tab === 'team') loadTeam();
     else if (tab === 'atelier') loadAtelier();
     else if (tab === 'clients') loadClients();
@@ -1765,7 +1765,60 @@
     });
   }
 
-  // ---------- Auto-facturation ----------
+  // ---------- Récapitulatif mensuel des chauffeurs ----------
+  // Préparé le 1er du mois pour le mois écoulé ; le gérant relit puis envoie (e-mail au chauffeur + « Mes revenus »).
+  function loadRecaps(month) {
+    main().innerHTML = '<p class="fcpc-note">Préparation des récapitulatifs…</p>';
+    api('recaps' + (month || S.rcMonth ? '?month=' + encodeURIComponent(month || S.rcMonth) : '')).then(function (r) {
+      if (!r.ok) { main().innerHTML = '<p class="fcpc-note">' + esc(r.message || 'Lecture impossible.') + '</p>'; return; }
+      S.rc = r; S.rcMonth = r.month; renderRecaps();
+    });
+  }
+  function renderRecaps() {
+    var R = S.rc, list = R.items || [];
+    var ready = list.filter(function (x) { return !x.sent && !x.missing && x.count; }).length;
+    var h = '<div class="fcpc-head"><div><h2>Récapitulatifs</h2><div class="fcpc-sub">Le récapitulatif mensuel de chaque chauffeur : ses missions, le montant qui lui revient, ses frais et le total du mois. Préparé le 1er du mois ; rien ne part sans vous. Ce n’est pas une facture.</div></div>' +
+      '<div class="fcpc-acts"><input type="month" id="rc-month" value="' + esc(R.month) + '">' + (CAN.manage && ready ? '<button class="fcpc-btn pri" data-rcsend="all">Envoyer les ' + ready + ' récapitulatif' + (ready > 1 ? 's' : '') + ' prêt' + (ready > 1 ? 's' : '') + '</button>' : '') + '</div></div>';
+    if (!list.length) { main().innerHTML = h + '<p class="fcpc-note">Aucune mission réalisée par un chauffeur en ' + esc(R.label) + '.</p>'; return; }
+    h += '<table class="fcpc-table"><thead><tr><th>Chauffeur</th><th>Missions</th><th>Total</th><th>État</th><th></th></tr></thead><tbody>' + list.map(function (x) {
+      var st = x.sent ? (x.sent.changed ? '<span class="fcpc-tag gold">Envoyé le ' + esc(shortDate(x.sent.at.slice(0, 10))) + ' · modifié depuis</span>' : '<span class="fcpc-tag ok">Envoyé le ' + esc(shortDate(x.sent.at.slice(0, 10))) + '</span>')
+        : x.missing ? '<span class="fcpc-tag gold">' + x.missing + ' mission' + (x.missing > 1 ? 's' : '') + ' sans montant</span>' : '<span class="fcpc-tag">Prêt à envoyer</span>';
+      if (!x.hasEmail) st += ' <span class="fcpc-tag gold">Pas d’e-mail : visible dans son application seulement</span>';
+      return '<tr class="click" data-rcopen="' + esc(x.driver.id) + '"><td>' + esc(x.driver.name) + '</td><td>' + x.count + '</td><td>' + eur(x.total) + '</td><td>' + st + '</td><td style="text-align:right">' +
+        (CAN.manage && !x.missing && x.count ? '<button class="fcpc-btn sm' + (x.sent ? '' : ' pri') + '" data-rcsend="' + esc(x.driver.id) + '">' + (x.sent ? 'Renvoyer' : 'Envoyer') + '</button>' : '') + '</td></tr>' +
+        (S.rcOpen === x.driver.id ? '<tr><td colspan="5">' + recapDetail(x) + '</td></tr>' : '');
+    }).join('') + '</tbody></table>';
+    main().innerHTML = h;
+  }
+  function recapDetail(x) {
+    var f = x.fees || {}, fees = [];
+    if (f.toll) fees.push('péages ' + eur(f.toll)); if (f.parking) fees.push('parkings ' + eur(f.parking)); if (f.wait) fees.push('attente ' + f.wait + ' min');
+    return '<div class="fcpc-card" style="display:block;border-left-color:#C6A15B"><div class="fcpc-sub" style="margin-bottom:8px">Ce que recevra ' + esc(x.driver.name) + ' pour ' + esc(x.label) + ' :</div>' +
+      '<table class="fcpc-table"><thead><tr><th>Date</th><th>Mission</th><th>Montant</th></tr></thead><tbody>' + x.lines.map(function (l) {
+        var more = [];
+        if (l.fees && l.fees.toll) more.push('péage ' + eur(l.fees.toll)); if (l.fees && l.fees.parking) more.push('parking ' + eur(l.fees.parking)); if (l.fees && l.fees.wait) more.push('attente ' + l.fees.wait + ' min');
+        more = more.concat(l.extras || []);
+        return '<tr><td>' + esc(shortDate(l.date)) + ' · ' + esc(l.time) + '</td><td>' + esc(l.type + (l.range ? ' · ' + l.range : '')) + '<br><small>' + esc(l.route) + '</small>' + (more.length ? '<br><small style="color:#9a7b3f">' + esc(more.join(' · ')) + '</small>' : '') + '</td><td>' + (l.amount == null ? '<span class="fcpc-tag gold">À renseigner</span>' : eur(l.amount)) + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="fcpc-note">Total : ' + eur(x.total) + (fees.length ? ' · frais déclarés : ' + esc(fees.join(' · ')) : '') + '. Une mission sans montant se complète dans sa fiche (Finances de la course) ; le récapitulatif se met à jour.</p></div>';
+  }
+  function recapClick(t) {
+    var a;
+    if ((a = t.getAttribute('data-rcsend'))) {
+      var who = a === 'all' ? 'tous les chauffeurs prêts' : ((S.rc.items || []).filter(function (x) { return x.driver.id === a; })[0] || { driver: { name: '' } }).driver.name;
+      if (!window.confirm('Envoyer le récapitulatif de ' + S.rc.label + ' à ' + who + ' ?')) return true;
+      t.disabled = true;
+      api('recap', { month: S.rc.month, driver: a }).then(function (r) {
+        t.disabled = false;
+        toast(r.ok ? r.sent + ' récapitulatif' + (r.sent > 1 ? 's envoyés' : ' envoyé') + (r.skipped && r.skipped.length ? ' · non envoyés : ' + r.skipped.join(' ; ') : '') + '.' : (r.message || 'Envoi impossible.'));
+        if (r.items) { S.rc.items = r.items; renderRecaps(); }
+      });
+      return true;
+    }
+    if ((a = t.getAttribute('data-rcopen'))) { S.rcOpen = S.rcOpen === a ? '' : a; renderRecaps(); return true; }
+    return false;
+  }
+  // ---------- Auto-facturation (mise de côté) ----------
   function loadSelfbills() {
     Promise.all([api('selfbills'), S.drivers.length ? Promise.resolve({ drivers: S.drivers }) : api('drivers')]).then(function (r) {
       S.sbHist = (r[0] && r[0].items) || []; if (!S.sbWeek) S.sbWeek = (r[0] && r[0].week) || '';
@@ -1954,6 +2007,7 @@
     }
     if (S.tab === 'clients' && clientsClick(t)) return;
     if (S.tab === 'partners' && partnersClick(t)) return;
+    if (S.tab === 'selfbill' && recapClick(t)) return;
     if (S.tab === 'pay' && payClick(t)) return;
     if (findClick(t)) return;
     if (S.tab === 'team' && teamClick(t)) return;
@@ -2044,6 +2098,7 @@
     if (t.id === 'fcpc-caldate' && t.value) { S.date = t.value; return loadCal(); }
     if (t.id === 'fcpc-date' && t.value) { S.date = t.value; if (S.tab === 'map') loadMap(); else loadBoard(); }
     if (t.id === 'sb-driver') { S.sbDriver = t.value; if (S.sbDriver) loadStatement(); }
+    if (t.id === 'rc-month' && t.value) { S.rcOpen = ''; loadRecaps(t.value); }
     if (t.id === 'sb-week') { S.sbWeek = t.value; if (S.sbDriver) loadStatement(); }
     if (t.id === 'fin-from' || t.id === 'fin-to') { S.period = 'custom'; loadFinance(); }
     if (t.id === 'nc-for') document.getElementById('nc-other').hidden = !t.checked;

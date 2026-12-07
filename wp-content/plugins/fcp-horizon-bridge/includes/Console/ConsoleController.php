@@ -82,9 +82,13 @@ final class ConsoleController
         $r('payout', 'GET', 'payoutRules', Roles::FINANCE);
         $r('payout', 'POST', 'savePayoutRules', Roles::FINANCE);
         $r('dossier', 'POST', 'saveDossier', Roles::DRIVERS);
-        $r('selfbill', 'GET', 'selfbill', Roles::FINANCE);
-        $r('selfbill', 'POST', 'issueSelfbill', Roles::FINANCE);
-        $r('selfbills', 'GET', 'selfbills', Roles::FINANCE);
+        if (MonthlyRecap::SELFBILLING) {
+            $r('selfbill', 'GET', 'selfbill', Roles::FINANCE);
+            $r('selfbill', 'POST', 'issueSelfbill', Roles::FINANCE);
+            $r('selfbills', 'GET', 'selfbills', Roles::FINANCE);
+        }
+        $r('recaps', 'GET', 'recaps', Roles::FINANCE);
+        $r('recap', 'POST', 'sendRecap', Roles::MANAGE);
         $r('chat', 'GET', 'chat', BackOffice::CAP);
         $r('chat', 'POST', 'chatPost', BackOffice::CAP);
     }
@@ -800,7 +804,78 @@ final class ConsoleController
         return $this->out(['ok' => true, 'driver' => self::publicDrivers([$c])[0]]);
     }
 
-    /* ---------- Auto-facturation ---------- */
+    /* ---------- Récapitulatif mensuel des chauffeurs ---------- */
+
+    /** @return array{0:?array<int,array<string,mixed>>,1:?WP_REST_Response} récapitulatifs du mois, un par chauffeur ayant travaillé */
+    private function recapsFor(string $month): array
+    {
+        $range = MonthlyRecap::range($month);
+        if ($range === null) {
+            return [null, $this->out(['ok' => false, 'message' => 'Mois invalide.'], 400)];
+        }
+        try {
+            $items = array_map([$this, 'present'], $this->repo()->between($range[0], $range[1]));
+        } catch (\Throwable $e) {
+            return [null, $this->fail($e)];
+        }
+        $out = [];
+        foreach (Chauffeurs::all() as $c) {
+            $rc = MonthlyRecap::build($c, $month, $items);
+            if ($rc['count'] > 0 || $rc['sent'] !== null) {
+                $rc['hasEmail'] = is_email($c['email'] ?? '') !== false;
+                $out[] = $rc;
+            }
+        }
+        usort($out, static fn ($a, $b) => strcmp($a['driver']['name'], $b['driver']['name']));
+        return [$out, null];
+    }
+
+    public function recaps(WP_REST_Request $req): WP_REST_Response
+    {
+        $month = (string) ($req->get_param('month') ?: MonthlyRecap::previousMonth());
+        [$list, $err] = $this->recapsFor($month);
+        return $err ?? $this->out(['ok' => true, 'month' => $month, 'label' => MonthlyRecap::label($month), 'items' => $list]);
+    }
+
+    /** Envoi d'un récapitulatif (driver) ou de tous ceux qui sont prêts et pas encore envoyés (driver = « all »). */
+    public function sendRecap(WP_REST_Request $req): WP_REST_Response
+    {
+        $month = (string) $req->get_param('month');
+        $driver = (string) $req->get_param('driver');
+        [$list, $err] = $this->recapsFor($month);
+        if ($err !== null) {
+            return $err;
+        }
+        $x = new MonthlyRecap($this->config);
+        $sent = 0;
+        $skipped = [];
+        foreach ($list as $rc) {
+            if ($driver !== 'all' && $rc['driver']['id'] !== $driver) {
+                continue;
+            }
+            if ($driver === 'all' && $rc['sent'] !== null) {
+                continue; // déjà envoyé : un renvoi se fait chauffeur par chauffeur
+            }
+            if ($rc['missing'] > 0 || $rc['count'] === 0) {
+                $skipped[] = $rc['driver']['name'] . ($rc['missing'] > 0 ? ' (' . $rc['missing'] . ' mission(s) sans montant)' : ' (aucune mission)');
+                continue;
+            }
+            try {
+                $x->send($rc, $this->actor());
+                $sent++;
+            } catch (\Throwable $e) {
+                $skipped[] = $rc['driver']['name'];
+            }
+        }
+        $this->audit('recap.sent', '', ['month' => $month, 'driver' => $driver, 'sent' => $sent]);
+        [$list] = $this->recapsFor($month);
+        if ($sent === 0) {
+            return $this->out(['ok' => false, 'message' => $skipped ? 'Rien n’est parti. À compléter : ' . implode(' ; ', $skipped) . '.' : 'Tous les récapitulatifs de ce mois sont déjà envoyés.', 'items' => $list], 422);
+        }
+        return $this->out(['ok' => true, 'sent' => $sent, 'skipped' => $skipped, 'items' => $list]);
+    }
+
+    /* ---------- Auto-facturation (mise de côté : MonthlyRecap::SELFBILLING) ---------- */
 
     /** @return array{0:?array,1:?string,2:?WP_REST_Response} */
     private function statementFor(WP_REST_Request $req): array
