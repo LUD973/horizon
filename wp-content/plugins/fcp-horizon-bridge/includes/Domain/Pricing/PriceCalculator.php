@@ -22,8 +22,9 @@ final class PriceCalculator
         'beauvais' => ['c' => 190, 'e' => 260, 's' => 410, 'v' => 310],
         'disney'   => ['c' => 125, 'e' => 170, 's' => 280, 'v' => 175],
         'gare'     => ['c' => 65, 'e' => 85, 's' => 140, 'v' => 90],
-        'half'     => ['c' => 280, 'e' => 340, 's' => 540, 'v' => 380],
-        'day'      => ['c' => 540, 'e' => 680, 's' => 1050, 'v' => 740],
+        // Mise à disposition : par défaut au même tarif horaire que « À l'heure » (5 h et 10 h × HOURLY).
+        'half'     => ['c' => 375, 'e' => 450, 's' => 700, 'v' => 500],
+        'day'      => ['c' => 750, 'e' => 900, 's' => 1400, 'v' => 1000],
     ];
     private const ZONES = [
         'paris'  => ['c' => 65, 'e' => 85, 's' => 140, 'v' => 90],

@@ -8,7 +8,7 @@ class Component extends DCLogic {
   renderVals() {
     const S = this.state;
     const H = { c: 75, e: 90, s: 140, v: 100 }, R = { c: 2.50, e: 3.13, s: 5.63, v: 3.50 };
-    const BASE = { 'Demi-journée': { c: 280, e: 340, s: 540, v: 380 }, 'Journée': { c: 540, e: 680, s: 1050, v: 740 } };
+    const BASE = { 'Demi-journée': { c: 375, e: 450, s: 700, v: 500 }, 'Journée': { c: 750, e: 900, s: 1400, v: 1000 } };
     const N = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
     const t = S.tier;
     const fmt = n => n.toLocaleString('fr-FR') + ' €';

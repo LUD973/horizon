@@ -59,20 +59,20 @@ final class PriceCalculatorTest extends TestCase
     public function testDisposalDurationsAndIncludedKm(): void
     {
         $half = $this->q(['mode' => 'dispo', 'tier' => 'e', 'dur' => 'half'], '75001 Paris', '');
-        self::assertSame(340, $half['amount']);
+        self::assertSame(450, $half['amount']);
         self::assertSame(5, $half['hours']);
         self::assertSame(100, $half['km_incl']);
         self::assertStringContainsString('demi-journée (5 h)', $half['label']);
         self::assertSame('100 km inclus · au-delà, 3,13 € le km', $half['lines'][0]);
 
         $day = $this->q(['mode' => 'dispo', 'tier' => 's', 'dur' => 'day'], '75001 Paris', '');
-        self::assertSame(1050, $day['amount']);
+        self::assertSame(1400, $day['amount']);
         self::assertSame(10, $day['hours']);
         self::assertSame(200, $day['km_incl']);
         self::assertStringContainsString('journée (10 h)', $day['label']);
 
         $days = $this->q(['mode' => 'dispo', 'tier' => 'c', 'dur' => 'days', 'mad_d' => 3], '75001 Paris', '');
-        self::assertSame(1620, $days['amount']);
+        self::assertSame(2250, $days['amount']);
         self::assertSame(30, $days['hours']);
         self::assertSame(600, $days['km_incl']);
         self::assertStringContainsString('3 jours (10 h par jour)', $days['label']);
