@@ -20,6 +20,16 @@ final class ClientPreferences
         'press'       => ['Presse à bord', ['figaro' => 'Le Figaro', 'echos' => 'Les Échos', 'ft' => 'Financial Times', 'aucune' => 'Aucune']],
     ];
 
+    /** « Mes envies » : centres d'intérêt qui orientent la Sélection de la Maison. */
+    public const ENVIES = [
+        'gastronomie' => 'Gastronomie', 'culture' => 'Culture et musées', 'bienetre' => 'Bien-être', 'shopping' => 'Shopping',
+        'nuit' => 'Vie nocturne', 'nature' => 'Nature et châteaux', 'famille' => 'En famille', 'sport' => 'Sport',
+    ];
+    /** Voyages et séjours (avec les agences partenaires). */
+    public const VOYAGES = ['weekend' => 'Week-ends en France', 'etranger' => 'Séjours à l’étranger', 'surmesure' => 'Voyages sur mesure', 'croisiere' => 'Croisières'];
+    public const MOMENTS = ['soir' => 'Soirée', 'journee' => 'Journée', 'weekend' => 'Week-end'];
+    public const BUDGETS = ['1' => '€', '2' => '€€', '3' => '€€€'];
+
     private const NOTE_MAX = 300;
     private const DATES_MAX = 6;
     private const LABEL_MAX = 40;
@@ -51,6 +61,66 @@ final class ClientPreferences
         if ($places !== []) {
             $out['places'] = $places;
         }
+        // La Sélection de la Maison : envies, suggestions affichées ou non, position approximative acceptée ou non, voyages déclarés.
+        $list = static function (mixed $v, array $allowed): array {
+            return array_values(array_unique(array_filter(array_map('strval', is_array($v) ? $v : []), static fn (string $x): bool => isset($allowed[$x]))));
+        };
+        foreach (['envies' => self::ENVIES, 'voyages' => self::VOYAGES, 'moments' => self::MOMENTS] as $k => $allowed) {
+            $l = $list($raw[$k] ?? [], $allowed);
+            if ($l !== []) {
+                $out[$k] = $l;
+            }
+        }
+        $b = is_scalar($raw['budget'] ?? null) ? (string) $raw['budget'] : '';
+        if (isset(self::BUDGETS[$b])) {
+            $out['budget'] = $b;
+        }
+        if (($raw['suggest'] ?? '') === 'off') {
+            $out['suggest'] = 'off';
+        }
+        if (($raw['here'] ?? '') === 'on') {
+            $out['here'] = 'on';
+        }
+        $trips = self::normalizeTrips($raw['trips'] ?? []);
+        if ($trips !== []) {
+            $out['trips'] = $trips;
+        }
+        return $out;
+    }
+
+    /**
+     * « Mes voyages » : destinations que le client indique lui-même, même sans réservation chez la Maison.
+     * Les voyages terminés depuis plus de 2 jours sont retirés.
+     *
+     * @param mixed $raw
+     * @return array<int,array{place:string,from:string,to:string}>
+     */
+    public static function normalizeTrips(mixed $raw): array
+    {
+        $out = [];
+        $limit = gmdate('Y-m-d', time() - 2 * 86400);
+        foreach (is_array($raw) ? $raw : [] as $t) {
+            if (!is_array($t)) {
+                continue;
+            }
+            $place = self::clean($t['place'] ?? '', 60);
+            $from = is_scalar($t['from'] ?? null) ? (string) $t['from'] : '';
+            $to = is_scalar($t['to'] ?? null) ? (string) $t['to'] : '';
+            if (mb_strlen($place) < 2 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+                continue;
+            }
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) || $to < $from) {
+                $to = $from;
+            }
+            if ($to < $limit) {
+                continue;
+            }
+            $out[] = ['place' => $place, 'from' => $from, 'to' => $to];
+            if (count($out) >= 6) {
+                break;
+            }
+        }
+        usort($out, static fn (array $a, array $b): int => strcmp($a['from'], $b['from']));
         return $out;
     }
 

@@ -764,6 +764,7 @@ final class PortalController
             'prefs'   => (object) ClientPreferences::normalize($c['portal_preferences'] ?? []),
             'dates'   => ClientPreferences::normalizeDates($c['important_dates'] ?? []),
             'choices' => ClientPreferences::CHOICES,
+            'envies'  => ['envies' => ClientPreferences::ENVIES, 'voyages' => ClientPreferences::VOYAGES, 'moments' => ClientPreferences::MOMENTS, 'budget' => ClientPreferences::BUDGETS],
         ], 200));
     }
 

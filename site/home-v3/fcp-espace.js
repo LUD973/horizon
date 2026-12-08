@@ -318,6 +318,10 @@
     '#fcp-espace .es-cg div{display:flex;flex-direction:column;gap:6px;padding-top:10px;font-size:12px;color:rgba(11,31,58,.8)}',
     '#fcp-espace .es-inst{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid #C6A15B;border-radius:8px;background:#fff}',
     '#fcp-espace .es-note .es-link{color:var(--gold-t);text-decoration:underline;text-underline-offset:3px;padding:0;font-size:inherit;letter-spacing:0;cursor:pointer}',
+    '#fcp-espace .es-sel{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;padding:18px 40px 18px 18px;border:1px solid rgba(198,161,91,.55);border-radius:8px;background:linear-gradient(135deg,#0B1F3A,#13294a);color:#F6F1E7;font:inherit;cursor:pointer}',
+    '#fcp-espace .es-sel .t{font-family:"Cormorant Garamond",serif;font-size:22px;line-height:1.15}',
+    '#fcp-espace .es-sel .es-meta{color:rgba(246,241,231,.72)}#fcp-espace .es-sel .es-k{color:#C6A15B}#fcp-espace .es-sel .es-link{color:#F6F1E7}',
+    '#fcp-espace div.es-sel{cursor:default}#fcp-espace .es-sel i{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-style:normal;color:#C6A15B;font-size:22px}',
     '#fcp-espace .es-sw{flex:0 0 auto;width:46px;height:28px;border-radius:14px;border:1px solid #C6A15B;background:#efe9dc;position:relative;cursor:pointer;padding:0;transition:background .2s}',
     '#fcp-espace .es-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}',
     '#fcp-espace .es-sw[aria-checked="true"]{background:#0B1F3A;border-color:#0B1F3A}',
@@ -472,7 +476,20 @@
     'Taxi': 'Taxi', 'Application de VTC': 'Ride-hailing app', 'Chauffeur privé ou société de chauffeurs privés': 'Private chauffeur or chauffeur company', 'Chauffeur salarié': 'In-house driver', 'Agence qui sous-traite': 'Agency that subcontracts', 'Rien de régulier': 'Nothing regular',
     'Moins de 500 €': 'Under €500', '500 à 1 500 €': '€500 to €1,500', '1 500 à 5 000 €': '€1,500 to €5,000', 'Plus de 5 000 €': 'Over €5,000'
   };
+  var EN_EV = {
+    'Mes envies': 'My wishes', 'Suggestions de la Maison': 'Suggestions from the Maison', 'Ce qui vous fait envie': 'What you enjoy', 'Choisissez librement, rien n’est obligatoire.': 'Choose freely, nothing is required.',
+    'Voyages et séjours': 'Travel and stays', 'Avec nos agences et hôtels partenaires, en France et à l’étranger.': 'With our partner agencies and hotels, in France and abroad.', 'Vos moments': 'Your moments', 'Budget indicatif': 'Indicative budget',
+    'Mes voyages': 'My trips', 'Destination': 'Destination', 'Du': 'From', 'Au': 'To', 'Ajouter': 'Add', 'Autour de moi': 'Around me', 'La Sélection de la Maison': 'The Maison’s Selection', 'Dites-nous vos envies': 'Tell us what you enjoy',
+    'Tables, expériences, séjours : la Maison choisit pour vous.': 'Tables, experiences, stays: the Maison chooses for you.', 'Pour vous, cette semaine': 'For you, this week', 'Recevoir ma sélection ›': 'Receive my selection ›',
+    'Envies et séjours': 'Wishes and stays', 'Activées': 'On', 'Désactivées': 'Off', 'Gastronomie': 'Fine dining', 'Culture et musées': 'Culture and museums', 'Bien-être': 'Wellness', 'Vie nocturne': 'Nightlife', 'Nature et châteaux': 'Nature and châteaux',
+    'En famille': 'With family', 'Sport': 'Sport', 'Week-ends en France': 'Weekends in France', 'Séjours à l’étranger': 'Stays abroad', 'Voyages sur mesure': 'Tailor-made journeys', 'Croisières': 'Cruises', 'Soirée': 'Evening', 'Journée': 'Day', 'Week-end': 'Weekend',
+    'Des propositions choisies pour vous : tables, expériences, séjours. Vous pouvez les couper à tout moment.': 'Hand-picked ideas for you: tables, experiences, stays. You can turn them off at any time.',
+    'Où serez-vous prochainement ? Même sans réservation chez nous, la Maison vous propose ses adresses sur place.': 'Where will you be next? Even without a booking with us, the Maison shares its addresses there.',
+    'À l’ouverture de votre espace, la ville où vous vous trouvez oriente la sélection. Approximative, jamais enregistrée.': 'When you open your space, the city you are in guides the selection. Approximate, never stored.',
+    'Enregistré. La Maison prépare votre sélection.': 'Saved. The Maison is preparing your selection.', 'Indiquez la destination et la date d’arrivée.': 'Enter the destination and arrival date.', 'Chargement de vos envies…': 'Loading your wishes…'
+  };
   for (var ek in EN_CO) if (EN[ek] == null) EN[ek] = EN_CO[ek];
+  for (var ek3 in EN_EV) if (EN[ek3] == null) EN[ek3] = EN_EV[ek3];
   var EN_RX = [
     [/^(\d+) à venir$/, '$1 upcoming'], [/^([\d.,]+) % · (\d+) courses? ce mois(?: · (\d+) de plus pour ([\d.,]+) %)?$/, function (m, p, n, k, q) { return p + ' % · ' + n + ' trip' + (+n > 1 ? 's' : '') + ' this month' + (k ? ' · ' + k + ' more for ' + q + ' %' : ''); }], [/^(\d+) en cours$/, '$1 in progress'], [/^(\d+) aujourd’hui$/, '$1 today'], [/^(\d+) invités$/, '$1 guests'], [/^(\d+) trajets? au programme$/, function (m, n) { return n + ' trip' + (+n > 1 ? 's' : '') + ' planned'; }], [/^Réserver pour (.+)$/, 'Book for $1'],
     [/^Pour (\d+) passagers, trois compositions possibles\. Choisissez celle qui vous ressemble : la Maison l’ajuste avec vous\.$/, 'For $1 passengers, three possible line-ups. Choose the one that suits you: the Maison fine-tunes it with you.'],
@@ -1037,7 +1054,7 @@
     if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
-    var side = coCard() + todo() + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
+    var side = coCard() + selCard() + todo() + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
     return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
   }
 
@@ -1132,6 +1149,12 @@
       '<div class="es-list">' + (rows.length ? rows.map(function (r) { return '<div class="es-li"><span>' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') : '<div class="es-li"><span class="es-note">Aucune préférence enregistrée.</span><button type="button" class="es-link" data-sec="prefs" style="color:var(--gold-t)">Les indiquer ›</button></div>') + '</div>' +
       '<span class="es-note" style="margin:0 8px;font-size:12px">Vos préférences sont transmises à chaque chauffeur, sans que vous ayez à les répéter.</span></div>';
     h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Langue · Language</span><div class="es-seg" role="group" aria-label="Langue"><button type="button" data-lang="fr" aria-pressed="' + !CL.en + '">Français</button><button type="button" data-lang="en" aria-pressed="' + CL.en + '">English</button></div><span class="es-note" style="margin:0 8px;font-size:12px">Votre espace et nos messages s’affichent dans cette langue.</span></div>';
+    if (S.account === 'perso') {
+      var ne = ((P.envies || []).length + (P.voyages || []).length), nt = myTrips().length;
+      h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-row" style="margin:0 8px"><span class="es-k">Mes envies</span><button type="button" class="es-link" data-sec="envies" style="color:var(--gold-t);text-decoration:underline;padding:0;font-size:12px">Modifier</button></span>' +
+        '<div class="es-list"><div class="es-li"><span>Suggestions de la Maison</span><span class="v">' + (suggestOn() ? 'Activées' : 'Désactivées') + '</span></div>' +
+        (suggestOn() ? '<div class="es-li"><span>Envies et séjours</span><span class="v">' + (ne ? ne + ' choisie' + (ne > 1 ? 's' : '') : '—') + '</span></div><div class="es-li"><span>Mes voyages</span><span class="v">' + (nt ? nt + ' à venir' : '—') + '</span></div>' : '') + '</div></div>';
+    }
     h += pushRow();
     h += installCard();
     if (pl.length || (S.dates || []).length) {
@@ -1718,6 +1741,55 @@
     return h;
   }
 
+  /* « Mes envies » : ce qui oriente la Sélection de la Maison, en France comme à l'étranger. */
+  var ENV_FALLBACK = { envies: { gastronomie: 'Gastronomie', culture: 'Culture et musées', bienetre: 'Bien-être', shopping: 'Shopping', nuit: 'Vie nocturne', nature: 'Nature et châteaux', famille: 'En famille', sport: 'Sport' },
+    voyages: { weekend: 'Week-ends en France', etranger: 'Séjours à l’étranger', surmesure: 'Voyages sur mesure', croisiere: 'Croisières' }, moments: { soir: 'Soirée', journee: 'Journée', weekend: 'Week-end' }, budget: { 1: '€', 2: '€€', 3: '€€€' } };
+  function envOpts() { return S.envOpts || ENV_FALLBACK; }
+  function suggestOn() { return !S.prefs || S.prefs.suggest !== 'off'; }
+  function myTrips() { var today = new Date().toISOString().slice(0, 10); return ((S.prefs && S.prefs.trips) || []).filter(function (t) { return (t.to || t.from) >= today; }); }
+  function envChips(key) {
+    var o = envOpts()[key] || {}, cur = (S.prefs && S.prefs[key]) || [];
+    return '<div class="es-chips">' + Object.keys(o).map(function (v) { return '<button type="button" class="es-chip" data-envl="' + key + '" data-val="' + esc(v) + '" aria-pressed="' + (cur.indexOf(v) >= 0) + '">' + esc(o[v]) + '</button>'; }).join('') + '</div>';
+  }
+  function envSwitch(k, on, label, note) {
+    return '<div class="es-row" style="gap:14px;align-items:center"><span style="display:flex;flex-direction:column;gap:4px;flex:1"><span style="font-size:14px">' + label + '</span><span class="es-note" style="font-size:12px">' + note + '</span></span>' +
+      '<button type="button" class="es-sw" role="switch" aria-checked="' + on + '" data-envsw="' + k + '" aria-label="' + label + '"><i></i></button></div>';
+  }
+  var MONTHS_EN_L = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function fmtDay(d) { var x = d.split('-'); return (+x[2]) + ' ' + (CL.en ? MONTHS_EN_L : MONTHS_L)[+x[1] - 1]; }
+  function secEnvies() {
+    if (S.choices === 'off') return '<div class="es-card es-empty"><span class="es-serif">Vos envies arrivent très bientôt</span><p>Dites-nous ce qui vous ferait plaisir : la Maison prépare une sélection pour vous.</p><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, voici mes envies : ') + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
+    if (!S.choices) return '<p class="es-note">Chargement de vos envies…</p>';
+    var P = S.prefs || {}, on = suggestOn(), today = new Date().toISOString().slice(0, 10), h = '';
+    h += '<div class="es-card">' + envSwitch('suggest', on, 'Suggestions de la Maison', 'Des propositions choisies pour vous : tables, expériences, séjours. Vous pouvez les couper à tout moment.') + '</div>';
+    if (on) {
+      h += '<div class="es-card"><span class="es-k">Ce qui vous fait envie</span><p class="es-note">Choisissez librement, rien n’est obligatoire.</p>' + envChips('envies') + '</div>';
+      h += '<div class="es-card"><span class="es-k">Voyages et séjours</span><p class="es-note">Avec nos agences et hôtels partenaires, en France et à l’étranger.</p>' + envChips('voyages') + '</div>';
+      var bo = envOpts().budget || {};
+      h += '<div class="es-card"><span class="es-k">Vos moments</span>' + envChips('moments') +
+        '<span style="font-size:14px;margin-top:6px">Budget indicatif</span><div class="es-chips">' + Object.keys(bo).map(function (v) { return '<button type="button" class="es-chip" data-pref="budget" data-val="' + esc(v) + '" aria-pressed="' + (P.budget === v) + '">' + esc(bo[v]) + '</button>'; }).join('') + '</div></div>';
+      var tl = myTrips();
+      h += '<div class="es-card"><span class="es-k">Mes voyages</span><p class="es-note">Où serez-vous prochainement ? Même sans réservation chez nous, la Maison vous propose ses adresses sur place.</p>' +
+        tl.map(function (t) { var i = (P.trips || []).indexOf(t); return '<div class="es-date"><span><b style="font-weight:500">' + esc(t.place) + '</b> · ' + fmtDay(t.from) + (t.to && t.to !== t.from ? ' – ' + fmtDay(t.to) : '') + '</span><button type="button" class="es-x" data-deltrip="' + i + '" aria-label="Retirer ' + esc(t.place) + '">×</button></div>'; }).join('') +
+        (tl.length < 6 ? '<div class="es-adddate"><label>Destination<input name="tplace" maxlength="60" placeholder="Ex. Lisbonne, Courchevel, Dubaï"></label><label>Du<input type="date" name="tfrom" min="' + today + '"></label><label>Au<input type="date" name="tto" min="' + today + '"></label><button type="button" class="es-btn ghost" data-act="addtrip" style="height:46px">Ajouter</button></div>' : '') + '</div>';
+      h += '<div class="es-card">' + envSwitch('here', P.here === 'on', 'Autour de moi', 'À l’ouverture de votre espace, la ville où vous vous trouvez oriente la sélection. Approximative, jamais enregistrée.') + '</div>';
+    }
+    h += '<div class="es-sticky"><button type="button" class="es-btn" data-act="saveprefs"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Enregistrement…' : 'Enregistrer') + '</button>' +
+      (S.prefsMsg ? '<span class="' + (S.prefsMsg.ok ? 'es-ok' : 'es-err') + '" role="status">' + esc(S.prefsMsg.t) + '</span>' : (S.prefsDirty ? '<span class="es-note">Modifications non enregistrées</span>' : '')) + '</div>';
+    return h;
+  }
+  /* Accueil : la Sélection de la Maison, discrète, que le client peut couper. */
+  function selCard() {
+    if (S.account !== 'perso' || !S.choices || S.choices === 'off' || !suggestOn()) return '';
+    var P = S.prefs || {}, o = envOpts(), tl = myTrips(), ev = (P.envies || []).concat(P.voyages || []);
+    var lab = ev.slice(0, 3).map(function (k) { return (o.envies || {})[k] || (o.voyages || {})[k] || ''; }).filter(Boolean);
+    if (!ev.length && !tl.length) return '<button type="button" class="es-sel" data-sec="envies"><span class="es-k">La Sélection de la Maison</span><span class="t">Dites-nous vos envies</span><span class="es-meta">Tables, expériences, séjours : la Maison choisit pour vous.</span><i>›</i></button>';
+    var t = tl[0], msg = 'Bonjour French Class Prestige, je souhaite recevoir votre sélection' + (t ? ' pour mon séjour à ' + t.place + ' (' + fmtDay(t.from) + ')' : '') + (lab.length ? ' · envies : ' + lab.join(', ') : '') + '.';
+    return '<div class="es-sel"><span class="es-k">La Sélection de la Maison</span><span class="t">' + (t ? esc(t.place) + ' · ' + fmtDay(t.from) : 'Pour vous, cette semaine') + '</span>' +
+      (lab.length ? '<span class="es-meta">' + esc(lab.join(' · ')) + '</span>' : '') +
+      '<span class="es-row" style="gap:12px"><a class="es-link" href="' + wa(msg) + '" target="_blank" rel="noopener" style="color:var(--gold-t)">Recevoir ma sélection ›</a><button type="button" class="es-link" data-sec="envies" style="font-size:12px">Mes envies</button></span></div>';
+  }
+
   /* ---------- Rendu ---------- */
   function sections() {
     var a = acc();
@@ -1738,7 +1810,7 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', cprofile: 'home' };
+        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
@@ -1750,6 +1822,7 @@
         else if (S.sec === 'prog') body = '<div class="es-pg" style="padding-bottom:0">' + back('team', 'Équipe') + '</div>' + secProg();
         else if (S.sec === 'profile') body = secProfile();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
+        else if (S.sec === 'envies') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>Mes envies</h1>' + secEnvies() + '</div>';
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
         body += '<nav class="es-tabs" aria-label="Navigation"><a class="es-dlogo" href="/" aria-label="French Class Prestige, accueil du site"><img src="' + LOGO + '" alt="French Class Prestige"></a><div style="--n:' + secs.length + '">' + secs.map(function (x) {
@@ -1835,7 +1908,7 @@
     api('preferences').then(function (j) {
       if (!j.ok) { if (j.__status !== 401) set({ choices: 'off' }); return; }
       var p = j.prefs || {}; if (Array.isArray(p)) p = {};
-      set({ prefs: p, dates: j.dates || [], choices: j.choices || null, prefsDirty: false });
+      set({ prefs: p, dates: j.dates || [], choices: j.choices || null, envOpts: j.envies || null, prefsDirty: false });
     }).catch(function () {});
   }
   function loadMe() {
@@ -1941,7 +2014,7 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
     readPj(); readNote(); readBk(); readVc();
     if (t.dataset.again) {
@@ -1972,6 +2045,9 @@
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
     if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }
     if (t.dataset.pref) { var k = t.dataset.pref, v = t.dataset.val; S.prefs = S.prefs || {}; S.prefs[k] = S.prefs[k] === v ? '' : v; set({ prefsDirty: true, prefsMsg: '' }); return; }
+    if (t.dataset.envl) { var ek2 = t.dataset.envl, ev2 = t.dataset.val; S.prefs = S.prefs || {}; var L = (S.prefs[ek2] || []).slice(), ix = L.indexOf(ev2); if (ix >= 0) L.splice(ix, 1); else L.push(ev2); S.prefs[ek2] = L; set({ prefsDirty: true, prefsMsg: '' }); return; }
+    if (t.dataset.envsw) { S.prefs = S.prefs || {}; if (t.dataset.envsw === 'suggest') S.prefs.suggest = S.prefs.suggest === 'off' ? '' : 'off'; else S.prefs.here = S.prefs.here === 'on' ? '' : 'on'; set({ prefsDirty: true, prefsMsg: '' }); return; }
+    if (t.dataset.deltrip != null) { S.prefs.trips = (S.prefs.trips || []).slice(); S.prefs.trips.splice(+t.dataset.deltrip, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     if (t.dataset.deldate != null) { S.dates.splice(+t.dataset.deldate, 1); set({ prefsDirty: true, prefsMsg: '' }); return; }
     var act = t.dataset.act;
     if (act === 'vcmic') { vcMic(); return; }
@@ -2052,10 +2128,17 @@
       S.dates.push({ label: l, date: (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d });
       set({ prefsDirty: true, prefsMsg: '' }); return;
     }
+    if (act === 'addtrip') {
+      var tp = (root.querySelector('[name="tplace"]').value || '').trim(), tf = root.querySelector('[name="tfrom"]').value, tt = root.querySelector('[name="tto"]').value;
+      if (tp.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(tf)) { set({ prefsMsg: { ok: false, t: 'Indiquez la destination et la date d’arrivée.' } }); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(tt) || tt < tf) tt = tf;
+      S.prefs = S.prefs || {}; S.prefs.trips = (S.prefs.trips || []).concat([{ place: tp, from: tf, to: tt }]).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+      set({ prefsDirty: true, prefsMsg: '' }); return;
+    }
     if (act === 'saveprefs') {
       set({ busy: true, prefsMsg: '' });
       api('preferences', { method: 'POST', body: { prefs: S.prefs || {}, dates: S.dates } }).then(function (j) {
-        if (j.ok) { var p = j.prefs || {}; if (Array.isArray(p)) p = {}; set({ busy: false, prefs: p, dates: j.dates || [], prefsDirty: false, prefsMsg: { ok: true, t: 'Enregistré. La Maison en tiendra compte à chaque trajet.' } }); }
+        if (j.ok) { var p = j.prefs || {}; if (Array.isArray(p)) p = {}; set({ busy: false, prefs: p, dates: j.dates || [], prefsDirty: false, prefsMsg: { ok: true, t: S.sec === 'envies' ? 'Enregistré. La Maison prépare votre sélection.' : 'Enregistré. La Maison en tiendra compte à chaque trajet.' } }); }
         else if (j.__status === 401) set({ busy: false, view: 'login', me: null });
         else set({ busy: false, prefsMsg: { ok: false, t: j.message || 'L’enregistrement n’a pas abouti. Réessayez.' } });
       }).catch(function () { set({ busy: false, prefsMsg: { ok: false, t: 'Connexion interrompue. Réessayez.' } }); });
@@ -2153,7 +2236,7 @@
     });
     pwaSetup();
     pushInit();
-    window.addEventListener('beforeunload', function (e) { readNote(); if (S.prefsDirty && S.sec === 'prefs') { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', function (e) { readNote(); if (S.prefsDirty && (S.sec === 'prefs' || S.sec === 'envies')) { e.preventDefault(); e.returnValue = ''; } });
     var pm = /#paiement\?ref=(FCP-\d{4}-\d{6})&etat=(ok|annule)/.exec(location.hash);
     if (pm) { try { localStorage.setItem('fcp_espace_acct', 'perso'); } catch (e) {} S.sec = 'book'; S.bkDone = { ref: pm[1], paid: pm[2] === 'ok', cancel: pm[2] !== 'ok' }; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
     var m = /[?&]t=([a-f0-9]{64})/.exec(location.search);
