@@ -110,11 +110,13 @@ final class PortalRepository
      */
     public function memberships(string $contactId): array
     {
-        return $this->client->select('account_members', [
-            'contact_id' => 'eq.' . $contactId,
-            'status'     => 'eq.active',
-            'select'     => 'id,role,job_title,can_see_prices,can_see_invoices,organization:organizations(id,name,kind,partner_trade)',
-        ]);
+        $q = ['contact_id' => 'eq.' . $contactId, 'status' => 'eq.active'];
+        try {
+            return $this->client->select('account_members', $q + ['select' => 'id,role,job_title,can_see_prices,can_see_invoices,organization:organizations(id,name,kind,partner_trade,status,profile)']);
+        } catch (\Throwable $e) {
+            // Base pas encore migrée (008_organizations_company_profile) : Mon espace reste ouvert, sans statut ni profil.
+            return $this->client->select('account_members', $q + ['select' => 'id,role,job_title,can_see_prices,can_see_invoices,organization:organizations(id,name,kind,partner_trade)']);
+        }
     }
 
     /** Rôles qui réservent et organisent pour tous les membres du compte. */

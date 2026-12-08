@@ -2,6 +2,24 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.65.0] — Inscription des entreprises depuis le site
+
+- **Mon espace, inscription** : choix « Particulier / Entreprise ». Une entreprise indique sa société,
+  sa fonction (facultatif) et le département concerné par les déplacements (direction générale,
+  administration, commercial, marketing, communication, ressources humaines, achats, autre).
+- **Création du compte** une fois l'e-mail prouvé (lien ou code de l'e-mail d'inscription) : compte
+  entreprise « en attente de validation », la personne inscrite en est l'administratrice, règlement
+  **par carte** à la réservation (jamais sur facture avant la décision du gérant). E-mail d'alerte à la Maison.
+- **Profil de votre entreprise** (`POST /fcp/v1/portal/company-profile`, `Domain/CompanyProfile`) :
+  collaborateurs, utilisateurs réguliers de taxi ou VTC, trajets par mois, besoins, prestataire actuel,
+  budget mensuel facultatif. Écran ouvert juste après l'inscription (bouton « Plus tard »), puis rappelé
+  sur l'accueil de Mon espace tant qu'il n'est pas rempli. Réservé à l'administrateur et au travel manager.
+- **Console** (Clients → Comptes) : entreprises à valider en tête avec un bandeau, profil lisible sur la
+  fiche, bouton « Valider ce compte entreprise » (gérant). Refuser = « Supprimer le compte ».
+- **Base** : migration `008_organizations_company_profile` (`organizations.status`, `profile`,
+  `validated_at`). À appliquer **avant** de publier le plugin ; sans elle, Mon espace et la Console
+  restent lisibles mais aucune entreprise ne peut s'inscrire.
+
 ## [plugin 0.64.0] — CO₂ de chaque course (information GES, art. L1431-3 du Code des transports)
 
 - **Calcul** (`Domain/Carbon`) : distance × consommation réelle moyenne du véhicule × facteurs ADEME

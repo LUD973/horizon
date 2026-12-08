@@ -406,6 +406,38 @@
   });
   var G_EN = { 'Berline Confort': 'Comfort sedan', 'Berlines Confort': 'Comfort sedans', 'Berline Business': 'Business sedan', 'Berlines Business': 'Business sedans', 'Berline Signature': 'Signature sedan', 'Berlines Signature': 'Signature sedans', 'Vans': 'Vans', 'Sprinters': 'Sprinters', 'Autocar': 'Coach', 'Autocars': 'Coaches' };
   function fleetEn(t) { return t.replace(/Berlines? (Confort|Business|Signature)|Autocars?/g, function (m) { return G_EN[m] || m; }); }
+  /* Inscription entreprise et profil de l'entreprise. */
+  var EN_CO = {
+    'Particulier': 'Individual', 'Entreprise': 'Company', 'Société': 'Company', 'Votre fonction · facultatif': 'Your position · optional',
+    'Département concerné par les déplacements': 'Department the travel is for', 'Choisir…': 'Choose…',
+    'Direction générale': 'General management', 'Administration': 'Administration', 'Commercial': 'Sales', 'Marketing': 'Marketing', 'Communication': 'Communications', 'Ressources humaines': 'Human resources', 'Achats': 'Purchasing', 'Autre': 'Other',
+    'Ouvrez l’espace de votre entreprise : réservations pour vos collaborateurs, suivi des chauffeurs, reçus et relevés. Les comptes entreprise bénéficient d’une réponse prioritaire de la Maison. Sans mot de passe : vous vous connectez avec un code reçu par e-mail.': 'Open your company space: bookings for your team, chauffeur tracking, receipts and statements. Company accounts receive a priority response from the Maison. No password: you sign in with a code sent by e-mail.',
+    'Quelques informations, et votre espace est prêt : réservations, suivi de votre chauffeur, reçus et préférences à bord. Sans mot de passe : vous vous connectez avec un code reçu par e-mail.': 'A few details and your space is ready: bookings, chauffeur tracking, receipts and on-board preferences. No password: you sign in with a code sent by e-mail.',
+    'Votre compte entreprise est validé par la Maison ; en attendant, vous réservez et réglez par carte.': 'Your company account is validated by the Maison; in the meantime, you book and pay by card.',
+    'Entreprises : votre accès peut aussi être créé par la Maison.': 'Companies: the Maison can also create your access.',
+    'Compte entreprise': 'Company account', 'En cours de validation par la Maison': 'Being validated by the Maison',
+    'Vous pouvez déjà réserver : le règlement se fait par carte en attendant. La Maison vous contacte pour la facturation mensuelle.': 'You can already book: payment is by card in the meantime. The Maison will contact you about monthly invoicing.',
+    'Profil de votre entreprise': 'Your company profile', 'Une minute pour mieux vous servir': 'One minute to serve you better',
+    'Vos besoins de déplacement nous permettent de préparer votre compte et de vous répondre en priorité.': 'Your travel needs help us prepare your account and answer you as a priority.',
+    'Compléter le profil ›': 'Complete the profile ›',
+    'Combien de collaborateurs compte votre entreprise ?': 'How many employees does your company have?',
+    'Combien prennent régulièrement un taxi ou un VTC ?': 'How many regularly take a taxi or a ride-hailing car?',
+    'Combien de trajets par mois, environ ?': 'About how many trips per month?',
+    'Quels besoins ? (plusieurs choix possibles)': 'Which needs? (several choices possible)',
+    'Qui assure ces trajets aujourd’hui ?': 'Who handles these trips today?',
+    'Budget mensuel consacré aux déplacements · facultatif': 'Monthly travel budget · optional',
+    'une minute pour que la Maison prépare votre compte et vous réponde en priorité. Vos réponses restent confidentielles.': 'one minute for the Maison to prepare your account and answer you as a priority. Your answers remain confidential.',
+    '‹ Accueil': '‹ Home', 'Enregistrer le profil': 'Save the profile', 'Enregistrement…': 'Saving…', 'Plus tard': 'Later', 'Accueil': 'Home',
+    'Répondez aux quatre premières questions ; le budget reste facultatif.': 'Please answer the first four questions; the budget is optional.',
+    'Indiquez le nom de votre société.': 'Enter your company name.', 'Choisissez le département concerné.': 'Choose the department concerned.',
+    'Ce profil est complété par l’administrateur du compte.': 'This profile is completed by the account administrator.',
+    '1 à 10': '1 to 10', '11 à 50': '11 to 50', '51 à 250': '51 to 250', 'Plus de 250': 'More than 250', '1 à 5': '1 to 5', '6 à 20': '6 to 20', 'Plus de 20': 'More than 20',
+    'Moins de 5': 'Fewer than 5', '5 à 20': '5 to 20', '20 à 50': '20 to 50', 'Plus de 50': 'More than 50',
+    'Aéroports et gares': 'Airports and stations', 'Rendez-vous dans Paris': 'Meetings in Paris', 'Mise à disposition': 'Chauffeur by the hour', 'Roadshows': 'Roadshows', 'Séminaires': 'Seminars', 'Événements': 'Events',
+    'Taxi': 'Taxi', 'Application de VTC': 'Ride-hailing app', 'Chauffeur privé ou société de chauffeurs privés': 'Private chauffeur or chauffeur company', 'Chauffeur salarié': 'In-house driver', 'Agence qui sous-traite': 'Agency that subcontracts', 'Rien de régulier': 'Nothing regular',
+    'Moins de 500 €': 'Under €500', '500 à 1 500 €': '€500 to €1,500', '1 500 à 5 000 €': '€1,500 to €5,000', 'Plus de 5 000 €': 'Over €5,000'
+  };
+  for (var ek in EN_CO) if (EN[ek] == null) EN[ek] = EN_CO[ek];
   var EN_RX = [
     [/^(\d+) à venir$/, '$1 upcoming'], [/^([\d.,]+) % · (\d+) courses? ce mois(?: · (\d+) de plus pour ([\d.,]+) %)?$/, function (m, p, n, k, q) { return p + ' % · ' + n + ' trip' + (+n > 1 ? 's' : '') + ' this month' + (k ? ' · ' + k + ' more for ' + q + ' %' : ''); }], [/^(\d+) en cours$/, '$1 in progress'], [/^(\d+) aujourd’hui$/, '$1 today'], [/^(\d+) invités$/, '$1 guests'], [/^(\d+) trajets? au programme$/, function (m, n) { return n + ' trip' + (+n > 1 ? 's' : '') + ' planned'; }], [/^Réserver pour (.+)$/, 'Book for $1'],
     [/^Pour (\d+) passagers, trois compositions possibles\. Choisissez celle qui vous ressemble : la Maison l’ajuste avec vous\.$/, 'For $1 passengers, three possible line-ups. Choose the one that suits you: the Maison fine-tunes it with you.'],
@@ -504,9 +536,13 @@
     if (S.view === 'signup') {
       var SU = S.su || {}, fe = S.suErr || {};
       var fld = function (n, l, type, ac, ph) { return '<label>' + l + '<input name="' + n + '" type="' + (type || 'text') + '" autocomplete="' + ac + '" value="' + esc(SU[n] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (fe[n] ? ' aria-invalid="true"' : '') + '>' + (fe[n] ? '<span class="es-err">' + esc(fe[n]) + '</span>' : '') + '</label>'; };
+      var co = SU.type === 'company', DEP = [['direction', 'Direction générale'], ['administration', 'Administration'], ['sales', 'Commercial'], ['marketing', 'Marketing'], ['communication', 'Communication'], ['hr', 'Ressources humaines'], ['purchasing', 'Achats'], ['other', 'Autre']];
       return '<form class="es-card es-login" data-form="signup" novalidate>' +
         '<span class="es-serif">Créer mon compte</span>' +
-        '<p style="margin:0">Quelques informations, et votre espace est prêt : réservations, suivi de votre chauffeur, reçus et préférences à bord. Sans mot de passe : vous vous connectez avec un code reçu par e-mail.</p>' +
+        '<div class="es-seg" role="group" aria-label="Type de compte"><button type="button" data-act="sutype" data-v="perso" aria-pressed="' + !co + '">Particulier</button><button type="button" data-act="sutype" data-v="company" aria-pressed="' + co + '">Entreprise</button></div>' +
+        '<p style="margin:0">' + (co ? 'Ouvrez l’espace de votre entreprise : réservations pour vos collaborateurs, suivi des chauffeurs, reçus et relevés. Les comptes entreprise bénéficient d’une réponse prioritaire de la Maison.' : 'Quelques informations, et votre espace est prêt : réservations, suivi de votre chauffeur, reçus et préférences à bord.') + ' Sans mot de passe : vous vous connectez avec un code reçu par e-mail.</p>' +
+        (co ? fld('company', 'Société', 'text', 'organization') + fld('job_title', 'Votre fonction · facultatif', 'text', 'organization-title') +
+          '<label>Département concerné par les déplacements<select name="department"' + (fe.department ? ' aria-invalid="true"' : '') + '><option value="">Choisir…</option>' + DEP.map(function (d) { return '<option value="' + d[0] + '"' + (SU.department === d[0] ? ' selected' : '') + '>' + d[1] + '</option>'; }).join('') + '</select>' + (fe.department ? '<span class="es-err">' + esc(fe.department) + '</span>' : '') + '</label>' : '') +
         '<div class="es-row" style="gap:12px;align-items:flex-start">' + '<div style="flex:1">' + fld('first_name', 'Prénom', 'text', 'given-name') + '</div><div style="flex:1">' + fld('last_name', 'Nom', 'text', 'family-name') + '</div></div>' +
         fld('email', 'Adresse e-mail', 'email', 'email', 'vous@exemple.com') +
         fld('phone', 'Téléphone (WhatsApp de préférence)', 'tel', 'tel', '+33 6 12 34 56 78') +
@@ -516,7 +552,7 @@
         '<label class="es-check" style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><input type="checkbox" name="news"' + (SU.news ? ' checked' : '') + ' style="width:auto;margin-top:3px"> <span>Recevoir, de temps en temps, les nouvelles de la Maison (facultatif).</span></label>' +
         (S.err ? '<p class="es-err" role="alert">' + esc(S.err) + '</p>' : '') +
         '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Création…' : 'Créer mon compte') + '</button>' +
-        '<p class="es-note">Déjà client ? <button type="button" class="es-link" data-act="again">Me connecter</button>. Entreprises : votre accès peut aussi être créé par la Maison.</p></form>';
+        '<p class="es-note">Déjà client ? <button type="button" class="es-link" data-act="again">Me connecter</button>.' + (co ? ' Votre compte entreprise est validé par la Maison ; en attendant, vous réservez et réglez par carte.' : ' Entreprises : votre accès peut aussi être créé par la Maison.') + '</p></form>';
     }
     return '<form class="es-card es-login" data-form="login" novalidate>' +
       '<span class="es-serif">Accédez à votre espace</span>' +
@@ -906,6 +942,49 @@
     return '<div class="es-vcn"><span class="es-k" style="font-size:10px">' + (CL.en ? 'From your request' : 'D’après votre demande') + '</span>' + (v.summary ? '<span>« ' + esc(v.summary) + ' »</span>' : '') +
       '<span style="font-size:12px;color:rgba(11,31,58,.7)">' + (miss.length ? (CL.en ? 'Please add ' : 'Il manque ') + esc(miss.join(CL.en ? ', ' : ', ')) + (CL.en ? '. ' : '. ') : '') + (CL.en ? 'Check every detail, then confirm: the price shown is the Maison’s rate.' : 'Vérifiez chaque détail, puis confirmez : le prix affiché est le tarif de la Maison.') + '</span></div>';
   }
+  /* Champs du formulaire d'inscription (le type de compte est gardé quand on bascule Particulier / Entreprise). */
+  function readSu(f) {
+    var su = { type: (S.su && S.su.type) || 'perso' }, g = function (n) { var el = f.querySelector('[name="' + n + '"]'); return el ? (el.value || '').trim() : ''; };
+    ['first_name', 'last_name', 'email', 'phone', 'website', 'company', 'job_title', 'department'].forEach(function (n) { su[n] = g(n); });
+    su.terms = f.querySelector('[name="terms"]').checked; su.news = f.querySelector('[name="news"]').checked;
+    return su;
+  }
+
+  /* Compte entreprise : validation par la Maison et profil (besoins de déplacement, budget). */
+  function coAcct() { var a = S.me && acc(); return a && a.kind === 'company' ? a : null; }
+  function coCard() {
+    var a = coAcct(); if (!a) return '';
+    var h = '';
+    if (a.pending) h += '<div class="es-todo"><span class="es-k">Compte entreprise</span><span class="t">En cours de validation par la Maison</span><span class="es-meta">Vous pouvez déjà réserver : le règlement se fait par carte en attendant. La Maison vous contacte pour la facturation mensuelle.</span></div>';
+    if (a.profile && !a.profile_done) h += '<div class="es-todo"><span class="es-k">Profil de votre entreprise</span><span class="t">Une minute pour mieux vous servir</span><span class="es-meta">Vos besoins de déplacement nous permettent de préparer votre compte et de vous répondre en priorité.</span><div class="es-chips"><button type="button" class="es-chip" data-sec="cprofile">Compléter le profil ›</button></div></div>';
+    return h ? '<div style="display:flex;flex-direction:column;gap:8px">' + h + '</div>' : '';
+  }
+  function cpLaterKey() { return 'fcp_cp_later_' + S.account; }
+  function secCprofile() {
+    var a = coAcct(), O = (S.me && S.me.company_options) || {};
+    if (!a || !a.profile) return '<div class="es-pg"><p class="es-note">Ce profil est complété par l’administrateur du compte.</p></div>';
+    if (!S.cp || S.cp.acct !== S.account) { var p = a.profile || {}; S.cp = { acct: S.account, employees: p.employees || '', regular: p.regular || '', trips: p.trips || '', needs: (p.needs || []).slice(), provider: p.provider || '', budget: p.budget || '' }; }
+    var C = S.cp;
+    var chips = function (k, multi) {
+      var L = O[k] || {};
+      return '<div class="es-chips">' + Object.keys(L).map(function (v) { var on = multi ? C[k].indexOf(v) > -1 : C[k] === v; return '<button type="button" class="es-chip" data-act="cpset" data-k="' + k + '" data-v="' + esc(v) + '"' + (multi ? ' data-multi="1"' : '') + ' aria-pressed="' + on + '">' + esc(L[v]) + '</button>'; }).join('') + '</div>';
+    };
+    var q = function (label, body) { return '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k">' + label + '</span>' + body + '</div>'; };
+    var pv = O.provider || {};
+    return '<div class="es-pg"><h1>Profil de votre entreprise</h1>' +
+      '<p class="es-note" style="margin:0 8px">' + esc(a.name) + ' · une minute pour que la Maison prépare votre compte et vous réponde en priorité. Vos réponses restent confidentielles.</p>' +
+      '<form class="es-card" data-form="cprofile" novalidate style="display:flex;flex-direction:column;gap:20px">' +
+      q('Combien de collaborateurs compte votre entreprise ?', chips('employees')) +
+      q('Combien prennent régulièrement un taxi ou un VTC ?', chips('regular')) +
+      q('Combien de trajets par mois, environ ?', chips('trips')) +
+      q('Quels besoins ? (plusieurs choix possibles)', chips('needs', true)) +
+      q('Qui assure ces trajets aujourd’hui ?', '<select name="provider"><option value="">Choisir…</option>' + Object.keys(pv).map(function (v) { return '<option value="' + esc(v) + '"' + (C.provider === v ? ' selected' : '') + '>' + esc(pv[v]) + '</option>'; }).join('') + '</select>') +
+      q('Budget mensuel consacré aux déplacements · facultatif', chips('budget')) +
+      (S.cpErr ? '<p class="es-err" role="alert">' + esc(S.cpErr) + '</p>' : '') +
+      '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Enregistrement…' : 'Enregistrer le profil') + '</button>' +
+      '<button type="button" class="es-link" data-act="cplater" style="align-self:center">Plus tard</button></form></div>';
+  }
+
   function secHome() {
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
     var up = upcoming(), n = up[0], h = '';
@@ -919,6 +998,7 @@
         (n.receipt ? '<a class="es-main-btn" href="' + esc(n.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a>' : chatOk(n) ? '<button type="button" class="es-main-btn" data-act="chat" data-ref="' + esc(n.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (n.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '') +
         (up.length > 1 ? '<button type="button" class="es-link" data-sec="trips" style="align-self:center;color:var(--gold-t)">' + (up.length - 1) + ' autre' + (up.length > 2 ? 's' : '') + ' trajet' + (up.length > 2 ? 's' : '') + ' à venir ›</button>' : '') + '</div>';
     }
+    h += coCard();
     if (canBook()) h += voiceCard();
     if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
     h += todo();
@@ -1623,7 +1703,7 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile' };
+        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', cprofile: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
@@ -1634,6 +1714,7 @@
         else if (S.sec === 'team') body = secTeam();
         else if (S.sec === 'prog') body = '<div class="es-pg" style="padding-bottom:0">' + back('team', 'Équipe') + '</div>' + secProg();
         else if (S.sec === 'profile') body = secProfile();
+        else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
         body += '<nav class="es-tabs" aria-label="Navigation"><div style="--n:' + secs.length + '">' + secs.map(function (x) {
@@ -1731,6 +1812,9 @@
       var stl = ''; try { stl = localStorage.getItem('fcp_lang') || ''; } catch (x) {}
       if (!stl && (j.lang === 'fr' || j.lang === 'en') && j.lang !== CL.lang) { try { localStorage.setItem('fcp_lang', j.lang); } catch (x) {} location.reload(); return; }
       S.me = j; S.account = acct; S.view = 'dash';
+      var ca = j.accounts.filter(function (a) { return a.id === acct; })[0], later = '';
+      try { later = localStorage.getItem('fcp_cp_later_' + acct) || ''; } catch (x) {}
+      if (ca && ca.kind === 'company' && ca.pending && ca.profile && !ca.profile_done && !later && !location.hash) S.sec = 'cprofile';
       rtConnect(j.live, function () { refreshTrips(); if (typeof CH !== 'undefined' && CH.ref) chatLoad(); });
       var m = /#(trajets|projets|preferences)/.exec(location.hash);
       if (m) S.sec = { trajets: 'trips', projets: 'projects', preferences: 'prefs' }[m[1]];
@@ -1912,6 +1996,14 @@
       api('receipt', { method: 'POST', body: { ref: rf, account: S.account } }).then(function (j) { t.disabled = false; if (j && j.ok) set({ rcptSent: rf }); else { t.textContent = (j && j.message) || 'Envoi impossible'; } }).catch(function () { t.disabled = false; t.textContent = 'Envoi impossible'; });
       return;
     }
+    if (act === 'sutype') { var sf = root.querySelector('form[data-form="signup"]'); var cur = sf ? readSu(sf) : (S.su || {}); cur.type = t.dataset.v === 'company' ? 'company' : 'perso'; set({ su: cur, suErr: {}, err: '' }); return; }
+    if (act === 'cpset') {
+      var k = t.dataset.k, v = t.dataset.v, pr = root.querySelector('form[data-form="cprofile"] [name="provider"]');
+      if (pr && S.cp) S.cp.provider = pr.value;
+      if (S.cp) { if (t.dataset.multi) { var i = S.cp[k].indexOf(v); if (i > -1) S.cp[k].splice(i, 1); else S.cp[k].push(v); } else S.cp[k] = S.cp[k] === v ? '' : v; }
+      set({ cpErr: '' }); return;
+    }
+    if (act === 'cplater') { try { localStorage.setItem(cpLaterKey(), '1'); } catch (x) {} set({ sec: 'home', cpErr: '' }); return; }
     if (act === 'again') { set({ view: 'login', err: '', welcome: false }); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
@@ -1965,10 +2057,25 @@
       }).catch(function () { set({ busy: false, err: 'Connexion interrompue. Réessayez.' }); });
       return;
     }
+    if (f.dataset.form === 'cprofile') {
+      var C = S.cp; if (!C) return;
+      var pv = f.querySelector('[name="provider"]'); C.provider = pv ? pv.value : '';
+      if (!C.employees || !C.regular || !C.trips || !C.needs.length) { set({ cpErr: 'Répondez aux quatre premières questions ; le budget reste facultatif.' }); return; }
+      set({ busy: true, cpErr: '' });
+      api('company-profile', { method: 'POST', body: { account: S.account, employees: C.employees, regular: C.regular, trips: C.trips, needs: C.needs, provider: C.provider, budget: C.budget } }).then(function (j) {
+        if (j && j.ok) {
+          var a = coAcct(); if (a) { a.profile = { employees: C.employees, regular: C.regular, trips: C.trips, needs: C.needs.slice(), provider: C.provider, budget: C.budget }; a.profile_done = true; }
+          set({ busy: false, sec: 'home', cp: null });
+        } else set({ busy: false, cpErr: (j && j.message) || 'L’enregistrement n’a pas abouti. Réessayez.' });
+      }).catch(function () { set({ busy: false, cpErr: 'Connexion interrompue. Réessayez.' }); });
+      return;
+    }
     if (f.dataset.form === 'signup') {
-      var su = {}; ['first_name', 'last_name', 'email', 'phone', 'website'].forEach(function (n) { su[n] = (f.querySelector('[name="' + n + '"]').value || '').trim(); });
-      su.terms = f.querySelector('[name="terms"]').checked; su.news = f.querySelector('[name="news"]').checked; su.locale = CL.en ? 'en' : 'fr';
+      var su = readSu(f);
+      su.locale = CL.en ? 'en' : 'fr';
       var er = {};
+      if (su.type === 'company' && su.company.length < 2) er.company = 'Indiquez le nom de votre société.';
+      if (su.type === 'company' && !su.department) er.department = 'Choisissez le département concerné.';
       if (su.first_name.length < 2) er.first_name = 'Indiquez votre prénom.';
       if (!su.last_name) er.last_name = 'Indiquez votre nom.';
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(su.email)) er.email = 'Indiquez une adresse e-mail valide.';
@@ -1977,6 +2084,7 @@
       if (Object.keys(er).length) { set({ su: su, suErr: er, err: '' }); return; }
       set({ su: su, suErr: {}, busy: true, err: '', email: su.email });
       su.locale = CL.lang;
+      if (su.type === 'company') su.account_type = 'company';
       api('signup', { method: 'POST', body: su }).then(function (j) {
         if (j.ok) set({ busy: false, view: 'sent', welcome: true });
         else set({ busy: false, suErr: j.errors || {}, err: j.errors ? '' : (j.message || 'La création n’a pas abouti. Réessayez.') });

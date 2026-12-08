@@ -12,6 +12,7 @@ use FCP\Horizon\Domain\Pricing\PriceCalculator;
 use FCP\Horizon\Domain\Pricing\PriceModifiers;
 use FCP\Horizon\Data\PortalRepository;
 use FCP\Horizon\Domain\ClientPreferences;
+use FCP\Horizon\Domain\CompanyProfile;
 use FCP\Horizon\Domain\EnquiryValidator;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
@@ -29,6 +30,7 @@ use WP_REST_Response;
  *   POST /portal/login    { email }   → envoie un lien de connexion (réponse identique que le compte existe ou non)
  *   POST /portal/verify   { token }   → ouvre la session (cookie HttpOnly signé, 30 jours)
  *   GET  /portal/me                   → identité + comptes (Personnel, Entreprise, Partenaire)
+ *   POST /portal/company-profile      → profil d'une entreprise inscrite (besoins de déplacement, budget)
  *   GET  /portal/trips?account=perso|<organization id>
  *   GET  /portal/preferences          → préférences à bord + dates qui comptent
  *   POST /portal/preferences { prefs, dates }
@@ -111,6 +113,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/extra', ['methods' => 'POST', 'callback' => [$this, 'extra'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/company-profile', ['methods' => 'POST', 'callback' => [$this, 'companyProfile'], 'permission_callback' => $open]);
     }
 
     public function login(WP_REST_Request $request): WP_REST_Response
@@ -140,13 +143,14 @@ final class PortalController
     }
 
     /** Lien et code à 6 chiffres (le code permet de se connecter dans le navigateur où l'on a commencé, Safari compris). */
-    private function sendCode(array $contact, string $email): void
+    private function sendCode(array $contact, string $email): string
     {
         $token = bin2hex(random_bytes(32));
         $this->repo()->createLoginToken((string) $contact['id'], hash('sha256', $token), self::TOKEN_TTL);
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         set_transient(self::codeKey($email), ['h' => hash('sha256', $code), 't' => $token, 'n' => 0], self::TOKEN_TTL);
         $this->sendLoginEmail((string) $contact['email'], (string) ($contact['first_name'] ?? ''), $token, $code);
+        return hash('sha256', $token);
     }
 
     /**
@@ -162,7 +166,18 @@ final class PortalController
         $rawPhone = $t('phone', 24);
         $phone = (str_starts_with($rawPhone, '+') ? '+' : '') . (preg_replace('/\D/', '', $rawPhone) ?? '');
         $locale = (string) $request->get_param('locale') === 'en' ? 'en' : 'fr';
+        // Inscription d'une entreprise : la société, la fonction et le département principal.
+        $isCompany = (string) $request->get_param('account_type') === 'company';
+        $company = $isCompany ? $t('company', 120) : '';
+        $job = $isCompany ? $t('job_title', 80) : '';
+        $department = $isCompany ? CompanyProfile::department((string) $request->get_param('department')) : '';
         $errors = [];
+        if ($isCompany && mb_strlen($company) < 2) {
+            $errors['company'] = 'Indiquez le nom de votre société.';
+        }
+        if ($isCompany && $department === '') {
+            $errors['department'] = 'Choisissez le département concerné.';
+        }
         if (mb_strlen($first) < 2) {
             $errors['first_name'] = 'Indiquez votre prénom.';
         }
@@ -194,7 +209,7 @@ final class PortalController
             $contact = $repo->findContactByEmail($email);
             if ($contact === null) {
                 $id = (new \FCP\Horizon\Data\ContactRepository(new \FCP\Horizon\Data\SupabaseClient($this->config)))->matchOrCreate([
-                    'type'               => 'individual',
+                    'type'               => $isCompany ? 'company' : 'individual',
                     'first_name'         => $first,
                     'last_name'          => $last,
                     'email'              => $email,
@@ -205,7 +220,11 @@ final class PortalController
                 $contact = $repo->findContact($id) ?? ['id' => $id, 'email' => $email, 'first_name' => $first];
                 Logger::info('Compte client créé depuis Mon espace', ['contact' => $id]);
             }
-            $this->sendCode($contact, $email);
+            $hash = $this->sendCode($contact, $email);
+            if ($isCompany) {
+                // Le compte entreprise n'est créé qu'une fois l'adresse prouvée (lien ou code de CET e-mail).
+                set_transient(self::companyKey($hash), ['company' => $company, 'job' => $job, 'department' => $department], self::TOKEN_TTL);
+            }
         } catch (\Throwable $e) {
             Logger::error('Portal signup failed', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false, 'message' => 'Le compte n’a pas pu être créé. Réessayez ou écrivez-nous sur WhatsApp.'], 503);
@@ -249,12 +268,121 @@ final class PortalController
             return new WP_REST_Response(['ok' => false, 'message' => 'Ce code a déjà servi. Demandez-en un nouveau.'], 410);
         }
         $this->setSession($contactId);
+        $this->finishCompanySignup($contactId, hash('sha256', (string) $x['t']));
         return new WP_REST_Response(['ok' => true], 200);
     }
 
     private static function codeKey(string $email): string
     {
         return 'fcp_pcode_' . substr(hash('sha256', strtolower(trim($email))), 0, 40);
+    }
+
+    private static function companyKey(string $tokenHash): string
+    {
+        return 'fcp_csu_' . substr($tokenHash, 0, 40);
+    }
+
+    /**
+     * Inscription d'une entreprise, une fois l'e-mail prouvé : le compte est créé « en attente de validation »,
+     * réglé par carte à la réservation (jamais sur facture avant la validation du gérant), et la personne
+     * qui s'inscrit en est l'administratrice. La Maison est prévenue par e-mail.
+     */
+    private function finishCompanySignup(string $contactId, string $tokenHash): void
+    {
+        $key = self::companyKey($tokenHash);
+        $req = get_transient($key);
+        if (!is_array($req) || empty($req['company'])) {
+            return;
+        }
+        delete_transient($key);
+        try {
+            $db = new SupabaseClient($this->config);
+            $org = $db->insert('organizations', [
+                'name'    => (string) $req['company'],
+                'kind'    => 'company',
+                'status'  => 'pending',
+                'profile' => ['department' => (string) $req['department'], 'signup_at' => gmdate('c')],
+            ]);
+            $orgId = (string) ($org['id'] ?? '');
+            if ($orgId === '') {
+                return;
+            }
+            \FCP\Horizon\Domain\Pricing\Negotiated::saveBilling($orgId, 'card');
+            $db->insert('account_members', [
+                'organization_id'  => $orgId,
+                'contact_id'       => $contactId,
+                'role'             => 'admin',
+                'job_title'        => (string) $req['job'] !== '' ? (string) $req['job'] : null,
+                'status'           => 'active',
+                'can_see_prices'   => true,
+                'can_see_invoices' => true,
+            ]);
+            Logger::info('Entreprise inscrite depuis le site', ['org' => $orgId, 'contact' => $contactId]);
+            $this->alertCompanySignup($contactId, $req);
+        } catch (\Throwable $e) {
+            Logger::error('Inscription entreprise non enregistrée', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /** E-mail à la Maison : une entreprise vient de s'inscrire et attend sa validation. */
+    private function alertCompanySignup(string $contactId, array $req): void
+    {
+        try {
+            $to = $this->config->get('FCP_MAIL_INTERNAL') !== '' ? $this->config->get('FCP_MAIL_INTERNAL') : (string) get_option('admin_email');
+            $brevo = new BrevoClient($this->config);
+            if (!$brevo->isConfigured() || $to === '' || $this->config->get('FCP_MAIL_FROM') === '') {
+                return;
+            }
+            $c = $this->repo()->findContact($contactId) ?? [];
+            $who = trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? ''));
+            $txt = 'Nouvelle entreprise inscrite sur le site : ' . (string) $req['company'] . ".\n"
+                . 'Inscrite par ' . $who . ((string) $req['job'] !== '' ? ' (' . (string) $req['job'] . ')' : '') . ', ' . (string) ($c['email'] ?? '') . ', ' . (string) ($c['phone'] ?? '') . ".\n"
+                . 'Département : ' . (CompanyProfile::DEPARTMENTS[(string) $req['department']] ?? '') . ".\n"
+                . "Le compte est en attente de validation, réglé par carte à la réservation.\n"
+                . 'Validez-le dans la Console, onglet Clients puis Comptes : ' . home_url('/console/');
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), 'Console FCP', $to, 'Nouvelle entreprise à valider : ' . (string) $req['company'], '<p>' . nl2br(esc_html($txt)) . '</p>', $txt);
+        } catch (\Throwable $e) {
+            Logger::error('Alerte inscription entreprise non envoyée', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Profil de l'entreprise (besoins de déplacement, budget), rempli après l'inscription : POST
+     * { account, employees, regular, trips, needs[], provider, budget }. Administrateur ou travel manager.
+     */
+    public function companyProfile(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(10))->allow('portal_cprofile_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        $account = (string) $request->get_param('account');
+        try {
+            $member = preg_match('/^[0-9a-f-]{36}$/', $account) ? $this->repo()->member($contactId, $account) : null;
+            if ($member === null || ($member['organization']['kind'] ?? '') !== 'company' || !in_array((string) $member['role'], ['admin', 'travel_manager'], true)) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Ce profil est complété par l’administrateur du compte.'], 403);
+            }
+            $profile = is_array($member['organization']['profile'] ?? null) ? $member['organization']['profile'] : [];
+            $answers = CompanyProfile::clean([
+                'employees' => $request->get_param('employees'), 'regular' => $request->get_param('regular'), 'trips' => $request->get_param('trips'),
+                'needs' => $request->get_param('needs'), 'provider' => $request->get_param('provider'), 'budget' => $request->get_param('budget'),
+            ]);
+            if (!CompanyProfile::done($answers)) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Répondez aux quatre premières questions ; le budget reste facultatif.'], 422);
+            }
+            foreach (['employees', 'regular', 'trips', 'needs', 'provider', 'budget'] as $k) {
+                unset($profile[$k]);
+            }
+            $profile = array_merge($profile, $answers, ['completed_at' => gmdate('c')]);
+            (new SupabaseClient($this->config))->update('organizations', ['id' => 'eq.' . $account], ['profile' => $profile]);
+        } catch (\Throwable $e) {
+            Logger::error('Profil entreprise non enregistré', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'L’enregistrement n’a pas abouti. Réessayez.'], 503);
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true], 200));
     }
 
     public function verify(WP_REST_Request $request): WP_REST_Response
@@ -273,6 +401,7 @@ final class PortalController
             return new WP_REST_Response(['ok' => false, 'message' => 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.'], 410);
         }
         $this->setSession($contactId);
+        $this->finishCompanySignup($contactId, hash('sha256', $token));
         return new WP_REST_Response(['ok' => true], 200);
     }
 
@@ -304,6 +433,15 @@ final class PortalController
                 'job_title'  => (string) ($m['job_title'] ?? ''),
                 'brand'      => \FCP\Horizon\Application\Programs::brand((string) $org['id']),
             ];
+            $i = count($accounts) - 1;
+            if ((string) $org['kind'] === 'company') {
+                $p = is_array($org['profile'] ?? null) ? $org['profile'] : [];
+                $accounts[$i]['pending'] = ($org['status'] ?? 'active') === 'pending';
+                if (in_array((string) $m['role'], ['admin', 'travel_manager'], true)) {
+                    $accounts[$i]['profile'] = CompanyProfile::clean($p);
+                    $accounts[$i]['profile_done'] = CompanyProfile::done($accounts[$i]['profile']);
+                }
+            }
         }
         return $this->noStore(new WP_REST_Response([
             'ok'       => true,
@@ -311,6 +449,7 @@ final class PortalController
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== ''],
             'accounts' => $accounts,
             'catalog'  => \FCP\Horizon\Domain\Pricing\PriceCalculator::catalog(),
+            'company_options' => CompanyProfile::options(),
             'lang'     => in_array((string) ($contact['preferred_language'] ?? ''), ['fr', 'en'], true) ? (string) $contact['preferred_language'] : '',
             'live'     => \FCP\Horizon\Support\Live::client('c', $contactId),
         ], 200));

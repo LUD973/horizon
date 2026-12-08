@@ -232,7 +232,14 @@ final class ClientAccounts
     {
         try {
             $db = new SupabaseClient($this->config);
-            $orgs = $db->select('organizations', ['select' => 'id,name,kind,partner_trade,vat_number,created_at', 'order' => 'name.asc', 'limit' => '200']);
+            try {
+                $orgs = $db->select('organizations', ['select' => 'id,name,kind,partner_trade,vat_number,created_at,status,profile', 'order' => 'name.asc', 'limit' => '200']);
+            } catch (\Throwable $e) {
+                // Base pas encore migrée (008_organizations_company_profile) : la Console reste lisible.
+                $orgs = $db->select('organizations', ['select' => 'id,name,kind,partner_trade,vat_number,created_at', 'order' => 'name.asc', 'limit' => '200']);
+            }
+            // Les entreprises inscrites depuis le site, en attente de validation, passent en tête.
+            usort($orgs, static fn (array $a, array $b): int => (($b['status'] ?? '') === 'pending') <=> (($a['status'] ?? '') === 'pending'));
             $members = $orgs === [] ? [] : $db->select('account_members', [
                 'select' => 'id,organization_id,role,job_title,status,can_see_prices,can_see_invoices,contact:contacts(id,first_name,last_name,email,phone)',
                 'status' => 'neq.removed',
@@ -258,6 +265,10 @@ final class ClientAccounts
             'id' => (string) $o['id'], 'name' => (string) $o['name'], 'kind' => (string) $o['kind'], 'trade' => (string) ($o['partner_trade'] ?? ''), 'vat' => (string) ($o['vat_number'] ?? ''),
             'members' => $byOrg[(string) $o['id']] ?? [],
             'rates' => \FCP\Horizon\Domain\Pricing\Negotiated::get((string) $o['id']),
+            'pending' => ($o['status'] ?? 'active') === 'pending',
+            'signup' => is_array($o['profile'] ?? null) && !empty($o['profile']['signup_at']) ? wp_date('j M Y', (int) strtotime((string) $o['profile']['signup_at'])) : '',
+            'profile' => \FCP\Horizon\Domain\CompanyProfile::lines(is_array($o['profile'] ?? null) ? $o['profile'] : []),
+            'profileDone' => \FCP\Horizon\Domain\CompanyProfile::done(is_array($o['profile'] ?? null) ? $o['profile'] : []),
         ], $orgs);
         $g = \FCP\Horizon\Domain\Pricing\PriceCalculator::grid();
         $public = [];
@@ -419,6 +430,20 @@ final class ClientAccounts
                         return $this->out(['ok' => false, 'message' => 'Type inconnu.'], 422);
                     }
                     $db->update('organizations', ['id' => 'eq.' . $org, 'kind' => 'eq.partner'], ['partner_trade' => $trade]);
+                    return $this->out(['ok' => true], 200);
+
+                case 'validate':
+                    // Entreprise inscrite depuis le site : le gérant la valide. Le règlement reste « carte »
+                    // jusqu'à ce qu'il choisisse lui-même la facture mensuelle.
+                    if (!current_user_can(Roles::MANAGE)) {
+                        return $this->out(['ok' => false, 'message' => 'La validation d’un compte est réservée au gérant.'], 403);
+                    }
+                    $org = $t('org', 36);
+                    if (!$uuid($org)) {
+                        return $this->out(['ok' => false, 'message' => 'Compte introuvable.'], 404);
+                    }
+                    $db->update('organizations', ['id' => 'eq.' . $org], ['status' => 'active', 'validated_at' => gmdate('c')]);
+                    Logger::info('Compte entreprise validé', ['org' => $org, 'by' => get_current_user_id()]);
                     return $this->out(['ok' => true], 200);
 
                 case 'billing':
