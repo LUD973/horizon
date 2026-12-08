@@ -220,6 +220,7 @@
     '#fcp-espace .es-body:not(:has(>.es-next)){grid-template-columns:minmax(0,1fr);max-width:760px}',
     '#fcp-espace .es-body:not(:has(>.es-next))>*{grid-column:1}',
     '#fcp-espace .es-body:not(:has(>.es-next))>:first-child{margin-top:-64px}',
+    '#fcp-espace .es-app:has(.es-body:not(:has(>.es-next))) .es-head{padding-left:max(24px,calc((100% - 712px)/2));padding-right:max(24px,calc((100% - 712px)/2))}',
     '#fcp-espace .es-it b{font-size:28px}',
     '#fcp-espace .es-pg{width:100%;max-width:820px;margin:0 auto;padding:40px 24px 24px;box-sizing:border-box}',
     '#fcp-espace .es-app .es-sticky{bottom:0}',
