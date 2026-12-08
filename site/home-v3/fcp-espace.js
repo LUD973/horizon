@@ -108,7 +108,6 @@
     '#fcp-espace .es-form{grid-template-columns:1fr}',
     '#fcp-espace .es-sticky{bottom:calc(62px + env(safe-area-inset-bottom))}',
     '#fcp-espace .es-adddate{grid-template-columns:1fr 1fr}#fcp-espace .es-adddate label:first-child{grid-column:1/-1}',
-    'body.fcp-espace-page.es-dash .gt_float_switcher,body.fcp-espace-page.es-dash #gt_float_wrapper,body.fcp-espace-page.es-dash [class*="wa__btn_popup"],body.fcp-espace-page.es-dash [class*="joinchat"],body.fcp-espace-page.es-dash [class*="whatsapp-float"],body.fcp-espace-page.es-dash [class*="wa-float"],body.fcp-espace-page.es-dash .qlwapp,body.fcp-espace-page.es-dash #ht-ctc-chat{display:none!important}',
     '}',
     /* Application (maquette validée) : colonne mobile, en-tête bleu nuit, barre d’onglets blanche */
     'body.es-dash #fcp-espace .es-top{display:none}',
@@ -201,6 +200,7 @@
     '#fcp-espace .es-it em{font-style:normal;font-size:13px;color:rgba(11,31,58,.68)}',
     '#fcp-espace .es-rsteps .cur{color:var(--gold-t)}',
     /* Ordinateur : pleine largeur, navigation en haut, deux colonnes */
+    'body.fcp-espace-page.es-dash .gt_float_switcher,body.fcp-espace-page.es-dash #gt_float_wrapper,body.fcp-espace-page.es-dash [class*="wa__btn_popup"],body.fcp-espace-page.es-dash [class*="joinchat"],body.fcp-espace-page.es-dash [class*="whatsapp-float"],body.fcp-espace-page.es-dash [class*="wa-float"],body.fcp-espace-page.es-dash .qlwapp,body.fcp-espace-page.es-dash #ht-ctc-chat{display:none!important}',
     '@media (min-width:900px){',
     'body.es-dash #fcp-espace{background:#F6F1E7}',
     '#fcp-espace .es-app{max-width:none;padding-bottom:64px;display:flex;flex-direction:column}',
@@ -217,6 +217,9 @@
     '#fcp-espace .es-body>*{grid-column:2}',
     '#fcp-espace .es-body>.es-next{grid-column:1;grid-row:1/span 12;margin-top:-64px;padding:28px 30px;gap:18px}',
     '#fcp-espace .es-body>.es-next+*{margin-top:-64px}',
+    '#fcp-espace .es-body:not(:has(>.es-next)){grid-template-columns:minmax(0,1fr);max-width:760px}',
+    '#fcp-espace .es-body:not(:has(>.es-next))>*{grid-column:1}',
+    '#fcp-espace .es-body:not(:has(>.es-next))>:first-child{margin-top:-64px}',
     '#fcp-espace .es-it b{font-size:28px}',
     '#fcp-espace .es-pg{width:100%;max-width:820px;margin:0 auto;padding:40px 24px 24px;box-sizing:border-box}',
     '#fcp-espace .es-app .es-sticky{bottom:0}',
@@ -838,7 +841,7 @@
     return chips.length ? '<div class="es-again"><span class="es-k8">Refaire un trajet</span><div class="es-chips">' + chips.join('') + '</div></div>' : '';
   }
   function todo() {
-    var rows = [], done = trips().filter(function (t) { return rideDone(t) || (!t.upcoming && /closed|mission|accepted/.test(t.status)); }).sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; });
+    var rows = [], done = trips().filter(function (t) { return !/rejected|expired/.test(t.status) && (rideDone(t) || (!t.upcoming && /closed|mission|accepted/.test(t.status))); }).sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; });
     var last = done[0], recent = last && last.date && (Date.now() - new Date(last.date + 'T12:00:00').getTime()) < 8 * 86400000;
     var row = function (k, title, sub, act) { return '<div class="es-todo"><span class="es-k">' + k + '</span><span class="t">' + title + '</span>' + (sub ? '<span class="es-meta">' + sub + '</span>' : '') + (act ? '<div class="es-chips">' + act + '</div>' : '') + '</div>'; };
     if (last && recent) {
