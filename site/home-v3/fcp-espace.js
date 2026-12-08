@@ -119,6 +119,7 @@
     '#fcp-espace .es-badge{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:5px 10px;border:1px solid #B08D4F;border-radius:12px;color:#C9A867;white-space:nowrap;background:transparent;font-family:inherit;cursor:pointer}',
     '#fcp-espace .es-badge[aria-pressed="true"]{background:#C6A15B;color:var(--navy);border-color:#C6A15B}',
     '#fcp-espace .es-body{padding:0 16px;display:flex;flex-direction:column;gap:20px}',
+    '#fcp-espace .es-main,#fcp-espace .es-side{display:contents}',
     '#fcp-espace .es-pg{padding:calc(44px + env(safe-area-inset-top)) 16px 24px;display:flex;flex-direction:column;gap:16px}',
     '#fcp-espace .es-pg h1{font-size:34px;margin:0 8px;line-height:1.1}',
     '#fcp-espace .es-back{align-self:flex-start;background:none;border:0;font-family:inherit;font-size:13px;color:var(--gold-t);cursor:pointer;padding:4px 8px;margin-bottom:-6px}',
@@ -201,29 +202,54 @@
     '#fcp-espace .es-rsteps .cur{color:var(--gold-t)}',
     /* Ordinateur : pleine largeur, navigation en haut, deux colonnes */
     'body.fcp-espace-page.es-dash .gt_float_switcher,body.fcp-espace-page.es-dash #gt_float_wrapper,body.fcp-espace-page.es-dash [class*="wa__btn_popup"],body.fcp-espace-page.es-dash [class*="joinchat"],body.fcp-espace-page.es-dash [class*="whatsapp-float"],body.fcp-espace-page.es-dash [class*="wa-float"],body.fcp-espace-page.es-dash .qlwapp,body.fcp-espace-page.es-dash #ht-ctc-chat{display:none!important}',
+    /* Ordinateur : Mon espace se lit comme le site (barre de la Maison, grande image, deux colonnes larges). */
+    '#fcp-espace .es-dlogo,#fcp-espace .es-dact{display:none}',
     '@media (min-width:900px){',
     'body.es-dash #fcp-espace{background:#F6F1E7}',
-    '#fcp-espace .es-app{max-width:none;padding-bottom:64px;display:flex;flex-direction:column}',
-    '#fcp-espace .es-tabs{order:-1;position:relative;bottom:auto;height:64px;padding:0 max(24px,calc((100% - 1120px)/2));background:var(--navy);border-top:0;border-bottom:1px solid rgba(198,161,91,.25);justify-content:flex-start}',
-    '#fcp-espace .es-tabs div{max-width:none;display:flex;gap:6px;align-items:center}',
-    '#fcp-espace .es-tabs button{flex-direction:row;gap:8px;height:40px;padding:0 16px;border-radius:20px;color:rgba(246,241,231,.7);font-size:11px;letter-spacing:1.5px}',
-    '#fcp-espace .es-tabs button svg{width:18px;height:18px}',
-    '#fcp-espace .es-tabs button:hover{color:#F6F1E7}',
-    '#fcp-espace .es-tabs button[aria-current="page"]{color:var(--navy);background:#C6A15B}',
-    '#fcp-espace .es-tabs .es-cdot{top:8px;right:8px}',
-    '#fcp-espace .es-head{padding:40px max(24px,calc((100% - 1120px)/2)) 96px}',
-    '#fcp-espace .es-head h1{font-size:46px}',
-    '#fcp-espace .es-body{width:100%;max-width:1168px;margin:0 auto;padding:0 24px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}',
-    '#fcp-espace .es-body>*{grid-column:2}',
-    '#fcp-espace .es-body>.es-next{grid-column:1;grid-row:1/span 12;margin-top:-64px;padding:28px 30px;gap:18px}',
-    '#fcp-espace .es-body>.es-next+*{margin-top:-64px}',
-    '#fcp-espace .es-solo .es-body{grid-template-columns:minmax(0,1fr);max-width:760px}',
-    '#fcp-espace .es-solo .es-body>*{grid-column:1}',
-    '#fcp-espace .es-solo .es-body>:first-child{margin-top:-64px}',
-    '#fcp-espace .es-solo .es-head{padding-left:max(24px,calc((100% - 712px)/2));padding-right:max(24px,calc((100% - 712px)/2))}',
+    '#fcp-espace .es-app{max-width:none;padding-bottom:96px;display:flex;flex-direction:column}',
+    '#fcp-espace .es-tabs{order:-1;position:sticky;top:0;bottom:auto;z-index:50;height:88px;padding:0 max(48px,calc((100% - 1280px)/2));background:var(--navy);border-top:0;border-bottom:1px solid rgba(198,161,91,.22);display:flex;align-items:center;justify-content:space-between;gap:32px;box-shadow:none}',
+    '#fcp-espace .es-dlogo{display:block;flex:0 0 auto;line-height:0}',
+    '#fcp-espace .es-dlogo img{width:124px;height:auto;display:block}',
+    '#fcp-espace .es-tabs div{width:auto;max-width:none;display:flex;gap:34px;align-items:center;justify-content:center;flex:1 1 auto}',
+    '#fcp-espace .es-tabs div button{position:relative;flex-direction:row;gap:9px;height:88px;padding:0;border-radius:0;background:transparent;color:rgba(246,241,231,.78);font-size:12px;letter-spacing:1.8px;font-weight:400}',
+    '#fcp-espace .es-tabs div button svg{width:16px;height:16px;opacity:.75}',
+    '#fcp-espace .es-tabs div button:after{content:"";position:absolute;left:0;right:0;bottom:28px;height:1px;background:#C6A15B;transform:scaleX(0);transition:transform .35s ease}',
+    '#fcp-espace .es-tabs div button:hover{color:#F6F1E7}',
+    '#fcp-espace .es-tabs div button[aria-current="page"]{color:#F6F1E7;background:transparent}',
+    '#fcp-espace .es-tabs div button[aria-current="page"]:after,#fcp-espace .es-tabs div button:hover:after{transform:scaleX(1)}',
+    '#fcp-espace .es-tabs div button[aria-current="page"] svg{color:#C6A15B;opacity:1}',
+    '#fcp-espace .es-tabs .es-cdot{top:30px;right:-10px}',
+    '#fcp-espace .es-dact{display:flex;align-items:center;gap:18px;flex:0 0 auto}',
+    '#fcp-espace .es-dbook{height:46px;padding:0 24px;background:#C6A15B;color:#0B1F3A;border:0;border-radius:2px;font-family:inherit;font-size:12px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;cursor:pointer}',
+    '#fcp-espace .es-dbook:hover{background:#D3B06C}',
+    '#fcp-espace .es-dout{width:40px;height:40px;border:1px solid rgba(198,161,91,.5);border-radius:50%;background:transparent;color:#C6A15B;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+    '#fcp-espace .es-dout:hover{border-color:#C6A15B}',
+    '#fcp-espace .es-head{position:relative;padding:72px max(48px,calc((100% - 1280px)/2)) 132px;gap:14px;background:linear-gradient(90deg,rgba(5,14,31,.94) 0%,rgba(5,14,31,.78) 45%,rgba(5,14,31,.35) 100%),url(https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/hero.webp) center 40%/cover no-repeat,var(--navy)}',
+    '#fcp-espace .es-head .k{font-size:11px;letter-spacing:3px}',
+    '#fcp-espace .es-head h1{font-size:68px;line-height:1;font-weight:400}',
+    '#fcp-espace .es-head .es-badge{font-size:11px;padding:7px 14px;border-radius:16px}',
+    '#fcp-espace .es-body{width:100%;max-width:1280px;margin:0 auto;padding:0 48px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:40px;align-items:start}',
+    '#fcp-espace .es-main,#fcp-espace .es-side{display:flex;flex-direction:column;gap:32px;min-width:0}',
+    '#fcp-espace .es-main{margin-top:-84px}',
+    '#fcp-espace .es-side{padding-top:40px}',
+    '#fcp-espace .es-main>.es-next,#fcp-espace .es-main>.es-vc{margin-top:0}',
+    '#fcp-espace .es-next{padding:32px 36px;gap:18px;border-radius:6px}',
+    '#fcp-espace .es-vc{padding:32px 36px 28px;border-radius:6px;gap:16px}',
+    '#fcp-espace .es-vc .q{font-size:30px}',
+    '#fcp-espace .es-main .es-svc{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}',
+    '#fcp-espace .es-main .es-svct{min-height:150px;padding:22px 20px;border-radius:6px;gap:8px;transition:box-shadow .3s ease,transform .3s ease}',
+    '#fcp-espace .es-main .es-svct:hover{box-shadow:0 14px 30px rgba(5,14,31,.12);transform:translateY(-2px)}',
+    '#fcp-espace .es-main .es-svct b{font-size:22px}',
+    '#fcp-espace .es-side .es-todo{border-radius:6px}',
     '#fcp-espace .es-it b{font-size:28px}',
-    '#fcp-espace .es-pg{width:100%;max-width:820px;margin:0 auto;padding:40px 24px 24px;box-sizing:border-box}',
+    '#fcp-espace .es-pg{width:100%;max-width:1080px;margin:0 auto;padding:56px 48px 32px;box-sizing:border-box}',
     '#fcp-espace .es-app .es-sticky{bottom:0}',
+    '}',
+    '@media (min-width:900px) and (max-width:1180px){',
+    '#fcp-espace .es-tabs div{gap:22px}#fcp-espace .es-tabs div button svg{display:none}',
+    '#fcp-espace .es-body{grid-template-columns:minmax(0,1fr);max-width:880px}',
+    '#fcp-espace .es-side{padding-top:0}',
+    '#fcp-espace .es-main .es-svc{grid-template-columns:repeat(2,minmax(0,1fr))}',
     '}',
     '#fcp-espace .es-bk{gap:16px}',
     '#fcp-espace .es-sug{position:relative}',
@@ -1002,12 +1028,12 @@
         (n.receipt ? '<a class="es-main-btn" href="' + esc(n.receipt) + '" target="_blank" rel="noopener">' + (CL.en ? 'View my receipt' : 'Voir mon reçu') + '</a>' : chatOk(n) ? '<button type="button" class="es-main-btn" data-act="chat" data-ref="' + esc(n.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (n.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>' : '') +
         (up.length > 1 ? '<button type="button" class="es-link" data-sec="trips" style="align-self:center;color:var(--gold-t)">' + (up.length - 1) + ' autre' + (up.length > 2 ? 's' : '') + ' trajet' + (up.length > 2 ? 's' : '') + ' à venir ›</button>' : '') + '</div>';
     }
-    h += coCard();
     if (canBook()) h += voiceCard();
     if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
-    h += todo();
-    h += '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
-    return h;
+    // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
+    // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
+    var side = coCard() + todo() + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
+    return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
   }
 
   function tripRow(t) {
@@ -1721,12 +1747,12 @@
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
-        body += '<nav class="es-tabs" aria-label="Navigation"><div style="--n:' + secs.length + '">' + secs.map(function (x) {
+        body += '<nav class="es-tabs" aria-label="Navigation"><a class="es-dlogo" href="/" aria-label="French Class Prestige, accueil du site"><img src="' + LOGO + '" alt="French Class Prestige"></a><div style="--n:' + secs.length + '">' + secs.map(function (x) {
           return '<button type="button" data-sec="' + x[0] + '"' + (cur === x[0] ? ' aria-current="page"' : '') + '>' + tsvg(x[0]) + x[1] + (x[0] === 'msg' && unread ? '<span class="es-cdot"></span>' : '') + '</button>';
-        }).join('') + '</div></nav>';
+        }).join('') + '</div><span class="es-dact">' + (canBook() ? '<button type="button" class="es-dbook" data-sec="book" data-newbk="1">Réserver</button>' : '') +
+          '<button type="button" class="es-dout" data-act="logout" aria-label="Se déconnecter" title="Se déconnecter"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/></svg></button></span></nav>';
       }
-      // Accueil sans trajet à venir : une colonne centrée (la colonne gauche est réservée au prochain trajet).
-      body = '<div class="es-app' + (S.sec === 'home' && !upcoming()[0] ? ' es-solo' : '') + '">' + body + '</div>';
+      body = '<div class="es-app">' + body + '</div>';
     } else if (S.view === 'loading' || S.view === 'verify') {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>' + (S.view === 'verify' ? 'Connexion…' : 'Un instant.') + '</h1></div>';
       body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>' : '';
