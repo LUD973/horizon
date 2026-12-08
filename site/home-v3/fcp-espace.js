@@ -204,6 +204,16 @@
     'body.fcp-espace-page.es-dash .gt_float_switcher,body.fcp-espace-page.es-dash #gt_float_wrapper,body.fcp-espace-page.es-dash [class*="wa__btn_popup"],body.fcp-espace-page.es-dash [class*="joinchat"],body.fcp-espace-page.es-dash [class*="whatsapp-float"],body.fcp-espace-page.es-dash [class*="wa-float"],body.fcp-espace-page.es-dash .qlwapp,body.fcp-espace-page.es-dash #ht-ctc-chat{display:none!important}',
     /* Ordinateur : Mon espace se lit comme le site (barre de la Maison, grande image, deux colonnes larges). */
     '#fcp-espace .es-dlogo,#fcp-espace .es-dact{display:none}',
+    // Tablette et téléphone pliant ouvert (600–899 px) : l'image et le bandeau marine occupent toute la largeur, le contenu reste centré, la barre d'onglets reste en bas.
+    '@media (min-width:600px) and (max-width:899px){',
+    '#fcp-espace .es-app{max-width:none}',
+    '#fcp-espace .es-head{padding:calc(56px + env(safe-area-inset-top)) max(24px,calc((100% - 680px)/2 + 24px)) 120px;gap:12px;background:linear-gradient(90deg,rgba(5,14,31,.94) 0%,rgba(5,14,31,.8) 55%,rgba(5,14,31,.45) 100%),url(https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/hero.webp) center 40%/cover no-repeat}',
+    '#fcp-espace .es-head h1{font-size:52px;line-height:1.02;font-weight:400}',
+    '#fcp-espace .es-body,#fcp-espace .es-pg{width:100%;max-width:680px;margin-left:auto;margin-right:auto;box-sizing:border-box}',
+    '#fcp-espace .es-body{padding:0 24px;gap:24px;margin-top:-64px;position:relative;z-index:2}#fcp-espace .es-pg{padding-left:24px;padding-right:24px}',
+    '#fcp-espace .es-vc{padding:26px 28px 24px;border-radius:8px}',
+    '#fcp-espace .es-tabs div{max-width:680px}',
+    '}',
     '@media (min-width:900px){',
     'body.es-dash #fcp-espace{background:#F6F1E7}',
     '#fcp-espace .es-app{max-width:none;padding-bottom:96px;display:flex;flex-direction:column}',
