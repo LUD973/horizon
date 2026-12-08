@@ -1149,7 +1149,7 @@
       '<div class="es-list">' + (rows.length ? rows.map(function (r) { return '<div class="es-li"><span>' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') : '<div class="es-li"><span class="es-note">Aucune préférence enregistrée.</span><button type="button" class="es-link" data-sec="prefs" style="color:var(--gold-t)">Les indiquer ›</button></div>') + '</div>' +
       '<span class="es-note" style="margin:0 8px;font-size:12px">Vos préférences sont transmises à chaque chauffeur, sans que vous ayez à les répéter.</span></div>';
     h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Langue · Language</span><div class="es-seg" role="group" aria-label="Langue"><button type="button" data-lang="fr" aria-pressed="' + !CL.en + '">Français</button><button type="button" data-lang="en" aria-pressed="' + CL.en + '">English</button></div><span class="es-note" style="margin:0 8px;font-size:12px">Votre espace et nos messages s’affichent dans cette langue.</span></div>';
-    if (S.account === 'perso') {
+    if (S.account === 'perso' && S.envOpts) {
       var ne = ((P.envies || []).length + (P.voyages || []).length), nt = myTrips().length;
       h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-row" style="margin:0 8px"><span class="es-k">Mes envies</span><button type="button" class="es-link" data-sec="envies" style="color:var(--gold-t);text-decoration:underline;padding:0;font-size:12px">Modifier</button></span>' +
         '<div class="es-list"><div class="es-li"><span>Suggestions de la Maison</span><span class="v">' + (suggestOn() ? 'Activées' : 'Désactivées') + '</span></div>' +
@@ -1758,7 +1758,7 @@
   var MONTHS_EN_L = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function fmtDay(d) { var x = d.split('-'); return (+x[2]) + ' ' + (CL.en ? MONTHS_EN_L : MONTHS_L)[+x[1] - 1]; }
   function secEnvies() {
-    if (S.choices === 'off') return '<div class="es-card es-empty"><span class="es-serif">Vos envies arrivent très bientôt</span><p>Dites-nous ce qui vous ferait plaisir : la Maison prépare une sélection pour vous.</p><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, voici mes envies : ') + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
+    if (S.choices === 'off' || (S.choices && !S.envOpts)) return '<div class="es-card es-empty"><span class="es-serif">Vos envies arrivent très bientôt</span><p>Dites-nous ce qui vous ferait plaisir : la Maison prépare une sélection pour vous.</p><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, voici mes envies : ') + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
     if (!S.choices) return '<p class="es-note">Chargement de vos envies…</p>';
     var P = S.prefs || {}, on = suggestOn(), today = new Date().toISOString().slice(0, 10), h = '';
     h += '<div class="es-card">' + envSwitch('suggest', on, 'Suggestions de la Maison', 'Des propositions choisies pour vous : tables, expériences, séjours. Vous pouvez les couper à tout moment.') + '</div>';
@@ -1780,7 +1780,7 @@
   }
   /* Accueil : la Sélection de la Maison, discrète, que le client peut couper. */
   function selCard() {
-    if (S.account !== 'perso' || !S.choices || S.choices === 'off' || !suggestOn()) return '';
+    if (S.account !== 'perso' || !S.envOpts || !suggestOn()) return '';
     var P = S.prefs || {}, o = envOpts(), tl = myTrips(), ev = (P.envies || []).concat(P.voyages || []);
     var lab = ev.slice(0, 3).map(function (k) { return (o.envies || {})[k] || (o.voyages || {})[k] || ''; }).filter(Boolean);
     if (!ev.length && !tl.length) return '<button type="button" class="es-sel" data-sec="envies"><span class="es-k">La Sélection de la Maison</span><span class="t">Dites-nous vos envies</span><span class="es-meta">Tables, expériences, séjours : la Maison choisit pour vous.</span><i>›</i></button>';

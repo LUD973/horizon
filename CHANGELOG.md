@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.0] — Mes envies et la Sélection de la Maison
+
+- Préférences du client enrichies : envies (gastronomie, culture, bien-être…), voyages et séjours (week-ends, étranger, sur mesure, croisières), moments, budget indicatif.
+- Interrupteur « Suggestions de la Maison » (coupé = aucune proposition) et option « Autour de moi » (position approximative, jamais enregistrée).
+- « Mes voyages » : destinations déclarées par le client, même sans réservation chez la Maison ; retirées 2 jours après la fin du séjour.
+- Mon espace : écran Mes envies, entrée dans Profil, carte « La Sélection de la Maison » sur l'accueil (particuliers).
+
 ## [plugin 0.65.0] — Inscription des entreprises depuis le site
 
 - **Mon espace, inscription** : choix « Particulier / Entreprise ». Une entreprise indique sa société,
