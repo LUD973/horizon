@@ -217,10 +217,10 @@
     '#fcp-espace .es-body>*{grid-column:2}',
     '#fcp-espace .es-body>.es-next{grid-column:1;grid-row:1/span 12;margin-top:-64px;padding:28px 30px;gap:18px}',
     '#fcp-espace .es-body>.es-next+*{margin-top:-64px}',
-    '#fcp-espace .es-body:not(:has(>.es-next)){grid-template-columns:minmax(0,1fr);max-width:760px}',
-    '#fcp-espace .es-body:not(:has(>.es-next))>*{grid-column:1}',
-    '#fcp-espace .es-body:not(:has(>.es-next))>:first-child{margin-top:-64px}',
-    '#fcp-espace .es-app:has(.es-body:not(:has(>.es-next))) .es-head{padding-left:max(24px,calc((100% - 712px)/2));padding-right:max(24px,calc((100% - 712px)/2))}',
+    '#fcp-espace .es-solo .es-body{grid-template-columns:minmax(0,1fr);max-width:760px}',
+    '#fcp-espace .es-solo .es-body>*{grid-column:1}',
+    '#fcp-espace .es-solo .es-body>:first-child{margin-top:-64px}',
+    '#fcp-espace .es-solo .es-head{padding-left:max(24px,calc((100% - 712px)/2));padding-right:max(24px,calc((100% - 712px)/2))}',
     '#fcp-espace .es-it b{font-size:28px}',
     '#fcp-espace .es-pg{width:100%;max-width:820px;margin:0 auto;padding:40px 24px 24px;box-sizing:border-box}',
     '#fcp-espace .es-app .es-sticky{bottom:0}',
@@ -1725,7 +1725,8 @@
           return '<button type="button" data-sec="' + x[0] + '"' + (cur === x[0] ? ' aria-current="page"' : '') + '>' + tsvg(x[0]) + x[1] + (x[0] === 'msg' && unread ? '<span class="es-cdot"></span>' : '') + '</button>';
         }).join('') + '</div></nav>';
       }
-      body = '<div class="es-app">' + body + '</div>';
+      // Accueil sans trajet à venir : une colonne centrée (la colonne gauche est réservée au prochain trajet).
+      body = '<div class="es-app' + (S.sec === 'home' && !upcoming()[0] ? ' es-solo' : '') + '">' + body + '</div>';
     } else if (S.view === 'loading' || S.view === 'verify') {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>' + (S.view === 'verify' ? 'Connexion…' : 'Un instant.') + '</h1></div>';
       body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>' : '';
