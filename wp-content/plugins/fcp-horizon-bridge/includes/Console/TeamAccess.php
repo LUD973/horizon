@@ -156,6 +156,7 @@ final class TeamAccess
         $v = FCP_HORIZON_VERSION;
         $css = esc_url(FCP_HORIZON_URL . 'assets/css/console.css?ver=' . $v);
         $js = esc_url(FCP_HORIZON_URL . 'assets/js/console.js?ver=' . $v);
+        $mjs = esc_url(FCP_HORIZON_URL . 'assets/js/membership-console.js?ver=' . $v);
         $icon = 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2164e96eb3c48a5aa2e23a33d10b68cfbe18cfa3/site/home-v3/img/icon.png';
         $logo = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png';
         $out = '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
@@ -184,7 +185,7 @@ final class TeamAccess
             $out .= '<link rel="stylesheet" href="' . $css . '">'
                 . '<style>html,body{margin:0;background:#F6F1E7}body .fcpc{margin:0;min-height:100vh}body .fcpc-top{top:0}</style></head>'
                 . '<body class="fcpc-front fcpc-full"><div id="fcp-console" class="fcpc"><div class="fcpc-loading">Chargement de la Console…</div></div>'
-                . '<script>window.FCP_CONSOLE=' . wp_json_encode($cfg) . ';</script><script src="' . $js . '"></script></body></html>';
+                . '<script>window.FCP_CONSOLE=' . wp_json_encode($cfg) . ';</script><script src="' . $mjs . '"></script><script src="' . $js . '"></script></body></html>';
             echo $out; // phpcs:ignore WordPress.Security.EscapeOutput -- construit et échappé ci-dessus
             return;
         }

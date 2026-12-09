@@ -139,6 +139,15 @@ final class FakeSupabase implements SupabaseGateway
         $this->rpcCalls[] = ['fn' => $function, 'args' => $args];
     }
 
+    /** @var array<string,mixed> réponses préparées par fonction */
+    public array $rpcResults = [];
+
+    public function rpcResult(string $function, array $args = [])
+    {
+        $this->rpcCalls[] = ['fn' => $function, 'args' => $args];
+        return $this->rpcResults[$function] ?? ['ok' => true];
+    }
+
     private function eqValue(string $expr): string
     {
         return str_starts_with($expr, 'eq.') ? substr($expr, 3) : $expr;

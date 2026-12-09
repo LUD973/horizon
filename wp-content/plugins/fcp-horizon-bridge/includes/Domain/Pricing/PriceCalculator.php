@@ -275,6 +275,20 @@ final class PriceCalculator
     /**
      * @return array{0:array<string,int>,1:int,2:string,3:string}|null  [grille, km, libellé, route]
      */
+    /**
+     * Trajet d'un transfert pour le Membership : route de la grille (« airport », « ville »…),
+     * suffixée « _km » quand le prix sort du forfait parisien (hors du périmètre des transferts inclus).
+     */
+    public function routeKey(array $p, string $origin, string $destination): ?string
+    {
+        $t = $this->transferGrid($p + ['tier' => 'e'], $origin, $destination);
+        if ($t === null) {
+            return null;
+        }
+        $forfait = $t[1] === 0 && !str_contains((string) $t[2], 'zone') && ($t[3] !== 'ville' || str_ends_with((string) $t[2], '· Paris'));
+        return $t[3] . ($forfait ? '' : '_km');
+    }
+
     private function transferGrid(array $p, string $origin, string $destination): ?array
     {
         $ka = self::kindOf($origin);

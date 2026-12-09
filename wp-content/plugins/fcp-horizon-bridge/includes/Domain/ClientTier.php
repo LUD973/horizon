@@ -5,7 +5,8 @@ namespace FCP\Horizon\Domain;
 
 /**
  * Statut d'un client, fixé par la Maison (jamais par le client) : particulier ou entreprise, et son rang.
- * Silver, Gold et Black sont réservés au futur membership : la colonne les accepte déjà (contacts.client_tier).
+ * Silver, Gold et Signature viennent du Membership (Domain/Membership) ; « black » est l'ancien nom de Signature,
+ * conservé pour les données existantes et affiché comme Signature.
  * Le chauffeur voit ce statut sur la course et sur son bon de mission, pour adapter son accueil.
  */
 final class ClientTier
@@ -19,7 +20,8 @@ final class ClientTier
         'vip'      => ['VIP', 'Client VIP : accueil irréprochable, discrétion absolue, 15 minutes d’avance.', false],
         'silver'   => ['Membre Silver', 'Membre Silver de la Maison : appliquez les attentions du membership.', true],
         'gold'     => ['Membre Gold', 'Membre Gold de la Maison : appliquez les attentions du membership.', true],
-        'black'    => ['Membre Black', 'Membre Black de la Maison : le plus haut niveau d’attention, discrétion absolue.', true],
+        'signature' => ['Membre Signature', 'Membre Signature de la Maison : le plus haut niveau d’attention, discrétion absolue.', true],
+        'black'    => ['Membre Signature', 'Membre Signature de la Maison : le plus haut niveau d’attention, discrétion absolue.', true],
     ];
 
     public static function tier(mixed $v): string

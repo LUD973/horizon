@@ -2,6 +2,32 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.67.0] — Horizon Membership (Private et Corporate)
+
+Livré fermé : drapeau `membership_enabled` coupé, formules, versions, remises et privilèges en brouillon. Rien n'est visible des clients
+avant l'ouverture depuis la Console (onglet Membership › Réglages et ouverture), sauf pour les clients de recette.
+
+- **Base** : migration `009_membership` (non destructive) — formules et versions figées une fois approuvées, adhésions, cartes,
+  bénéficiaires, droits et mouvements, qualification Silver, remises, surclassements, registre des avantages, autorisations
+  Corporate, partenaires et privilèges, justificatifs, mensualités. Fonctions atomiques `membership_reserve`, `membership_settle`,
+  `membership_grant`, `membership_adjust`, `membership_redeem` (verrou de ligne, idempotence, jamais de double consommation).
+  Tests SQL : `supabase/tests/009_membership_test.sql`. Retour arrière : `docs/009_membership_rollback.sql`.
+- **Moteurs** (`Domain/Membership`) : remise membre avec contrôle de marge, choix à la réservation (tarif membre, inclus,
+  surclassement offert, inclus + surclassement ; jamais remise + surclassement), qualification Silver sur 6 mois glissants,
+  calendrier des droits (annuels, mensuels, report limité), jeton QR signé de courte durée, suivi des mensualités,
+  économies (remises réelles séparées de la valeur des prestations incluses), autorisations Corporate, pilotage financier.
+- **Mon espace** (`site/home-v3/fcp-membership.js`, chargé par `fcp-espace.js`) : carte nominative métallique en relief qui se
+  retourne (QR au verso), remise sous la carte, droits restants, famille, paiements, économies, privilèges partenaires,
+  comparateur et simulation, Mon entreprise (droits partagés, autorisations par collaborateur), avantages au récapitulatif
+  de réservation (prix public barré, tarif membre, économie, droits utilisés et solde restant).
+- **Réservation** : `POST /portal/book` accepte `member_option` ; tout est recalculé côté serveur, droits réservés à la
+  confirmation, consommés à la clôture, rendus ou perdus à l'annulation selon le délai réglé. 0 € : aucun paiement en ligne.
+- **Partenaires** : page `/verification-membre/` (statut minimal), validation d'un privilège depuis l'espace partenaire,
+  ou par numéro de membre + code à 4 chiffres.
+- **Console** : onglet Membership (gérant) — pilotage Private, Corporate et synthèse ; adhérents ; formules et versions ;
+  remises ; privilèges partenaires ; mensualités (suivi manuel, export CSV) ; réglages, recette et ouverture.
+- **Statut client** : « Signature » remplace « Black » (ancienne valeur conservée et affichée Signature).
+
 ## [plugin 0.66.0] — Mes envies et la Sélection de la Maison
 
 - Préférences du client enrichies : envies (gastronomie, culture, bien-être…), voyages et séjours (week-ends, étranger, sur mesure, croisières), moments, budget indicatif.

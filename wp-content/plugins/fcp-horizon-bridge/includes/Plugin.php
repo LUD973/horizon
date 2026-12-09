@@ -152,6 +152,8 @@ final class Plugin
         (new \FCP\Horizon\Console\PartnerHub($this->config))->register();
         $console = new \FCP\Horizon\Console\ConsoleController($this->config);
         add_action('rest_api_init', [$console, 'registerRoutes']);
+        // Horizon Membership (Private et Corporate) : fermé aux clients tant que membership_enabled est coupé.
+        (new \FCP\Horizon\Api\MembershipController($this->config))->register();
 
         // Paiement en ligne : le site affiche « Payer » seulement si Stripe est configuré.
         add_action('wp_head', [$this, 'printPaymentFlag'], 1);

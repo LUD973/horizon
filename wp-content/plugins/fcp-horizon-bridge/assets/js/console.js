@@ -127,7 +127,7 @@
   function shell() {
     var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
-    if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['atelier', 'Atelier']); }
+    if (CAN.manage) { tabs.push(['membership', 'Membership']); tabs.push(['team', 'Équipe']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
       '<nav class="fcpc-tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[0] === 'today' ? '<span class="n" id="fcpc-todo" hidden></span>' : '') + '</button>'; }).join('') + '</nav>' +
       (CAN.create ? '<button class="fcpc-btn gold" data-act="new">+ Nouvelle course</button>' : '') +
@@ -165,7 +165,7 @@
   function liveRefresh() { if (document.hidden) return; if (S.tab === 'today' || S.tab === 'week') loadBoard(true); else if (S.tab === 'map') { S.mapSilent = true; loadMap(); } else if (S.tab === 'concierge') loadConcierge(true); }
   document.addEventListener('visibilitychange', liveRefresh);
   rtConnect(C.live, liveRefresh);
-  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay'].indexOf(tab) < 0; }
+  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier' || tab === 'membership') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay'].indexOf(tab) < 0; }
   function go(tab) {
     if (!allowed(tab)) { main().innerHTML = '<div class="fcpc-empty">Cet onglet ne vous est pas ouvert. Demandez au gérant s’il vous est utile.</div>'; return; }
     S.tab = tab;
@@ -187,6 +187,7 @@
     else if (tab === 'atelier') loadAtelier();
     else if (tab === 'clients') loadClients();
     else if (tab === 'partners') loadPartners();
+    else if (tab === 'membership') { if (window.FCPMembershipConsole) window.FCPMembershipConsole.mount(main(), { api: api, toast: toast, esc: esc }); else main().innerHTML = '<div class="fcpc-empty">Module Membership non chargé.</div>'; }
   }
   function main() { return document.getElementById('fcpc-main'); }
 

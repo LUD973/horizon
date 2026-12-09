@@ -992,8 +992,49 @@ final class PortalController
         if ($other && (mb_strlen($p('pax_name')) < 2 || strlen(preg_replace('/\D/', '', $p('pax_phone')) ?? '') < 8)) {
             $errors['pax'] = 'Indiquez le nom et le téléphone du passager.';
         }
+        // Avantage Membership choisi par le client : recalculé ici, jamais repris du navigateur.
+        $mSvc = null;
+        $mCtx = null;
+        $mChoice = null;
+        $mApproval = '';
+        $mOpt = sanitize_key((string) $request->get_param('member_option'));
+        if ($mOpt !== '' && is_array($pricing)) {
+            $mSvc = new \FCP\Horizon\Application\Membership\MembershipService($this->config);
+            try {
+                $mCtx = $mSvc->visibleFor($contactId) ? $mSvc->context($contactId, $org !== '' ? $org : 'perso') : null;
+                if ($mCtx !== null) {
+                    $res = (new MembershipController($this->config))->compute($mSvc, $mCtx, $pricing, $p('origin'), $p('destination'), $p('date'), $p('time'));
+                    $mChoice = \FCP\Horizon\Domain\Membership\BookingOptions::pick($res['options'], $mOpt);
+                }
+            } catch (\Throwable $e) {
+                Logger::error('Membership : choix à la réservation', ['error' => $e->getMessage()]);
+                $mChoice = null;
+            }
+            if ($mChoice === null) {
+                return new WP_REST_Response(['ok' => false, 'code' => 'member_option_changed', 'message' => 'Vos avantages ont changé depuis votre choix : vérifiez-les puis validez de nouveau.'], 409);
+            }
+            $expectedPay = $request->get_param('expected_member_pay');
+            if ($expectedPay !== null && (int) $expectedPay !== (int) $mChoice['pay_cents']) {
+                return new WP_REST_Response(['ok' => false, 'code' => 'price_changed', 'amount_cents' => $mChoice['pay_cents'], 'message' => 'Le montant à régler est de ' . \FCP\Horizon\Domain\Membership\Catalog::eur((int) $mChoice['pay_cents']) . ' TTC. Vérifiez puis validez de nouveau.'], 409);
+            }
+            if ($org !== '' && is_array($mCtx['perm'] ?? null)) {
+                $chk = \FCP\Horizon\Domain\Membership\CorporatePolicy::check($mCtx['perm'], (string) $mChoice['vehicle'], (int) $mChoice['pay_cents'],
+                    $mSvc->repo()->monthSpend($org, $contactId, gmdate('Y-m-01')), isset($mChoice['uses']['transfer_business']) || isset($mChoice['uses']['dispo_hours']), isset($mChoice['uses']['upgrade']) || isset($mChoice['uses']['welcome_upgrade']));
+                if (!$chk['allowed']) {
+                    return new WP_REST_Response(['ok' => false, 'message' => $chk['reason']], 403);
+                }
+                $mApproval = $chk['approval'] ? $chk['reason'] : '';
+            }
+        }
         $phone = (string) ($c['phone'] ?? '') !== '' ? (string) $c['phone'] : $p('phone');
         $lines = [];
+        if ($mChoice !== null) {
+            $lines[] = 'Avantage membre ' . (string) ($mCtx['m']['member_number'] ?? '') . ' : ' . $mChoice['tag'] . ' — ' . $mChoice['label'] . ' (' . $mChoice['vehicle_label'] . ', prix public '
+                . \FCP\Horizon\Domain\Membership\Catalog::eur((int) $mChoice['public_cents']) . ', à régler ' . \FCP\Horizon\Domain\Membership\Catalog::eur((int) $mChoice['pay_cents']) . ')';
+            if ($mApproval !== '') {
+                $lines[] = 'À valider par l’entreprise : ' . $mApproval;
+            }
+        }
         if ($mode === 'hourly' && $hours > 0) {
             $lines[] = 'Mise à disposition : ' . $hours . ' h.';
         }
@@ -1036,7 +1077,7 @@ final class PortalController
             'luggage'            => $p('luggage') === '' ? 0 : (int) $p('luggage'),
             'flight_number'      => mb_substr(strtoupper(preg_replace('/\s+/', '', $p('flight')) ?? ''), 0, 12),
             'train_number'       => mb_substr($p('train'), 0, 20),
-            'range'              => in_array($p('range'), ['c', 'e', 's', 'v', 'w', 'p'], true) ? $p('range') : 'e',
+            'range'              => $mChoice !== null ? (string) $mChoice['vehicle'] : (in_array($p('range'), ['c', 'e', 's', 'v', 'w', 'p'], true) ? $p('range') : 'e'),
             'message'            => mb_substr(($pl !== '' ? '[' . $pl . '] ' : '') . implode(' ', $lines), 0, 1900),
             'consent_processing' => true,
             'pax_name'           => $other ? $p('pax_name') : '',
@@ -1068,7 +1109,18 @@ final class PortalController
         // Compte société ou partenaire réglé sur facture mensuelle (par défaut, tarif public ou négocié) : pas de paiement en ligne, la course part confirmée au tarif du compte.
         $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
         $invoice = $neg !== null && $neg['billing'] === 'invoice';
-        if ($pricing !== null && !$invoice && $this->payOn($request, $stripe)) {
+        if ($mChoice !== null) {
+            // Membre : le montant est celui de l'avantage choisi ; 0 € (inclus) ou validation d'entreprise : aucun paiement en ligne.
+            if ((int) $mChoice['pay_cents'] > 0 && $mApproval === '' && !$invoice && $this->payOn($request, $stripe)) {
+                $base = $this->calc()->quote(['tier' => isset($mChoice['from']) ? (string) $mChoice['from'] : $params['range']] + $pricing, $params['origin'], $params['destination']);
+                if ($base !== null) {
+                    $quote = $base;
+                    $quote['amount_cents'] = (int) $mChoice['pay_cents'];
+                    $quote['amount'] = (int) ceil($mChoice['pay_cents'] / 100);
+                    $quote['lines'][] = $mChoice['label'];
+                }
+            }
+        } elseif ($pricing !== null && !$invoice && $this->payOn($request, $stripe)) {
             $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org, $this->volume($org)), $mod);
             $expected = (int) ($request->get_param('expected_total') ?? 0);
             if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
@@ -1103,6 +1155,19 @@ final class PortalController
             Logger::error('Déclenchement outbox impossible', []);
         }
         $out = ['ok' => true, 'reference' => $outcome['reference']];
+        if ($mChoice !== null && $mSvc !== null && $mCtx !== null) {
+            try {
+                $att = $mSvc->attach($mCtx, $mChoice, (string) $outcome['reference'], $traveller !== null ? $traveller['id'] : $contactId, in_array($p('range'), ['c', 'e', 's', 'v'], true) ? $p('range') : 'e');
+            } catch (\Throwable $e) {
+                Logger::error('Membership : droits non réservés', ['ref' => $outcome['reference'], 'error' => $e->getMessage()]);
+                $att = ['ok' => false, 'message' => 'Votre avantage sera confirmé par la Maison.'];
+            }
+            $out['member'] = ['option' => $mChoice['code'], 'pay_cents' => (int) $mChoice['pay_cents'], 'saving_cents' => (int) $mChoice['saving_cents'], 'balance_after' => $mChoice['balance_after'], 'approval' => $mApproval];
+            if (!$att['ok']) {
+                $quote = null; // pas de paiement tant que la Maison n'a pas confirmé l'avantage
+                $out['member']['message'] = $att['message'];
+            }
+        }
         if ($quote !== null) {
             try {
                 $out['checkout_url'] = Checkout::start($this->config, $stripe, $quote, $outcome, $params + [
@@ -1264,6 +1329,12 @@ final class PortalController
      * @param array<string,mixed> $p
      * @return array<string,mixed> champs de tarification acceptés, typés
      */
+    /** Même nettoyage, pour les autres modules (Membership). @param array<string,mixed> $p */
+    public static function cleanPricingPublic(array $p): array
+    {
+        return self::cleanPricing($p);
+    }
+
     private static function cleanPricing(array $p): array
     {
         $ll = static function ($v): ?array {
@@ -1442,6 +1513,12 @@ final class PortalController
             $sent = (new PushNotifier($this->config))->notify($key, ['title' => 'French Class Prestige', 'body' => 'Les notifications sont activées : vous serez prévenu à chaque étape de votre trajet.', 'url' => home_url('/mon-espace/'), 'tag' => 'fcp-test'], 600, (string) $sub['endpoint']);
         }
         return $this->out(['ok' => $sent > 0, 'on' => true, 'message' => $sent > 0 ? '' : 'La notification d’essai n’a pas pu partir. Réessayez.'], 200);
+    }
+
+    /** Contact connecté à Mon espace (cookie signé), pour les autres modules (Membership). */
+    public static function currentContact(Config $config): ?string
+    {
+        return (new self($config))->sessionContact();
     }
 
     private function sessionContact(): ?string

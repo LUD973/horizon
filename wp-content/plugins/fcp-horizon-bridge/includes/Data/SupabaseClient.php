@@ -131,6 +131,35 @@ final class SupabaseClient implements SupabaseGateway
     }
 
     /**
+     * Appelle une fonction Postgres et renvoie son résultat (jsonb, booléen…).
+     *
+     * @param array<string,mixed> $args
+     * @return mixed
+     */
+    public function rpcResult(string $function, array $args = [])
+    {
+        if (!$this->config->supabaseConfigured()) {
+            throw new SupabaseException('Supabase non configuré (variables d’environnement manquantes).');
+        }
+        $response = wp_remote_request($this->restUrl('rpc/' . $function), [
+            'method'  => 'POST',
+            'timeout' => 10,
+            'headers' => $this->headers(),
+            'body'    => wp_json_encode($args),
+        ]);
+        if (is_wp_error($response)) {
+            Logger::error('Supabase RPC failed', ['fn' => $function, 'error' => $response->get_error_message()]);
+            throw new SupabaseException('Requête Supabase en échec.');
+        }
+        $code = (int) wp_remote_retrieve_response_code($response);
+        if ($code >= 400) {
+            Logger::error('Supabase RPC HTTP error', ['fn' => $function, 'code' => $code]);
+            throw new SupabaseException("Erreur Supabase HTTP {$code}.", $code);
+        }
+        return json_decode((string) wp_remote_retrieve_body($response), true);
+    }
+
+    /**
      * @param array<string,mixed>|null $body
      * @param array<string,string>     $extraHeaders
      * @return array<int|string,mixed>|null

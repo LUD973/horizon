@@ -46,6 +46,7 @@ final class Roles
     public const TABS = [
         'today' => 'fcp_view_today', 'week' => 'fcp_view_planning', 'map' => 'fcp_view_map', 'list' => 'fcp_view_list', 'drivers' => 'fcp_view_drivers', 'clients' => 'fcp_view_clients', 'concierge' => 'fcp_view_concierge', 'partners' => 'fcp_view_partners',
         'finance' => self::FINANCE, 'selfbill' => self::FINANCE, 'pay' => self::FINANCE,
+        'membership' => self::MANAGE,
     ];
 
     /** Rôles proposés au départ (le gérant peut les modifier et en créer d'autres). */

@@ -43,4 +43,12 @@ interface SupabaseGateway
 
     /** @param array<string,mixed> $args */
     public function rpc(string $function, array $args = []): void;
+
+    /**
+     * Fonction Postgres renvoyant une valeur (jsonb, booléen…).
+     *
+     * @param array<string,mixed> $args
+     * @return mixed
+     */
+    public function rpcResult(string $function, array $args = []);
 }

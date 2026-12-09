@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var API = '/wp-json/fcp/v1/portal/';
+  var SELF = (document.currentScript && document.currentScript.src) || '';
   var LOGO = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png';
   var WA_NUM = '33656898611';
   function wa(t) { return 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent(t || 'Bonjour French Class Prestige, je vous écris depuis mon espace.'); }
@@ -1048,6 +1049,10 @@
   }
 
   function secHome() {
+    var mh = window.FCPM && S.account === 'perso' ? FCPM.homeCard() : '';
+    return mh + secHome0();
+  }
+  function secHome0() {
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
     var up = upcoming(), n = up[0], h = '';
     if (n) {
@@ -1171,6 +1176,10 @@
       h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Adresses et dates qui comptent</span><div class="es-list">' +
         pl.map(function (p) { return '<div class="es-li"><span>★ ' + esc(p.label) + '</span><span class="v m">' + esc(p.address.length > 32 ? p.address.slice(0, 31) + '…' : p.address) + '</span></div>'; }).join('') +
         (S.dates || []).map(function (d) { var x = d.date.split('-'); return '<div class="es-li"><span>' + esc(d.label) + '</span><span class="v">' + (+x[1]) + ' ' + MONTHS_L[+x[0] - 1] + '</span></div>'; }).join('') + '</div></div>';
+    }
+    if (window.FCPM && FCPM.visible()) {
+      var mm = FCPM.member();
+      h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (a.kind === 'company' ? 'Mon entreprise — Membership' : 'Mon Membership') + '</span><div class="es-list"><button type="button" class="es-li" data-fm="open" style="width:100%;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:left"><span>' + (mm ? esc((mm.segment === 'corporate' ? 'Corporate ' : '') + mm.plan + ' · ' + mm.number) : 'Découvrir les formules') + '</span><span class="v">›</span></button></div></div>';
     }
     h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Mon compte</span><div class="es-list">' +
       '<div class="es-li"><span>E-mail</span><span class="v m">' + esc(c.email || '') + '</span></div>' +
@@ -1535,17 +1544,21 @@
     var totalL = d.total ? fmtE(d.total) : (loading ? 'Calcul…' : 'Tarif sur mesure');
     if (B.step === 'recap') {
       var rows = bkRecap(B, d), inv = !!(S.bkQ && S.bkQ.invoice), pay = payOn() && d.total && !inv;
+      var mBlock = window.FCPM && d.total && (B.mode === 'transfer' || B.mode === 'dispo') ? FCPM.bookBlock({ pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination, date: B.date || '', time: B.time || '', account: S.account !== 'perso' ? S.account : '' }, d.total) : '';
+      var mPay = window.FCPM ? FCPM.bookTotal() : null;
+      if (mPay !== null) { totalL = mPay === 0 ? '0 €' : (mPay / 100).toLocaleString('fr-FR', { minimumFractionDigits: mPay % 100 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; if (mPay === 0) pay = false; }
       if (S.bkQ && S.bkQ.nego && d.total) rows.push(['Tarif', 'Tarif négocié de votre compte']);
       if (inv) rows.push(['Règlement', 'Facture mensuelle de votre société']);
       var VO = S.bkQ && S.bkQ.vol;
       if (VO && VO.pct) rows.push(['Palier', VO.pct + ' % · ' + VO.count + ' course' + (VO.count > 1 ? 's' : '') + ' ce mois' + (VO.next ? ' · ' + (VO.next[0] - VO.count) + ' de plus pour ' + VO.next[1] + ' %' : '')]);
       return '<div class="es-card" data-bkrecap="1"><span class="es-k">Récapitulatif</span><h2>Votre réservation</h2>' +
         '<div class="es-list" style="padding:0 14px">' + rows.map(function (r) { return '<div class="es-li"><span class="es-k" style="font-size:10px">' + esc(r[0]) + '</span><span class="v m" style="color:var(--navy)">' + esc(r[1]) + '</span></div>'; }).join('') + '</div>' +
-        '<div class="es-row"><span class="es-k">Total TTC</span><span class="es-serif" style="font-size:30px">' + totalL + '</span></div>' +
+        mBlock +
+        '<div class="es-row"><span class="es-k">' + (mPay !== null ? 'À régler TTC' : 'Total TTC') + '</span><span class="es-serif" style="font-size:30px">' + totalL + '</span></div>' +
         (inv && d.total ? '<p class="es-note">Réglé sur la facture mensuelle de votre société : rien à payer maintenant. La Maison confirme votre trajet.</p>' : '') + (inv ? '' : pay ? '<p class="es-note">Paiement sécurisé par Stripe : Apple Pay, Google Pay ou carte bancaire. Votre carte peut être enregistrée pour vos prochaines réservations.</p>' : '<p class="es-note">' + (d.total ? 'La Maison confirme votre réservation et vous adresse votre lien de paiement, en général sous 30 minutes.' : 'La Maison vous adresse votre tarif sur mesure, en général sous 30 minutes. Rien n’est débité à ce stade.') + '</p>') +
         '<details class="es-cg"><summary>Annulation sans frais jusqu’à ' + (tr ? '24 h' : '48 h') + ' avant · détails</summary><div><span>· Sans frais jusqu’à 24 h avant un transfert, 48 h avant une mise à disposition ou un groupe.</span><span>· 50 % ensuite, jusqu’à 2 h avant ; 100 % à moins de 2 h ou en cas d’absence.</span><span>· Attente offerte : 60 min à l’aéroport (atterrissage réel), 30 min en gare, 15 min à une adresse.</span><span>· Vol retardé : suivi sans frais. Vol annulé : report sans frais ou avoir.</span><span>· Remboursement en avoir valable un an, ou sur le moyen de paiement si vous le demandez.</span></div></details>' +
         (S.bkMsg ? '<p class="es-err" role="alert">' + esc(S.bkMsg) + '</p>' : '') +
-        '<button type="button" class="es-main-btn" data-bkact="send"' + (S.busy ? ' disabled aria-busy="true"' : '') + '>' + (S.busy ? 'Un instant…' : pay ? 'Payer ' + fmtE(d.total) + ' et confirmer' : 'Confier mon trajet à la Maison') + '</button>' +
+        '<button type="button" class="es-main-btn" data-bkact="send"' + (S.busy ? ' disabled aria-busy="true"' : '') + '>' + (S.busy ? 'Un instant…' : pay ? 'Payer ' + (mPay !== null ? totalL : fmtE(d.total)) + ' et confirmer' : mPay === 0 ? 'Confirmer avec mon avantage' : 'Confier mon trajet à la Maison') + '</button>' +
         (pay ? '<span class="es-note" style="text-align:center">🔒 Paiement chiffré · 3D Secure</span>' : '') +
         '<button type="button" class="es-link" data-bkact="edit" style="color:var(--navy);text-decoration:underline;align-self:center">Modifier</button></div>';
     }
@@ -1664,9 +1677,13 @@
       flight: d.air ? B.flight : '', train: d.gare ? B.train : '', range: d.big ? 'p' : d.tier, for_other: !!B.other, pax_name: B.pax_name, pax_phone: B.pax_phone, pax_email: B.pax_email, note: B.note, phone: B.phone, locale: CL.lang, summary: lines };
     if (S.account !== 'perso') { body.account = S.account; if (!B.other && B.traveller) body.traveller = B.traveller; }
     if (pay) { body.pricing = pricingOf(B, d); body.expected_total = d.total; if (PAYTEST) body.paytest = 1; }
+    var mp = window.FCPM ? FCPM.bookPayload() : null;
+    if (mp) { body.pricing = pricingOf(B, d); delete body.expected_total; body.member_option = mp.member_option; body.expected_member_pay = mp.expected_member_pay; if (PAYTEST) body.paytest = 1; lines.push('Avantage membre choisi : ' + mp.member_option); }
     set({ busy: true, bkMsg: '' });
     api('book', { method: 'POST', body: body }).then(function (j) {
+      if (window.FCPM && (j.ok || j.code === 'member_option_changed')) { FCPM.resetBook(); FCPM.load(true); }
       if (j.ok && j.checkout_url) { location.href = j.checkout_url; return; }
+      if (j.__status === 409 && j.code === 'member_option_changed') { set({ busy: false, bkMsg: j.message }); return; }
       if (j.ok) { S.busy = false; S.bk = null; S.bkQ = null; S.bkVoice = null; S.bkDone = { ref: j.reference || '', paid: false }; loadTrips(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} render(); return; }
       if (j.__status === 401) { set({ busy: false, view: 'login', me: null }); return; }
       if (j.__status === 409 && j.code === 'price_changed') { S.bkQ = null; B.step = 'form'; requote(); set({ busy: false, bkMsg: j.message }); return; }
@@ -1820,7 +1837,7 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home' };
+        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', member: 'profile' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
@@ -1832,6 +1849,7 @@
         else if (S.sec === 'prog') body = '<div class="es-pg" style="padding-bottom:0">' + back('team', 'Équipe') + '</div>' + secProg();
         else if (S.sec === 'profile') body = secProfile();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
+        else if (S.sec === 'member') body = '<div class="es-pg" style="padding-bottom:0">' + back('profile', 'Profil') + '</div>' + (window.FCPM ? FCPM.page() : '<div class="es-pg"><p class="es-note">Chargement…</p></div>');
         else if (S.sec === 'envies') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>Mes envies</h1>' + secEnvies() + '</div>';
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
@@ -1935,10 +1953,21 @@
       try { later = localStorage.getItem('fcp_cp_later_' + acct) || ''; } catch (x) {}
       if (ca && ca.kind === 'company' && ca.pending && ca.profile && !ca.profile_done && !later && !location.hash) S.sec = 'cprofile';
       rtConnect(j.live, function () { refreshTrips(); if (typeof CH !== 'undefined' && CH.ref) chatLoad(); });
-      var m = /#(trajets|projets|preferences)/.exec(location.hash);
-      if (m) S.sec = { trajets: 'trips', projets: 'projects', preferences: 'prefs' }[m[1]];
+      var m = /#(trajets|projets|preferences|membership)/.exec(location.hash);
+      if (m) S.sec = { trajets: 'trips', projets: 'projects', preferences: 'prefs', membership: 'member' }[m[1]];
+      membershipModule();
       loadTrips(); loadPrefs(); loadTeam(); loadProgs();
     }).catch(function () { set({ view: 'login', err: 'Connexion impossible pour le moment. Réessayez.' }); });
+  }
+  /* Module Membership (fichier voisin) : chargé après la connexion ; invisible tant que la Maison ne l’a pas ouvert. */
+  function membershipModule() {
+    var bind = function () { if (!window.FCPM || window.FCPM.__bound) return; window.FCPM.__bound = true; FCPM.bind({ render: render, esc: esc, wa: wa, account: function () { return S.account; }, sec: function () { return S.sec; }, go: function (s) { S.sec = s; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} } }); };
+    if (window.FCPM) { bind(); return; }
+    if (document.getElementById('fcp-membership-js')) return;
+    window.__fcpmWait = bind;
+    var src = window.FCP_MEMBERSHIP_SRC || (SELF ? SELF.replace(/fcp-espace(\.min)?\.js/, 'fcp-membership$1.js') : '');
+    if (!src) return;
+    var sc = document.createElement('script'); sc.id = 'fcp-membership-js'; sc.src = src; sc.async = true; document.head.appendChild(sc);
   }
   function readPj() {
     var f = root.querySelector('form[data-form="project"]'); if (!f || !S.pj) return;
@@ -2024,6 +2053,8 @@
   }
 
   function onClick(e) {
+    var fm = window.FCPM && e.target.closest('[data-fm]');
+    if (fm && root.contains(fm)) { readBk(); if (FCPM.onClick(fm)) return; }
     var t = e.target.closest('[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
     readPj(); readNote(); readBk(); readVc();
@@ -2050,7 +2081,7 @@
     if (t.dataset.teamdays) { S.teamDays = +t.dataset.teamdays; render(); return; }
     if (t.dataset.teamwho != null && t.hasAttribute('data-teamwho')) { S.teamWho = t.dataset.teamwho; render(); return; }
     if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; if (homeAddr() && S.bk.mode !== 'tour') { S.bk.origin = homeAddr(); setTimeout(function () { geocode('origin'); }, 0); } }
-    if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); loadProgs(); return; }
+    if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); loadProgs(); if (window.FCPM) FCPM.load(); return; }
     if (t.dataset.sec) { if (t.dataset.sec !== 'book' || t.dataset.newbk) S.bkVoice = null; if (t.dataset.sec !== 'projects') S.pjVoice = ''; S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
     if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }
@@ -2154,7 +2185,7 @@
       }).catch(function () { set({ busy: false, prefsMsg: { ok: false, t: 'Connexion interrompue. Réessayez.' } }); });
     }
   }
-  function onInput(e) { if (e.target.closest('[data-prefnote]')) { S.prefsDirty = true; } var af = e.target.getAttribute && e.target.getAttribute('data-addr-in'); if (af && S.bk) { S.bk[af] = e.target.value; S.bk[af + '_ll'] = null; S.bk[af + '_pc'] = null; suggest(af, e.target.value); } }
+  function onInput(e) { if (window.FCPM && FCPM.onInput(e.target)) return; if (e.target.closest('[data-prefnote]')) { S.prefsDirty = true; } var af = e.target.getAttribute && e.target.getAttribute('data-addr-in'); if (af && S.bk) { S.bk[af] = e.target.value; S.bk[af + '_ll'] = null; S.bk[af + '_pc'] = null; suggest(af, e.target.value); } }
   function onSubmit(e) {
     var f = e.target.closest('form[data-form]');
     if (!f) return;

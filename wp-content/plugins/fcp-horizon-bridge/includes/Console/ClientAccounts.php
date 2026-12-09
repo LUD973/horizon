@@ -83,6 +83,9 @@ final class ClientAccounts
         ], $rows);
         $tiers = [];
         foreach (ClientTier::TIERS as $k => [$label, , $mgr]) {
+            if ($k === 'black') {
+                continue; // ancien nom de Signature : n'est plus proposé
+            }
             $tiers[] = ['id' => $k, 'label' => $label, 'manager' => $mgr];
         }
         return $this->out(['ok' => true, 'items' => $out, 'tiers' => $tiers, 'manager' => current_user_can(Roles::MANAGE)], 200);
@@ -137,7 +140,7 @@ final class ClientAccounts
         ], 200);
     }
 
-    /** Particulier ou entreprise, et rang (habitué, VIP ; Silver, Gold, Black réservés au gérant). */
+    /** Particulier ou entreprise, et rang (habitué, VIP ; Silver, Gold, Signature réservés au gérant). */
     public function status(WP_REST_Request $req): WP_REST_Response
     {
         $id = (string) $req->get_param('id');

@@ -25,7 +25,7 @@ final class Checkout
     public static function start(Config $config, StripeClient $stripe, array $quote, array $outcome, array $params): string
     {
         $reference = (string) $outcome['reference'];
-        $cents = $quote['amount'] * 100;
+        $cents = isset($quote['amount_cents']) ? (int) $quote['amount_cents'] : $quote['amount'] * 100;
         $label = $quote['label'] . ($quote['lines'] !== [] ? ' · ' . implode(' · ', $quote['lines']) : '');
         $email = sanitize_email((string) ($params['email'] ?? ''));
         $date = (string) ($params['service_date'] ?? '');
