@@ -14,6 +14,10 @@ Toutes les évolutions notables du plugin et du socle Horizon.
 - **Prénoms** : « ludovic » ou « LUDOVIC » s'affichent « Ludovic » dans tous les e-mails et messages (graphies mixtes respectées).
 - **Mode sombre** : tous les e-mails demandent aux messageries de garder les couleurs claires (Apple Mail et iOS
   assombrissaient l'ivoire et ternissaient l'or). Lien de connexion et accès Console reprennent le même gabarit.
+- **Client venu de lui-même** : à sa première connexion (adresse prouvée), il reçoit une seule fois la même lettre de
+  bienvenue, ouverte par « Vous avez choisi de nous rejoindre, et nous en sommes sincèrement heureux. Merci pour la confiance
+  que vous accordez à la Maison. » Pour une entreprise : remerciement au nom de la société et mention de la validation en cours.
+  Lettre commune aux trois cas : `Application/WelcomeEmail` (testée).
 - Signature réglable par la variable `FCP_MAIL_SIGNER` (par défaut « La Maison French Class Prestige »).
 
 ## [plugin 0.66.1] — Console : filtres des réservations et fiche client

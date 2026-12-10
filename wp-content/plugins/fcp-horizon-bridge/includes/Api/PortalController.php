@@ -219,6 +219,8 @@ final class PortalController
                 ], (bool) $request->get_param('news'));
                 $contact = $repo->findContact($id) ?? ['id' => $id, 'email' => $email, 'first_name' => $first];
                 Logger::info('Compte client créé depuis Mon espace', ['contact' => $id]);
+                // Venu de lui-même : la lettre de bienvenue part après sa première connexion (adresse prouvée).
+                update_option('fcp_welcome_' . md5($id), ['lang' => $locale, 'company' => $company], false);
             }
             $hash = $this->sendCode($contact, $email);
             if ($isCompany) {
@@ -269,7 +271,28 @@ final class PortalController
         }
         $this->setSession($contactId);
         $this->finishCompanySignup($contactId, hash('sha256', (string) $x['t']));
+        $this->welcomeOnce($contactId);
         return new WP_REST_Response(['ok' => true], 200);
+    }
+
+    /** Première connexion d'un client venu de lui-même : lettre de bienvenue de la Maison, une seule fois. */
+    private function welcomeOnce(string $contactId): void
+    {
+        $key = 'fcp_welcome_' . md5($contactId);
+        $w = get_option($key);
+        if (!is_array($w)) {
+            return;
+        }
+        delete_option($key);
+        try {
+            $c = $this->repo()->findContact($contactId);
+            if ($c !== null && is_email((string) ($c['email'] ?? ''))) {
+                (new \FCP\Horizon\Application\WelcomeEmail($this->config))->send($contactId, (string) $c['email'], (string) ($c['first_name'] ?? ''),
+                    ($w['lang'] ?? 'fr') === 'en' ? 'en' : 'fr', \FCP\Horizon\Application\WelcomeEmail::SPONTANEOUS, (string) ($w['company'] ?? ''));
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Bienvenue non envoyée', ['error' => $e->getMessage()]);
+        }
     }
 
     private static function codeKey(string $email): string
@@ -402,6 +425,7 @@ final class PortalController
         }
         $this->setSession($contactId);
         $this->finishCompanySignup($contactId, hash('sha256', $token));
+        $this->welcomeOnce($contactId);
         return new WP_REST_Response(['ok' => true], 200);
     }
 
