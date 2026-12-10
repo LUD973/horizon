@@ -372,6 +372,7 @@
      La traduction s'applique à l'écran rendu (dictionnaire ci-dessous), y compris aux fenêtres ouvertes par-dessus. */
   var EN = {
     'Mon voyage': 'My journey', 'Trajets': 'Trips', 'Messages': 'Messages', 'Factures': 'Invoices', 'Profil': 'Profile', 'Mon espace': 'My space', 'Navigation': 'Navigation',
+    'Voir les autres gammes ›': 'See the other ranges ›', 'Votre gamme habituelle, d’après vos préférences.': 'Your usual range, from your preferences.', 'Gamme de véhicule': 'Vehicle range',
     'Supprimer mon compte': 'Delete my account', 'Supprimer définitivement': 'Delete permanently', 'Suppression…': 'Deleting…', 'Annuler': 'Cancel', 'Pour confirmer, tapez SUPPRIMER': 'To confirm, type DELETE',
     'Toutes vos données personnelles seront supprimées : votre identité et vos coordonnées, vos préférences, vos adresses et dates enregistrées, vos messages, vos recommandations et l’accès à cet espace. Cette action est définitive.': 'All your personal data will be deleted: your identity and contact details, preferences, saved addresses and dates, messages, recommendations and access to this space. This cannot be undone.',
     'Seules vos factures et vos paiements passés sont conservés dix ans, comme la loi l’impose, sans votre nom, votre e-mail ni votre téléphone. Une course à venir doit d’abord être annulée.': 'Only your past invoices and payments are kept for ten years, as required by law, without your name, e-mail or phone number. Any upcoming trip must be cancelled first.',
@@ -1383,9 +1384,12 @@
   }
   function newBk() {
     return { step: 'form', mode: 'transfer', route: '', date: '', time: '', origin: '', destination: '', origin_ll: null, origin_pc: null, destination_ll: null, destination_pc: null,
-      flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', gPax: 12, gOpt: 'one', gBer: 'e', bagS: 1, bagC: 1, tier: 'e', ret: false, ret_date: '', ret_time: '', ret_flight: '',
-      greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', traveller: '', note: '', phone: '', exc: '', guide: false };
+      flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', gPax: 12, gOpt: 'one', gBer: 'e', bagS: 1, bagC: 1, ret: false, ret_date: '', ret_time: '', ret_flight: '',
+      greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', traveller: '', note: '', phone: '', exc: '', guide: false,
+      tier: prefRange() || 'e', allTiers: false };
   }
+  // Gamme habituelle choisie dans « Mes préférences » : proposée seule, les autres restent accessibles.
+  function prefRange() { var r = S.prefs && S.prefs.range; return ['c', 'e', 's', 'v'].indexOf(r) >= 0 ? r : ''; }
   function readBk() {
     var f = root.querySelector('form[data-form="book"]'); if (!f || !S.bk) return;
     ['date', 'time', 'origin', 'destination', 'flight', 'train', 'pax_name', 'pax_phone', 'pax_email', 'note', 'phone', 'ret_date', 'ret_time', 'ret_flight'].forEach(function (n) { var el = f.querySelector('[name="' + n + '"]'); if (el) S.bk[n] = el.value; });
@@ -1720,13 +1724,18 @@
       h += '<span class="es-lb" style="margin-top:6px">' + (B.gOpt === 'mix' ? 'Berline des invités d’honneur' : 'Gamme souhaitée') + '</span><div class="es-seg three">' + [['c', 'Confort'], ['e', 'Business'], ['s', 'First']].map(function (x) { return '<button type="button" data-bk="gBer" data-v="' + x[0] + '" aria-pressed="' + ((B.gBer || 'e') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
       h += '<div class="es-promise"><span class="st">✦</span><span><b>Un Sprinter VIP, un autocar, un convoi sur mesure ?</b><span>Précisez-le en note : la Maison compose la flotte exacte avec vous. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.</span></span></div>';
     }
-    else h += '<div class="es-tiers">' + TIERS.filter(function (t) { return t[0] !== 'g'; }).map(function (t) {
+    else {
+      var pr = prefRange(), only = pr && !B.allTiers && !(d.vanOnly && pr !== 'v');
+      h += (only ? '<span class="es-note" style="font-size:12px;margin:0 0 4px">Votre gamme habituelle, d’après vos préférences.</span>' : '') +
+      '<div class="es-tiers">' + TIERS.filter(function (t) { return t[0] !== 'g' && (!only || t[0] === pr); }).map(function (t) {
       var dis = d.vanOnly && ['c', 'e', 's'].indexOf(t[0]) >= 0, on = d.tier === t[0];
       var PUB = (S.bkQ && S.bkQ.pub) || {};
       var price = ['w', 'p'].indexOf(t[0]) >= 0 ? 'Sur mesure' : Q[t[0]] ? fmtE(Q[t[0]]) + (PUB[t[0]] && PUB[t[0]] > ((S.bkQ.totals || {})[t[0]] || 0) ? '<s style="display:block;font-size:11px;opacity:.55">' + fmtE(PUB[t[0]]) + '</s>' : '') : (loading ? '…' : '—');
       return '<button type="button" class="es-tier" data-bk="tier" data-v="' + t[0] + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' + (t[3] ? '<img src="' + IMG + t[3] + '" alt="" loading="lazy" width="66" height="44">' : '<span class="ph"></span>') +
         '<span class="tx"><span class="n">' + t[1] + '</span><span class="sub">' + t[2] + '</span></span><span class="p">' + price + '</span></button>';
-    }).join('') + '</div>' + (tr && !Q.e && !loading && B.origin && B.destination ? '<span class="es-note" style="font-size:12px">Tarif fixe dès que l’adresse est reconnue. Sinon, la Maison vous adresse un tarif sur mesure.</span>' : '');
+    }).join('') + '</div>' + (only ? '<button type="button" class="es-link" data-act="alltiers" style="align-self:flex-start;color:var(--gold-t);font-size:13px">Voir les autres gammes ›</button>' : '') +
+      (tr && !Q.e && !loading && B.origin && B.destination ? '<span class="es-note" style="font-size:12px">Tarif fixe dès que l’adresse est reconnue. Sinon, la Maison vous adresse un tarif sur mesure.</span>' : '');
+    }
     h += '</div>';
     if (tr) {
       h += '<div class="es-ret">' + tg('ret', B.ret, 'Et votre retour ?', 'Réservez-le maintenant : même gamme, votre chauffeur si disponible, prix garanti. Une seule réservation, l’esprit libre.') +
@@ -2263,6 +2272,7 @@
     if (act === 'addco-open') { S.addCo = {}; render(); return; }
     if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
+    if (act === 'alltiers') { readBk(); S.bk.allTiers = true; render(); return; }
     if (act === 'delopen') { set({ delOpen: true, delErr: '', delWord: '' }); return; }
     if (act === 'delcancel') { set({ delOpen: false, delErr: '' }); return; }
     if (act === 'delgo') {

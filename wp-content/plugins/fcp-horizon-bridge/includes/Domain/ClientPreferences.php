@@ -18,6 +18,8 @@ final class ClientPreferences
         'language'    => ['Langue du chauffeur', ['fr' => 'Français', 'en' => 'English', 'pt' => 'Português', 'es' => 'Español']],
         'door'        => ['Ouverture de porte', ['toujours' => 'Oui, toujours', 'hotel' => 'Seulement à l’hôtel', 'non' => 'Non merci']],
         'press'       => ['Presse à bord', ['figaro' => 'Le Figaro', 'echos' => 'Les Échos', 'ft' => 'Financial Times', 'aucune' => 'Aucune']],
+        // Gamme habituelle : seule proposée à la réservation, les autres restent à un geste (« Voir les autres gammes »).
+        'range'       => ['Gamme de véhicule', ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van · Classe V']],
     ];
 
     /** « Mes envies » : centres d'intérêt qui orientent la Sélection de la Maison. */

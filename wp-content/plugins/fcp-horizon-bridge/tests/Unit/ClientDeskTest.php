@@ -77,4 +77,10 @@ final class ClientDeskTest extends TestCase
         self::assertSame(['Greeter offert à Roissy-CDG et Orly', 'Attente prolongée offerte (30 min)'], ClientProfile::clientPerks($p));
         self::assertSame('Complimentary Greeter at Roissy-CDG and Orly', ClientProfile::clientPerks($p, true)[0]);
     }
+
+    public function testPreferredRangeIsKeptOnlyWhenValid(): void
+    {
+        self::assertSame('c', \FCP\Horizon\Domain\ClientPreferences::normalize(['range' => 'c'])['range']);
+        self::assertArrayNotHasKey('range', \FCP\Horizon\Domain\ClientPreferences::normalize(['range' => 'g']));
+    }
 }

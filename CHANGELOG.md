@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.9] — Gamme de véhicule habituelle
+
+- Mon espace › Mes préférences : le client choisit sa gamme habituelle (Confort, Business, First ou Van · Classe V).
+- À la réservation, seule cette gamme est proposée et présélectionnée, avec « Voir les autres gammes › » pour en choisir une autre ce jour-là. Si les bagages ou le nombre de passagers imposent un Van, toutes les gammes réapparaissent.
+- La gamme habituelle figure dans les préférences visibles par la Maison et le chauffeur.
+
 ## [plugin 0.66.8] — Réseau des chauffeurs, charte qualité, suppression de compte
 
 - **Recommander un collègue** (application chauffeur › Profil) : lien d’invitation nominatif. Le collègue lit la Charte Chauffeur (Chauffeur Excellence System, Annexe A), l’accepte (date, version et empreinte conservées), renseigne son identité, son statut et son véhicule, puis dépose son dossier dans son application. Il reste inactif, sans aucune course, jusqu’à la validation par la Maison (Console › Chauffeurs › « Valider ce chauffeur », refusée si la charte manque ; avertissement si des pièces bloquantes manquent). La Maison reçoit un e-mail à chaque candidature.
