@@ -23,6 +23,12 @@ Toutes les évolutions notables du plugin et du socle Horizon.
   Le proche qui ouvre le lien arrive sur la création de compte avec « De la part de Ludovic S. — Bienvenue à la Maison » ;
   sa lettre de bienvenue nomme et remercie la personne qui l'a recommandé. Lien valable 30 jours sur l'appareil,
   sans vocabulaire de parrainage ni réduction. Routes `GET /portal/recommend` et `GET /portal/referrer`.
+- **Comptes personnel et professionnel** (Mon espace › Profil › Mes comptes) : chaque compte est présenté avec son usage
+  (« Vos déplacements privés », « Compte professionnel ») et un bouton « Passer en personnel » / « Passer en professionnel ».
+  Un client inscrit à titre personnel peut « Ajouter le compte de ma société » (société, fonction, département) sans
+  se réinscrire : compte entreprise en attente de validation, réglé par carte d'ici là, lui administrateur, Maison prévenue,
+  questionnaire entreprise proposé ensuite. Trajets et factures restent séparés. Route `POST /portal/add-company`.
+- Un proche arrivé par un lien de recommandation choisit librement Particulier ou Entreprise à la création de son compte.
 - Signature réglable par la variable `FCP_MAIL_SIGNER` (par défaut « La Maison French Class Prestige »).
 
 ## [plugin 0.66.1] — Console : filtres des réservations et fiche client

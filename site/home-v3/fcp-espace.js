@@ -1213,12 +1213,48 @@
     h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Mon compte</span><div class="es-list">' +
       '<div class="es-li"><span>E-mail</span><span class="v m">' + esc(c.email || '') + '</span></div>' +
       '<div class="es-li"><span>Téléphone</span><span class="v m">' + (c.has_phone ? 'Enregistré' : 'À indiquer lors d’une réservation') + '</span></div>' +
-      (me.accounts.length > 1 ? me.accounts.map(function (x) { return '<div class="es-li"><span>' + esc(x.kind === 'personal' ? 'Compte personnel' : x.name) + '</span>' + (x.id === S.account ? '<span class="v">Actif</span>' : '<button type="button" class="es-link" data-acct="' + esc(x.id) + '" style="color:var(--gold-t)">Basculer ›</button>') + '</div>'; }).join('') : '') +
-      '</div></div>';
+      '</div></div>' + accountsRow();
     h += '<button type="button" class="es-link" data-act="logout" style="color:var(--navy);text-decoration:underline;font-size:13px;align-self:center">Se déconnecter</button>';
     return h + '</div>';
   }
 
+  /* Mes comptes : personnel et professionnel(s), séparés (trajets, reçus, factures) ; on passe de l'un à l'autre. */
+  var DEPS = [['direction', 'Direction générale'], ['administration', 'Administration'], ['sales', 'Commercial'], ['marketing', 'Marketing'], ['communication', 'Communication'], ['hr', 'Ressources humaines'], ['purchasing', 'Achats'], ['other', 'Autre']];
+  function accountsRow() {
+    var me = S.me, en = CL.en, F = S.addCo, fe = (F && F.err) || {};
+    var lab = function (x) { return x.kind === 'personal' ? (en ? 'Personal account' : 'Compte personnel') : x.name; };
+    var sub = function (x) { return x.kind === 'personal' ? (en ? 'Your private journeys' : 'Vos déplacements privés') : x.kind === 'company' ? (en ? 'Business account' : 'Compte professionnel') + (x.pending ? (en ? ' · awaiting validation' : ' · en cours de validation') : '') : (en ? 'Partner account' : 'Compte partenaire'); };
+    var h = '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (en ? 'My accounts' : 'Mes comptes') + '</span><div class="es-list">' +
+      me.accounts.map(function (x) {
+        return '<div class="es-li"><span style="display:flex;flex-direction:column;gap:2px"><span>' + esc(lab(x)) + '</span><span class="es-note" style="margin:0;font-size:12px">' + esc(sub(x)) + '</span></span>' +
+          (x.id === S.account ? '<span class="v">' + (en ? 'Active' : 'Actif') + '</span>' : '<button type="button" class="es-link" data-acct="' + esc(x.id) + '" style="color:var(--gold-t)">' + (x.kind === 'personal' ? (en ? 'Switch to personal ›' : 'Passer en personnel ›') : (en ? 'Switch to business ›' : 'Passer en professionnel ›')) + '</button>') + '</div>';
+      }).join('') + '</div>';
+    if (!F) {
+      h += '<button type="button" class="es-link" data-act="addco-open" style="align-self:flex-start;color:var(--gold-t);padding:0 8px">' + (en ? '+ Add my company’s account' : '+ Ajouter le compte de ma société') + '</button>' +
+        '<span class="es-note" style="margin:0 8px;font-size:12px">' + (en ? 'Your business journeys and invoices stay separate from your private ones.' : 'Vos trajets et factures professionnels restent séparés de vos déplacements privés.') + '</span>';
+    } else {
+      var fld = function (n, l, ac) { return '<label>' + l + '<input name="' + n + '" autocomplete="' + ac + '" value="' + esc(F[n] || '') + '"' + (fe[n] ? ' aria-invalid="true"' : '') + '>' + (fe[n] ? '<span class="es-err">' + esc(fe[n]) + '</span>' : '') + '</label>'; };
+      h += '<form class="es-card" data-form="addco" novalidate style="gap:10px"><span class="es-serif" style="font-size:20px">' + (en ? 'Your company' : 'Votre société') + '</span>' +
+        fld('company', en ? 'Company' : 'Société', 'organization') + fld('job_title', en ? 'Your position · optional' : 'Votre fonction · facultatif', 'organization-title') +
+        '<label>' + (en ? 'Department concerned by travel' : 'Département concerné par les déplacements') + '<select name="department"' + (fe.department ? ' aria-invalid="true"' : '') + '><option value="">' + (en ? 'Choose…' : 'Choisir…') + '</option>' + DEPS.map(function (d) { return '<option value="' + d[0] + '"' + (F.department === d[0] ? ' selected' : '') + '>' + d[1] + '</option>'; }).join('') + '</select>' + (fe.department ? '<span class="es-err">' + esc(fe.department) + '</span>' : '') + '</label>' +
+        '<p class="es-note" style="margin:0;font-size:12px">' + (en ? 'You will be its administrator. The Maison validates the account; until then, business journeys are paid by card.' : 'Vous en serez l’administrateur. La Maison valide le compte ; d’ici là, les trajets professionnels se règlent par carte.') + '</p>' +
+        (F.msg ? '<p class="es-err" role="alert">' + esc(F.msg) + '</p>' : '') +
+        '<div class="es-row" style="justify-content:flex-start"><button type="submit" class="es-btn"' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? (en ? 'Creating…' : 'Création…') : (en ? 'Create the account' : 'Créer le compte')) + '</button><button type="button" class="es-btn ghost" data-act="addco-cancel">' + (en ? 'Cancel' : 'Annuler') + '</button></div></form>';
+    }
+    return h + '</div>';
+  }
+  function submitAddCo(f) {
+    var F = S.addCo || {}, g = function (n) { var el = f.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ''; };
+    F.company = g('company'); F.job_title = g('job_title'); F.department = g('department'); F.err = {}; F.msg = '';
+    if (F.company.length < 2) F.err.company = CL.en ? 'Enter your company name.' : 'Indiquez le nom de votre société.';
+    if (!F.department) F.err.department = CL.en ? 'Choose the department.' : 'Choisissez le département concerné.';
+    if (Object.keys(F.err).length) { S.addCo = F; render(); return; }
+    F.busy = true; S.addCo = F; render();
+    api('add-company', { method: 'POST', body: { company: F.company, job_title: F.job_title, department: F.department } }).then(function (j) {
+      if (j.ok && j.account) { S.addCo = null; try { localStorage.setItem('fcp_espace_acct', j.account); } catch (x) {} S.sec = 'home'; loadMe(); return; }
+      F.busy = false; F.err = j.errors || {}; F.msg = j.errors ? '' : (j.message || (CL.en ? 'The account could not be created.' : 'Le compte n’a pas pu être créé.')); S.addCo = F; render();
+    }).catch(function () { F.busy = false; F.msg = CL.en ? 'Connection lost. Try again.' : 'Connexion interrompue. Réessayez.'; S.addCo = F; render(); });
+  }
   function pjForm() {
     var f = S.pj, E = S.pjErr || {};
     function err(k) { return E[k] ? '<span class="es-err" style="font-size:12px;letter-spacing:0;text-transform:none">' + esc(E[k]) + '</span>' : ''; }
@@ -2171,6 +2207,8 @@
     if (act === 'cplater') { try { localStorage.setItem(cpLaterKey(), '1'); } catch (x) {} set({ sec: 'home', cpErr: '' }); return; }
     if (act === 'again') { set({ view: 'login', err: '', welcome: false }); return; }
     if (act === 'reco-share') { recoShare(); return; }
+    if (act === 'addco-open') { S.addCo = {}; render(); return; }
+    if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }
@@ -2204,6 +2242,7 @@
     if (!f) return;
     e.preventDefault();
     if (f.dataset.form === 'book') { checkBk(); return; }
+    if (f.dataset.form === 'addco') { submitAddCo(f); return; }
     if (f.dataset.form === 'project') {
       readPj();
       var P = S.pj, E = {};

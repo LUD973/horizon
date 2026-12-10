@@ -113,6 +113,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/extra', ['methods' => 'POST', 'callback' => [$this, 'extra'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/add-company', ['methods' => 'POST', 'callback' => [$this, 'addCompany'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/recommend', ['methods' => 'GET', 'callback' => [$this, 'recommend'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/referrer', ['methods' => 'GET', 'callback' => [$this, 'referrer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/company-profile', ['methods' => 'POST', 'callback' => [$this, 'companyProfile'], 'permission_callback' => $open]);
@@ -369,6 +370,17 @@ final class PortalController
             return;
         }
         delete_transient($key);
+        $this->createCompany($contactId, $req);
+    }
+
+    /**
+     * Compte entreprise « en attente de validation », réglé par carte jusqu'à la décision du gérant ;
+     * la personne en est l'administratrice. Son compte personnel reste à part (trajets et factures séparés).
+     *
+     * @param array{company:string,job:string,department:string} $req
+     */
+    private function createCompany(string $contactId, array $req): ?string
+    {
         try {
             $db = new SupabaseClient($this->config);
             $org = $db->insert('organizations', [
@@ -379,7 +391,7 @@ final class PortalController
             ]);
             $orgId = (string) ($org['id'] ?? '');
             if ($orgId === '') {
-                return;
+                return null;
             }
             \FCP\Horizon\Domain\Pricing\Negotiated::saveBilling($orgId, 'card');
             $db->insert('account_members', [
@@ -393,9 +405,50 @@ final class PortalController
             ]);
             Logger::info('Entreprise inscrite depuis le site', ['org' => $orgId, 'contact' => $contactId]);
             $this->alertCompanySignup($contactId, $req);
+            return $orgId;
         } catch (\Throwable $e) {
             Logger::error('Inscription entreprise non enregistrée', ['error' => $e->getMessage()]);
+            return null;
         }
+    }
+
+    /**
+     * Un client déjà inscrit à titre personnel ajoute le compte de sa société : POST /portal/add-company.
+     * Les deux comptes restent séparés et il passe de l'un à l'autre dans Mon espace.
+     */
+    public function addCompany(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return new WP_REST_Response(['ok' => false], 401);
+        }
+        $t = static fn (string $k, int $n): string => trim(mb_substr(sanitize_text_field((string) $request->get_param($k)), 0, $n));
+        $company = $t('company', 120);
+        $job = $t('job_title', 80);
+        $department = CompanyProfile::department((string) $request->get_param('department'));
+        $errors = [];
+        if (mb_strlen($company) < 2) {
+            $errors['company'] = 'Indiquez le nom de votre société.';
+        }
+        if ($department === '') {
+            $errors['department'] = 'Choisissez le département concerné.';
+        }
+        if ($errors !== []) {
+            return new WP_REST_Response(['ok' => false, 'errors' => $errors, 'message' => (string) reset($errors)], 422);
+        }
+        if (!(new RateLimiter(3))->allow('portal_addco_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Votre demande est déjà enregistrée. Réessayez dans une minute.'], 429);
+        }
+        foreach ($this->repo()->memberships($contactId) as $m) {
+            if (($m['organization']['kind'] ?? '') === 'company' && mb_strtolower(trim((string) ($m['organization']['name'] ?? ''))) === mb_strtolower($company)) {
+                return new WP_REST_Response(['ok' => true, 'account' => (string) $m['organization']['id'], 'existing' => true], 200);
+            }
+        }
+        $orgId = $this->createCompany($contactId, ['company' => $company, 'job' => $job, 'department' => $department]);
+        if ($orgId === null) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Le compte de votre société n’a pas pu être créé. Réessayez ou écrivez-nous sur WhatsApp.'], 503);
+        }
+        return new WP_REST_Response(['ok' => true, 'account' => $orgId], 200);
     }
 
     /** E-mail à la Maison : une entreprise vient de s'inscrire et attend sa validation. */
