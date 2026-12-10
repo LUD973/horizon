@@ -288,6 +288,8 @@
         '<label class="fcpc-f"><span>Langue</span><select id="cl-lang"><option value="fr">Français</option><option value="en"' + (D.lang === 'en' ? ' selected' : '') + '>English</option></select></label>' +
         '<label class="fcpc-f"><span>Type</span><select id="cl-type"><option value="individual">Particulier</option><option value="company"' + (D.type === 'company' ? ' selected' : '') + '>Entreprise</option></select></label>' +
         '<label class="fcpc-f"><span>Statut</span><select id="cl-tier">' + (S.clTiers || [{ id: 'standard', label: 'Client' }]).map(function (x) { return '<option value="' + x.id + '"' + (D.tier === x.id ? ' selected' : '') + (x.manager && !S.clMgr ? ' disabled' : '') + '>' + esc(x.label) + (x.manager ? ' (membership)' : '') + '</option>'; }).join('') + '</select></label></div>' +
+        '<div class="fcpc-grid">' + f('referred_by', 'Recommandé par (facultatif)', 'text', 'M. Lambert, Mme Durand…') + '</div>' +
+        '<p class="fcpc-note" style="margin:2px 0 8px">S’il est renseigné, l’e-mail de bienvenue nomme et remercie la personne qui a recommandé la Maison.</p>' +
         '<label class="fcpc-ck" style="margin:4px 0 10px"><input type="checkbox" id="cl-invite" checked> Envoyer tout de suite son invitation à Mon espace (e-mail de bienvenue)</label>' +
         '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="cl-save">Créer le compte</button><button class="fcpc-btn" data-act="cl-cancel">Annuler</button></div></div>';
     }
@@ -297,7 +299,7 @@
       var stat = canCreate ? '<select data-cltype="' + esc(c.id) + '"><option value="individual">Particulier</option><option value="company"' + (c.type === 'company' ? ' selected' : '') + '>Entreprise</option></select> ' +
         '<select data-cltier="' + esc(c.id) + '">' + (S.clTiers || []).map(function (x) { return '<option value="' + x.id + '"' + (x.id === c.tier ? ' selected' : '') + (x.manager && !S.clMgr ? ' disabled' : '') + '>' + esc(x.label) + (x.manager ? ' (membership)' : '') + '</option>'; }).join('') + '</select>'
         : esc((c.type === 'company' ? 'Entreprise' : 'Particulier') + (tl && c.tier !== 'standard' ? ' · ' + tl.label : ''));
-      return '<tr class="click" data-client="' + esc(c.id) + '" title="Ouvrir la fiche client"><td><b>' + esc((c.first + ' ' + c.last).trim() || '—') + '</b> <span class="fcpc-clopen">Fiche ›</span>' + (c.tier && c.tier !== 'standard' && tl ? ' <span class="fcpc-tag gold">' + esc(tl.label) + '</span>' : '') + (c.prefs ? ' <span class="fcpc-tag g" title="Préférences à bord renseignées">Préférences</span>' : '') + '</td><td class="fcpc-clst">' + stat + '</td>' +
+      return '<tr class="click" data-client="' + esc(c.id) + '" title="Ouvrir la fiche client"><td><b>' + esc((c.first + ' ' + c.last).trim() || '—') + '</b> <span class="fcpc-clopen">Fiche ›</span>' + (c.referred_by ? '<br><span class="fcpc-note" style="margin:0">Recommandé par ' + esc(c.referred_by) + '</span>' : '') + (c.tier && c.tier !== 'standard' && tl ? ' <span class="fcpc-tag gold">' + esc(tl.label) + '</span>' : '') + (c.prefs ? ' <span class="fcpc-tag g" title="Préférences à bord renseignées">Préférences</span>' : '') + '</td><td class="fcpc-clst">' + stat + '</td>' +
         '<td>' + esc(c.email || '—') + '<br><span class="fcpc-note" style="margin:0">' + esc(c.phone || '') + '</span></td><td>' + (c.lang === 'en' ? 'English' : 'Français') + '</td><td>' + esc(c.since) + '</td>' +
         '<td>' + (c.invited ? '<span class="fcpc-tag ok">Invité le ' + esc(c.invited) + '</span>' : '<span class="fcpc-note" style="margin:0">Pas encore invité</span>') + '</td>' +
         '<td style="white-space:nowrap">' + (canCreate ? '<button class="fcpc-btn sm" data-clbook="' + esc(c.id) + '">Nouvelle course</button> ' + (c.email ? '<button class="fcpc-btn sm" data-clinv="' + esc(c.id) + '">' + (c.invited ? 'Renvoyer l’invitation' : 'Envoyer l’invitation') + '</button>' : '') : '') + '</td></tr>';
@@ -656,7 +658,7 @@
     if (act === 'cl-cancel') { S.clNew = false; renderClients(); return true; }
     if (act === 'cl-save') {
       var v = function (k) { var el = document.getElementById('cl-' + k); return el ? el.value.trim() : ''; };
-      var b = { first: v('first'), last: v('last'), email: v('email'), phone: v('phone'), lang: v('lang'), type: v('type'), tier: v('tier'), invite: document.getElementById('cl-invite').checked };
+      var b = { first: v('first'), last: v('last'), email: v('email'), phone: v('phone'), lang: v('lang'), type: v('type'), tier: v('tier'), referred_by: v('referred_by'), invite: document.getElementById('cl-invite').checked };
       S.clDraft = b;
       if (b.first.length < 2 || !b.last) { toast('Indiquez le prénom et le nom.'); return true; }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) { toast('Indiquez une adresse e-mail valide.'); return true; }

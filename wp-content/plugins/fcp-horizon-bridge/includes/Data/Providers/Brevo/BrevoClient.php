@@ -49,7 +49,7 @@ final class BrevoClient
                 'sender'      => ['email' => $senderEmail, 'name' => $senderName],
                 'to'          => [['email' => $toEmail]],
                 'subject'     => $subject,
-                'htmlContent' => $html,
+                'htmlContent' => \FCP\Horizon\Support\EmailLayout::document($html),
                 'textContent' => $text,
             ]),
         ]);

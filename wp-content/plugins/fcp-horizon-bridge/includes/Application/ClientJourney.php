@@ -271,7 +271,7 @@ final class ClientJourney
 
     private function greet(string $first, bool $en): string
     {
-        $first = trim($first);
+        $first = \FCP\Horizon\Support\PersonName::first($first);
         return $en ? ($first !== '' ? 'Dear ' . $first . ',' : 'Hello,') : ($first !== '' ? 'Bonjour ' . $first . ',' : 'Bonjour,');
     }
 

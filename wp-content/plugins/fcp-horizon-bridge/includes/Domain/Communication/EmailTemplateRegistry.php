@@ -43,7 +43,7 @@ final class EmailTemplateRegistry
     private function clientAck(array $p): RenderedEmail
     {
         $ref     = $this->e($p['reference'] ?? '');
-        $first   = $this->e($p['first_name'] ?? '');
+        $first   = $this->e(\FCP\Horizon\Support\PersonName::first((string) ($p['first_name'] ?? '')));
         $type    = $this->e($p['service_label'] ?? 'votre demande');
         $date    = $this->e($p['service_date'] ?? '');
         $delay   = $this->e($p['response_delay'] ?? 'sous 24 heures ouvrées');
@@ -81,7 +81,7 @@ final class EmailTemplateRegistry
     {
         $labels = ['Mobilité' => 'Private chauffeur', 'Événements' => 'Events', 'Expériences' => 'Experiences', 'Demande sur mesure' => 'Bespoke request'];
         $ref    = $this->e($p['reference'] ?? '');
-        $first  = $this->e($p['first_name'] ?? '');
+        $first  = $this->e(\FCP\Horizon\Support\PersonName::first((string) ($p['first_name'] ?? '')));
         $label  = (string) ($p['service_label'] ?? '');
         $type   = $this->e($labels[$label] ?? ($label !== '' ? $label : 'your request'));
         $date   = $this->e($p['service_date'] ?? '');
@@ -143,7 +143,7 @@ final class EmailTemplateRegistry
     private function paymentClient(array $p): RenderedEmail
     {
         $ref    = $this->e($p['reference'] ?? '');
-        $first  = $this->e($p['first_name'] ?? '');
+        $first  = $this->e(\FCP\Horizon\Support\PersonName::first((string) ($p['first_name'] ?? '')));
         $label  = $this->e($p['label'] ?? '');
         $amount = $this->e($p['amount'] ?? '');
         $date   = $this->e($p['service_date'] ?? '');

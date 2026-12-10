@@ -1467,15 +1467,16 @@ final class PortalController
             throw new \RuntimeException('mail_not_configured');
         }
         $url = home_url('/mon-espace/?t=' . $token);
+        $firstName = \FCP\Horizon\Support\PersonName::first($firstName);
         $hello = $firstName !== '' ? 'Bonjour ' . esc_html($firstName) . ',' : 'Bonjour,';
-        $html = '<div style="font-family:Georgia,serif;background:#F6F1E7;padding:32px 16px"><div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e5dcc8;padding:32px">'
-            . '<p style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 16px">French Class Prestige</p>'
-            . '<p style="font-size:18px;color:#0B1F3A">' . $hello . '</p>'
-            . '<p style="font-size:16px;color:#0B1F3A;line-height:1.6">Voici votre lien pour ouvrir votre espace. Il est valable 20 minutes et ne sert qu’une fois.</p>'
-            . ($code !== '' ? '<p style="font-size:14px;color:#7A5C2B;letter-spacing:2px;text-transform:uppercase;margin:24px 0 6px">Votre code de connexion</p><p style="font-family:Helvetica,Arial,sans-serif;font-size:34px;letter-spacing:10px;color:#0B1F3A;margin:0 0 6px"><b>' . esc_html($code) . '</b></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0">Saisissez-le sur la page Mon espace, dans le navigateur où vous l’avez demandé (Safari sur iPhone, pour installer l’application). Ou utilisez simplement le bouton :</p>' : '')
-            . '<p style="margin:28px 0"><a href="' . esc_url($url) . '" style="display:inline-block;background:#C6A15B;color:#0B1F3A;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px">Ouvrir mon espace</a></p>'
-            . '<p style="font-size:13px;color:#555;line-height:1.6">Vous n’avez rien demandé ? Ignorez simplement ce message : personne ne peut se connecter sans ce lien.</p>'
-            . '</div></div>';
+        $html = \FCP\Horizon\Support\EmailLayout::wrap(
+            '<p style="font-size:20px;margin:0 0 18px">' . $hello . '</p>'
+            . '<p style="font-size:16px;line-height:1.6;margin:0">Voici votre lien pour ouvrir votre espace. Il est valable 20 minutes et ne sert qu’une fois.</p>'
+            . ($code !== '' ? '<p style="font-size:13px;color:#7A5C2B;letter-spacing:2px;text-transform:uppercase;margin:24px 0 6px">Votre code de connexion</p><p style="font-family:Helvetica,Arial,sans-serif;font-size:34px;letter-spacing:10px;color:#0B1F3A;margin:0 0 6px"><b>' . esc_html($code) . '</b></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0">Saisissez-le sur la page Mon espace, dans le navigateur où vous l’avez demandé (Safari sur iPhone, pour installer l’application). Ou utilisez simplement le bouton :</p>' : '')
+            . \FCP\Horizon\Support\EmailLayout::button($url, 'Ouvrir mon espace')
+            . '<p style="font-size:13px;color:#555;line-height:1.6;margin:0">Vous n’avez rien demandé ? Ignorez simplement ce message : personne ne peut se connecter sans ce lien.</p>',
+            'Mon espace'
+        );
         $text = ($firstName !== '' ? 'Bonjour ' . $firstName . ",\n\n" : "Bonjour,\n\n")
             . ($code !== '' ? 'Votre code de connexion : ' . $code . "\n(à saisir sur la page Mon espace)\n\nOu ce lien" : 'Voici votre lien') . " pour ouvrir votre espace French Class Prestige (valable 20 minutes, un seul usage) :\n" . $url
             . "\n\nVous n'avez rien demandé ? Ignorez ce message.";

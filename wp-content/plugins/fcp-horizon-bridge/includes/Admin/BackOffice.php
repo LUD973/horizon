@@ -189,7 +189,7 @@ final class BackOffice
             }
             if (strlen($d) >= 8) {
                 $by = trim(((string) ($contact['first_name'] ?? '')) . ' ' . ((string) ($contact['last_name'] ?? '')));
-                $msg = 'Bonjour ' . trim((string) ($paxInfo['first_name'] ?? '')) . ', ' . ($by !== '' ? $by . ' a' : 'nous avons') . ' réservé votre chauffeur avec French Class Prestige (' . $ref . ').'
+                $msg = 'Bonjour ' . \FCP\Horizon\Support\PersonName::first((string) ($paxInfo['first_name'] ?? '')) . ', ' . ($by !== '' ? $by . ' a' : 'nous avons') . ' réservé votre chauffeur avec French Class Prestige (' . $ref . ').'
                     . "\n" . trim(((string) ($details['service_date'] ?? '')) . ' ' . ((string) ($details['service_time'] ?? '')))
                     . ' · ' . trim((string) ($details['origin'] ?? '')) . ' → ' . trim((string) ($details['destination'] ?? ''));
                 echo '<p><a class="button" target="_blank" rel="noopener" href="' . esc_url('https://wa.me/' . $d . '?text=' . rawurlencode($msg)) . '">Envoyer les détails au passager sur WhatsApp</a></p>';

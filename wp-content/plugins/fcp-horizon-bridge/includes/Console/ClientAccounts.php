@@ -78,6 +78,7 @@ final class ClientAccounts
             'email'   => (string) ($c['email'] ?? ''),
             'phone'   => (string) ($c['phone'] ?? ''),
             'lang'    => (string) ($c['preferred_language'] ?? 'fr'),
+            'referred_by' => (string) get_option('fcp_ref_' . md5((string) $c['id']), ''),
             'since'   => !empty($c['created_at']) ? wp_date('j M Y', (int) strtotime((string) $c['created_at'])) : '',
             'invited' => (string) get_option('fcp_inv_' . md5((string) $c['id']), ''),
             'prefs'   => is_array($c['portal_preferences'] ?? null) && $c['portal_preferences'] !== [],
@@ -125,6 +126,11 @@ final class ClientAccounts
         } catch (\Throwable $e) {
             Logger::error('Création client impossible', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Le compte n’a pas pu être créé. Réessayez.'], 503);
+        }
+        $ref = self::cleanReferrer((string) $req->get_param('referred_by'));
+        if ($ref !== '') {
+            // En attendant la table des recommandations : qui a recommandé la Maison à ce client.
+            update_option('fcp_ref_' . md5($id), $ref, false);
         }
         $sent = false;
         if ($req->get_param('invite')) {
@@ -186,7 +192,18 @@ final class ClientAccounts
         return $this->out(['ok' => $ok, 'message' => $ok ? '' : 'L’invitation n’est pas partie : vérifiez la configuration des e-mails (Brevo).'], $ok ? 200 : 503);
     }
 
-    /** Invitation : sans lien à durée limitée, le client se connecte quand il veut avec un code. */
+    /** « M. Lambert », « Mme Durand », « Claire Durand » : texte court, sans balise. */
+    private static function cleanReferrer(string $v): string
+    {
+        $v = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags($v)) ?? '');
+        return mb_substr($v, 0, 60);
+    }
+
+    /**
+     * E-mail de bienvenue dans Mon espace : l'expérience commence ici.
+     * Sans mot de passe ni lien à durée limitée : le client se connecte quand il veut, avec un code.
+     * Si un client a recommandé la Maison, il est nommé et remercié.
+     */
     private function sendInvite(string $id, string $email, string $first, string $lang): bool
     {
         try {
@@ -196,29 +213,57 @@ final class ClientAccounts
             }
             $en = $lang === 'en';
             $url = home_url($en ? '/en/my-space/' : '/mon-espace/');
-            $hello = $first !== '' ? ($en ? 'Dear ' : 'Bonjour ') . esc_html($first) . ',' : ($en ? 'Hello,' : 'Bonjour,');
-            $body = $en
-                ? 'Your personal space at French Class Prestige is ready. Book your journeys, follow your chauffeur live, find your receipts and tell us your preferences on board.'
-                : 'Votre espace personnel French Class Prestige est prêt. Vous pourrez y réserver vos trajets, suivre votre chauffeur en direct, retrouver vos reçus et nous indiquer vos préférences à bord.';
-            $how = $en
-                ? 'No password: open your space, enter this e-mail address, and you will receive a 6-digit code.'
-                : 'Sans mot de passe : ouvrez votre espace, saisissez cette adresse e-mail, et vous recevrez un code à 6 chiffres.';
-            $btn = $en ? 'Open my space' : 'Ouvrir mon espace';
-            $html = '<div style="font-family:Georgia,serif;background:#F6F1E7;padding:32px 16px"><div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e5dcc8;padding:32px">'
-                . '<p style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 16px">French Class Prestige</p>'
-                . '<p style="font-size:18px;color:#0B1F3A">' . $hello . '</p>'
-                . '<p style="font-size:16px;color:#0B1F3A;line-height:1.6">' . esc_html($body) . '</p>'
-                . '<p style="font-size:15px;color:#0B1F3A;line-height:1.6">' . esc_html($how) . '</p>'
-                . '<p style="margin:28px 0"><a href="' . esc_url($url) . '" style="display:inline-block;background:#C6A15B;color:#0B1F3A;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px">' . esc_html($btn) . '</a></p>'
-                . '<p style="font-size:13px;color:#555;line-height:1.6">' . ($en ? 'On your phone, you can then add it to your home screen, like an app.' : 'Sur votre téléphone, vous pourrez ensuite l’ajouter à l’écran d’accueil, comme une application.') . '</p>'
-                . '</div></div>';
-            $text = ($first !== '' ? ($en ? 'Dear ' : 'Bonjour ') . $first . ",\n\n" : '') . $body . "\n\n" . $how . "\n" . $url;
-            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $email,
-                $en ? 'Your French Class Prestige space is ready' : 'Votre espace French Class Prestige est prêt', $html, $text);
+            $first = \FCP\Horizon\Support\PersonName::first($first);
+            $ref = self::cleanReferrer((string) get_option('fcp_ref_' . md5($id), ''));
+            $signer = trim((string) $this->config->get('FCP_MAIL_SIGNER', ''));
+            $wa = preg_replace('/\D/', '', (string) $this->config->get('FCP_WHATSAPP_NUMBER', '')) ?? '';
+            $e = static fn (string $t): string => esc_html($t);
+
+            if ($en) {
+                $hello = $first !== '' ? 'Dear ' . $first . ',' : 'Dear guest,';
+                $paras = [
+                    $ref !== '' ? $ref . ' did us the honour of recommending the Maison to you. We are deeply grateful to them, and we thank you in turn for the trust you are placing in us.' : 'It is a pleasure to welcome you to French Class Prestige.',
+                    'Your personal space is now open. It will accompany you before, during and after each journey: book in a few moments, follow your chauffeur’s arrival, find your receipts, and share how you like to travel — temperature on board, music, water, quiet or conversation. We pass your preferences on to every chauffeur, so you never have to repeat them.',
+                    'Behind this space is a team that knows you by name. For any request, even the most particular, simply write to us: we will answer you personally.',
+                ];
+                $btn = 'Discover my space';
+                $how = 'No password needed: enter this e-mail address and you will receive a 6-digit code. On your phone, you can then add your space to the home screen, like an app.';
+                $close = 'We look forward to accompanying you very soon.';
+                $sign = $signer !== '' ? $signer : 'The French Class Prestige team';
+                $subject = $ref !== '' ? 'Recommended by ' . $ref . ' — welcome to French Class Prestige' : 'Welcome to French Class Prestige' . ($first !== '' ? ', ' . $first : '');
+                $ps = $wa !== '' ? 'P.S. Travelling soon? Write to us on WhatsApp and we will take care of everything.' : 'P.S. Travelling soon? Simply reply to this message and we will take care of everything.';
+            } else {
+                $hello = $first !== '' ? 'Bonjour ' . $first . ',' : 'Bonjour,';
+                $paras = [
+                    $ref !== '' ? $ref . ' nous a fait l’honneur de nous recommander auprès de vous. Nous l’en remercions chaleureusement, et vous remercions à notre tour de la confiance que vous nous accordez.' : 'C’est un plaisir de vous accueillir parmi les clients de la Maison.',
+                    'Votre espace personnel est désormais ouvert. Il vous accompagnera avant, pendant et après chacun de vos déplacements : réserver en quelques instants, suivre l’arrivée de votre chauffeur, retrouver vos reçus, et nous confier vos préférences — la température à bord, la musique, l’eau, le silence ou la conversation. Nous les transmettons à chaque chauffeur, pour que vous n’ayez jamais à les répéter.',
+                    'Derrière cet espace, il y a une équipe qui vous connaît par votre nom. Pour toute demande, même la plus particulière, écrivez-nous : nous vous répondrons personnellement.',
+                ];
+                $btn = 'Découvrir mon espace';
+                $how = 'Aucun mot de passe : saisissez simplement cette adresse e-mail, un code à 6 chiffres vous est envoyé. Sur votre téléphone, vous pourrez ensuite ajouter votre espace à l’écran d’accueil, comme une application.';
+                $close = 'Au plaisir de vous accompagner très bientôt.';
+                $sign = $signer !== '' ? $signer : 'La Maison French Class Prestige';
+                $subject = $ref !== '' ? 'De la part de ' . $ref . ' — bienvenue chez French Class Prestige' : 'Bienvenue chez French Class Prestige' . ($first !== '' ? ', ' . $first : '');
+                $ps = $wa !== '' ? 'P.-S. Vous voyagez bientôt ? Écrivez-nous sur WhatsApp : nous nous occupons de tout.' : 'P.-S. Vous voyagez bientôt ? Répondez simplement à ce message : nous nous occupons de tout.';
+            }
+
+            $inner = '<p style="font-size:20px;margin:0 0 18px">' . $e($hello) . '</p>';
+            foreach ($paras as $i => $t) {
+                $inner .= '<p style="font-size:16px;line-height:1.65;margin:0 0 14px' . ($i === 0 && $ref !== '' ? ';font-style:italic;color:#7A5C2B' : '') . '">' . $e($t) . '</p>';
+            }
+            $inner .= \FCP\Horizon\Support\EmailLayout::button($url, $btn)
+                . '<p style="font-size:13px;color:#555;line-height:1.6;margin:0 0 22px">' . $e($how) . '</p>'
+                . '<p style="font-size:16px;line-height:1.6;margin:0">' . $e($close) . '</p>'
+                . '<p style="font-size:16px;line-height:1.6;margin:6px 0 0;font-style:italic">' . $e($sign) . '</p>'
+                . '<p style="font-size:13px;color:#555;line-height:1.6;margin:22px 0 0">'
+                . ($wa !== '' ? '<a href="' . esc_url('https://wa.me/' . $wa) . '" style="color:#7A5C2B">' . $e($ps) . '</a>' : $e($ps)) . '</p>';
+            $html = \FCP\Horizon\Support\EmailLayout::wrap($inner, $en ? 'Welcome' : 'Bienvenue', $en ? 'en' : 'fr');
+            $text = $hello . "\n\n" . implode("\n\n", $paras) . "\n\n" . $btn . ' : ' . $url . "\n\n" . $how . "\n\n" . $close . "\n" . $sign . "\n\n" . $ps . ($wa !== '' ? ' https://wa.me/' . $wa : '');
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $email, $subject, $html, $text);
             update_option('fcp_inv_' . md5($id), wp_date('j M Y'), false);
             return true;
-        } catch (\Throwable $e) {
-            Logger::error('Invitation client non envoyée', ['error' => $e->getMessage()]);
+        } catch (\Throwable $ex) {
+            Logger::error('Invitation client non envoyée', ['error' => $ex->getMessage()]);
             return false;
         }
     }

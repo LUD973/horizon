@@ -2,6 +2,20 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.2] — E-mail de bienvenue plus chaleureux, recommandation, mode sombre
+
+- **Bienvenue dans Mon espace** : nouveau texte (accueil de la Maison, préférences transmises à chaque chauffeur,
+  équipe joignable personnellement, P.-S. WhatsApp), emblème de la Maison sur bandeau bleu nuit, signature
+  « L’art d’accompagner ». Objet « Bienvenue chez French Class Prestige, Prénom ».
+- **Recommandation** : champ « Recommandé par » à la création d'un client dans la Console. L'e-mail nomme et remercie
+  la personne (« M. Lambert nous a fait l’honneur de nous recommander auprès de vous… ») et l'objet devient
+  « De la part de M. Lambert — bienvenue chez French Class Prestige ». Mention visible dans la liste des clients.
+  Stockage provisoire en option WordPress, en attendant la table des recommandations (spécification « Partager et recommander »).
+- **Prénoms** : « ludovic » ou « LUDOVIC » s'affichent « Ludovic » dans tous les e-mails et messages (graphies mixtes respectées).
+- **Mode sombre** : tous les e-mails demandent aux messageries de garder les couleurs claires (Apple Mail et iOS
+  assombrissaient l'ivoire et ternissaient l'or). Lien de connexion et accès Console reprennent le même gabarit.
+- Signature réglable par la variable `FCP_MAIL_SIGNER` (par défaut « La Maison French Class Prestige »).
+
 ## [plugin 0.66.1] — Console : filtres des réservations et fiche client
 
 - Réservations : les filtres À valider, À traiter, À venir, Confirmées, Passées et Toutes réagissent enfin au clic (ils n'étaient pas branchés).

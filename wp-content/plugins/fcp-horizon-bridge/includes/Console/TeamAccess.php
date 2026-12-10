@@ -507,18 +507,18 @@ final class TeamAccess
         $token = bin2hex(random_bytes(32));
         set_transient('fcp_ct_' . hash('sha256', $token), $u->ID, $invite ? 7 * DAY_IN_SECONDS : self::TOKEN_TTL);
         $url = add_query_arg('t', $token, self::url());
-        $first = (string) ($u->first_name !== '' ? $u->first_name : $u->display_name);
+        $first = \FCP\Horizon\Support\PersonName::first((string) ($u->first_name !== '' ? $u->first_name : $u->display_name));
         $hello = $first !== '' ? 'Bonjour ' . esc_html($first) . ',' : 'Bonjour,';
         $lead = $invite
             ? 'Vous avez désormais accès à la Console de la Maison. Ce premier lien est valable 7 jours. Ensuite, rendez-vous sur <b>' . esc_html(self::url()) . '</b> et saisissez votre e-mail : un nouveau lien vous est envoyé à chaque connexion.'
             : 'Voici votre lien pour ouvrir la Console. Il est valable 20 minutes et ne sert qu’une fois.';
-        $html = '<div style="font-family:Georgia,serif;background:#F6F1E7;padding:32px 16px"><div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e5dcc8;padding:32px">'
-            . '<p style="font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 16px">French Class Prestige · Console</p>'
-            . '<p style="font-size:18px;color:#0B1F3A">' . $hello . '</p>'
-            . '<p style="font-size:16px;color:#0B1F3A;line-height:1.6">' . $lead . '</p>'
-            . '<p style="margin:28px 0"><a href="' . esc_url($url) . '" style="display:inline-block;background:#C6A15B;color:#0B1F3A;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px">Ouvrir la Console</a></p>'
-            . '<p style="font-size:13px;color:#555;line-height:1.6">Sur votre téléphone, vous pouvez l’ajouter à l’écran d’accueil pour l’ouvrir comme une application. Ce lien est personnel : ne le transférez pas.</p>'
-            . '</div></div>';
+        $html = \FCP\Horizon\Support\EmailLayout::wrap(
+            '<p style="font-size:20px;margin:0 0 18px">' . $hello . '</p>'
+            . '<p style="font-size:16px;line-height:1.6;margin:0">' . $lead . '</p>'
+            . \FCP\Horizon\Support\EmailLayout::button($url, 'Ouvrir la Console')
+            . '<p style="font-size:13px;color:#555;line-height:1.6;margin:0">Sur votre téléphone, vous pouvez l’ajouter à l’écran d’accueil pour l’ouvrir comme une application. Ce lien est personnel : ne le transférez pas.</p>',
+            'Console'
+        );
         $text = ($first !== '' ? 'Bonjour ' . $first . ",\n\n" : "Bonjour,\n\n")
             . ($invite ? "Vous avez désormais accès à la Console de la Maison (lien valable 7 jours) :\n" : "Votre lien pour ouvrir la Console (valable 20 minutes, un seul usage) :\n")
             . $url . "\n\nEnsuite, connectez-vous sur " . self::url() . ' avec votre e-mail.';
