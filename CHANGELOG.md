@@ -14,7 +14,7 @@ Toutes les évolutions notables du plugin et du socle Horizon.
 - Certification interne : non activée. Feature flag `driver_certification_enabled = false`, table préparée, aucune mention dans les interfaces.
 - **Check-list avant départ par chauffeur** : case « Check-list » dans Console › Chauffeurs. Décochée, le chauffeur n’a plus la check-list ; il fait son suivi et la photo d’arrivée comme d’habitude.
 - **Dossier chauffeur** : le contrôle du casier ne fait plus partie des pièces demandées.
-- **Carton d’invitation** (Mon espace, e-mail, application chauffeur) : l’emblème de la Maison remplace la seule mention écrite.
+- **Carton d’invitation** (Mon espace, e-mail, application chauffeur) : le logo officiel de la Maison remplace la mention « French Class Prestige » écrite en toutes lettres.
 - Migration `supabase/migrations/010_driver_quality.sql` (non destructive), retour arrière `docs/010_driver_quality_rollback.sql`. Sans la migration, le module reste en retrait sans gêner le reste.
 
 ## [plugin 0.66.9] — Gamme de véhicule habituelle

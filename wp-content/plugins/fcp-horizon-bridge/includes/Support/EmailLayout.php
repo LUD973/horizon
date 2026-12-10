@@ -16,6 +16,8 @@ final class EmailLayout
     public const GOLD = '#C6A15B';
     public const GOLD_TEXT = '#7A5C2B';
     public const IVORY = '#F6F1E7';
+    /** Logo officiel (clair sur fond transparent, prévu pour le bleu nuit). */
+    public const LOGO = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png';
 
     public static function document(string $fragment, string $lang = 'fr'): string
     {
@@ -57,7 +59,6 @@ final class EmailLayout
         $en = $lang === 'en';
         $e = static fn (string $t): string => esc_html($t);
         $sans = 'font-family:Helvetica,Arial,sans-serif;';
-        $crest = defined('FCP_HORIZON_URL') ? FCP_HORIZON_URL . 'assets/img/crest.jpg' : '';
         return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 28px">'
             . '<tr><td bgcolor="' . self::NAVY . '" style="background:' . self::NAVY . ';padding:8px">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid ' . self::GOLD . '">'
@@ -67,8 +68,8 @@ final class EmailLayout
             . '<p style="margin:6px 0 0;font-family:Georgia,serif;font-size:26px;line-height:1.25;color:#ffffff">' . $e($person) . '</p>'
             . ($company !== '' ? '<p style="margin:6px 0 0;' . $sans . 'font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#E9DFC8">' . $e($company) . '</p>' : '')
             . '<p style="margin:16px auto 0;width:40px;border-top:1px solid ' . self::GOLD . ';font-size:0;line-height:0">&nbsp;</p>'
-            . ($crest !== '' ? '<img src="' . esc_url($crest) . '" width="80" height="80" alt="French Class Prestige" style="display:block;border:0;width:80px;height:80px;margin:6px auto 0">' : '')
-            . '<p style="margin:' . ($crest !== '' ? '4' : '12') . 'px 0 0;font-family:Georgia,serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:' . self::GOLD . '">French Class Prestige</p>'
+            // Logo officiel de la Maison à la place du nom en toutes lettres.
+            . '<img src="' . esc_url(self::LOGO) . '" width="170" alt="French Class Prestige" style="display:block;border:0;width:170px;max-width:70%;height:auto;margin:14px auto 0">'
             . '</td></tr></table></td></tr></table>';
     }
 

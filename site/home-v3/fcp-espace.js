@@ -613,8 +613,7 @@
       '<span style="font-family:Georgia,serif;font-size:28px;line-height:1.15;color:#F6F1E7">' + esc(name) + '</span>' +
       (company ? '<span style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#C6A15B">' + esc(company) + '</span>' : '') +
       '<span style="width:40px;height:1px;background:#C6A15B;margin:12px auto 4px"></span>' +
-      '<img src="' + CREST + '" alt="French Class Prestige" width="88" height="88" style="width:88px;height:88px;display:block;margin:-6px auto -10px;mix-blend-mode:lighten">' +
-      '<span style="font-size:10px;letter-spacing:.32em;color:#E9DFC8">FRENCH CLASS PRESTIGE</span></div>';
+      '<img src="' + LOGO + '" alt="French Class Prestige" width="170" style="width:170px;max-width:70%;height:auto;display:block;margin:6px auto 0"></div>';
   }
   function refBanner() {
     if (!REF || !REF.name) return '';
