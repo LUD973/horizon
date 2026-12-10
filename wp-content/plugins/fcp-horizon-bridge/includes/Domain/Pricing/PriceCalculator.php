@@ -13,7 +13,7 @@ namespace FCP\Horizon\Domain\Pricing;
  */
 final class PriceCalculator
 {
-    public const TIERS = ['c' => 'Confort', 'e' => 'Business', 's' => 'Signature', 'v' => 'Van'];
+    public const TIERS = ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van'];
 
     private const PRICES = [
         'ville'    => ['c' => 65, 'e' => 85, 's' => 140, 'v' => 90],

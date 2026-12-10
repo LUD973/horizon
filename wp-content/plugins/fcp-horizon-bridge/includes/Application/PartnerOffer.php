@@ -291,7 +291,7 @@ final class PartnerOffer
             'when'        => ($date !== '' ? ucfirst(wp_date('l j F', $ts)) : '') . ($time !== '' ? ' · ' . $time : ''),
             'origin'      => $place($d['origin'] ?? ''),
             'destination' => $place($d['destination'] ?? ''),
-            'range'       => ['c' => 'Confort', 'e' => 'Business', 's' => 'Signature', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$flex['range'] ?? ''] ?? '',
+            'range'       => ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$flex['range'] ?? ''] ?? '',
             'passengers'  => (int) ($d['passengers'] ?? 0),
             'luggage'     => (int) ($d['luggage'] ?? 0),
             // Consigne de la Maison (jamais le nom, le téléphone, le vol ni les préférences du client).

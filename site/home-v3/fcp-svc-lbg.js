@@ -8,7 +8,7 @@ class Component extends DCLogic {
   renderVals() {
     const S = this.state;
     const P = (window.FCP_GRID && FCP_GRID.prices.airport) || { c: 110, e: 135, s: 220, v: 150 };
-    const N = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
+    const N = { c: 'Confort', e: 'Business', s: 'First', v: 'Van' };
     const fmt = n => n + ' €';
     const on = (a) => ({ bg: a ? '#0B1F3A' : '#FFFFFF', fg: a ? '#F6F1E7' : '#0B1F3A', border: a ? '#0B1F3A' : 'rgba(11,31,58,.18)', sel: a ? 'true' : 'false' });
     const TH = { c: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-confort.webp', e: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-business.webp', s: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-signature.webp', v: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-van.webp', w: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-van.webp', g: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-groupe.webp' };
@@ -29,7 +29,7 @@ class Component extends DCLogic {
       cards: ['c', 'e', 's', 'v'].map(k => ({ n: N[k], p: fmt(P[k]), img: { c: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-confort.webp', e: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-business.webp', s: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-signature.webp', v: 'https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-van.webp' }[k], car: { c: 'Tesla ou Mercedes Classe C', e: 'Mercedes Classe E', s: 'Mercedes Classe S récente', v: 'Mercedes Classe V' }[k], cap: k === 'v' ? '7 passagers' : '3 passagers', bag: k === 'v' ? '7 bagages' : '2 soute + 2 cabine', border: S.tier === k ? '#C6A15B' : 'rgba(11,31,58,.1)' })),
       extras: ['Vol privé : indiquez l’immatriculation ou le numéro de vol', 'Groupes dès 8 passagers : tarif sur mesure', 'Siège enfant sur demande'],
       faq: [
-        { q: 'Combien coûte un chauffeur entre Le Bourget et Paris ?', a: 'De 110 € en gamme Confort à 220 € en gamme Signature, par véhicule et toutes taxes comprises, entre l’aéroport de Paris-Le Bourget et Paris intra-muros. Le prix est fixe et connu avant le départ.' },
+        { q: 'Combien coûte un chauffeur entre Le Bourget et Paris ?', a: 'De 110 € en gamme Confort à 220 € en gamme First, par véhicule et toutes taxes comprises, entre l’aéroport de Paris-Le Bourget et Paris intra-muros. Le prix est fixe et connu avant le départ.' },
         { q: 'Mon vol est privé : que dois-je indiquer ?', a: 'Le nom de votre opérateur ou de votre terminal d’aviation d’affaires, et l’immatriculation de l’appareil ou le numéro de vol. Votre chauffeur s’adapte à l’heure réelle d’arrivée.' },
         { q: 'Où le chauffeur m’attend-il ?', a: 'À la sortie du terminal de votre opérateur d’aviation d’affaires, une pancarte à votre nom, dès vos formalités terminées.' },
         { q: 'Puis-je réserver pour un proche ou un collaborateur ?', a: 'Oui. Indiquez simplement le nom de la personne accueillie : elle recevra les informations de son chauffeur, et vous serez tenu informé de son arrivée.' },
@@ -645,7 +645,7 @@ var EXCS = [
   { k: 'mesure', n: 'Votre journée sur mesure', h: 0, km: 0, P: null, d: 'Châteaux de la Loire, Normandie, Mont-Saint-Michel, Chantilly ou votre propre itinéraire : la Maison vous adresse un tarif sur mesure.' }
 ];
 function guideFee(x) { return x.h <= 6 ? 300 : 450; }
-var TIER_NAMES = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
+var TIER_NAMES = { c: 'Confort', e: 'Business', s: 'First', v: 'Van' };
 function eur(n) { return String(n.toFixed(2)).replace('.', ',') + ' €'; }
 function cardStyle(on) { return { sel: on ? 'true' : 'false', bg: on ? '#0B1F3A' : '#FFFFFF', fg: on ? '#F6F1E7' : '#0B1F3A', border: on ? '#0B1F3A' : 'rgba(11,31,58,.2)' }; }
 function tourOf(S) { return TOURS.filter(function (t) { return t.k === S.bTour; })[0] || TOURS[0]; }

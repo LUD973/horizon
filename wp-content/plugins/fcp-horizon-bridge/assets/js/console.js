@@ -13,7 +13,7 @@
   var NEXT_LABEL = { qualified: 'Qualifier', quote_draft: 'Préparer le tarif', quote_sent: 'Tarif proposé', accepted: 'Confirmer', mission: 'Passer en mission', closed: 'Clôturer', rejected: 'Refuser', expired: 'Expirée' };
   var RIDE = [['en_route', 'En route'], ['on_site', 'Sur place'], ['on_board', 'À bord'], ['done', 'Terminée']];
   var SUB = { transfer: 'Transfert', disposal: 'Mise à disposition', hourly: 'Mise à disposition', tour: 'City tour', city_tour: 'City tour', excursion: 'Excursion', event: 'Événement' };
-  var RANGE = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van', w: 'Van VIP', p: 'Sprinter VIP', g: 'Groupe' };
+  var RANGE = { c: 'Confort', e: 'Business', s: 'First', v: 'Van', w: 'Van VIP', p: 'Sprinter VIP', g: 'Groupe' };
   var CAN = C.can || { manage: true, dispatch: true, create: true };
   function rg(r) { return RANGE[r] || r; }
   var DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -578,7 +578,7 @@
   }
   /* Tarifs négociés d'un compte : remise globale, prix fixes par trajet et par gamme, règlement, commission. */
   function ratesForm(o, r) {
-    var R = o.rates || {}, edit = r.canRates, G = R.grid || {}, P = r.public || {}, TT = [['c', 'Confort'], ['e', 'Business'], ['s', 'Signature'], ['v', 'Van']];
+    var R = o.rates || {}, edit = r.canRates, G = R.grid || {}, P = r.public || {}, TT = [['c', 'Confort'], ['e', 'Business'], ['s', 'First'], ['v', 'Van']];
     var dis = edit ? '' : ' disabled';
     var h = '<div class="fcpc-atnew" style="margin-top:12px"><div class="fcpc-sub" style="margin-bottom:8px"><b>Tarifs négociés · ' + esc(o.name) + '</b> · appliqués automatiquement quand ses membres réservent depuis Mon espace. Un prix fixe prime sur la remise ; les options (Greeter, majorations de nuit ou de dernière minute) restent au tarif habituel.</div>' +
       '<label class="fcpc-ck" style="margin:0 0 10px"><input type="checkbox" id="rt-on"' + (R.set ? ' checked' : '') + dis + '> Activer les tarifs négociés</label><div class="fcpc-grid">' +
@@ -1517,7 +1517,7 @@
       '<div id="nc-hwrap" hidden>' + field('nc-hours', 'Durée (heures, 3 minimum)', 'number', ' min="3" max="24" step="0.5" value="3"') + '</div>' +
       '<div class="fcpc-grid">' + field('nc-pax', 'Passagers', 'number', ' min="1" max="60" value="1"') + field('nc-bags', 'Bagages', 'number', ' min="0" max="99" value="0"') +
       field('nc-flight', 'Vol') + field('nc-train', 'Train') + '</div>' +
-      '<h3>Véhicule et tarif</h3>' + pick('nc-range', [['c', 'Confort'], ['e', 'Business'], ['s', 'Signature'], ['v', 'Van'], ['w', 'Van VIP'], ['p', 'Sprinter VIP']], 'e') +
+      '<h3>Véhicule et tarif</h3>' + pick('nc-range', [['c', 'Confort'], ['e', 'Business'], ['s', 'First'], ['v', 'Van'], ['w', 'Van VIP'], ['p', 'Sprinter VIP']], 'e') +
       '<div class="fcpc-grid" style="margin-top:10px">' + field('nc-price', 'Tarif convenu (€ TTC)', 'text', ' inputmode="decimal" placeholder="ex. 110"') +
       (CAN.dispatch ? '<label class="fcpc-f"><span>Chauffeur</span><select id="nc-driver">' + drv + '</select></label>' : '') + '</div>' +
       '<label class="fcpc-f"><span>Note interne</span><textarea id="nc-note" rows="3" maxlength="1000" placeholder="Préférences, panneau, siège enfant…"></textarea></label>' +
@@ -1601,7 +1601,7 @@
   function gridBlock() {
     var G = S.grid;
     if (!G) { api('grid').then(function (j) { if (j.ok) { S.grid = j; if (S.tab === 'finance') renderFinance(); } }); return ''; }
-    var g = G.grid, d = G.default, ed = CAN.manage, T = [['c', 'Confort'], ['e', 'Business'], ['s', 'Signature'], ['v', 'Van']];
+    var g = G.grid, d = G.default, ed = CAN.manage, T = [['c', 'Confort'], ['e', 'Business'], ['s', 'First'], ['v', 'Van']];
     var cell = function (sec, row, t, v, dv) { var key = sec + '|' + row + '|' + t; return '<td' + (v != dv ? ' class="chg" title="Tarif d’origine : ' + String(dv).replace('.', ',') + '"' : '') + '>' + (ed ? '<input data-grid="' + key + '" inputmode="decimal" value="' + String(v).replace('.', ',') + '">' : eur(v)) + '</td>'; };
     var row = function (sec, k, label) { return '<tr><th>' + esc(label) + '</th>' + T.map(function (t) { return cell(sec, k, t[0], g[sec][k][t[0]], d[sec][k][t[0]]); }).join('') + '</tr>'; };
     var h = '<details class="fcpc-payout"' + (S.gridOpen ? ' open' : '') + '><summary><b>Grille des prix clients</b> · ' + (G.changed ? 'modifiée' : 'tarifs d’origine') + ' · prix TTC par gamme</summary>' +
@@ -1693,7 +1693,7 @@
   // Grille de sous-traitance Paris : ce que touche le chauffeur, trajet par trajet, comparé au prix client.
   function subGridHtml(SG) {
     if (!SG) return '';
-    var T = [['e', 'Business (Classe E)'], ['s', 'Signature (Classe S)'], ['v', 'Van (Classe V)']];
+    var T = [['e', 'Business (Classe E)'], ['s', 'First (Classe S)'], ['v', 'Van (Classe V)']];
     var K = [['ville', 'Paris ↔ Paris', 'zones', 'paris'], ['airport', 'Paris ↔ CDG, Orly, Le Bourget', 'prices', 'airport'], ['cdgorly', 'CDG ↔ Orly', 'prices', 'cdgorly'], ['hour', 'Mise à disposition, par heure', 'hourly', '']];
     var cg = S.grid && S.grid.grid;
     var cli = function (k, t) { if (!cg) return null; return k[3] ? cg[k[2]][k[3]][t] : cg[k[2]][t]; };
@@ -1707,7 +1707,7 @@
         }).join('') + '</tr>';
       }).join('') + '</tbody></table>' +
       '<label class="fcpc-f" style="max-width:260px"><span>Mise à disposition : heures minimum payées</span><input type="text" inputmode="numeric" id="sg-minh" value="' + SG.minh + '"></label>' +
-      '<p class="fcpc-note">S’applique aux courses Business, Signature et Van dans Paris, vers ou depuis CDG, Orly et Le Bourget, entre CDG et Orly, et aux mises à disposition. Les autres courses (banlieue, Beauvais, Disneyland, Confort) suivent le pourcentage.</p></div>';
+      '<p class="fcpc-note">S’applique aux courses Business, First et Van dans Paris, vers ou depuis CDG, Orly et Le Bourget, entre CDG et Orly, et aux mises à disposition. Les autres courses (banlieue, Beauvais, Disneyland, Confort) suivent le pourcentage.</p></div>';
   }
   // Objet oublié : part du chauffeur et frais Stripe → prix payé par le client (arrondi à l'euro supérieur).
   function lostSetBlock() {

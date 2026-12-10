@@ -143,7 +143,7 @@ final class Receipt
         $when = $date !== '' ? wp_date('l j F Y', (int) strtotime($date . ' 12:00:00')) : '';
         $time = substr((string) ($d['service_time'] ?? ''), 0, 5);
         $done = (string) ($flex['ride']['at']['done'] ?? '');
-        $range = ['c' => 'Confort', 'e' => 'Business', 's' => 'Signature', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$flex['range'] ?? ''] ?? '';
+        $range = ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$flex['range'] ?? ''] ?? '';
         $c = $row['contact'] ?? [];
         $client = trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? ''));
         $org = trim((string) ($flex['organization'] ?? ''));

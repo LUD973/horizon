@@ -11,7 +11,7 @@
   var API = '/wp-json/fcp/v1/';
   var MAISON = '+33656898611';
 
-  var RANGE = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van', w: 'Van VIP', p: 'Sprinter VIP', g: 'Groupe' };
+  var RANGE = { c: 'Confort', e: 'Business', s: 'First', v: 'Van', w: 'Van VIP', p: 'Sprinter VIP', g: 'Groupe' };
   var SUB = { transfer: 'Transfert', hourly: 'Mise à disposition', city_tour: 'City tour', excursion: 'Excursion', event: 'Événement' };
   var DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -33,7 +33,7 @@
     'Missions': 'Jobs', 'Planning': 'Schedule', 'Revenus': 'Earnings', 'Documents': 'Documents', 'Profil': 'Profile', 'Navigation chauffeur': 'Chauffeur navigation', 'French Class Prestige · Chauffeur': 'French Class Prestige · Chauffeur', 'FCP Chauffeur': 'FCP Chauffeur',
     'En service': 'On duty', 'Hors service': 'Off duty', 'Passez en service pour recevoir les courses proposées par la Maison.': 'Go on duty to receive jobs offered by the Maison.', 'Vous êtes en service.': 'You are on duty.', 'Vous êtes hors service.': 'You are off duty.',
     'Installez l’application': 'Install the app', 'Aujourd’hui': 'Today', 'Demain': 'Tomorrow', 'Prochaine': 'Next', 'Terminée': 'Completed', 'Annulée': 'Cancelled', 'Confirmée': 'Confirmed', 'Clôturée': 'Closed', 'À accepter': 'To accept', 'À préparer': 'To prepare',
-    'Transfert': 'Transfer', 'Mise à disposition': 'Chauffeur at disposal', 'City tour': 'City tour', 'Excursion': 'Excursion', 'Confort': 'Comfort', 'Business': 'Business', 'Signature': 'Signature', 'Van': 'Van', 'Van VIP': 'VIP Van', 'Sprinter VIP': 'VIP Sprinter', 'Groupe': 'Group',
+    'Transfert': 'Transfer', 'Mise à disposition': 'Chauffeur at disposal', 'City tour': 'City tour', 'Excursion': 'Excursion', 'Confort': 'Comfort', 'Business': 'Business', 'First': 'First', 'Van': 'Van', 'Van VIP': 'VIP Van', 'Sprinter VIP': 'VIP Sprinter', 'Groupe': 'Group',
     'Course proposée': 'Job offered', 'J’accepte la course': 'I accept the job', 'Je ne peux pas': 'I can’t', 'Confirmer : je ne peux pas la faire': 'Confirm: I can’t do it', 'J’accepte la mission': 'I accept the job', 'Mission confiée par la Maison': 'Job assigned by the Maison',
     'Confirmez que vous la prenez : la Maison et le client comptent sur vous. Le nom du client, son vol, ses préférences et la messagerie s’affichent dès que vous acceptez.': 'Confirm you are taking it: the Maison and the client are counting on you. The client’s name, flight, preferences and messaging appear once you accept.',
     'Pour vous :': 'For you:', 'Nouvelle course': 'New job', 'Voir la course': 'View the job', 'Plus tard': 'Later',

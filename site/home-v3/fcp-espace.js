@@ -394,7 +394,7 @@
     'Adresse ou hôtel à Paris': 'Address or hotel in Paris', 'Adresse, hôtel, aéroport ou gare': 'Address, hotel, airport or station', 'Date': 'Date', 'Heure': 'Time', 'Durée': 'Duration', 'Passagers': 'Passengers', 'Bagages': 'Luggage', 'Gamme': 'Class',
     'En soute': 'Hold luggage', 'Grandes valises': 'Large suitcases', 'En cabine': 'Cabin', 'Bagages à main': 'Hand luggage', 'Plus : En soute': 'More: hold luggage', 'Moins : En soute': 'Less: hold luggage', 'Plus : En cabine': 'More: cabin', 'Moins : En cabine': 'Less: cabin',
     'Au-delà de 2 bagages en soute et 2 en cabine, nous vous réservons un Van.': 'Beyond 2 hold and 2 cabin bags, we book you a Van.',
-    'Confort': 'Comfort', 'Business': 'Business', 'Signature': 'Signature', 'Van': 'Van', 'Van VIP': 'VIP Van', 'Sprinter VIP': 'VIP Sprinter', 'Groupe': 'Group',
+    'Confort': 'Comfort', 'Business': 'Business', 'First': 'First', 'Van': 'Van', 'Van VIP': 'VIP Van', 'Sprinter VIP': 'VIP Sprinter', 'Groupe': 'Group',
     'Tesla ou Mercedes Classe C · 3 passagers · 2 soute + 2 cabine': 'Tesla or Mercedes C-Class · 3 passengers · 2 hold + 2 cabin', 'Mercedes Classe E · 3 passagers · 2 soute + 2 cabine': 'Mercedes E-Class · 3 passengers · 2 hold + 2 cabin',
     'Mercedes Classe S récente · 3 passagers · 2 soute + 2 cabine': 'Latest Mercedes S-Class · 3 passengers · 2 hold + 2 cabin', 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux': 'Mercedes V-Class · up to 7 passengers · bulky luggage',
     'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · tarif sur mesure': 'VIP-fitted Mercedes V-Class · up to 7 passengers · bespoke rate', 'Mercedes Sprinter aménagé VIP · groupes et délégations · tarif sur mesure': 'VIP-fitted Mercedes Sprinter · groups and delegations · bespoke rate',
@@ -411,9 +411,9 @@
     'Voir mes trajets': 'View my journeys', 'Réserver un autre trajet': 'Book another journey', 'Vérifiez les champs indiqués.': 'Please check the highlighted fields.', 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.': 'Connection lost. Try again, or write to us on WhatsApp.', 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.': 'Sending failed. Try again, or write to us on WhatsApp.',
     '⇅ Inverser le départ et l’arrivée': '⇅ Swap pick-up and destination', '★ Ajouter à mes adresses': '★ Add to my addresses', 'Suivi de vol, accueil nominatif et temps d’attente offert inclus.': 'Flight tracking, name-board welcome and complimentary waiting time included.',
     'Votre chauffeur reste à vos côtés': 'Your chauffeur stays by your side', 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.': 'He waits for you between each stop. You can change the programme or extend it from your space, at any time.',
-    '20 km inclus par heure : 100 km la demi-journée, 200 km par jour. Au-delà, le kilomètre est facturé au tarif de la gamme : Confort 2,50 €, Business 3,13 €, Signature 5,63 €, Van 3,50 €.': '20 km included per hour: 100 km for a half day, 200 km per day. Beyond that, each kilometre is charged at the range rate: Comfort €2.50, Business €3.13, Signature €5.63, Van €3.50.',
+    '20 km inclus par heure : 100 km la demi-journée, 200 km par jour. Au-delà, le kilomètre est facturé au tarif de la gamme : Confort 2,50 €, Business 3,13 €, First 5,63 €, Van 3,50 €.': '20 km included per hour: 100 km for a half day, 200 km per day. Beyond that, each kilometre is charged at the range rate: Comfort €2.50, Business €3.13, First €5.63, Van €3.50.',
     'Supplément': 'Supplement', 'Supplément · mise à disposition': 'Supplement · chauffeur service',
-    'Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, Signature 140 €, Van 100 €.': 'Hours run from the scheduled pick-up to the final drop-off. Beyond the package, 15 minutes’ grace is offered; after that, each hour started is charged at the class hourly rate: Comfort €75, Business €90, Signature €140, Van €100.',
+    'Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, First 140 €, Van 100 €.': 'Hours run from the scheduled pick-up to the final drop-off. Beyond the package, 15 minutes’ grace is offered; after that, each hour started is charged at the class hourly rate: Comfort €75, Business €90, First €140, Van €100.',
     'À l’heure': 'By the hour', 'Demi-journée': 'Half day', 'Journée': 'Full day', 'Plusieurs jours': 'Several days', 'dès 3 h': 'from 3 h', '10 h · 200 km / jour': '10 h · 200 km / day', 'Le même chauffeur, du premier au dernier jour': 'The same chauffeur, from first to last day',
     'Sprinter, minibus ou autocar, avec une berline pour vos invités d’honneur si vous le souhaitez. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.': 'Sprinter, minibus or coach, with a sedan for your guests of honour if you wish. Your quote usually arrives within 30 minutes, by WhatsApp and e-mail.',
     'Messages': 'Messages', 'Écrivez à votre chauffeur dans votre langue : il lit votre message traduit, et ses réponses vous arrivent traduites. Aucun numéro n’est échangé.': 'Write to your chauffeur in your language: they read your message translated, and their replies reach you translated. No phone numbers are exchanged.',
@@ -453,8 +453,8 @@
     'Plusieurs véhicules : horaires ou destinations différents, et un confort de berline pour chacun.': 'Several vehicles: different times or destinations, and sedan comfort for everyone.',
     'Un Sprinter VIP, un autocar, un convoi sur mesure ?': 'A VIP Sprinter, a coach, a bespoke convoy?', 'Précisez-le en note : la Maison compose la flotte exacte avec vous. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.': 'Mention it in the note: the Maison composes the exact fleet with you. Your quote usually arrives within 30 minutes, by WhatsApp and email.'
   });
-  var G_EN = { 'Berline Confort': 'Comfort sedan', 'Berlines Confort': 'Comfort sedans', 'Berline Business': 'Business sedan', 'Berlines Business': 'Business sedans', 'Berline Signature': 'Signature sedan', 'Berlines Signature': 'Signature sedans', 'Vans': 'Vans', 'Sprinters': 'Sprinters', 'Autocar': 'Coach', 'Autocars': 'Coaches' };
-  function fleetEn(t) { return t.replace(/Berlines? (Confort|Business|Signature)|Autocars?/g, function (m) { return G_EN[m] || m; }); }
+  var G_EN = { 'Berline Confort': 'Comfort sedan', 'Berlines Confort': 'Comfort sedans', 'Berline Business': 'Business sedan', 'Berlines Business': 'Business sedans', 'Berline First': 'First sedan', 'Berlines First': 'First sedans', 'Vans': 'Vans', 'Sprinters': 'Sprinters', 'Autocar': 'Coach', 'Autocars': 'Coaches' };
+  function fleetEn(t) { return t.replace(/Berlines? (Confort|Business|First)|Autocars?/g, function (m) { return G_EN[m] || m; }); }
   /* Inscription entreprise et profil de l'entreprise. */
   var EN_CO = {
     'Particulier': 'Individual', 'Entreprise': 'Company', 'Société': 'Company', 'Votre fonction · facultatif': 'Your position · optional',
@@ -1319,7 +1319,7 @@
     est: ['Gare de l’Est', [48.8768, 2.3592], 'Gare de l’Est'], stl: ['Gare Saint-Lazare', [48.8763, 2.3254], 'Saint-Lazare'], aus: ['Gare d’Austerlitz', [48.8423, 2.3655], 'Austerlitz']
   };
   var ROUTE_PL = { airport: ['cdg', 'orly', 'lbg'], cdgorly: ['cdg', 'orly'], beauvais: ['bva'], disney: ['disney'], gare: ['nord', 'lyon', 'mtp', 'est', 'stl', 'aus'] };
-  var TIERS = [['c', 'Confort', 'Tesla ou Mercedes Classe C · 3 passagers · 2 soute + 2 cabine', 'g-confort.jpg'], ['e', 'Business', 'Mercedes Classe E · 3 passagers · 2 soute + 2 cabine', 'g-business.jpg'], ['s', 'Signature', 'Mercedes Classe S récente · 3 passagers · 2 soute + 2 cabine', 'g-signature.jpg'], ['v', 'Van', 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux', 'g-van.jpg'], ['w', 'Van VIP', 'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · tarif sur mesure', 'g-van.jpg'], ['p', 'Sprinter VIP', 'Mercedes Sprinter aménagé VIP · groupes et délégations · tarif sur mesure', ''], ['g', 'Groupe', 'Sprinter, minibus ou autocar · 8 passagers et plus', '']];
+  var TIERS = [['c', 'Confort', 'Tesla ou Mercedes Classe C · 3 passagers · 2 soute + 2 cabine', 'g-confort.jpg'], ['e', 'Business', 'Mercedes Classe E · 3 passagers · 2 soute + 2 cabine', 'g-business.jpg'], ['s', 'First', 'Mercedes Classe S récente · 3 passagers · 2 soute + 2 cabine', 'g-signature.jpg'], ['v', 'Van', 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux', 'g-van.jpg'], ['w', 'Van VIP', 'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · tarif sur mesure', 'g-van.jpg'], ['p', 'Sprinter VIP', 'Mercedes Sprinter aménagé VIP · groupes et délégations · tarif sur mesure', ''], ['g', 'Groupe', 'Sprinter, minibus ou autocar · 8 passagers et plus', '']];
   var TIER_L = {}; TIERS.forEach(function (t) { TIER_L[t[0]] = t[1]; });
   var DURS = [['hour', 'À l’heure', 'dès 3 h'], ['half', 'Demi-journée', '5 h · 100 km'], ['day', 'Journée', '10 h · 200 km'], ['days', 'Plusieurs jours', '10 h · 200 km / jour']];
   var PAXS = [['1-3', '1 – 3'], ['4-7', '4 – 7'], ['8+', '8 et +']];
@@ -1358,7 +1358,7 @@
   }
   /* Groupes (8 passagers et plus) : la Maison propose trois compositions de flotte, comme sur le site. */
   var G_CAP = { c: 3, e: 3, s: 3, v: 7, sp: 16, mb: 30, ac: 50 };
-  var G_NAME = { c: ['Berline Confort', 'Berlines Confort'], e: ['Berline Business', 'Berlines Business'], s: ['Berline Signature', 'Berlines Signature'], v: ['Van', 'Vans'], sp: ['Sprinter', 'Sprinters'], mb: ['Minibus', 'Minibus'], ac: ['Autocar', 'Autocars'] };
+  var G_NAME = { c: ['Berline Confort', 'Berlines Confort'], e: ['Berline Business', 'Berlines Business'], s: ['Berline First', 'Berlines First'], v: ['Van', 'Vans'], sp: ['Sprinter', 'Sprinters'], mb: ['Minibus', 'Minibus'], ac: ['Autocar', 'Autocars'] };
   var G_PATH = {
     c: 'M10 60 L11 50 Q13 45 22 44 L50 41 Q66 28 88 25 L118 25 Q140 27 166 40 L180 43 Q189 45 190 52 L190 60', e: 'M10 60 L11 50 Q13 45 22 44 L54 41 Q68 29 86 26 L120 26 Q136 27 150 39 L178 42 Q189 44 190 52 L190 60',
     s: 'M6 60 L7 50 Q9 44 20 43 L52 40 Q68 26 88 23 L128 23 Q146 24 160 38 L184 41 Q194 43 195 51 L195 60', v: 'M8 60 L9 34 Q10 22 24 21 L160 20 Q172 20 178 30 L188 44 Q192 47 192 54 L192 60',
@@ -1371,7 +1371,7 @@
     var nv = Math.ceil(need / 7);
     var multi = nv <= 6 ? Array(nv).fill('v') : (need <= 32 ? ['sp', 'sp'] : ['mb'].concat(Array(Math.ceil((need - 30) / 16)).fill('sp')));
     var rest = Math.max((+B.gPax || 8) - 3, 0), mix = (rest <= 7 ? ['v'] : rest <= 16 ? ['sp'] : rest <= 30 ? ['mb'] : Array(Math.ceil(rest / 50)).fill('ac')).concat([B.gBer || 'e']);
-    var BER = { c: 'Confort', e: 'Business', s: 'Signature' }[B.gBer || 'e'];
+    var BER = { c: 'Confort', e: 'Business', s: 'First' }[B.gBer || 'e'];
     return [
       { k: 'one', list: one, tag: 'Le plus convivial', why: one.length > 1 ? 'Le groupe voyage en peu de véhicules, avec un chef de convoi.' : 'Tout le groupe voyage ensemble : un seul chauffeur, un seul point de rendez-vous.' },
       { k: 'multi', list: multi, tag: 'Le plus souple', why: 'Plusieurs véhicules : horaires ou destinations différents, et un confort de berline pour chacun.' },
@@ -1599,7 +1599,7 @@
     var pdb = prefDriver(); if (pdb) rows.push(['Chauffeur', '★ ' + pdb.name + ' (préféré), sollicité en premier']);
     if (B.flight && d.air) rows.push(['Vol', B.flight.toUpperCase()]);
     if (B.train && d.gare) rows.push(['Train', B.train]);
-    rows.push(['Gamme', d.big ? 'Groupe · ' + fleetOf(groupPick(B).list) + (B.gOpt === 'mix' ? '' : ' · gamme ' + { c: 'Confort', e: 'Business', s: 'Signature' }[B.gBer || 'e']) + ' · tarif sur mesure' : TIER_L[d.tier]]);
+    rows.push(['Gamme', d.big ? 'Groupe · ' + fleetOf(groupPick(B).list) + (B.gOpt === 'mix' ? '' : ' · gamme ' + { c: 'Confort', e: 'Business', s: 'First' }[B.gBer || 'e']) + ' · tarif sur mesure' : TIER_L[d.tier]]);
     rows.push(['Passagers', d.big ? B.gPax + ' passagers' : (PAXS.filter(function (x) { return x[0] === B.pax; })[0] || ['', '1 – 3'])[1]]);
     rows.push(['Bagages', B.bagS + ' en soute · ' + B.bagC + ' en cabine']);
     if (tr) rows.push(['Retour', B.ret ? 'Oui · ' + [B.ret_date, B.ret_time, B.ret_flight].filter(Boolean).join(' · ') : 'Non']);
@@ -1667,8 +1667,8 @@
       h += '<div class="es-grp"><span class="es-lb">Durée</span><div class="es-dur">' + DURS.map(function (x) { return '<button type="button" data-bk="dur" data-v="' + x[0] + '" aria-pressed="' + (B.dur === x[0]) + '"><span>' + x[1] + '</span><span class="sub">' + x[2] + '</span></button>'; }).join('') + '</div>' +
         (B.dur === 'hour' ? stepper('madH', B.madH + ' h', 'Nombre d’heures') : '') + (B.dur === 'days' ? stepper('madD', B.madD + ' j', 'Nombre de jours') : '') +
         '<div class="es-promise"><span class="st">✦</span><span><b>' + (B.dur === 'days' ? 'Le même chauffeur, du premier au dernier jour' : 'Votre chauffeur reste à vos côtés') + '</b><span>' + (B.dur === 'days' ? 'Il connaît votre programme et vos préférences. En cas d’imprévu, la Maison désigne aussitôt un remplaçant, déjà informé de tout : vous êtes prévenu, rien ne s’interrompt.' : 'Il vous attend entre chaque étape. Vous pouvez modifier le programme ou prolonger depuis votre espace, à tout moment.') + '</span></span></div>' +
-        '<span class="es-note" style="font-size:12px">Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, Signature 140 €, Van 100 €.</span>' +
-        '<span class="es-note" style="font-size:12px;display:block;margin-top:6px">20 km inclus par heure : 100 km la demi-journée, 200 km par jour. Au-delà, le kilomètre est facturé au tarif de la gamme : Confort 2,50 €, Business 3,13 €, Signature 5,63 €, Van 3,50 €.</span></div>';
+        '<span class="es-note" style="font-size:12px">Les heures sont décomptées de la prise en charge prévue à la dépose finale. Au-delà du forfait, une tolérance de 15 minutes vous est offerte ; ensuite, toute heure commencée est due au tarif horaire de la gamme : Confort 75 €, Business 90 €, First 140 €, Van 100 €.</span>' +
+        '<span class="es-note" style="font-size:12px;display:block;margin-top:6px">20 km inclus par heure : 100 km la demi-journée, 200 km par jour. Au-delà, le kilomètre est facturé au tarif de la gamme : Confort 2,50 €, Business 3,13 €, First 5,63 €, Van 3,50 €.</span></div>';
     }
     h += '<div class="es-form"><label>Date<input type="date" name="date" min="' + min + '" value="' + esc(B.date) + '">' + err('date') + '</label>' +
       '<label>Heure<input type="time" name="time" value="' + esc(B.time) + '">' + err('time') + '</label></div>';
@@ -1682,7 +1682,7 @@
         var cap = o.list.reduce(function (a, k) { return a + G_CAP[k]; }, 0);
         return '<button type="button" class="es-tier es-fleet" data-bk="gOpt" data-v="' + o.k + '" aria-pressed="' + (B.gOpt === o.k) + '">' + fleetSvg(o.list) + '<span class="tx"><span class="tg">' + o.tag + '</span><span class="n" style="font-size:18px">' + fleetOf(o.list) + '</span><span class="sub">' + o.why + '</span><span class="sub" style="opacity:.7">' + cap + ' places · tarif sur mesure</span></span></button>';
       }).join('') + '</div>';
-      h += '<span class="es-lb" style="margin-top:6px">' + (B.gOpt === 'mix' ? 'Berline des invités d’honneur' : 'Gamme souhaitée') + '</span><div class="es-seg three">' + [['c', 'Confort'], ['e', 'Business'], ['s', 'Signature']].map(function (x) { return '<button type="button" data-bk="gBer" data-v="' + x[0] + '" aria-pressed="' + ((B.gBer || 'e') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      h += '<span class="es-lb" style="margin-top:6px">' + (B.gOpt === 'mix' ? 'Berline des invités d’honneur' : 'Gamme souhaitée') + '</span><div class="es-seg three">' + [['c', 'Confort'], ['e', 'Business'], ['s', 'First']].map(function (x) { return '<button type="button" data-bk="gBer" data-v="' + x[0] + '" aria-pressed="' + ((B.gBer || 'e') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
       h += '<div class="es-promise"><span class="st">✦</span><span><b>Un Sprinter VIP, un autocar, un convoi sur mesure ?</b><span>Précisez-le en note : la Maison compose la flotte exacte avec vous. Votre proposition chiffrée arrive en général sous 30 minutes, par WhatsApp et e-mail.</span></span></div>';
     }
     else h += '<div class="es-tiers">' + TIERS.filter(function (t) { return t[0] !== 'g'; }).map(function (t) {

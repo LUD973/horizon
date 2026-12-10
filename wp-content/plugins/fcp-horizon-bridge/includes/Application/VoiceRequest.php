@@ -49,7 +49,7 @@ final class VoiceRequest
             . 'Intentions : "transfer" = aller d’un point A à un point B (aéroport, gare, adresse) ; "dispo" = un chauffeur à disposition pendant des heures ou des jours ; '
             . '"concierge" = tout le reste que la Maison organise (restaurant, voyage, hôtel, billets, expérience, événement) ; "other" = question ou message sans demande précise. '
             . 'Pour une arrivée en avion ou en train, l’heure est l’heure d’arrivée annoncée et le lieu de départ est l’aéroport ou la gare. Les numéros de vol s’écrivent sans espace (ex. AF1234). '
-            . 'Gammes : c = Confort, e = Business, s = Signature (Classe S), v = Van (Classe V) ; ne remplis "tier" que si le client en parle. '
+            . 'Gammes : c = Confort, e = Business, s = First (Classe S, anciennement « Signature »), v = Van (Classe V) ; ne remplis "tier" que si le client en parle. '
             . 'Mise à disposition : "dur" = hour (à l’heure, "hours" = nombre d’heures, 3 minimum), half (demi-journée), day (journée), days (plusieurs jours, "days" = nombre de jours). '
             . 'Réponds UNIQUEMENT avec ce JSON : {"intent":"","origin":"adresse telle que dite","origin_place":"","destination":"","destination_place":"","date":"AAAA-MM-JJ","time":"HH:MM",'
             . '"flight":"","train":"","passengers":null,"bags":null,"tier":"","dur":"","hours":null,"days":null,"return_date":"","return_time":"","return_flight":"","children_ages":[],'

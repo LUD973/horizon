@@ -616,7 +616,7 @@ var EXCS = [
   { k: 'mesure', n: 'Votre journée sur mesure', h: 0, km: 0, P: null, d: 'Châteaux de la Loire, Normandie, Mont-Saint-Michel, Chantilly ou votre propre itinéraire : la Maison vous adresse un tarif sur mesure.' }
 ];
 function guideFee(x) { return x.h <= 6 ? 300 : 450; }
-var TIER_NAMES = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
+var TIER_NAMES = { c: 'Confort', e: 'Business', s: 'First', v: 'Van' };
 function eur(n) { return String(n.toFixed(2)).replace('.', ',') + ' €'; }
 function cardStyle(on) { return { sel: on ? 'true' : 'false', bg: on ? '#0B1F3A' : '#FFFFFF', fg: on ? '#F6F1E7' : '#0B1F3A', border: on ? '#0B1F3A' : 'rgba(11,31,58,.2)' }; }
 function tourOf(S) { return TOURS.filter(function (t) { return t.k === S.bTour; })[0] || TOURS[0]; }

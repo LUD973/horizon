@@ -9,7 +9,7 @@ class Component extends DCLogic {
     const S = this.state;
     const H = { c: 75, e: 90, s: 140, v: 100 }, R = { c: 2.50, e: 3.13, s: 5.63, v: 3.50 };
     const BASE = { 'Demi-journée': { c: 375, e: 450, s: 700, v: 500 }, 'Journée': { c: 750, e: 900, s: 1400, v: 1000 } };
-    const N = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
+    const N = { c: 'Confort', e: 'Business', s: 'First', v: 'Van' };
     const t = S.tier;
     const fmt = n => n.toLocaleString('fr-FR') + ' €';
     const on = (a) => ({ bg: a ? '#0B1F3A' : '#FFFFFF', fg: a ? '#F6F1E7' : '#0B1F3A', border: a ? '#0B1F3A' : 'rgba(11,31,58,.2)', sel: a ? 'true' : 'false' });
@@ -635,7 +635,7 @@ var EXCS = [
   { k: 'mesure', n: 'Votre journée sur mesure', h: 0, km: 0, P: null, d: 'Mont-Saint-Michel, Chantilly, Vaux-le-Vicomte ou votre propre itinéraire : la Maison vous adresse un tarif sur mesure.' }
 ];
 function guideFee(x) { return x.h <= 6 ? 300 : 450; }
-var TIER_NAMES = { c: 'Confort', e: 'Business', s: 'Signature', v: 'Van' };
+var TIER_NAMES = { c: 'Confort', e: 'Business', s: 'First', v: 'Van' };
 function eur(n) { return String(n.toFixed(2)).replace('.', ',') + ' €'; }
 function cardStyle(on) { return { sel: on ? 'true' : 'false', bg: on ? '#0B1F3A' : '#FFFFFF', fg: on ? '#F6F1E7' : '#0B1F3A', border: on ? '#0B1F3A' : 'rgba(11,31,58,.2)' }; }
 function tourOf(S) { return TOURS.filter(function (t) { return t.k === S.bTour; })[0] || TOURS[0]; }

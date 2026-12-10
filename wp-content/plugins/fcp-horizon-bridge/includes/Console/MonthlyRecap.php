@@ -30,7 +30,7 @@ final class MonthlyRecap
         'airport' => 'Transfert aéroport', 'station' => 'Transfert gare', 'transfer' => 'Transfert', 'city' => 'Trajet en ville', 'ville' => 'Trajet en ville',
         'hourly' => 'Mise à disposition', 'tour' => 'City tour', 'excursion' => 'Excursion', 'event' => 'Événement', 'group' => 'Groupe',
     ];
-    private const RANGES = ['c' => 'Confort', 'e' => 'Business', 's' => 'Signature', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'];
+    private const RANGES = ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'];
 
     public function __construct(private Config $config)
     {

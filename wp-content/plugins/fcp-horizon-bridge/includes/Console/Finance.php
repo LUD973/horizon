@@ -61,7 +61,7 @@ final class Finance
 
     /**
      * Part du chauffeur lue dans la grille de sous-traitance, quand la course y correspond
-     * (gamme Business, Signature ou Van ; Paris intra-muros, aéroports parisiens, CDG ↔ Orly, mise à disposition).
+     * (gamme Business, First ou Van ; Paris intra-muros, aéroports parisiens, CDG ↔ Orly, mise à disposition).
      *
      * @param array<string,mixed> $flex
      * @param array<string,mixed> $details  enquiry_details (origin, destination)

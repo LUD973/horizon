@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.5] — La gamme Classe S s’appelle désormais « First »
+
+- Le nom « Signature » est réservé au statut de membre le plus élevé ; la gamme de véhicule Mercedes Classe S devient « First » partout : site, Mon espace, console, grilles de tarifs, reçus, ordres de mission, récapitulatifs, application chauffeur.
+- Seul le libellé change : le code interne de la gamme reste `s`, les tarifs et les réservations existantes ne sont pas touchés.
+
 ## [plugin 0.66.4] — Carton d’invitation dans la lettre de bienvenue
 
 - La lettre reçue par une personne recommandée s’ouvre sur le carton « Invitation personnelle — de la part de [Nom] », avec la société le cas échéant (bleu nuit et or, compatible Gmail, Outlook et Apple Mail).
