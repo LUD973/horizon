@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.7] — Comptes préparés : la recommandation s’y rattache
+
+- La Maison peut préparer le compte d’un invité avant sa recommandation (Nouveau client, invitation décochée) et régler son statut, ses attentions et son tarif.
+- Quand cette personne arrive ensuite par le lien d’invitation d’un client et s’inscrit ou se connecte avec le même e-mail, la recommandation se rattache à son compte préparé : la fiche le note, et sa lettre de bienvenue nomme la personne qui l’a recommandée.
+- Garde-fous : seulement pour un compte jamais ouvert, sans course passée, et pas déjà recommandé ; la première recommandation reste la bonne. Aucun rattachement par téléphone seul (personne ne peut réclamer le compte d’un autre).
+- Mon espace : carte « Préparé pour vous par la Maison » (statut, attentions offertes, tarif préférentiel, qui l’a recommandé). Les consignes internes (discrétion, note, étiquettes) n’y apparaissent jamais.
+- Console : repère « Compte préparé » dans la liste et sur la fiche ; première connexion notée dans l’historique.
+
 ## [plugin 0.66.6] — Console : clients classés, fiche client enrichie, recherche unique, page « Aujourd’hui »
 
 - **Clients** : onglets Tous · Particuliers · Sociétés (collaborateurs rangés sous leur société), filtres statut, étiquette et dernière course, tris (montant réglé sur 12 mois, nombre de courses, dernière course, nom), vues enregistrées par membre de l’équipe. Recherche instantanée dans la liste.

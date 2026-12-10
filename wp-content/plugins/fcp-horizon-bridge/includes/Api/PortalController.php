@@ -137,6 +137,7 @@ final class PortalController
             if ($contact === null) {
                 return $done; // Même réponse : on ne révèle pas si un compte existe.
             }
+            $this->attachReferral((string) $contact['id'], (string) $request->get_param('de'), (string) $request->get_param('locale') === 'en' ? 'en' : 'fr');
             $this->sendCode($contact, $email);
         } catch (\Throwable $e) {
             Logger::error('Portal login failed', ['error' => $e->getMessage()]);
@@ -230,6 +231,10 @@ final class PortalController
                 }
                 // Venu de lui-même : la lettre de bienvenue part après sa première connexion (adresse prouvée).
                 update_option('fcp_welcome_' . md5($id), ['lang' => $locale, 'company' => $company], false);
+            }
+            else {
+                // Compte déjà préparé par la Maison : la recommandation s'y rattache s'il n'a jamais été ouvert.
+                $this->attachReferral((string) $contact['id'], (string) $request->get_param('de'), $locale);
             }
             $hash = $this->sendCode($contact, $email);
             if ($isCompany) {
@@ -347,8 +352,92 @@ final class PortalController
     }
 
     /** Première connexion d'un client venu de lui-même : lettre de bienvenue de la Maison, une seule fois. */
+    /**
+     * Le lien d'invitation d'un client (?de=) arrive sur un compte que la Maison a déjà préparé (statut, attentions,
+     * tarif) : la recommandation s'y rattache, la fiche le note, et la lettre de bienvenue nommera la personne qui l'a
+     * recommandé à sa première connexion. Sans effet sur un compte déjà ouvert, un client qui a déjà voyagé
+     * ou une personne déjà recommandée : la première recommandation reste la bonne.
+     */
+    private function attachReferral(string $contactId, string $deCode, string $locale): void
+    {
+        if ($contactId === '' || !preg_match('/^[a-z2-9]{8}$/', strtolower($deCode))) {
+            return;
+        }
+        try {
+            $prof = \FCP\Horizon\Console\ClientDesk::read('c', $contactId);
+            $already = (string) get_option(\FCP\Horizon\Application\WelcomeEmail::referrerKey($contactId), '') !== '';
+            $rides = (int) ((new \FCP\Horizon\Console\ClientInsights($this->config))->all()['c'][$contactId]['rides'] ?? 0);
+            if (!\FCP\Horizon\Domain\ClientProfile::isPreparedGuest($prof, $rides, $already)) {
+                return;
+            }
+            $who = \FCP\Horizon\Application\Recommendation::lookup($deCode, $this->repo(), new \FCP\Horizon\Data\SupabaseClient($this->config));
+            if ($who === null || ($who['contact'] ?? '') === $contactId) {
+                return;
+            }
+            \FCP\Horizon\Application\Recommendation::record($contactId, $deCode, $who, $locale === 'en');
+            $name = \FCP\Horizon\Application\Recommendation::display((string) ($who['person'] ?? ''), (string) ($who['company'] ?? ''));
+            $prof = \FCP\Horizon\Domain\ClientProfile::log($prof, 'Recommandé par ' . $name . ' (lien d’invitation, compte préparé)', 'Mon espace', wp_date('Y-m-d'));
+            update_option(\FCP\Horizon\Domain\ClientProfile::key('c', $contactId), $prof, false);
+            // Lettre de bienvenue à la première connexion, sauf si la Maison l'a déjà envoyée elle-même.
+            if ((string) get_option('fcp_inv_' . md5($contactId), '') === '' && get_option('fcp_welcome_' . md5($contactId)) === false) {
+                update_option('fcp_welcome_' . md5($contactId), ['lang' => $locale, 'company' => ''], false);
+            }
+            Logger::info('Recommandation rattachée à un compte préparé', ['contact' => $contactId]);
+        } catch (\Throwable $e) {
+            Logger::error('Recommandation non rattachée', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Ce que la Maison a préparé pour ce client et qu'il peut voir : statut, attentions offertes, tarif négocié,
+     * et la personne qui l'a recommandé. Jamais la note interne, les étiquettes ni les consignes de l'équipe.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function preparedFor(string $contactId, bool $en): ?array
+    {
+        try {
+            $prof = \FCP\Horizon\Console\ClientDesk::read('c', $contactId);
+            $rows = (new \FCP\Horizon\Data\SupabaseClient($this->config))->select('contacts', ['id' => 'eq.' . $contactId, 'select' => 'client_tier', 'limit' => '1']);
+            $tier = \FCP\Horizon\Domain\ClientTier::tier($rows[0]['client_tier'] ?? null);
+            $perks = \FCP\Horizon\Domain\ClientProfile::clientPerks($prof, $en);
+            $neg = \FCP\Horizon\Domain\Pricing\Negotiated::get('c:' . $contactId);
+            $pct = $neg['on'] ? (float) $neg['pct'] : 0.0;
+            if ($pct > 0) {
+                $p = rtrim(rtrim(number_format($pct, 1, ',', ''), '0'), ',');
+                $perks[] = $en ? 'Your preferential rate: ' . $p . '% off every trip' : 'Votre tarif préférentiel : −' . $p . ' % sur chaque trajet';
+            }
+            $label = in_array($tier, ['silver', 'gold', 'black', 'vip'], true) ? \FCP\Horizon\Domain\ClientTier::TIERS[$tier][0] : '';
+            if ($label === '' && $perks === []) {
+                return null;
+            }
+            return [
+                'status'   => $label !== '' && $en ? str_replace(['Membre ', 'Black'], ['', 'Signature'], $label) . ' member' : $label,
+                'perks'    => $perks,
+                'until'    => $prof['until'] !== '' ? \FCP\Horizon\Domain\ClientProfile::frDate($prof['until']) : '',
+                'referrer' => \FCP\Horizon\Application\WelcomeEmail::cleanReferrer((string) get_option(\FCP\Horizon\Application\WelcomeEmail::referrerKey($contactId), '')),
+            ];
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Première connexion à Mon espace : notée sur la fiche (et ferme la porte aux rattachements tardifs). */
+    private function markSeen(string $contactId): void
+    {
+        $prof = \FCP\Horizon\Console\ClientDesk::read('c', $contactId);
+        if ($prof['seen'] !== '') {
+            return;
+        }
+        $prof['seen'] = wp_date('Y-m-d');
+        $prof = \FCP\Horizon\Domain\ClientProfile::log($prof, 'Première connexion à Mon espace', 'Mon espace', $prof['seen']);
+        $prof['seen'] = wp_date('Y-m-d');
+        update_option(\FCP\Horizon\Domain\ClientProfile::key('c', $contactId), $prof, false);
+    }
+
     private function welcomeOnce(string $contactId): void
     {
+        $this->markSeen($contactId);
         $key = 'fcp_welcome_' . md5($contactId);
         $w = get_option($key);
         if (!is_array($w)) {
@@ -595,6 +684,7 @@ final class PortalController
             'features' => ['book' => true, 'chat' => true, 'pay' => $this->payLive()],
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== ''],
             'accounts' => $accounts,
+            'welcome'  => $this->preparedFor($contactId, (string) ($contact['preferred_language'] ?? '') === 'en'),
             'catalog'  => \FCP\Horizon\Domain\Pricing\PriceCalculator::catalog(),
             'company_options' => CompanyProfile::options(),
             'lang'     => in_array((string) ($contact['preferred_language'] ?? ''), ['fr', 'en'], true) ? (string) $contact['preferred_language'] : '',

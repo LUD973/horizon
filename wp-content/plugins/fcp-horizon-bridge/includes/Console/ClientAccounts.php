@@ -91,6 +91,7 @@ final class ClientAccounts
             // Fiche client de la Console : préférences à bord lisibles, une par ligne.
             'prefsList' => ClientPreferences::lines(ClientPreferences::normalize($c['portal_preferences'] ?? [])),
             'tags'    => ClientDesk::cached('c', (string) $c['id'])['tags'],
+            'seen'    => ClientDesk::cached('c', (string) $c['id'])['seen'],
             'stats'   => $stat($ins['c'][(string) $c['id']] ?? null),
         ], $rows);
         // Sociétés et partenaires, avec leurs membres rangés dessous (onglet « Sociétés » de la liste).

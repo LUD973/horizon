@@ -26,6 +26,16 @@ final class ClientProfile
     /** Statuts d'une société (Corporate). Ceux d'un particulier restent dans contacts.client_tier. */
     public const ORG_TIERS = ['' => 'Aucun', 'access' => 'Access', 'business' => 'Business', 'executive' => 'Executive', 'signature' => 'Signature', 'bespoke' => 'Bespoke'];
 
+    /** Attentions que le client voit dans Mon espace (les autres sont des consignes internes : discrétion, règlement). */
+    public const CLIENT_FACING = [
+        'greeter'     => ['Greeter offert à Roissy-CDG et Orly', 'Complimentary Greeter at Roissy-CDG and Orly'],
+        'wait_ext'    => ['Attente prolongée offerte (30 min)', 'Extended complimentary waiting time (30 min)'],
+        'pref_driver' => ['Votre chauffeur attitré, dès qu’il est disponible', 'Your own chauffeur, whenever available'],
+        'child_seat'  => ['Siège enfant toujours prévu', 'Child seat always on board'],
+        'welcome'     => ['Une attention vous attend à bord', 'A small gift awaits you on board'],
+        'deferred'    => ['Règlement en fin de mois', 'Settlement at the end of the month'],
+    ];
+
     public const TAGS_MAX = 12;
     public const TAG_MAX = 30;
     public const NOTE_MAX = 1500;
@@ -39,7 +49,7 @@ final class ClientProfile
     /** @return array{tags:array<int,string>,options:array<string,bool>,note:string,birthday:string,until:string,tier:string,history:array<int,array{at:string,by:string,txt:string}>} */
     public static function empty(): array
     {
-        return ['tags' => [], 'options' => [], 'note' => '', 'birthday' => '', 'until' => '', 'tier' => '', 'history' => []];
+        return ['tags' => [], 'options' => [], 'note' => '', 'birthday' => '', 'until' => '', 'tier' => '', 'seen' => '', 'history' => []];
     }
 
     /**
@@ -65,6 +75,8 @@ final class ClientProfile
         $p['until'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $u) ? $u : '';
         $t = is_string($raw['tier'] ?? null) ? $raw['tier'] : '';
         $p['tier'] = isset(self::ORG_TIERS[$t]) ? $t : '';
+        $seen = is_string($raw['seen'] ?? null) ? $raw['seen'] : '';
+        $p['seen'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $seen) ? $seen : '';
         foreach (is_array($raw['history'] ?? null) ? $raw['history'] : [] as $h) {
             if (is_array($h) && is_string($h['txt'] ?? null) && $h['txt'] !== '') {
                 $p['history'][] = ['at' => (string) ($h['at'] ?? ''), 'by' => self::text($h['by'] ?? '', 60), 'txt' => self::text($h['txt'], 200)];
@@ -193,6 +205,27 @@ final class ClientProfile
             }
         }
         return $out;
+    }
+
+    /** @return array<int,string> attentions visibles du client, dans sa langue */
+    public static function clientPerks(array $p, bool $en = false): array
+    {
+        $out = [];
+        foreach (self::CLIENT_FACING as $k => $l) {
+            if (!empty($p['options'][$k])) {
+                $out[] = $l[$en ? 1 : 0];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Compte préparé par la Maison et jamais ouvert : une recommandation peut encore s'y rattacher.
+     * Un client qui s'est déjà connecté ou a déjà voyagé avec la Maison n'est pas « apporté » par un autre.
+     */
+    public static function isPreparedGuest(array $p, int $rides, bool $alreadyReferred): bool
+    {
+        return !$alreadyReferred && ($p['seen'] ?? '') === '' && $rides === 0;
     }
 
     /** Jours avant le prochain anniversaire (0 = aujourd'hui), ou null. */

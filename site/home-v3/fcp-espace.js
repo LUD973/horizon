@@ -123,6 +123,10 @@
     '#fcp-espace .es-pg{padding:calc(44px + env(safe-area-inset-top)) 16px 24px;display:flex;flex-direction:column;gap:16px}',
     '#fcp-espace .es-pg h1{font-size:34px;margin:0 8px;line-height:1.1}',
     '#fcp-espace .es-back{align-self:flex-start;background:none;border:0;font-family:inherit;font-size:13px;color:var(--gold-t);cursor:pointer;padding:4px 8px;margin-bottom:-6px}',
+    '#fcp-espace .es-perks{gap:8px;border-left:3px solid var(--gold)}',
+    '#fcp-espace .es-perkl{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}',
+    '#fcp-espace .es-perkl li{position:relative;padding-left:18px;font-size:14px;line-height:1.45}',
+    '#fcp-espace .es-perkl li:before{content:"✦";position:absolute;left:0;top:0;color:var(--gold-t);font-size:11px}',
     '#fcp-espace .es-next{margin:-48px 0 0;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(5,14,31,.16);padding:18px;display:flex;flex-direction:column;gap:14px}',
     '#fcp-espace .es-next .t{font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;line-height:1.05}',
     '#fcp-espace .es-chipst{font-size:11px;padding:4px 10px;border-radius:12px;background:rgba(176,141,79,.15);color:var(--gold-t);white-space:nowrap}',
@@ -1102,6 +1106,16 @@
       '<button type="button" class="es-link" data-act="cplater" style="align-self:center">Plus tard</button></form></div>';
   }
 
+  // Ce que la Maison a préparé pour ce client : statut, attentions offertes, tarif préférentiel, et qui l'a recommandé.
+  function perksCard() {
+    var W = S.me && S.me.welcome, a = S.me && acc();
+    if (!W || (a && a.kind && a.kind !== 'personal')) return '';
+    return '<div class="es-card es-perks"><span class="es-k">' + (CL.en ? 'Prepared for you by the Maison' : 'Préparé pour vous par la Maison') + '</span>' +
+      (W.status ? '<span class="es-serif" style="font-size:24px;color:var(--navy)">' + esc(W.status) + '</span>' + (W.until ? '<span class="es-meta">' + (CL.en ? 'Guaranteed until ' : 'Garanti jusqu’au ') + esc(W.until) + '</span>' : '') : '') +
+      (W.perks && W.perks.length ? '<ul class="es-perkl">' + W.perks.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (W.referrer ? '<span class="es-meta" style="font-style:italic">' + (CL.en ? 'You joined us on the recommendation of ' : 'Vous nous avez rejoints sur la recommandation de ') + esc(W.referrer) + '.</span>' : '') + '</div>';
+  }
+
   function secHome() {
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
     var up = upcoming(), n = up[0], h = '';
@@ -1119,7 +1133,7 @@
     if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
-    var side = coCard() + selCard() + todo() + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
+    var side = perksCard() + coCard() + selCard() + todo() + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
     return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
   }
 
@@ -2325,7 +2339,7 @@
     var email = (f.querySelector('input[name="email"]').value || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { set({ email: email, err: 'Indiquez une adresse e-mail valide.' }); return; }
     set({ email: email, busy: true, err: '' });
-    api('login', { method: 'POST', body: { email: email } }).then(function (j) {
+    api('login', { method: 'POST', body: REF ? { email: email, de: REF.code, locale: CL.lang } : { email: email } }).then(function (j) {
       if (j.ok) set({ busy: false, view: 'sent' }); else set({ busy: false, err: j.message || 'L’envoi n’a pas abouti. Réessayez.' });
     }).catch(function () { set({ busy: false, err: 'L’envoi n’a pas abouti. Réessayez.' }); });
   }

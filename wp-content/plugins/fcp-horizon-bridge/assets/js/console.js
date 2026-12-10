@@ -1287,6 +1287,7 @@
       var h = '<button class="x" data-act="close" aria-label="Fermer">×</button><div class="fcpc-sub">Fiche client</div>' +
         '<h2 style="font-size:28px;margin:6px 0 6px">' + esc(name) + '</h2><div>' + '<span class="fcpc-tag">' + (c.type === 'company' ? 'Entreprise' : 'Particulier') + '</span>' + (tl && c.tier !== 'standard' ? ' <span class="fcpc-tag gold">' + esc(tl.label) + '</span>' : '') + '</div>' +
         '<div class="fcpc-sub" style="margin-top:6px">' + esc(['Client depuis le ' + (c.since || '—'), c.referred_by ? 'recommandé par ' + c.referred_by : '', c.lang === 'en' ? 'English' : 'Français'].filter(Boolean).join(' · ')) + '</div>' +
+        (c.seen || (c.stats || {}).rides ? '' : '<div class="fcpc-attn" style="margin-top:10px"><b>Compte préparé, pas encore ouvert.</b> ' + (c.referred_by ? 'Il retrouvera son statut et ses attentions à sa première connexion.' : 'S’il arrive par le lien d’invitation d’un client, la recommandation s’y rattachera d’elle-même.') + '</div>') +
         '<div class="fcpc-acts" style="margin-top:14px">' + (c.phone ? '<a class="fcpc-btn sm" href="tel:' + esc(c.phone.replace(/\s/g, '')) + '">Appeler</a><a class="fcpc-btn sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits(c.phone) + '">WhatsApp</a>' : '') + (c.email ? '<a class="fcpc-btn sm" href="mailto:' + esc(c.email) + '">E-mail</a>' : '') +
         (canCreate ? '<button class="fcpc-btn sm gold" data-clbook="' + esc(id) + '">Nouvelle course</button>' : '') + '</div>' +
         (S.deskP && S.deskP.id === id ? deskBlocks('c', id, S.deskP, statusHtml) : '<p class="fcpc-note">Chargement de la fiche…</p>') +
@@ -2112,7 +2113,8 @@
         '<label class="fcpc-f"><span>Statut</span><select id="cl-tier">' + (S.clTiers || [{ id: 'standard', label: 'Client' }]).map(function (x) { return '<option value="' + x.id + '"' + (D.tier === x.id ? ' selected' : '') + (x.manager && !S.clMgr ? ' disabled' : '') + '>' + esc(x.label) + (x.manager ? ' (membership)' : '') + '</option>'; }).join('') + '</select></label></div>' +
         '<div class="fcpc-grid">' + fl('referred_by', 'Recommandé par (facultatif)', 'text', 'M. Lambert, Mme Durand…') + '</div>' +
         '<p class="fcpc-note" style="margin:2px 0 8px">S’il est renseigné, l’e-mail de bienvenue nomme et remercie la personne qui a recommandé la Maison.</p>' +
-        '<label class="fcpc-ck" style="margin:4px 0 10px"><input type="checkbox" id="cl-invite" checked> Envoyer tout de suite son invitation à Mon espace (e-mail de bienvenue)</label>' +
+        '<label class="fcpc-ck" style="margin:4px 0 4px"><input type="checkbox" id="cl-invite" checked> Envoyer tout de suite son invitation à Mon espace (e-mail de bienvenue)</label>' +
+        '<p class="fcpc-note" style="margin:0 0 10px">Décochez pour <b>préparer son compte</b> : réglez son statut, ses attentions et son tarif dans sa fiche. Quand un client le recommandera par son lien d’invitation, la recommandation se rattachera à ce compte (même e-mail) et il trouvera tout prêt à sa première connexion.</p>' +
         '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="cl-save">Créer le compte</button><button class="fcpc-btn" data-act="cl-cancel">Annuler</button></div></div>';
     }
     h += '<div class="fcpc-cltabs">' + [['all', 'Tous', all.length + orgs.length], ['ind', 'Particuliers', nInd], ['org', 'Sociétés', orgs.length]].map(function (x) { return '<button class="' + (f.type === x[0] ? 'on' : '') + '" data-cltype-tab="' + x[0] + '">' + x[1] + ' · ' + x[2] + '</button>'; }).join('') + '</div>' +
@@ -2123,7 +2125,7 @@
     var line = function (r, child) {
       var st = r.s || {};
       return '<tr class="click' + (child ? ' child' : '') + '" ' + (r.kind === 'o' ? 'data-org="' : 'data-client="') + esc(r.id) + '"><td>' + (child ? '<span class="fcpc-arrow">↳</span> ' : '') + '<b>' + esc(r.name) + '</b>' +
-        (r.kind === 'o' ? ' <span class="fcpc-note" style="margin:0">· ' + (r.type === 'partner' ? 'partenaire' : 'société') + '</span>' : (child && r.sub ? ' <span class="fcpc-note" style="margin:0">· ' + esc(r.sub) + '</span>' : '')) +
+        (r.kind === 'o' ? ' <span class="fcpc-note" style="margin:0">· ' + (r.type === 'partner' ? 'partenaire' : 'société') + '</span>' : (child && r.sub ? ' <span class="fcpc-note" style="margin:0">· ' + esc(r.sub) + '</span>' : '') + (r.c && !r.c.seen && !((r.c.stats || {}).rides) ? ' <span class="fcpc-ctag" style="border-color:#d9c08a;color:var(--gold2)">Compte préparé</span>' : '')) +
         (r.tags.length ? '<br>' + r.tags.map(function (t) { return '<span class="fcpc-ctag">' + esc(t) + '</span>'; }).join('') : '') + '</td>' +
         '<td>' + tierPill(r.tier, r.tierL) + '</td>' + (money ? '<td class="num">' + (st.revenue ? euro0(st.revenue) : '—') + '</td>' : '') +
         '<td class="num">' + (st.rides || 0) + '<br><span class="fcpc-note" style="margin:0">' + esc(st.last ? agoLabel(st.last) : '') + '</span></td><td>' + esc(r.since || '') + '</td></tr>';

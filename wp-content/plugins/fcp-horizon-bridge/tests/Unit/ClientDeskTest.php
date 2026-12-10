@@ -65,4 +65,16 @@ final class ClientDeskTest extends TestCase
         self::assertSame('2026-12-08', $out['c']['b']['last']);
         self::assertFalse($out['c']['b']['quiet']);
     }
+
+    public function testPreparedGuestAndClientFacingPerks(): void
+    {
+        $p = ClientProfile::normalize(['options' => ['greeter' => true, 'discretion' => true, 'wait_ext' => true], 'seen' => '']);
+        self::assertTrue(ClientProfile::isPreparedGuest($p, 0, false));
+        self::assertFalse(ClientProfile::isPreparedGuest($p, 2, false), 'a déjà voyagé avec la Maison');
+        self::assertFalse(ClientProfile::isPreparedGuest($p, 0, true), 'déjà recommandé par quelqu’un');
+        self::assertFalse(ClientProfile::isPreparedGuest(['seen' => '2026-12-01'] + $p, 0, false), 'compte déjà ouvert');
+        // La discrétion est une consigne interne : jamais montrée au client.
+        self::assertSame(['Greeter offert à Roissy-CDG et Orly', 'Attente prolongée offerte (30 min)'], ClientProfile::clientPerks($p));
+        self::assertSame('Complimentary Greeter at Roissy-CDG and Orly', ClientProfile::clientPerks($p, true)[0]);
+    }
 }
