@@ -2,6 +2,18 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.3] — Invitation nominative, à titre personnel ou au nom de la société
+
+- **Carton d'invitation** (Mon espace › Profil) : « Invitation personnelle — de la part de Ludovic Simonnet — French Class
+  Prestige », bouton « Partager mon invitation ». Message partagé signé du nom complet (« Ludovic Simonnet vous invite à
+  découvrir French Class Prestige… Vous y serez accueilli de sa part. »).
+- **Au nom de la société** : dans un compte professionnel, l'invitation porte aussi le nom de l'entreprise
+  (« Claire Durand, de Maison Vendôme »), avec un lien distinct du lien personnel ; chacun a sa liste
+  « Ils nous ont rejoints de votre part ».
+- **Arrivée par le lien** : le même carton, nom complet en grand, puis « Bienvenue à la Maison ».
+- **Aperçu du lien** dans WhatsApp, Messages, Mail : « Ludovic Simonnet vous invite chez French Class Prestige ».
+- Lettre de bienvenue : « Claire Durand, de Maison Vendôme, nous a fait l’honneur de nous recommander auprès de vous… »
+
 ## [plugin 0.66.2] — E-mail de bienvenue plus chaleureux, recommandation, mode sombre
 
 - **Bienvenue dans Mon espace** : nouveau texte (accueil de la Maison, préférences transmises à chaque chauffeur,

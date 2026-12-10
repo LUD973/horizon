@@ -594,10 +594,23 @@
     } catch (e) { v = m ? { c: m[1].toLowerCase(), t: now } : null; }
     return v ? { code: v.c, fresh: !!m, name: '' } : null;
   })();
+  /* Carton d'invitation nominatif (arrivée par un lien, et aperçu pour celui qui recommande). */
+  function inviteCard(name, company) {
+    var en = CL.en;
+    return '<div style="background:radial-gradient(120% 90% at 85% 0%,#1d3459 0%,#0B1F3A 60%);border:1px solid rgba(198,161,91,.55);border-radius:10px;padding:26px 22px;text-align:center;color:#F6F1E7;display:flex;flex-direction:column;gap:6px;box-shadow:0 12px 28px rgba(11,31,58,.25)">' +
+      '<span style="font-size:10px;letter-spacing:.3em;color:#C6A15B">' + (en ? 'PERSONAL INVITATION' : 'INVITATION PERSONNELLE') + '</span>' +
+      '<span style="font-family:Georgia,serif;font-style:italic;font-size:15px;color:rgba(246,241,231,.8);margin-top:8px">' + (en ? 'on behalf of' : 'de la part de') + '</span>' +
+      '<span style="font-family:Georgia,serif;font-size:28px;line-height:1.15;color:#F6F1E7">' + esc(name) + '</span>' +
+      (company ? '<span style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#C6A15B">' + esc(company) + '</span>' : '') +
+      '<span style="width:40px;height:1px;background:#C6A15B;margin:12px auto 6px"></span>' +
+      '<span style="font-size:11px;letter-spacing:.32em;color:#E9DFC8">FRENCH CLASS PRESTIGE</span></div>';
+  }
   function refBanner() {
     if (!REF || !REF.name) return '';
-    return '<div class="es-card gold" style="gap:6px"><span class="es-k">' + (CL.en ? 'Recommended by ' : 'De la part de ') + esc(REF.name) + '</span><span class="es-serif">' + (CL.en ? 'Welcome to the Maison.' : 'Bienvenue à la Maison.') + '</span>' +
-      '<p class="es-note" style="margin:0">' + (CL.en ? esc(REF.name) + ' wished to introduce you to French Class Prestige. We are delighted to welcome you, and will look after you with the same care.' : esc(REF.name) + ' a souhaité vous faire découvrir French Class Prestige. Nous sommes heureux de vous accueillir, et prendrons soin de vous avec la même attention.') + '</p></div>';
+    var who = REF.company ? REF.name + (CL.en ? ' of ' : ', de ') + REF.company : REF.name;
+    return '<div class="es-card" style="gap:14px">' + inviteCard(REF.name, REF.company) +
+      '<span class="es-serif" style="text-align:center">' + (CL.en ? 'Welcome to the Maison.' : 'Bienvenue à la Maison.') + '</span>' +
+      '<p class="es-note" style="margin:0;text-align:center">' + (CL.en ? esc(who) + ' wished to introduce you to French Class Prestige. You will be welcomed on their behalf, with the same care.' : esc(who) + ' a souhaité vous faire découvrir French Class Prestige. Vous serez accueilli de sa part, avec la même attention.') + '</p></div>';
   }
   function viewLogin() { return refBanner() + viewLogin0(); }
   function viewLogin0() {
@@ -877,22 +890,27 @@
   }
   /* Recommander la Maison : lien personnel, feuille de partage du téléphone, proches qui nous ont rejoints. */
   function recoRow() {
-    var R = S.reco;
-    if (!R) { S.reco = { loading: true }; api('recommend').then(function (j) { S.reco = j.ok ? j : { err: true }; render(); }); }
-    var h = '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (CL.en ? 'Recommend the Maison' : 'Recommander la Maison') + '</span>' +
-      '<div class="es-card" style="gap:10px"><span class="es-serif" style="font-size:22px">' + (CL.en ? 'Share French Class Prestige with those close to you.' : 'Faites découvrir la Maison à vos proches.') + '</span>' +
-      '<p class="es-note" style="margin:0">' + (CL.en ? 'They will be welcomed in your name, with the same care as you.' : 'Ils seront accueillis de votre part, avec la même attention que vous.') + '</p>' +
-      '<button type="button" class="es-main-btn" data-act="reco-share"' + (R && R.url ? '' : ' disabled') + '>' + (CL.en ? 'Recommend the Maison' : 'Recommander la Maison') + '</button>' +
+    var en = CL.en, R = S.reco && S.reco.acct === S.account ? S.reco : null;
+    if (!R) { S.reco = { acct: S.account, loading: true }; var acc0 = S.account; api('recommend' + (acc0 !== 'perso' ? '?account=' + encodeURIComponent(acc0) : '')).then(function (j) { if (S.account !== acc0) return; S.reco = j.ok ? Object.assign(j, { acct: acc0 }) : { acct: acc0, err: true }; render(); }); R = S.reco; }
+    var co = R.company || '';
+    var h = '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (en ? 'Recommend the Maison' : 'Recommander la Maison') + (co ? ' · ' + esc(co) : '') + '</span>' +
+      '<div class="es-card" style="gap:14px">' + (R.name ? inviteCard(R.name, co) : '') +
+      '<span class="es-serif" style="font-size:21px">' + (co ? (en ? 'Introduce the Maison on behalf of ' + esc(co) + '.' : 'Faites découvrir la Maison au nom de ' + esc(co) + '.') : (en ? 'Your invitation, in your name.' : 'Votre invitation, à votre nom.')) + '</span>' +
+      '<p class="es-note" style="margin:0">' + (en ? 'Your name accompanies every invitation. Those you introduce are welcomed on your behalf, as guests of the Maison, and we thank you personally.' : 'Votre nom accompagne chaque invitation. Les personnes que vous nous présentez sont accueillies de votre part, comme des invités de la Maison, et nous vous en remercions personnellement.') + '</p>' +
+      '<button type="button" class="es-main-btn" data-act="reco-share"' + (R.url ? '' : ' disabled') + '>' + (en ? 'Share my invitation' : 'Partager mon invitation') + '</button>' +
       (S.recoMsg ? '<span class="es-note" role="status" style="margin:0;font-size:12px;color:var(--gold-t)">' + esc(S.recoMsg) + '</span>' : '') + '</div>';
-    if (R && R.guests && R.guests.length) h += '<div class="es-list">' + R.guests.map(function (g) { return '<div class="es-li"><span>' + esc(g.name) + '</span><span class="v">' + (CL.en ? 'Joined the Maison' : 'A rejoint la Maison') + '</span></div>'; }).join('') + '</div>' +
-      '<span class="es-note" style="margin:0 8px;font-size:12px">' + (CL.en ? 'Thank you for your trust.' : 'Merci pour votre confiance.') + '</span>';
+    if (R.guests && R.guests.length) h += '<span class="es-k8">' + (en ? 'They joined on your behalf' : 'Ils nous ont rejoints de votre part') + '</span><div class="es-list">' + R.guests.map(function (g) { return '<div class="es-li"><span>' + esc(g.name) + '</span><span class="v">' + (en ? 'Joined the Maison' : 'A rejoint la Maison') + '</span></div>'; }).join('') + '</div>' +
+      '<span class="es-note" style="margin:0 8px;font-size:12px">' + (en ? 'Thank you, ' + esc(R.first || '') + ', for your trust.' : 'Merci, ' + esc(R.first || '') + ', pour votre confiance.') + '</span>';
     return h + '</div>';
   }
   function recoShare() {
     var R = S.reco; if (!R || !R.url) return;
-    var text = CL.en ? 'I recommend French Class Prestige, my chauffeur service in Paris. You will be welcomed on my behalf.' : 'Je vous recommande French Class Prestige, la Maison qui m’accompagne pour mes déplacements. Vous y serez accueilli de ma part.';
-    if (navigator.share) { navigator.share({ title: 'French Class Prestige', text: text, url: R.url }).catch(function () {}); return; }
-    var done = function () { set({ recoMsg: CL.en ? 'Link copied. Paste it in a message to your friends.' : 'Lien copié. Collez-le dans un message à vos proches.' }); };
+    var who = R.company ? R.name + (CL.en ? ' of ' : ', de ') + R.company : R.name;
+    var text = CL.en
+      ? who + ' invites you to discover French Class Prestige, the Maison that accompanies ' + (R.company ? 'their team' : 'them') + ' on their journeys. You will be welcomed on their behalf.'
+      : who + (R.company ? ',' : '') + ' vous invite à découvrir French Class Prestige, la Maison qui ' + (R.company ? 'accompagne ses équipes' : 'l’accompagne') + ' dans ses déplacements. Vous y serez accueilli de sa part.';
+    if (navigator.share) { navigator.share({ title: (CL.en ? 'Invitation from ' : 'Invitation de ') + who, text: text, url: R.url }).catch(function () {}); return; }
+    var done = function () { set({ recoMsg: CL.en ? 'Invitation copied. Paste it in a message.' : 'Invitation copiée. Collez-la dans un message.' }); };
     if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + R.url).then(done, function () { window.prompt('', R.url); });
     else window.prompt('', R.url);
   }
@@ -1202,7 +1220,7 @@
         '<div class="es-list"><div class="es-li"><span>Suggestions de la Maison</span><span class="v">' + (suggestOn() ? 'Activées' : 'Désactivées') + '</span></div>' +
         (suggestOn() ? '<div class="es-li"><span>Envies et séjours</span><span class="v">' + (ne ? ne + ' choisie' + (ne > 1 ? 's' : '') : '—') + '</span></div><div class="es-li"><span>Mes voyages</span><span class="v">' + (nt ? nt + ' à venir' : '—') + '</span></div>' : '') + '</div></div>';
     }
-    if (S.account === 'perso') h += recoRow();
+    if (S.account === 'perso' || (a && a.kind === 'company')) h += recoRow();
     h += pushRow();
     h += installCard();
     if (pl.length || (S.dates || []).length) {
@@ -2000,7 +2018,7 @@
       if (!j.ok) {
         if (REF && REF.fresh) { S.view = 'signup'; S.su = S.su || {}; } else S.view = 'login';
         render();
-        if (REF && !REF.name) api('referrer?de=' + REF.code).then(function (r) { if (r.ok && r.name) { REF.name = r.name; render(); } });
+        if (REF && !REF.name) api('referrer?de=' + REF.code).then(function (r) { if (r.ok && r.name) { REF.name = r.name; REF.company = r.company || ''; render(); } });
         return;
       }
       var saved = '';

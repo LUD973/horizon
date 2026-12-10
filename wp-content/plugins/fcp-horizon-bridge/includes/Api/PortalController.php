@@ -223,10 +223,10 @@ final class PortalController
                 $contact = $repo->findContact($id) ?? ['id' => $id, 'email' => $email, 'first_name' => $first];
                 Logger::info('Compte client créé depuis Mon espace', ['contact' => $id]);
                 // Arrivé par le lien d'un client : la Maison retient qui l'a recommandée.
-                $refId = \FCP\Horizon\Application\Recommendation::resolve((string) $request->get_param('de'));
-                $referrer = $refId !== null ? $repo->findContact($refId) : null;
-                if ($referrer !== null) {
-                    \FCP\Horizon\Application\Recommendation::record($id, $refId, \FCP\Horizon\Application\Recommendation::fullName($referrer));
+                $deCode = (string) $request->get_param('de');
+                $who = \FCP\Horizon\Application\Recommendation::lookup($deCode, $repo, new \FCP\Horizon\Data\SupabaseClient($this->config));
+                if ($who !== null) {
+                    \FCP\Horizon\Application\Recommendation::record($id, $deCode, $who, $locale === 'en');
                 }
                 // Venu de lui-même : la lettre de bienvenue part après sa première connexion (adresse prouvée).
                 update_option('fcp_welcome_' . md5($id), ['lang' => $locale, 'company' => $company], false);
@@ -296,9 +296,21 @@ final class PortalController
         }
         try {
             $me = $this->repo()->findContact($contactId);
-            $code = \FCP\Horizon\Application\Recommendation::codeFor($contactId);
+            // Au nom de la société quand le client est dans son compte professionnel (administrateur, travel manager, dirigeant…).
+            $account = (string) $request->get_param('account');
+            $org = '';
+            $company = '';
+            if (preg_match('/^[0-9a-f-]{36}$/', $account)) {
+                $m = $this->repo()->member($contactId, $account);
+                if ($m === null || ($m['organization']['kind'] ?? '') !== 'company') {
+                    return new WP_REST_Response(['ok' => false], 403);
+                }
+                $org = $account;
+                $company = trim((string) ($m['organization']['name'] ?? ''));
+            }
+            $code = \FCP\Horizon\Application\Recommendation::codeFor($contactId, $org);
             $guests = [];
-            foreach (array_reverse(\FCP\Horizon\Application\Recommendation::guests($contactId)) as $g) {
+            foreach (array_reverse(\FCP\Horizon\Application\Recommendation::guests($code)) as $g) {
                 $c = $this->repo()->findContact((string) $g['id']);
                 if ($c !== null) {
                     $guests[] = ['name' => \FCP\Horizon\Application\Recommendation::shortName($c), 'since' => (string) $g['at']];
@@ -309,22 +321,29 @@ final class PortalController
             }
             $en = (string) ($me['preferred_language'] ?? '') === 'en';
             return new WP_REST_Response(['ok' => true, 'url' => home_url(($en ? '/en/my-space/' : '/mon-espace/') . '?de=' . $code), 'guests' => $guests,
-                'name' => \FCP\Horizon\Support\PersonName::first((string) ($me['first_name'] ?? ''))], 200);
+                'name' => \FCP\Horizon\Application\Recommendation::fullName($me ?? []), 'company' => $company,
+                'first' => \FCP\Horizon\Support\PersonName::first((string) ($me['first_name'] ?? ''))], 200);
         } catch (\Throwable $e) {
             Logger::error('Recommandation indisponible', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false], 503);
         }
     }
 
-    /** Lien de recommandation ouvert par un proche : le prénom et l'initiale de la personne qui recommande, rien d'autre. */
+    /**
+     * Lien de recommandation ouvert par un proche : l'invitation est nominative. Le nom de la personne qui
+     * recommande (et de sa société), rien d'autre (ni e-mail, ni téléphone, ni trajets).
+     */
     public function referrer(WP_REST_Request $request): WP_REST_Response
     {
         if (!(new RateLimiter(20))->allow('portal_ref_' . $this->clientIp())) {
             return new WP_REST_Response(['ok' => false], 429);
         }
-        $id = \FCP\Horizon\Application\Recommendation::resolve((string) $request->get_param('de'));
-        $c = $id !== null ? $this->repo()->findContact($id) : null;
-        return new WP_REST_Response($c !== null ? ['ok' => true, 'name' => \FCP\Horizon\Application\Recommendation::shortName($c)] : ['ok' => false], 200);
+        try {
+            $w = \FCP\Horizon\Application\Recommendation::lookup((string) $request->get_param('de'), $this->repo(), new \FCP\Horizon\Data\SupabaseClient($this->config));
+        } catch (\Throwable $e) {
+            $w = null;
+        }
+        return new WP_REST_Response($w !== null && $w['person'] !== '' ? ['ok' => true, 'name' => $w['person'], 'company' => $w['company']] : ['ok' => false], 200);
     }
 
     /** Première connexion d'un client venu de lui-même : lettre de bienvenue de la Maison, une seule fois. */

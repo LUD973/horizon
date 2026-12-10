@@ -72,6 +72,8 @@ final class WelcomeEmail
         $first = PersonName::first($first);
         $spont = $origin === self::SPONTANEOUS;
         $company = trim($company);
+        // « Claire Durand, de Maison Vendôme, nous a fait l'honneur… » : virgule de fermeture dans la phrase.
+        $refSubj = $referrer !== '' && (str_contains($referrer, ', de ')) ? $referrer . ',' : $referrer;
         if ($en) {
             $hello = $first !== '' ? 'Dear ' . $first . ',' : 'Dear guest,';
             $open = $referrer !== ''
@@ -101,7 +103,7 @@ final class WelcomeEmail
         } else {
             $hello = $first !== '' ? 'Bonjour ' . $first . ',' : 'Bonjour,';
             $open = $referrer !== ''
-                ? $referrer . ' nous a fait l’honneur de nous recommander auprès de vous. Nous l’en remercions chaleureusement, et vous remercions à notre tour de la confiance que vous nous accordez.'
+                ? $refSubj . ' nous a fait l’honneur de nous recommander auprès de vous. Nous l’en remercions chaleureusement, et vous remercions à notre tour de la confiance que vous nous accordez.'
                 : ($spont
                     ? ($company !== ''
                         ? 'Merci d’avoir choisi French Class Prestige pour les déplacements de ' . $company . '. Nous sommes heureux de vous accueillir, et sensibles à la confiance que vous nous accordez.'
