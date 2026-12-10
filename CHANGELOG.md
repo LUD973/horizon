@@ -2,6 +2,16 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.6] — Console : clients classés, fiche client enrichie, recherche unique, page « Aujourd’hui »
+
+- **Clients** : onglets Tous · Particuliers · Sociétés (collaborateurs rangés sous leur société), filtres statut, étiquette et dernière course, tris (montant réglé sur 12 mois, nombre de courses, dernière course, nom), vues enregistrées par membre de l’équipe. Recherche instantanée dans la liste.
+- **Fiche client et fiche société** : chiffres sur 12 mois (réglé, courses, panier moyen, dernière course, recommandés), statut en un clic (Silver, Gold, Signature réservés au gérant ; Access, Business, Executive, Signature, Bespoke pour les sociétés), échéance du statut, étiquettes libres, attentions personnelles à cocher, tarif négocié d’un particulier (remise jusqu’à 30 %, appliquée à ses réservations dans Mon espace), anniversaire, note interne jamais visible du client, historique daté de chaque changement.
+- Les attentions, étiquettes et la note apparaissent sur chaque réservation du client dans la Console.
+- **Recherche unique** en haut de la Console (⌘K / Ctrl K) : clients, sociétés, références, adresses, chauffeurs, plaques.
+- **Aujourd’hui** : sans chauffeur, paiements attendus, demandes sans réponse ; alertes avec action (vol en retard ou annulé si AeroDataBox est configuré, documents de chauffeur, bon client qui ne réserve plus, anniversaires et dates importantes de la semaine).
+- Statut « Black » affiché « Signature » (clé interne inchangée).
+- Aucune migration de base : fiches gardées dans WordPress (`fcp_cprof_*`), vues dans les préférences de l’utilisateur.
+
 ## [plugin 0.66.5] — La gamme Classe S s’appelle désormais « First »
 
 - Le nom « Signature » est réservé au statut de membre le plus élevé ; la gamme de véhicule Mercedes Classe S devient « First » partout : site, Mon espace, console, grilles de tarifs, reçus, ordres de mission, récapitulatifs, application chauffeur.

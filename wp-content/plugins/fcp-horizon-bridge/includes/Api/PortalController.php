@@ -1216,7 +1216,7 @@ final class PortalController
         $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
         $invoice = $neg !== null && $neg['billing'] === 'invoice';
         if ($pricing !== null && !$invoice && $this->payOn($request, $stripe)) {
-            $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org, $this->volume($org)), $mod);
+            $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org !== '' ? $org : 'c:' . $contactId, $org !== '' ? $this->volume($org) : -1), $mod);
             $expected = (int) ($request->get_param('expected_total') ?? 0);
             if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
                 $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
@@ -1295,14 +1295,16 @@ final class PortalController
         if (preg_match('/^[0-9a-f-]{36}$/', $account) && $this->repo()->member($contactId, $account) !== null) {
             $org = $account;
         }
-        $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
-        $vol = $neg !== null && $neg['on'] && $neg['volume'] ? $this->volume($org) : -1;
+        // Particulier : tarif négocié fixé sur sa fiche client (clé « c:<contact> »), sans facture mensuelle.
+        $pkey = $org !== '' ? $org : 'c:' . $contactId;
+        $neg = \FCP\Horizon\Domain\Pricing\Negotiated::get($pkey);
+        $vol = $org !== '' && $neg['on'] && $neg['volume'] ? $this->volume($org) : -1;
         $mod = PriceModifiers::for((string) $request->get_param('date'), (string) $request->get_param('time'));
         foreach (array_keys(PriceCalculator::TIERS) as $t) {
             // Prix de la gamme seule (comme sur la page d'accueil) et total avec retour et Greeter, ajustements compris.
             $raw = $calc->quote(['tier' => $t] + $pricing, $origin, $dest);
-            $base = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $org, $vol), $mod);
-            $full = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($raw, $org, $vol), $mod);
+            $base = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $pkey, $vol), $mod);
+            $full = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($raw, $pkey, $vol), $mod);
             $pub = PriceModifiers::apply($raw, $mod);
             $tiers[$t] = $base !== null && $base['tier'] === $t ? $base['amount'] : null;
             $totals[$t] = $full !== null && $full['tier'] === $t ? $full['amount'] : null;
@@ -1311,7 +1313,7 @@ final class PortalController
                 $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
             }
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg !== null && $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => $neg !== null && $neg['billing'] === 'invoice', 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => $org !== '' && $neg['billing'] === 'invoice', 'label' => $label, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
     }
 
     /** Courses du compte pour le palier de volume (-1 si le palier ne s'applique pas). */

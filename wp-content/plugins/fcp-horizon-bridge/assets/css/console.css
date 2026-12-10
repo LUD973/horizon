@@ -295,3 +295,80 @@ body.fcpc-full .fcpc-top{top:0}
   .fcpc-head input[type=search]{min-width:0!important;width:100%}
 }
 @media (max-width:560px){.fcpc-brand{display:none}.fcpc-top{gap:8px}}
+
+/* ---------- Recherche unique (⌘K) ---------- */
+.fcpc-gbar{background:#fff;border-bottom:1px solid var(--line);padding:10px 28px;position:sticky;top:96px;z-index:19}
+body.fcpc-full .fcpc-gbar{top:64px}
+.fcpc-gsearch{position:relative;max-width:760px}
+.fcpc-gsearch input{width:100%;box-sizing:border-box;border:1px solid var(--line);padding:10px 52px 10px 14px;font:400 14px Jost;color:var(--navy);background:var(--ivory)}
+.fcpc-gsearch input:focus{outline:0;border-color:var(--gold);background:#fff;box-shadow:0 0 0 3px rgba(198,161,91,.15)}
+.fcpc-gsearch kbd{position:absolute;right:10px;top:9px;font:11px Jost;border:1px solid var(--line);padding:2px 6px;color:var(--mute);background:#fff}
+.fcpc-gres{position:absolute;left:0;right:0;top:46px;background:#fff;border:1px solid var(--line);box-shadow:0 14px 30px rgba(11,31,58,.18);max-height:70vh;overflow:auto;z-index:30}
+.fcpc-gres .g{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold2);padding:10px 16px 4px}
+.fcpc-gres .r{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;background:none;padding:8px 16px;font:400 13px Jost;color:var(--navy);cursor:pointer}
+.fcpc-gres .r:hover,.fcpc-gres .r:focus{background:#fff8e8}
+.fcpc-gres .r i{font-style:normal;color:var(--mute);font-size:12px;white-space:nowrap}
+@media (max-width:782px){.fcpc-gbar{top:110px;padding:8px 14px}.fcpc-gsearch kbd{display:none}}
+
+/* ---------- Clients : classer ---------- */
+.fcpc-cltabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+.fcpc-cltabs button{padding:7px 14px;border:1px solid var(--line);border-radius:16px;font:500 12px Jost;background:#fff;color:var(--navy);cursor:pointer}
+.fcpc-cltabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.fcpc-clfilters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.fcpc-clfilters select{font:12px Jost;padding:6px 8px;border:1px solid var(--line);background:#fff;color:var(--navy)}
+.fcpc-clviews{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:12px;color:var(--mute);margin:0 0 14px}
+.fcpc-view{border:0;background:#efe6d3;color:#5a4520;border-radius:12px;padding:4px 10px;font:12px Jost;cursor:pointer}
+.fcpc-view.add{background:transparent;border:1px dashed var(--line);color:var(--mute)}
+.fcpc-viewx{border:0;background:none;color:var(--mute);cursor:pointer;margin:0 6px 0 -2px;font-size:13px}
+.fcpc-cltable td.num,.fcpc-cltable th.num{text-align:right;white-space:nowrap}
+.fcpc-cltable tr.child td:first-child{padding-left:28px}
+.fcpc-cltable tr.child{background:#fcfaf5}
+.fcpc-arrow{color:var(--gold2)}
+.fcpc-ctag{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:1px 7px;border:1px solid var(--line);border-radius:9px;margin:3px 3px 0 0;color:var(--mute);background:#fff}
+.fcpc-ctag.big{font-size:12px;padding:3px 10px;border-radius:12px;color:var(--navy)}
+.fcpc-ctag button{border:0;background:none;color:var(--mute);cursor:pointer;padding:0;font-size:13px;line-height:1}
+.fcpc-tier{display:inline-block;font:600 10px Jost;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:9px;background:#eef0f3;color:var(--navy)}
+.fcpc-tier.gold{background:#F1DCA0;color:#5a4520}.fcpc-tier.silver{background:#E4E7EB;color:#333}.fcpc-tier.sig{background:#111;color:var(--gold)}
+.fcpc-tier.exe{background:var(--navy);color:#E9DFC8}.fcpc-tier.biz{background:#dfe6f1}.fcpc-tier.vip{background:#f3e7d0;color:var(--gold2)}
+
+/* ---------- Fiche client ---------- */
+.fcpc-ckpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;margin:16px 0 4px}
+.fcpc-ckpi div{background:var(--navy);color:#fff;padding:9px 10px}
+.fcpc-ckpi b{display:block;font:500 19px 'Cormorant Garamond',serif;color:var(--gold);white-space:nowrap}
+.fcpc-ckpi span{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#cfd6e2}
+.fcpc-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fcpc-chip{font:13px Jost;padding:6px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--navy);cursor:pointer}
+.fcpc-chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.fcpc-chip:disabled{opacity:.45;cursor:not-allowed}
+.fcpc-tagin{font:12px Jost;padding:5px 10px;border:1px dashed var(--line);border-radius:12px;min-width:180px}
+.fcpc-opts{background:#fff;border:1px solid var(--line);padding:4px 14px}
+.fcpc-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f1eadb;font-size:13px;cursor:pointer}
+.fcpc-opt:last-child{border-bottom:0}
+.fcpc-opt input{position:absolute;opacity:0;pointer-events:none}
+.fcpc-opt i{width:34px;height:19px;border-radius:10px;background:#d6d0c4;position:relative;flex:0 0 34px;transition:background .15s}
+.fcpc-opt i:after{content:'';position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s}
+.fcpc-opt input:checked+i{background:var(--gold)}.fcpc-opt input:checked+i:after{left:17px}
+.fcpc-opt input:focus-visible+i{outline:2px solid var(--gold);outline-offset:2px}
+.fcpc-rateline{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.fcpc-pnote{width:100%;box-sizing:border-box;font:14px/1.5 'Cormorant Garamond',Georgia,serif;background:#FFFBF0;border:1px dashed #d9c08a;padding:10px 12px;color:#3a3020}
+.fcpc-attn{background:#FFFBF0;border:1px solid #ecd9ad;border-left:3px solid var(--gold);padding:10px 14px;margin:0 0 10px;font-size:13px}
+.fcpc-attn .k,.fcpc-alerts .k{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold2);margin-bottom:6px}
+.fcpc-attn ul{margin:6px 0;padding-left:18px}.fcpc-attn p{font-style:italic;margin:6px 0}
+
+/* ---------- Aujourd'hui ---------- */
+.fcpc-greet{font:500 30px 'Cormorant Garamond',serif;color:var(--navy);margin:0 0 12px}
+.fcpc-greet small{display:block;font:400 13px Jost;color:var(--mute);margin-top:2px}
+.fcpc-todo4{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 14px}
+.fcpc-todo4 div{background:#fff;border:1px solid var(--line);border-top:3px solid var(--navy);padding:12px 14px}
+.fcpc-todo4 div.r{border-top-color:var(--bad)}.fcpc-todo4 div.w{border-top-color:var(--gold)}
+.fcpc-todo4 b{display:block;font:500 30px 'Cormorant Garamond',serif;color:var(--navy)}
+.fcpc-todo4 span{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mute)}
+.fcpc-todo4 em{display:block;font-style:normal;font-size:12px;color:var(--gold2);margin-top:4px}
+.fcpc-alerts{background:#fff;border:1px solid var(--line);padding:12px 16px;margin:0 0 18px}
+.fcpc-alerts .al{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f1eadb;font-size:13px;line-height:1.4}
+.fcpc-alerts .al:last-of-type{border-bottom:0}
+.fcpc-alerts .d{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:0 0 8px}
+.fcpc-alerts .d.red{background:var(--bad)}.fcpc-alerts .d.gold{background:var(--gold)}.fcpc-alerts .d.navy{background:var(--navy)}
+.fcpc-alerts small{display:block;color:var(--mute);font-size:11px}
+.fcpc-alerts .lnk{border:0;background:none;padding:2px 0 0;font:600 11px Jost;letter-spacing:.5px;color:var(--gold2);cursor:pointer;text-transform:uppercase}
+@media (max-width:700px){.fcpc-todo4{grid-template-columns:1fr}}

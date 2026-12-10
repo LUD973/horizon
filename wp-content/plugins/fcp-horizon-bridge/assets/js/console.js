@@ -132,7 +132,8 @@
       '<nav class="fcpc-tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[0] === 'today' ? '<span class="n" id="fcpc-todo" hidden></span>' : '') + '</button>'; }).join('') + '</nav>' +
       (CAN.create ? '<button class="fcpc-btn gold" data-act="new">+ Nouvelle course</button>' : '') +
       '<span class="fcpc-me">' + esc(C.user || '') + '<small>' + esc(C.role || '') + '</small></span>' +
-      (C.front ? '' : '<button class="fcpc-tool" data-act="full">Plein écran</button>') + (C.logout ? '<a class="fcpc-tool" href="' + esc(C.logout) + '">Se déconnecter</a>' : '') + '</div><div class="fcpc-main" id="fcpc-main"></div><aside class="fcpc-drawer" id="fcpc-drawer"></aside>';
+      (C.front ? '' : '<button class="fcpc-tool" data-act="full">Plein écran</button>') + (C.logout ? '<a class="fcpc-tool" href="' + esc(C.logout) + '">Se déconnecter</a>' : '') + '</div>' +
+      '<div class="fcpc-gbar"><div class="fcpc-gsearch"><input type="search" id="fcpc-gq" placeholder="Rechercher : client, société, référence, adresse, chauffeur, plaque…" autocomplete="off" aria-label="Recherche"><kbd>⌘K</kbd><div class="fcpc-gres" id="fcpc-gres" hidden></div></div></div><div class="fcpc-main" id="fcpc-main"></div><aside class="fcpc-drawer" id="fcpc-drawer"></aside>';
     try { if (localStorage.getItem('fcpcFull') === '1') document.body.classList.add('fcpc-full'); } catch (e) {}
   }
 
@@ -272,39 +273,12 @@
   // ---------- Clients : comptes créés par l'équipe ----------
   function loadClients(q) {
     if (S.clView === 'acc') { loadAccounts(); return; }
-    api('clients' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (r) {
+    // Toute la clientèle est chargée une fois : recherche, filtres et tris se font sur place, sans attendre.
+    if (!S.clViews) api('clients/views').then(function (r) { S.clViews = (r && r.views) || []; if (S.tab === 'clients' && S.clView !== 'acc') renderClients(); });
+    api('clients').then(function (r) {
       if (!r.ok) { main().innerHTML = '<div class="fcpc-empty">' + esc(r.message || 'Clients indisponibles.') + '</div>'; return; }
-      S.clients = r.items || []; S.clTiers = r.tiers || []; S.clMgr = !!r.manager; renderClients();
+      setClients(r); renderClients();
     });
-  }
-  function renderClients() {
-    var canCreate = CAN.manage || CAN.create, L2 = S.clients || [];
-    var h = clViewSwitch() + '<div class="fcpc-head"><div><h2>Clients</h2><div class="fcpc-sub">Touchez un client pour ouvrir sa fiche. Créez le compte d’un client à sa place : il pourra réserver, suivre son chauffeur et retrouver ses reçus dans Mon espace, sans mot de passe.</div></div>' +
-      '<div class="fcpc-nav"><input type="search" id="fcpc-cq" placeholder="Nom, e-mail ou téléphone" value="' + esc(S.cq || '') + '" style="min-width:240px">' + (canCreate ? '<button class="fcpc-btn gold" data-act="cl-new">+ Nouveau client</button>' : '') + '</div></div>';
-    if (S.clNew && canCreate) {
-      var D = S.clDraft || {};
-      var f = function (k, l, type, ph) { return '<label class="fcpc-f"><span>' + l + '</span><input id="cl-' + k + '" type="' + (type || 'text') + '" value="' + esc(D[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
-      h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' + f('first', 'Prénom') + f('last', 'Nom') + f('email', 'E-mail (identifiant Mon espace)', 'email', 'client@exemple.com') + f('phone', 'Téléphone (WhatsApp)', 'tel', '+33 6 12 34 56 78') +
-        '<label class="fcpc-f"><span>Langue</span><select id="cl-lang"><option value="fr">Français</option><option value="en"' + (D.lang === 'en' ? ' selected' : '') + '>English</option></select></label>' +
-        '<label class="fcpc-f"><span>Type</span><select id="cl-type"><option value="individual">Particulier</option><option value="company"' + (D.type === 'company' ? ' selected' : '') + '>Entreprise</option></select></label>' +
-        '<label class="fcpc-f"><span>Statut</span><select id="cl-tier">' + (S.clTiers || [{ id: 'standard', label: 'Client' }]).map(function (x) { return '<option value="' + x.id + '"' + (D.tier === x.id ? ' selected' : '') + (x.manager && !S.clMgr ? ' disabled' : '') + '>' + esc(x.label) + (x.manager ? ' (membership)' : '') + '</option>'; }).join('') + '</select></label></div>' +
-        '<div class="fcpc-grid">' + f('referred_by', 'Recommandé par (facultatif)', 'text', 'M. Lambert, Mme Durand…') + '</div>' +
-        '<p class="fcpc-note" style="margin:2px 0 8px">S’il est renseigné, l’e-mail de bienvenue nomme et remercie la personne qui a recommandé la Maison.</p>' +
-        '<label class="fcpc-ck" style="margin:4px 0 10px"><input type="checkbox" id="cl-invite" checked> Envoyer tout de suite son invitation à Mon espace (e-mail de bienvenue)</label>' +
-        '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="cl-save">Créer le compte</button><button class="fcpc-btn" data-act="cl-cancel">Annuler</button></div></div>';
-    }
-    if (!L2.length) { h += '<div class="fcpc-empty">' + (S.cq ? 'Aucun client ne correspond à « ' + esc(S.cq) + ' ».' : 'Aucun client pour l’instant.') + '</div>'; main().innerHTML = h; return; }
-    h += '<table class="fcpc-table"><thead><tr><th>Client</th><th>Statut</th><th>Contact</th><th>Langue</th><th>Client depuis</th><th>Mon espace</th><th></th></tr></thead><tbody>' + L2.map(function (c) {
-      var tl = (S.clTiers || []).filter(function (x) { return x.id === c.tier; })[0];
-      var stat = canCreate ? '<select data-cltype="' + esc(c.id) + '"><option value="individual">Particulier</option><option value="company"' + (c.type === 'company' ? ' selected' : '') + '>Entreprise</option></select> ' +
-        '<select data-cltier="' + esc(c.id) + '">' + (S.clTiers || []).map(function (x) { return '<option value="' + x.id + '"' + (x.id === c.tier ? ' selected' : '') + (x.manager && !S.clMgr ? ' disabled' : '') + '>' + esc(x.label) + (x.manager ? ' (membership)' : '') + '</option>'; }).join('') + '</select>'
-        : esc((c.type === 'company' ? 'Entreprise' : 'Particulier') + (tl && c.tier !== 'standard' ? ' · ' + tl.label : ''));
-      return '<tr class="click" data-client="' + esc(c.id) + '" title="Ouvrir la fiche client"><td><b>' + esc((c.first + ' ' + c.last).trim() || '—') + '</b> <span class="fcpc-clopen">Fiche ›</span>' + (c.referred_by ? '<br><span class="fcpc-note" style="margin:0">Recommandé par ' + esc(c.referred_by) + '</span>' : '') + (c.tier && c.tier !== 'standard' && tl ? ' <span class="fcpc-tag gold">' + esc(tl.label) + '</span>' : '') + (c.prefs ? ' <span class="fcpc-tag g" title="Préférences à bord renseignées">Préférences</span>' : '') + '</td><td class="fcpc-clst">' + stat + '</td>' +
-        '<td>' + esc(c.email || '—') + '<br><span class="fcpc-note" style="margin:0">' + esc(c.phone || '') + '</span></td><td>' + (c.lang === 'en' ? 'English' : 'Français') + '</td><td>' + esc(c.since) + '</td>' +
-        '<td>' + (c.invited ? '<span class="fcpc-tag ok">Invité le ' + esc(c.invited) + '</span>' : '<span class="fcpc-note" style="margin:0">Pas encore invité</span>') + '</td>' +
-        '<td style="white-space:nowrap">' + (canCreate ? '<button class="fcpc-btn sm" data-clbook="' + esc(c.id) + '">Nouvelle course</button> ' + (c.email ? '<button class="fcpc-btn sm" data-clinv="' + esc(c.id) + '">' + (c.invited ? 'Renvoyer l’invitation' : 'Envoyer l’invitation') + '</button>' : '') : '') + '</td></tr>';
-    }).join('') + '</tbody></table>';
-    main().innerHTML = h;
   }
   /* ---------- Comptes entreprise et partenaires : membres, rôles, assistantes de direction ---------- */
   function clViewSwitch() {
@@ -668,7 +642,7 @@
         if (!r.ok) { toast(r.message || 'Création impossible.'); return; }
         S.clNew = false; S.clDraft = null; S.cq = b.email;
         toast(r.exists ? r.message : ('Compte créé' + (b.invite ? (r.sent ? ' et invitation envoyée à ' + b.email + '.' : ', mais l’invitation n’est pas partie.') : '.')));
-        loadClients(b.email);
+        loadClients();
       });
       return true;
     }
@@ -895,6 +869,7 @@
       '<div class="fcpc-nav"><button class="fcpc-btn" data-act="prev">‹</button><input type="date" id="fcpc-date" value="' + esc(S.date) + '">' +
       '<button class="fcpc-btn" data-act="next">›</button><button class="fcpc-btn" data-act="today">Aujourd’hui</button>' +
       '<button class="fcpc-btn" data-act="reload">Actualiser</button></div></div>';
+    if (!week && S.date === C.today) { h += digestHtml(); loadDigest(); }
     h += '<div class="fcpc-kpis">' +
       kpi(it.length, week ? 'Courses sur 7 jours' : 'Courses du jour') +
       kpi(todo, 'Chauffeur à affecter', todo > 0) +
@@ -1294,7 +1269,8 @@
   }
   // ---------- Fiche client (onglet Clients › Particuliers et contacts) ----------
   function openClient(id) {
-    var c = (S.clients || []).filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    var c = (S.clients || []).filter(function (x) { return x.id === id; })[0];
+    if (!c) { if (!S.clientsAt) ensureClients(function () { if ((S.clients || []).some(function (x) { return x.id === id; })) openClient(id); }); return; }
     var d = document.getElementById('fcpc-drawer'), canCreate = CAN.manage || CAN.create;
     S.open = 'client:' + id;
     var tl = (S.clTiers || []).filter(function (x) { return x.id === c.tier; })[0];
@@ -1307,10 +1283,13 @@
       var line = function (x) {
         return '<button class="fcpc-clride" data-clref="' + esc(x.ref) + '" data-back="' + esc(id) + '"><span><b>' + esc(shortDate(x.date) || '—') + '</b> ' + esc(x.time || '') + (x.bid === id && x.cid !== id ? ' <small>· pour ' + esc(x.client) + '</small>' : '') + '<br><small>' + esc(x.origin || '—') + ' → ' + esc(x.destination || '—') + '</small></span><span>' + tag(x.status) + '</span></button>';
       };
+      var statusHtml = canCreate ? '<h3>Statut</h3><div class="fcpc-chips">' + (S.clTiers || []).map(function (x) { return '<button class="fcpc-chip' + (x.id === c.tier ? ' on' : '') + '" data-cltierchip="' + esc(id) + '" data-v="' + x.id + '"' + (x.manager && !S.clMgr ? ' disabled title="Réservé au gérant"' : '') + '>' + esc(x.label.replace(/^Membre /, '')) + '</button>'; }).join('') + '</div><p class="fcpc-note">Le chauffeur voit ce statut sur ses courses. Silver, Gold et Signature sont attribués par le gérant.</p>' : '';
       var h = '<button class="x" data-act="close" aria-label="Fermer">×</button><div class="fcpc-sub">Fiche client</div>' +
         '<h2 style="font-size:28px;margin:6px 0 6px">' + esc(name) + '</h2><div>' + '<span class="fcpc-tag">' + (c.type === 'company' ? 'Entreprise' : 'Particulier') + '</span>' + (tl && c.tier !== 'standard' ? ' <span class="fcpc-tag gold">' + esc(tl.label) + '</span>' : '') + '</div>' +
+        '<div class="fcpc-sub" style="margin-top:6px">' + esc(['Client depuis le ' + (c.since || '—'), c.referred_by ? 'recommandé par ' + c.referred_by : '', c.lang === 'en' ? 'English' : 'Français'].filter(Boolean).join(' · ')) + '</div>' +
         '<div class="fcpc-acts" style="margin-top:14px">' + (c.phone ? '<a class="fcpc-btn sm" href="tel:' + esc(c.phone.replace(/\s/g, '')) + '">Appeler</a><a class="fcpc-btn sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits(c.phone) + '">WhatsApp</a>' : '') + (c.email ? '<a class="fcpc-btn sm" href="mailto:' + esc(c.email) + '">E-mail</a>' : '') +
         (canCreate ? '<button class="fcpc-btn sm gold" data-clbook="' + esc(id) + '">Nouvelle course</button>' : '') + '</div>' +
+        (S.deskP && S.deskP.id === id ? deskBlocks('c', id, S.deskP, statusHtml) : '<p class="fcpc-note">Chargement de la fiche…</p>') +
         '<h3>Coordonnées</h3><dl class="fcpc-kv">' + kv('Téléphone', c.phone || '—') + kv('E-mail', c.email || '—') + kv('Langue', c.lang === 'en' ? 'English' : 'Français') + kv('Client depuis', c.since || '—') + kv('Mon espace', c.invited ? 'Invité le ' + c.invited : 'Pas encore invité') + '</dl>' +
         (c.email && canCreate ? '<div class="fcpc-acts"><button class="fcpc-btn sm" data-clinv="' + esc(id) + '">' + (c.invited ? 'Renvoyer l’invitation' : 'Envoyer l’invitation') + '</button></div>' : '') +
         '<h3>Préférences à bord</h3>' + ((c.prefsList || []).length ? '<ul class="fcpc-clprefs">' + c.prefsList.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '<p class="fcpc-note">Aucune préférence renseignée.</p>') +
@@ -1319,6 +1298,7 @@
       d.innerHTML = h; d.classList.add('open'); d.scrollTop = 0;
     };
     draw();
+    if (!(S.deskP && S.deskP.id === id)) deskProfile('c', id, function (r) { r.id = id; S.deskP = r; draw(); });
     if (!S.listFresh) api('enquiries').then(function (r) { if (r.ok) { S.list = r.items || []; S.listFresh = true; setTimeout(function () { S.listFresh = false; }, 60000); } draw(); });
   }
   function openDrawer(ref) {
@@ -1338,7 +1318,7 @@
       (x.pending && !(CAN.manage || CAN.validate) ? '<p class="fcpc-note">Course en attente de validation par le gérant.</p>' : '') +
       (x.phone ? '<div class="fcpc-acts" style="margin-top:10px"><button class="fcpc-btn sm gold" data-wa-client="' + esc(x.ref) + '">Confirmation au client sur WhatsApp</button></div>' : '') +
       (CAN.finance ? finBlock(x) : '') + collectBlock(x) +
-      '<h3>Client</h3><dl class="fcpc-kv">' + kv('Statut', x.clientKind || '') + kv('Téléphone', x.phone) + kv('E-mail', x.email) + (x.booker ? kv('Réservé par', x.booker) : '') + '</dl>' +
+      '<h3>Client</h3><div id="fcpc-attn"></div><dl class="fcpc-kv">' + kv('Statut', x.clientKind || '') + kv('Téléphone', x.phone) + kv('E-mail', x.email) + (x.booker ? kv('Réservé par', x.booker) : '') + '</dl>' +
       '<div class="fcpc-acts">' + (x.phone ? '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler</a><a class="fcpc-btn sm" target="_blank" rel="noopener" href="https://wa.me/' + waDigits(x.phone) + '">WhatsApp</a>' : '') +
       (x.email ? '<a class="fcpc-btn sm" href="mailto:' + esc(x.email) + '">E-mail</a>' : '') + '</div>' +
       (x.category === 'private' ? csBlock(x) + '<div style="display:none">' : (x.sourcing ? csBlock(x) : '')) +
@@ -1360,6 +1340,7 @@
       '<h3>Plus</h3><a class="fcpc-btn sm" href="' + esc(x.detailUrl) + '">Fiche complète (notes, messages, accès Mon espace du passager)</a>';
     d.classList.add('open');
     loadChat(x.ref);
+    attnFill(x);
   }
   var CHAT = { ref: '', data: null };
   function loadChat(ref) {
@@ -2076,6 +2057,233 @@
     });
   }
 
+  // ---------- Clients : classer, reconnaître, personnaliser ----------
+  var CL_LAST = [['', 'Dernière course : toutes'], ['30', 'Dans les 30 derniers jours'], ['90', 'Dans les 90 derniers jours'], ['quiet', 'Plus de 90 jours'], ['never', 'Jamais']];
+  var CL_SORT = [['recent', 'Trier : arrivée récente'], ['revenue', 'Trier : montant 12 mois'], ['rides', 'Trier : nombre de courses'], ['last', 'Trier : dernière course'], ['name', 'Trier : nom']];
+  var TIER_CLS = { silver: 'silver', gold: 'gold', black: 'sig', vip: 'vip', regular: '', access: '', business: 'biz', executive: 'exe', signature: 'sig', bespoke: 'sig' };
+  function clf() { return S.clf || (S.clf = { type: 'all', tier: '', tag: '', last: '', sort: 'recent' }); }
+  function daysAgo(iso) { if (!iso) return -1; return Math.round((new Date(C.today + 'T12:00:00') - new Date(iso + 'T12:00:00')) / 86400000); }
+  function agoLabel(iso) { var n = daysAgo(iso); if (n < 0) return 'aucune'; if (n === 0) return 'aujourd’hui'; if (n === 1) return 'hier'; if (n < 30) return 'il y a ' + n + ' j'; if (n < 365) return 'il y a ' + Math.round(n / 30) + ' mois'; return 'il y a plus d’un an'; }
+  function euro0(c) { return c == null ? '' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
+  function tierPill(id, label) { return id && id !== 'standard' ? '<span class="fcpc-tier ' + (TIER_CLS[id] || '') + '">' + esc(label) + '</span>' : ''; }
+  function tierLabel(id) { var t = (S.clTiers || []).filter(function (x) { return x.id === id; })[0]; return t ? t.label.replace(/^Membre /, '') : ''; }
+  function clRows() {
+    var f = clf(), q = (S.cq || '').toLowerCase().trim(), rows = [];
+    var person = function (c, sub) { return { kind: 'c', id: c.id, name: (c.first + ' ' + c.last).trim() || c.email || '—', type: c.type, tier: c.tier, tierL: tierLabel(c.tier), tags: c.tags || [], s: c.stats || {}, sub: sub || '', c: c, since: c.since, hay: (c.first + ' ' + c.last + ' ' + c.email + ' ' + c.phone + ' ' + (c.tags || []).join(' ')).toLowerCase() }; };
+    var byId = {}; (S.clients || []).forEach(function (c) { byId[c.id] = c; });
+    var inOrg = {};
+    (S.clOrgs || []).forEach(function (o) { (o.members || []).forEach(function (m) { inOrg[m.contact] = true; }); });
+    var keep = function (r) {
+      if (f.tier && r.tier !== f.tier) return false;
+      if (f.tag && r.tags.indexOf(f.tag) < 0) return false;
+      var n = daysAgo(r.s.last);
+      if (f.last === '30' && !(n >= 0 && n <= 30)) return false;
+      if (f.last === '90' && !(n >= 0 && n <= 90)) return false;
+      if (f.last === 'quiet' && !(n > 90)) return false;
+      if (f.last === 'never' && n >= 0) return false;
+      return !q || r.hay.indexOf(q) >= 0;
+    };
+    if (f.type !== 'org') (S.clients || []).forEach(function (c) { if (f.type === 'all' || (f.type === 'ind' && !inOrg[c.id] && c.type !== 'company')) { var r = person(c); if (keep(r)) rows.push(r); } });
+    if (f.type !== 'ind') (S.clOrgs || []).forEach(function (o) {
+      var r = { kind: 'o', id: o.id, name: o.name, type: o.kind, tier: o.tier, tierL: (S.clOrgTiers || {})[o.tier] || '', tags: o.tags || [], s: o.stats || {}, since: o.since, o: o, hay: (o.name + ' ' + (o.tags || []).join(' ')).toLowerCase() };
+      var kids = (o.members || []).map(function (m) { var c = byId[m.contact]; return c ? person(c, m.role) : null; }).filter(Boolean);
+      var kidHit = q && kids.some(function (k) { return k.hay.indexOf(q) >= 0; });
+      if (keep(r) || kidHit) { r.kids = f.type === 'org' ? kids : []; rows.push(r); }
+    });
+    var key = { revenue: function (r) { return -(r.s.revenue || 0); }, rides: function (r) { return -(r.s.rides || 0); }, last: function (r) { var n = daysAgo(r.s.last); return n < 0 ? 1e9 : n; }, name: function (r) { return r.name.toLowerCase(); } }[f.sort];
+    if (key) rows.sort(function (a, b) { var x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; });
+    return rows;
+  }
+  function renderClients() {
+    var canCreate = CAN.manage || CAN.create, f = clf(), money = S.clMoney;
+    var all = S.clients || [], orgs = S.clOrgs || [];
+    var nInd = all.filter(function (c) { return c.type !== 'company'; }).length;
+    var tags = {}; all.forEach(function (c) { (c.tags || []).forEach(function (t) { tags[t] = 1; }); }); orgs.forEach(function (o) { (o.tags || []).forEach(function (t) { tags[t] = 1; }); });
+    var tierOpts = [['', 'Statut : tous']].concat((S.clTiers || []).filter(function (x) { return x.id !== 'standard'; }).map(function (x) { return [x.id, x.label.replace(/^Membre /, '')]; }), Object.keys(S.clOrgTiers || {}).filter(Boolean).map(function (k) { return [k, S.clOrgTiers[k] + ' (société)']; }));
+    var sel = function (k, opts) { return '<select data-clf="' + k + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (f[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+    var h = clViewSwitch() + '<div class="fcpc-head"><div><h2>Clients</h2><div class="fcpc-sub">Classez vos clients et vos sociétés, ouvrez une fiche pour régler son statut, ses attentions et sa note interne.</div></div>' +
+      '<div class="fcpc-nav"><input type="search" id="fcpc-cq" placeholder="Nom, e-mail, téléphone, étiquette" value="' + esc(S.cq || '') + '" style="min-width:240px">' + (canCreate ? '<button class="fcpc-btn gold" data-act="cl-new">+ Nouveau client</button>' : '') + '</div></div>';
+    if (S.clNew && canCreate) {
+      var D = S.clDraft || {};
+      var fl = function (k, l, type, ph) { return '<label class="fcpc-f"><span>' + l + '</span><input id="cl-' + k + '" type="' + (type || 'text') + '" value="' + esc(D[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
+      h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' + fl('first', 'Prénom') + fl('last', 'Nom') + fl('email', 'E-mail (identifiant Mon espace)', 'email', 'client@exemple.com') + fl('phone', 'Téléphone (WhatsApp)', 'tel', '+33 6 12 34 56 78') +
+        '<label class="fcpc-f"><span>Langue</span><select id="cl-lang"><option value="fr">Français</option><option value="en"' + (D.lang === 'en' ? ' selected' : '') + '>English</option></select></label>' +
+        '<label class="fcpc-f"><span>Type</span><select id="cl-type"><option value="individual">Particulier</option><option value="company"' + (D.type === 'company' ? ' selected' : '') + '>Entreprise</option></select></label>' +
+        '<label class="fcpc-f"><span>Statut</span><select id="cl-tier">' + (S.clTiers || [{ id: 'standard', label: 'Client' }]).map(function (x) { return '<option value="' + x.id + '"' + (D.tier === x.id ? ' selected' : '') + (x.manager && !S.clMgr ? ' disabled' : '') + '>' + esc(x.label) + (x.manager ? ' (membership)' : '') + '</option>'; }).join('') + '</select></label></div>' +
+        '<div class="fcpc-grid">' + fl('referred_by', 'Recommandé par (facultatif)', 'text', 'M. Lambert, Mme Durand…') + '</div>' +
+        '<p class="fcpc-note" style="margin:2px 0 8px">S’il est renseigné, l’e-mail de bienvenue nomme et remercie la personne qui a recommandé la Maison.</p>' +
+        '<label class="fcpc-ck" style="margin:4px 0 10px"><input type="checkbox" id="cl-invite" checked> Envoyer tout de suite son invitation à Mon espace (e-mail de bienvenue)</label>' +
+        '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="cl-save">Créer le compte</button><button class="fcpc-btn" data-act="cl-cancel">Annuler</button></div></div>';
+    }
+    h += '<div class="fcpc-cltabs">' + [['all', 'Tous', all.length + orgs.length], ['ind', 'Particuliers', nInd], ['org', 'Sociétés', orgs.length]].map(function (x) { return '<button class="' + (f.type === x[0] ? 'on' : '') + '" data-cltype-tab="' + x[0] + '">' + x[1] + ' · ' + x[2] + '</button>'; }).join('') + '</div>' +
+      '<div class="fcpc-clfilters">' + sel('tier', tierOpts) + sel('tag', [['', 'Étiquette : toutes']].concat(Object.keys(tags).sort().map(function (t) { return [t, t]; }))) + sel('last', CL_LAST) + sel('sort', money ? CL_SORT : CL_SORT.filter(function (x) { return x[0] !== 'revenue'; })) + '</div>' +
+      '<div class="fcpc-clviews"><span>Mes vues :</span>' + (S.clViews || []).map(function (v, i) { return '<button class="fcpc-view" data-clview-go="' + i + '">★ ' + esc(v.name) + '</button><button class="fcpc-viewx" data-clview-del="' + i + '" aria-label="Supprimer la vue">×</button>'; }).join('') + '<button class="fcpc-view add" data-act="clview-save">+ Enregistrer cette vue</button></div>';
+    var rows = clRows();
+    if (!rows.length) { h += '<div class="fcpc-empty">' + (S.cq ? 'Aucun résultat pour « ' + esc(S.cq) + ' ».' : 'Aucun client ne correspond à ces filtres.') + '</div>'; main().innerHTML = h; return; }
+    var line = function (r, child) {
+      var st = r.s || {};
+      return '<tr class="click' + (child ? ' child' : '') + '" ' + (r.kind === 'o' ? 'data-org="' : 'data-client="') + esc(r.id) + '"><td>' + (child ? '<span class="fcpc-arrow">↳</span> ' : '') + '<b>' + esc(r.name) + '</b>' +
+        (r.kind === 'o' ? ' <span class="fcpc-note" style="margin:0">· ' + (r.type === 'partner' ? 'partenaire' : 'société') + '</span>' : (child && r.sub ? ' <span class="fcpc-note" style="margin:0">· ' + esc(r.sub) + '</span>' : '')) +
+        (r.tags.length ? '<br>' + r.tags.map(function (t) { return '<span class="fcpc-ctag">' + esc(t) + '</span>'; }).join('') : '') + '</td>' +
+        '<td>' + tierPill(r.tier, r.tierL) + '</td>' + (money ? '<td class="num">' + (st.revenue ? euro0(st.revenue) : '—') + '</td>' : '') +
+        '<td class="num">' + (st.rides || 0) + '<br><span class="fcpc-note" style="margin:0">' + esc(st.last ? agoLabel(st.last) : '') + '</span></td><td>' + esc(r.since || '') + '</td></tr>';
+    };
+    h += '<table class="fcpc-table fcpc-cltable"><thead><tr><th>Client</th><th>Statut</th>' + (money ? '<th class="num">Réglé · 12 mois</th>' : '') + '<th class="num">Courses · 12 mois</th><th>Client depuis</th></tr></thead><tbody>' +
+      rows.slice(0, 400).map(function (r) { return line(r) + (r.kids || []).map(function (k) { return line(k, true); }).join(''); }).join('') + '</tbody></table>' +
+      (rows.length > 400 ? '<p class="fcpc-note">400 premiers résultats : affinez avec les filtres ou la recherche.</p>' : '');
+    main().innerHTML = h;
+  }
+  function clSaveViews() { return api('clients/views', { views: S.clViews || [] }); }
+
+  // Fiche client ou société : chiffres, statut, étiquettes, attentions, tarif négocié, note interne, historique.
+  function deskProfile(kind, id, then) {
+    api('clients/profile?kind=' + kind + '&id=' + encodeURIComponent(id)).then(function (r) { if (!r.ok) { toast(r.message || 'Fiche indisponible.'); return; } then(r); });
+  }
+  function deskBlocks(kind, id, P, statusHtml) {
+    var p = P.profile || {}, st = P.stats || {}, canEdit = CAN.manage || CAN.create, h = '';
+    h += '<div class="fcpc-ckpi">' + (P.money ? '<div><b>' + euro0(st.revenue || 0) + '</b><span>Réglé · 12 mois</span></div>' : '') + '<div><b>' + (st.rides || 0) + '</b><span>Courses · 12 mois</span></div>' +
+      (P.money ? '<div><b>' + (st.avg ? euro0(st.avg) : '—') + '</b><span>Panier moyen</span></div>' : '') + '<div><b>' + esc(st.last ? agoLabel(st.last) : '—') + '</b><span>Dernière course</span></div>' + (kind === 'c' ? '<div><b>' + (P.referrals || 0) + '</b><span>Recommandés</span></div>' : '') + '</div>';
+    if (kind === 'c' && statusHtml) h += statusHtml;
+    if (kind === 'o') {
+      h += '<h3>Statut</h3><div class="fcpc-chips">' + Object.keys(P.orgTiers).map(function (k) { return '<button class="fcpc-chip' + ((p.tier || '') === k ? ' on' : '') + '" data-ptier="' + esc(k) + '"' + (P.manager ? '' : ' disabled') + '>' + esc(P.orgTiers[k]) + '</button>'; }).join('') + '</div>';
+    }
+    if (P.manager) h += '<label class="fcpc-f" style="max-width:260px;margin-top:8px"><span>Statut garanti jusqu’au (facultatif)</span><input type="date" data-puntil value="' + esc(p.until || '') + '"></label>';
+    else if (p.until) h += '<p class="fcpc-note">Statut garanti jusqu’au ' + esc(p.until.split('-').reverse().join('/')) + '.</p>';
+    h += '<h3>Étiquettes</h3><div class="fcpc-chips">' + (p.tags || []).map(function (t) { return '<span class="fcpc-ctag big">' + esc(t) + (canEdit ? '<button data-ptagdel="' + esc(t) + '" aria-label="Retirer">×</button>' : '') + '</span>'; }).join('') +
+      (canEdit ? '<input class="fcpc-tagin" data-ptagadd placeholder="+ ajouter (VIP, À relancer…)" maxlength="30" list="fcpc-taglist"><datalist id="fcpc-taglist">' + ['VIP', 'À relancer', 'Discrétion', 'Hôtel partenaire', 'Chauffeur préféré', 'Presse', 'Famille'].map(function (t) { return '<option value="' + t + '">'; }).join('') + '</datalist>' : '') + '</div>';
+    h += '<h3>Attentions personnelles</h3><p class="fcpc-note" style="margin-top:0">Consignes de la Maison pour ce client : l’équipe les retrouve sur chacune de ses réservations.</p><div class="fcpc-opts">' + Object.keys(P.options).map(function (k) {
+      var on = !!(p.options || {})[k];
+      return '<label class="fcpc-opt"><span>' + esc(P.options[k]) + '</span><input type="checkbox" data-popt="' + esc(k) + '"' + (on ? ' checked' : '') + (canEdit ? '' : ' disabled') + '><i></i></label>';
+    }).join('') + '</div>';
+    if (kind === 'c' && P.rates) {
+      var R = P.rates;
+      h += '<h3>Tarif négocié</h3><div class="fcpc-rateline"><label class="fcpc-ck"><input type="checkbox" id="pr-on"' + (R.on ? ' checked' : '') + '> Activer</label>' +
+        '<label class="fcpc-f"><span>Remise sur le tarif public (%)</span><input id="pr-pct" type="number" min="0" max="30" step="0.5" value="' + (R.pct || '') + '"></label>' +
+        '<label class="fcpc-f"><span>Jusqu’au (facultatif)</span><input id="pr-until" type="date" value="' + esc(R.until || '') + '"></label><button class="fcpc-btn sm gold" data-prsave="' + esc(id) + '">Enregistrer</button></div>' +
+        '<p class="fcpc-note">Appliqué automatiquement à ses réservations dans Mon espace (30 % au plus). Le Greeter et les options restent au tarif public.</p>';
+    } else if (kind === 'o') {
+      h += '<p class="fcpc-note">Tarifs négociés et règlement de la société : <button class="fcpc-btn sm" data-clview="acc">Comptes entreprise</button></p>';
+    }
+    if (kind === 'c') {
+      h += '<h3>Dates à retenir</h3>' + (P.dates || []).map(function (d) { return '<div class="fcpc-note" style="margin:0 0 4px">' + esc(d.label) + ' · ' + esc(d.date.split('-').reverse().join('/')) + ' <small>(renseigné par le client)</small></div>'; }).join('') +
+        '<label class="fcpc-f" style="max-width:220px"><span>Anniversaire (jour et mois)</span><input data-pbday placeholder="JJ/MM" value="' + esc(p.birthday ? p.birthday.split('-').reverse().join('/') : '') + '"' + (canEdit ? '' : ' disabled') + '></label>';
+    }
+    h += '<h3>Note interne <small class="fcpc-note">· jamais visible du client</small></h3><textarea class="fcpc-pnote" data-pnote rows="3" maxlength="1500"' + (canEdit ? '' : ' disabled') + ' placeholder="Préfère le silence le matin, eau plate à température ambiante…">' + esc(p.note || '') + '</textarea>' +
+      (canEdit ? '<div class="fcpc-acts"><button class="fcpc-btn sm" data-pnotesave>Enregistrer la note</button></div>' : '');
+    h += '<h3>Historique</h3>' + ((p.history || []).length ? '<div class="fcpc-athist">' + p.history.slice(0, 15).map(function (l) { return '<div><span>' + esc(l.at.split('-').reverse().join('/')) + '</span> ' + esc(l.txt) + (l.by ? ' · ' + esc(l.by) : '') + '</div>'; }).join('') + '</div>' : '<p class="fcpc-note">Aucune modification pour l’instant.</p>');
+    return '<div class="fcpc-desk" data-pkind="' + kind + '" data-pid="' + esc(id) + '">' + h + '</div>';
+  }
+  function deskSave(box, body, msg) {
+    var kind = box.getAttribute('data-pkind'), id = box.getAttribute('data-pid');
+    body.kind = kind; body.id = id;
+    return api('clients/profile', body).then(function (r) {
+      if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; }
+      if (S.deskP) { S.deskP.profile = r.profile; }
+      [S.clients || [], S.clOrgs || []].forEach(function (L) { L.forEach(function (x) { if (x.id === id) x.tags = r.profile.tags; }); });
+      if (msg) toast(msg);
+      redrawDesk();
+    });
+  }
+  function redrawDesk() {
+    var box = document.querySelector('.fcpc-desk'); if (!box || !S.deskP) return;
+    var kind = box.getAttribute('data-pkind'), id = box.getAttribute('data-pid'), d = document.getElementById('fcpc-drawer'), y = d ? d.scrollTop : 0;
+    if (kind === 'c') openClient(id); else box.outerHTML = deskBlocks(kind, id, S.deskP);
+    if (d) d.scrollTop = y;
+  }
+  function deskClick(t) {
+    var box = t.closest('.fcpc-desk'), a;
+    if (!box) return false;
+    if ((a = t.getAttribute('data-ptier')) !== null && t.hasAttribute('data-ptier')) { deskSave(box, { tier: a }, 'Statut enregistré.'); return true; }
+    if ((a = t.getAttribute('data-ptagdel'))) { deskSave(box, { tags: (S.deskP.profile.tags || []).filter(function (x) { return x !== a; }) }); return true; }
+    if (t.hasAttribute('data-pnotesave')) { deskSave(box, { note: box.querySelector('[data-pnote]').value }, 'Note enregistrée.'); return true; }
+    if ((a = t.getAttribute('data-prsave'))) {
+      t.disabled = true;
+      api('clients/rates', { id: a, on: document.getElementById('pr-on').checked, pct: document.getElementById('pr-pct').value, until: document.getElementById('pr-until').value }).then(function (r) {
+        t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; }
+        S.deskP.rates = r.rates; S.deskP.profile = r.profile; redrawDesk(); toast(r.rates.on ? 'Tarif négocié enregistré : il s’applique à ses prochaines réservations.' : 'Tarif négocié désactivé.');
+      });
+      return true;
+    }
+    return false;
+  }
+  function deskChange(t) {
+    var box = t.closest && t.closest('.fcpc-desk'), a;
+    if (!box) return false;
+    if ((a = t.getAttribute('data-popt'))) { var o = {}; o[a] = t.checked; deskSave(box, { options: o }, t.checked ? 'Attention activée.' : 'Attention retirée.'); return true; }
+    if (t.hasAttribute('data-ptagadd')) { var v = t.value.trim(); if (v) deskSave(box, { tags: (S.deskP.profile.tags || []).concat([v]) }, 'Étiquette ajoutée.'); return true; }
+    if (t.hasAttribute('data-puntil')) { deskSave(box, { until: t.value }, 'Échéance enregistrée.'); return true; }
+    if (t.hasAttribute('data-pbday')) { var m = t.value.trim().match(/^(\d{1,2})[\/.\- ](\d{1,2})$/); if (t.value.trim() && !m) { toast('Indiquez le jour et le mois, par exemple 14/03.'); return true; } deskSave(box, { birthday: m ? ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '' }, 'Anniversaire enregistré.'); return true; }
+    return false;
+  }
+  function openOrg(id) {
+    var o = (S.clOrgs || []).filter(function (x) { return x.id === id; })[0]; if (!o) return;
+    var d = document.getElementById('fcpc-drawer'); S.open = 'org:' + id;
+    var byId = {}; (S.clients || []).forEach(function (c) { byId[c.id] = c; });
+    var head = '<button class="x" data-act="close" aria-label="Fermer">×</button><div class="fcpc-sub">' + (o.kind === 'partner' ? 'Partenaire' : 'Société') + '</div><h2 style="font-size:28px;margin:6px 0 6px">' + esc(o.name) + '</h2>' +
+      '<div class="fcpc-sub" style="margin-bottom:6px">' + (o.since ? 'Cliente depuis le ' + esc(o.since) : '') + '</div>';
+    var members = '<h3>Membres · ' + (o.members || []).length + '</h3>' + (o.members || []).map(function (m) { var c = byId[m.contact]; return c ? '<button class="fcpc-clride" data-client="' + esc(c.id) + '"><span><b>' + esc((c.first + ' ' + c.last).trim()) + '</b><br><small>' + esc(m.role) + '</small></span><span>' + tierPill(c.tier, tierLabel(c.tier)) + '</span></button>' : ''; }).join('');
+    d.innerHTML = head + '<p class="fcpc-note">Chargement…</p>' + members; d.classList.add('open'); d.scrollTop = 0;
+    deskProfile('o', id, function (r) { if (S.open !== 'org:' + id) return; r.id = id; S.deskP = r; d.innerHTML = head + deskBlocks('o', id, r) + members; });
+  }
+
+  // ---------- Recherche unique (en haut de la Console, ⌘K) ----------
+  function gsRun(q) {
+    var box = document.getElementById('fcpc-gres'); if (!box) return;
+    if (q.trim().length < 2) { box.hidden = true; return; }
+    api('search?q=' + encodeURIComponent(q.trim())).then(function (r) {
+      var g = (r && r.groups) || {}, h = '', n = 0;
+      var block = function (k, title, attr) { if (!(g[k] || []).length) return; h += '<div class="g">' + title + '</div>' + g[k].map(function (x) { n++; return '<button class="r" ' + attr + '="' + esc(x.ref || x.id) + '"' + (x.kind ? ' data-gkind="' + esc(x.kind) + '"' : '') + '><span>' + esc(x.label) + '</span><i>' + esc(x.sub || '') + '</i></button>'; }).join(''); };
+      block('orgs', 'Sociétés et partenaires', 'data-gorg'); block('clients', 'Clients', 'data-gclient'); block('bookings', 'Réservations', 'data-gref'); block('drivers', 'Chauffeurs', 'data-gdrv');
+      box.innerHTML = n ? h : '<div class="g">Aucun résultat pour « ' + esc(q) + ' »</div>'; box.hidden = false;
+    });
+  }
+  function gsClose() { var b = document.getElementById('fcpc-gres'); if (b) b.hidden = true; }
+  function ensureClients(then) {
+    if (S.clients && S.clientsAt && Date.now() - S.clientsAt < 120000) return then();
+    api('clients').then(function (r) { if (r.ok) setClients(r); then(); });
+  }
+  function setClients(r) { S.clients = r.items || []; S.clOrgs = r.orgs || []; S.clTiers = r.tiers || []; S.clOrgTiers = r.orgTiers || {}; S.clMgr = !!r.manager; S.clMoney = !!r.money; S.clientsAt = Date.now(); }
+  function gsClick(t) {
+    var a;
+    if ((a = t.getAttribute('data-gclient'))) { gsClose(); ensureClients(function () { if (allowed('clients') && S.tab !== 'clients') { go('clients'); } setTimeout(function () { openClient(a); }, 50); }); return true; }
+    if ((a = t.getAttribute('data-gorg'))) { gsClose(); ensureClients(function () { if (allowed('clients') && S.tab !== 'clients') { S.clf = null; clf().type = 'org'; go('clients'); } setTimeout(function () { openOrg(a); }, 50); }); return true; }
+    if ((a = t.getAttribute('data-gref'))) { gsClose(); openRef(a); return true; }
+    if ((a = t.getAttribute('data-gdrv'))) { gsClose(); openDossier(a); return true; }
+    return false;
+  }
+
+  // ---------- Aujourd'hui : ce qui demande votre attention, alertes ----------
+  function loadDigest(force) {
+    if (!force && S.digest && Date.now() - S.digestAt < 60000) return;
+    S.digestAt = Date.now();
+    api('digest').then(function (r) { if (!r.ok) return; S.digest = r; var box = document.getElementById('fcpc-digest'); if (box) box.outerHTML = digestHtml(); });
+  }
+  function digestHtml() {
+    var D = S.digest; if (!D) return '<div id="fcpc-digest"></div>';
+    var T = D.todo || {}, h = '<div id="fcpc-digest"><div class="fcpc-greet">' + (new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir') + (C.user ? ' ' + esc(String(C.user).split(' ')[0]) : '') + '<small>Voici ce qui demande votre attention aujourd’hui.</small></div>';
+    var age = function (m) { return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' j'; };
+    h += '<div class="fcpc-todo4">' +
+      '<div class="' + (T.nodriver ? 'r' : '') + '"><b>' + (T.nodriver || 0) + '</b><span>Sans chauffeur</span><em>' + (T.nextNoDriver ? 'la prochaine ' + esc(T.nextNoDriver.slice(0, 10) === C.today ? 'à ' + T.nextNoDriver.slice(11) : 'le ' + shortDate(T.nextNoDriver.slice(0, 10)) + ' à ' + T.nextNoDriver.slice(11)) : 'tout est affecté') + '</em></div>' +
+      '<div class="' + (T.unpaid ? 'w' : '') + '"><b>' + (T.unpaid || 0) + '</b><span>Paiements attendus</span><em>' + (T.unpaidCents ? euro0(T.unpaidCents) + ' au total' : (T.unpaid ? 'courses à venir non réglées' : 'rien en attente')) + '</em></div>' +
+      '<div class="' + (T['new'] ? 'w' : '') + '"><b>' + (T['new'] || 0) + '</b><span>Demandes sans réponse</span><em>' + (T['new'] ? 'la plus ancienne : ' + age(T.oldestNew || 0) : 'toutes traitées') + '</em></div>' + '</div>';
+    var al = (D.alerts || []).filter(function (a) { return a.kind !== 'driver' || a.level !== 'red'; });
+    if (al.length) h += '<div class="fcpc-alerts"><div class="k">Alertes</div>' + al.map(function (a) {
+      var attr = a.kind === 'booking' ? 'data-open-ref' : a.kind === 'driver' ? 'data-dossier' : a.kind === 'org' ? 'data-gorg' : 'data-gclient';
+      return '<div class="al"><span class="d ' + esc(a.level) + '"></span><div><b>' + esc(a.title) + '</b><small>' + esc(a.sub) + '</small><button class="lnk" ' + attr + '="' + esc(a.id) + '">' + esc(a.action) + ' →</button></div></div>';
+    }).join('') + (D.flights ? '' : '<p class="fcpc-note" style="margin:6px 0 0">Suivi des retards de vol : à activer avec la clé AeroDataBox.</p>') + '</div>';
+    return h + '</div>';
+  }
+  function attnFill(x) {
+    var box = document.getElementById('fcpc-attn'); if (!box || !x.cid || !(CAN.manage || allowed('clients'))) return;
+    api('clients/profile?kind=c&id=' + encodeURIComponent(x.cid)).then(function (r) {
+      if (!r.ok || S.open !== x.ref) return;
+      var p = r.profile || {}, lines = p.optionLines || [];
+      if (!lines.length && !p.note && !(p.tags || []).length) return;
+      box.innerHTML = '<div class="fcpc-attn"><div class="k">Fiche client · pour l’équipe</div>' + ((p.tags || []).length ? '<div>' + p.tags.map(function (t) { return '<span class="fcpc-ctag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+        (lines.length ? '<ul>' + lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') + (p.note ? '<p>« ' + esc(p.note) + ' »</p>' : '') + '<button class="fcpc-btn sm" data-gclient="' + esc(x.cid) + '">Ouvrir la fiche</button></div>';
+    });
+  }
+
   // ---------- Événements ----------
   root.addEventListener('click', function (e) {
     var t = e.target.closest('button, a, tr');
@@ -2084,6 +2292,21 @@
     if ((a = t.getAttribute('data-tab'))) return go(a);
     if ((a = t.getAttribute('data-tab-go'))) return go(a);
     if ((a = t.getAttribute('data-filter'))) { S.filter = a; return renderList(); }
+    if (gsClick(t)) return;
+    if (deskClick(t)) return;
+    if ((a = t.getAttribute('data-org')) && t.tagName === 'TR') { e.preventDefault(); return openOrg(a); }
+    if ((a = t.getAttribute('data-cltype-tab'))) { clf().type = a; return renderClients(); }
+    if ((a = t.getAttribute('data-clview-go'))) { var vw = (S.clViews || [])[+a]; if (vw) { S.clf = JSON.parse(JSON.stringify(vw.f)); renderClients(); } return; }
+    if ((a = t.getAttribute('data-clview-del'))) { S.clViews.splice(+a, 1); clSaveViews(); return renderClients(); }
+    if (t.getAttribute('data-act') === 'clview-save') { var nm = prompt('Nom de cette vue (ex. Sociétés Executive) :'); if (nm && nm.trim()) { S.clViews = (S.clViews || []).concat([{ name: nm.trim().slice(0, 40), f: JSON.parse(JSON.stringify(clf())) }]); clSaveViews().then(function (r) { if (r.ok) S.clViews = r.views; renderClients(); toast('Vue enregistrée.'); }); } return; }
+    if ((a = t.getAttribute('data-cltierchip'))) {
+      var tv = t.getAttribute('data-v'); t.disabled = true;
+      return api('clients/status', { id: a, tier: tv }).then(function (r) {
+        t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; }
+        (S.clients || []).forEach(function (c) { if (c.id === a) c.tier = tv; }); toast('Statut enregistré : le chauffeur le verra sur ses prochaines courses.');
+        deskProfile('c', a, function (pr) { pr.id = a; S.deskP = pr; openClient(a); }); if (S.tab === 'clients' && S.clView !== 'acc') renderClients();
+      });
+    }
     if ((a = t.getAttribute('data-client')) && !(e.target.closest('select, input, textarea') || (e.target.closest('button, a') && e.target.closest('button, a') !== t))) { e.preventDefault(); return openClient(a); }
     if ((a = t.getAttribute('data-clref'))) { var back = t.getAttribute('data-back'); return openRef(a, function () { var d = document.getElementById('fcpc-drawer'); d.insertAdjacentHTML('afterbegin', '<button class="fcpc-btn sm" data-client="' + esc(back) + '" style="margin-bottom:10px">‹ Fiche client</button>'); }); }
     if ((a = t.getAttribute('data-open'))) { e.preventDefault(); return openRef(a); }
@@ -2169,6 +2392,8 @@
   root.addEventListener('input', function (e) { if (/^br-(name|test|primary|accent|scale)$/.test(e.target.id || '')) brPrev(); });
   root.addEventListener('change', function (e) {
     var t = e.target, a;
+    if (deskChange(t)) return;
+    if ((a = t.getAttribute('data-clf'))) { clf()[a] = t.value; return renderClients(); }
     if ((a = t.getAttribute('data-assign'))) return assign(a, t.value, t);
     if (t.hasAttribute('data-photo-up')) return photoUpload(t);
     if ((a = t.getAttribute('data-cltype')) || (a = t.getAttribute('data-cltier'))) {
@@ -2216,8 +2441,15 @@
     if (t.id === 'nc-for') document.getElementById('nc-other').hidden = !t.checked;
   });
   root.addEventListener('input', function (e) {
-    if (e.target.id === 'fcpc-cq') { S.cq = e.target.value; clearTimeout(S.cqT); S.cqT = setTimeout(function () { var pos = e.target.selectionStart; loadClients(S.cq.trim()); setTimeout(function () { var q = document.getElementById('fcpc-cq'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } }, 300); }, 350); return; }
+    if (e.target.id === 'fcpc-cq') { S.cq = e.target.value; clearTimeout(S.cqT); S.cqT = setTimeout(function () { var pos = e.target.selectionStart; renderClients(); var q = document.getElementById('fcpc-cq'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } }, 200); return; }
+    if (e.target.id === 'fcpc-gq') { clearTimeout(S.gqT); var gv = e.target.value; S.gqT = setTimeout(function () { gsRun(gv); }, 220); return; }
     if (e.target.id === 'fcpc-q') { S.q = e.target.value; var pos = e.target.selectionStart; renderList(); var q = document.getElementById('fcpc-q'); q.focus(); q.setSelectionRange(pos, pos); } });
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) { var g = document.getElementById('fcpc-gq'); if (g) { e.preventDefault(); g.focus(); g.select(); } return; }
+    if (e.key === 'Escape') gsClose();
+    if (e.key === 'Enter' && e.target && e.target.id === 'fcpc-gq') { var first = document.querySelector('#fcpc-gres .r'); if (first) first.click(); }
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.fcpc-gsearch')) gsClose(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) { S.open = null; document.getElementById('fcpc-drawer').classList.remove('open'); } });
 
   shell();

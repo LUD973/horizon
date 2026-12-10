@@ -52,7 +52,7 @@ final class ClientAccounts
         $params = [
             'select' => 'id,type,client_tier,first_name,last_name,email,phone,preferred_language,created_at,portal_preferences',
             'order'  => 'created_at.desc',
-            'limit'  => '60',
+            'limit'  => '1000',
         ];
         if ($q !== '') {
             $like = '*' . str_replace(['*', ',', '(', ')'], '', $q) . '*';
@@ -69,6 +69,12 @@ final class ClientAccounts
             Logger::error('Clients illisibles', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Liste des clients indisponible.'], 503);
         }
+        $ins = (new ClientInsights($this->config))->all();
+        $money = current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE);
+        $stat = static function (?array $s) use ($money): array {
+            $s ??= ['revenue' => 0, 'rides' => 0, 'last' => ''];
+            return ['revenue' => $money ? (int) $s['revenue'] : null, 'rides' => (int) $s['rides'], 'last' => (string) $s['last']];
+        };
         $out = array_map(static fn (array $c): array => [
             'id'      => (string) $c['id'],
             'type'    => ClientTier::type($c['type'] ?? null),
@@ -84,12 +90,35 @@ final class ClientAccounts
             'prefs'   => is_array($c['portal_preferences'] ?? null) && $c['portal_preferences'] !== [],
             // Fiche client de la Console : préférences à bord lisibles, une par ligne.
             'prefsList' => ClientPreferences::lines(ClientPreferences::normalize($c['portal_preferences'] ?? [])),
+            'tags'    => ClientDesk::cached('c', (string) $c['id'])['tags'],
+            'stats'   => $stat($ins['c'][(string) $c['id']] ?? null),
         ], $rows);
+        // Sociétés et partenaires, avec leurs membres rangés dessous (onglet « Sociétés » de la liste).
+        $orgs = [];
+        if ($q === '') {
+            try {
+                $db = new SupabaseClient($this->config);
+                $os = $db->select('organizations', ['select' => 'id,name,kind,created_at', 'order' => 'name.asc', 'limit' => '500']);
+                $ms = $os === [] ? [] : $db->select('account_members', ['select' => 'organization_id,contact_id,role', 'status' => 'neq.removed', 'limit' => '4000']);
+                $by = [];
+                foreach ($ms as $m) {
+                    $by[(string) $m['organization_id']][] = ['contact' => (string) $m['contact_id'], 'role' => (string) ($m['role'] ?? '')];
+                }
+                foreach ($os as $o) {
+                    $p = ClientDesk::cached('o', (string) $o['id']);
+                    $orgs[] = ['id' => (string) $o['id'], 'name' => (string) $o['name'], 'kind' => (string) $o['kind'], 'tier' => $p['tier'], 'tags' => $p['tags'],
+                        'since' => !empty($o['created_at']) ? wp_date('j M Y', (int) strtotime((string) $o['created_at'])) : '',
+                        'members' => $by[(string) $o['id']] ?? [], 'stats' => $stat($ins['o'][(string) $o['id']] ?? null)];
+                }
+            } catch (\Throwable $e) {
+                Logger::error('Sociétés illisibles', ['error' => $e->getMessage()]);
+            }
+        }
         $tiers = [];
         foreach (ClientTier::TIERS as $k => [$label, , $mgr]) {
             $tiers[] = ['id' => $k, 'label' => $label, 'manager' => $mgr];
         }
-        return $this->out(['ok' => true, 'items' => $out, 'tiers' => $tiers, 'manager' => current_user_can(Roles::MANAGE)], 200);
+        return $this->out(['ok' => true, 'items' => $out, 'orgs' => $orgs, 'tiers' => $tiers, 'orgTiers' => \FCP\Horizon\Domain\ClientProfile::ORG_TIERS, 'manager' => current_user_can(Roles::MANAGE), 'money' => $money], 200);
     }
 
     public function create(WP_REST_Request $req): WP_REST_Response
@@ -174,6 +203,14 @@ final class ClientAccounts
             return $this->out(['ok' => false, 'message' => 'Le statut n’a pas pu être enregistré.'], 503);
         }
         Logger::info('Statut client modifié', ['contact' => $id, 'by' => get_current_user_id()] + $patch);
+        // Historique de la fiche : qui a changé le statut, et quand.
+        $u = wp_get_current_user();
+        $txt = isset($patch['client_tier']) ? 'Statut : ' . ClientTier::TIERS[ClientTier::tier($patch['client_tier'])][0] : '';
+        if (isset($patch['type'])) {
+            $txt = trim($txt . ($txt !== '' ? ' · ' : '') . ClientTier::TYPES[$patch['type']]);
+        }
+        $prof = \FCP\Horizon\Domain\ClientProfile::log(ClientDesk::read('c', $id), $txt, $u && $u->exists() ? (string) $u->display_name : 'Maison', wp_date('Y-m-d'));
+        update_option(\FCP\Horizon\Domain\ClientProfile::key('c', $id), $prof, false);
         return $this->out(['ok' => true], 200);
     }
 
