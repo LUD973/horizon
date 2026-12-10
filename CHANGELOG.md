@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.4] — Carton d’invitation dans la lettre de bienvenue
+
+- La lettre reçue par une personne recommandée s’ouvre sur le carton « Invitation personnelle — de la part de [Nom] », avec la société le cas échéant (bleu nuit et or, compatible Gmail, Outlook et Apple Mail).
+- `EmailLayout::inviteCard()`, `WelcomeEmail::splitReferrer()` ; test ajouté (86 tests unitaires).
+
 ## [plugin 0.66.3] — Invitation nominative, à titre personnel ou au nom de la société
 
 - **Carton d'invitation** (Mon espace › Profil) : « Invitation personnelle — de la part de Ludovic Simonnet — French Class

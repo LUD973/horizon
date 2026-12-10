@@ -128,7 +128,12 @@ final class WelcomeEmail
             $kicker = 'Bienvenue';
         }
         $e = static fn (string $t): string => esc_html($t);
-        $inner = '<p style="font-size:20px;margin:0 0 18px">' . $e($hello) . '</p>';
+        $inner = '';
+        if ($referrer !== '') {
+            [$who, $org] = self::splitReferrer($referrer);
+            $inner .= EmailLayout::inviteCard($who, $org, $en ? 'en' : 'fr');
+        }
+        $inner .= '<p style="font-size:20px;margin:0 0 18px">' . $e($hello) . '</p>';
         foreach ($paras as $i => $t) {
             $accent = $i === 0 && ($referrer !== '' || $spont);
             $inner .= '<p style="font-size:16px;line-height:1.65;margin:0 0 14px' . ($accent ? ';font-style:italic;color:#7A5C2B' : '') . '">' . $e($t) . '</p>';
@@ -145,5 +150,18 @@ final class WelcomeEmail
             'text'    => $hello . "\n\n" . implode("\n\n", $paras) . "\n\n" . $btn . ' : ' . $url . "\n\n" . $how . "\n\n" . $close . "\n" . $sign . "\n\n" . $ps . ($wa !== '' ? ' https://wa.me/' . $wa : ''),
             'paras'   => $paras,
         ];
+    }
+
+    /**
+     * « Claire Durand, de Maison Vendôme » → ['Claire Durand', 'Maison Vendôme'].
+     *
+     * @return array{0:string,1:string}
+     */
+    public static function splitReferrer(string $referrer): array
+    {
+        if (preg_match('/^(.+?), (?:de|of) (.+)$/u', trim($referrer), $m)) {
+            return [trim($m[1]), trim($m[2])];
+        }
+        return [trim($referrer), ''];
     }
 }

@@ -42,4 +42,17 @@ final class WelcomeEmailTest extends TestCase
         self::assertSame('Recommended by Mr Lambert — welcome to French Class Prestige', $en['subject']);
         self::assertStringContainsString('Dear John,', $en['text']);
     }
+
+    public function testReferredLetterOpensWithANominativeInvitationCard(): void
+    {
+        self::assertSame(['Claire Durand', 'Maison Vendôme'], WelcomeEmail::splitReferrer('Claire Durand, de Maison Vendôme'));
+        self::assertSame(['Ludovic Simonnet', ''], WelcomeEmail::splitReferrer('Ludovic Simonnet'));
+        $c = WelcomeEmail::compose('sophie', 'fr', WelcomeEmail::INVITED, 'Claire Durand, de Maison Vendôme', '', '', '', self::URL);
+        self::assertStringContainsString('Invitation personnelle', $c['html']);
+        self::assertStringContainsString('>Claire Durand<', $c['html']);
+        self::assertStringContainsString('>Maison Vendôme<', $c['html']);
+        self::assertLessThan(strpos($c['html'], 'Bonjour Sophie'), strpos($c['html'], 'Invitation personnelle'));
+        $none = WelcomeEmail::compose('sophie', 'fr', WelcomeEmail::SPONTANEOUS, '', '', '', '', self::URL);
+        self::assertStringNotContainsString('Invitation personnelle', $none['html']);
+    }
 }

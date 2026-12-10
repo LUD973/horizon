@@ -48,6 +48,28 @@ final class EmailLayout
             . $head . $body . '</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0 auto">' . $foot . '</table></div>', $lang);
     }
 
+    /**
+     * Carton « Invitation personnelle — de la part de … » (même esprit que dans Mon espace).
+     * Tables et couleurs en ligne : rendu identique dans Gmail, Outlook et Apple Mail.
+     */
+    public static function inviteCard(string $person, string $company = '', string $lang = 'fr'): string
+    {
+        $en = $lang === 'en';
+        $e = static fn (string $t): string => esc_html($t);
+        $sans = 'font-family:Helvetica,Arial,sans-serif;';
+        return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 28px">'
+            . '<tr><td bgcolor="' . self::NAVY . '" style="background:' . self::NAVY . ';padding:8px">'
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid ' . self::GOLD . '">'
+            . '<tr><td align="center" style="padding:24px 18px 22px">'
+            . '<p style="margin:0;' . $sans . 'font-size:10px;letter-spacing:3px;text-transform:uppercase;color:' . self::GOLD . '">' . ($en ? 'Personal invitation' : 'Invitation personnelle') . '</p>'
+            . '<p style="margin:14px 0 0;font-family:Georgia,serif;font-style:italic;font-size:14px;color:#E9DFC8">' . ($en ? 'on behalf of' : 'de la part de') . '</p>'
+            . '<p style="margin:6px 0 0;font-family:Georgia,serif;font-size:26px;line-height:1.25;color:#ffffff">' . $e($person) . '</p>'
+            . ($company !== '' ? '<p style="margin:6px 0 0;' . $sans . 'font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#E9DFC8">' . $e($company) . '</p>' : '')
+            . '<p style="margin:16px auto 0;width:40px;border-top:1px solid ' . self::GOLD . ';font-size:0;line-height:0">&nbsp;</p>'
+            . '<p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:' . self::GOLD . '">French Class Prestige</p>'
+            . '</td></tr></table></td></tr></table>';
+    }
+
     /** Bouton doré (lien). */
     public static function button(string $url, string $label): string
     {
