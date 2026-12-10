@@ -24,7 +24,7 @@ create table if not exists public.driver_charter_versions (
 );
 
 create or replace function public.driver_charter_versions_freeze() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   if old.status <> 'draft' and (new.content is distinct from old.content or new.version is distinct from old.version) then
     raise exception 'Une version publiée de la charte ne peut pas être modifiée : créez une nouvelle version.';
@@ -40,7 +40,7 @@ create trigger trg_driver_charter_versions_freeze before update on public.driver
   for each row execute function public.driver_charter_versions_freeze();
 
 create or replace function public.driver_charter_versions_nodelete() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   if old.status <> 'draft' then
     raise exception 'Une version publiée de la charte ne peut pas être supprimée.';
@@ -70,9 +70,10 @@ create table if not exists public.driver_charter_acceptances (
   signed_at timestamptz not null default now()  -- horodatage serveur
 );
 create index if not exists driver_charter_acceptances_driver on public.driver_charter_acceptances (driver_id, signed_at desc);
+create index if not exists driver_charter_acceptances_version on public.driver_charter_acceptances (version_id);
 
 create or replace function public.driver_charter_acceptances_immutable() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   raise exception 'Une signature de charte ne peut être ni modifiée ni supprimée.';
 end $$;
@@ -170,7 +171,7 @@ create table if not exists public.driver_audit_logs (
 create index if not exists driver_audit_logs_driver on public.driver_audit_logs (driver_id, at desc);
 
 create or replace function public.driver_audit_logs_append_only() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   raise exception 'Le journal d''audit est en ajout seul.';
 end $$;
