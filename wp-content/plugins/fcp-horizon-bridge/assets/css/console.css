@@ -372,3 +372,8 @@ body.fcpc-full .fcpc-gbar{top:64px}
 .fcpc-alerts small{display:block;color:var(--mute);font-size:11px}
 .fcpc-alerts .lnk{border:0;background:none;padding:2px 0 0;font:600 11px Jost;letter-spacing:.5px;color:var(--gold2);cursor:pointer;text-transform:uppercase}
 @media (max-width:700px){.fcpc-todo4{grid-template-columns:1fr}}
+
+/* ---------- Chauffeurs candidats ---------- */
+.fcpc-cand td{background:#fffbf0}
+.fcpc-candbox{margin-top:6px;font-size:12px;line-height:1.5;color:var(--gold2);background:#fff;border:1px solid #ecd9ad;border-left:3px solid var(--gold);padding:6px 8px}
+.fcpc-candbox .fcpc-btn{margin-top:6px}

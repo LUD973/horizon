@@ -58,6 +58,7 @@ final class ClientDesk
             register_rest_route(self::NS, '/console/clients/rates', ['methods' => 'POST', 'callback' => [$this, 'rates'], 'permission_callback' => $money]);
             register_rest_route(self::NS, '/console/clients/views', ['methods' => 'GET', 'callback' => [$this, 'views'], 'permission_callback' => $view]);
             register_rest_route(self::NS, '/console/clients/views', ['methods' => 'POST', 'callback' => [$this, 'viewsSave'], 'permission_callback' => $view]);
+            register_rest_route(self::NS, '/console/clients/delete', ['methods' => 'POST', 'callback' => [$this, 'erase'], 'permission_callback' => static fn (): bool => current_user_can(Roles::MANAGE)]);
             register_rest_route(self::NS, '/console/search', ['methods' => 'GET', 'callback' => [$this, 'search'], 'permission_callback' => $console]);
             register_rest_route(self::NS, '/console/digest', ['methods' => 'GET', 'callback' => [$this, 'digest'], 'permission_callback' => $console]);
         });
@@ -200,6 +201,23 @@ final class ClientDesk
         $p = ClientProfile::log(self::read('c', $id), $on ? 'Tarif négocié : −' . rtrim(rtrim(number_format($pct, 1, ',', ''), '0'), ',') . ' %' . ($r['until'] !== '' ? ' jusqu’au ' . ClientProfile::frDate($r['until']) : '') : 'Tarif négocié retiré', $this->actor(), wp_date('Y-m-d'));
         update_option(ClientProfile::key('c', $id), $p, false);
         return $this->out(['ok' => true, 'rates' => $r, 'profile' => $p + ['optionLines' => ClientProfile::optionLines($p)]], 200);
+    }
+
+    /** Suppression d'un compte client par le gérant (le client l'a demandé par téléphone, e-mail…). */
+    public function erase(WP_REST_Request $req): WP_REST_Response
+    {
+        $id = (string) $req->get_param('id');
+        if (mb_strtoupper(trim((string) $req->get_param('confirm'))) !== 'SUPPRIMER') {
+            return $this->out(['ok' => false, 'message' => 'Tapez SUPPRIMER pour confirmer.'], 422);
+        }
+        try {
+            $r = (new \FCP\Horizon\Application\AccountEraser($this->config))->erase($id, 'console:' . get_current_user_id());
+        } catch (\Throwable $e) {
+            Logger::error('Suppression de compte (Console) impossible', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'La suppression n’a pas pu aboutir. Réessayez.'], 503);
+        }
+        ClientInsights::forget();
+        return $this->out($r, $r['ok'] ? 200 : 409);
     }
 
     // ---------- Vues enregistrées de la liste ----------

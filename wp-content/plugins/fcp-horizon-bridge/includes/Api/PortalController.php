@@ -114,6 +114,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/add-company', ['methods' => 'POST', 'callback' => [$this, 'addCompany'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/delete-account', ['methods' => 'POST', 'callback' => [$this, 'deleteAccount'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/recommend', ['methods' => 'GET', 'callback' => [$this, 'recommend'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/referrer', ['methods' => 'GET', 'callback' => [$this, 'referrer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/company-profile', ['methods' => 'POST', 'callback' => [$this, 'companyProfile'], 'permission_callback' => $open]);
@@ -1642,6 +1643,33 @@ final class PortalController
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
+    }
+
+    /** Le client supprime son compte depuis Mon espace (confirmation : il tape SUPPRIMER). */
+    public function deleteAccount(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $word = mb_strtoupper(trim((string) $request->get_param('confirm')));
+        if ($word !== 'SUPPRIMER' && $word !== 'DELETE') {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Tapez SUPPRIMER pour confirmer.'], 422);
+        }
+        if (!(new RateLimiter(3))->allow('portal_delete_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        try {
+            $r = (new \FCP\Horizon\Application\AccountEraser($this->config))->erase($contactId, 'client');
+        } catch (\Throwable $e) {
+            Logger::error('Suppression de compte impossible', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'La suppression n’a pas pu aboutir. Réessayez ou écrivez à la Maison.'], 503);
+        }
+        if (!$r['ok']) {
+            return new WP_REST_Response($r, 409);
+        }
+        $this->clearSession();
+        return $this->noStore(new WP_REST_Response(['ok' => true], 200));
     }
 
     private function clearSession(): void

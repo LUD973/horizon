@@ -150,6 +150,7 @@ final class Plugin
         // Onglet Clients : comptes créés par l'équipe, invitation à Mon espace.
         (new \FCP\Horizon\Console\ClientAccounts($this->config))->register();
         (new \FCP\Horizon\Console\ClientDesk($this->config))->register();
+        (new \FCP\Horizon\Api\DriverNetwork($this->config))->register();
         (new \FCP\Horizon\Console\PartnerHub($this->config))->register();
         // Lien « Recommander la Maison » : aperçu nominatif dans WhatsApp, Messages, Mail.
         \FCP\Horizon\Application\Recommendation::registerPreview();

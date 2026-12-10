@@ -49,7 +49,29 @@ final class Recommendation
         return $code;
     }
 
-    /** @return array{c:string,o:string}|null */
+    /** Lien d'un chauffeur de la Maison pour faire découvrir French Class Prestige à son entourage. */
+    public static function codeForDriver(string $driverId): string
+    {
+        $key = 'fcp_rcode_d_' . md5($driverId);
+        $code = (string) get_option($key, '');
+        if (preg_match('/^[a-z2-9]{8}$/', $code)) {
+            return $code;
+        }
+        for ($i = 0; $i < 5; $i++) {
+            $code = '';
+            for ($j = 0; $j < 8; $j++) {
+                $code .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
+            }
+            if (get_option('fcp_rcodeinv_' . $code, '') === '') {
+                break;
+            }
+        }
+        update_option('fcp_rcodeinv_' . $code, ['c' => '', 'o' => '', 'd' => $driverId], false);
+        update_option($key, $code, false);
+        return $code;
+    }
+
+    /** @return array{c:string,o:string,d:string}|null */
     public static function resolveFull(string $code): ?array
     {
         $code = strtolower(trim($code));
@@ -57,7 +79,10 @@ final class Recommendation
             return null;
         }
         $v = get_option('fcp_rcodeinv_' . $code, '');
-        $r = is_array($v) ? ['c' => (string) ($v['c'] ?? ''), 'o' => (string) ($v['o'] ?? '')] : ['c' => (string) $v, 'o' => ''];
+        $r = is_array($v) ? ['c' => (string) ($v['c'] ?? ''), 'o' => (string) ($v['o'] ?? ''), 'd' => (string) ($v['d'] ?? '')] : ['c' => (string) $v, 'o' => '', 'd' => ''];
+        if ($r['d'] !== '' && preg_match('/^[a-z0-9]{1,16}$/', $r['d'])) {
+            return $r;
+        }
         return preg_match('/^[0-9a-f-]{36}$/', $r['c']) ? $r : null;
     }
 
@@ -101,6 +126,11 @@ final class Recommendation
         if ($r === null) {
             return null;
         }
+        if ($r['d'] !== '') {
+            // Un chauffeur de la Maison : son nom tel que la Maison l'a enregistré, tant qu'il fait partie de l'équipe.
+            $d = \FCP\Horizon\Domain\Chauffeurs::find($r['d']);
+            return $d !== null && $d['active'] ? ['person' => (string) $d['name'], 'company' => '', 'contact' => '', 'org' => '', 'driver' => $r['d']] : null;
+        }
         $db ??= new SupabaseClient(Config::fromEnvironment());
         $repo ??= new PortalRepository($db);
         $c = $repo->findContact($r['c']);
@@ -126,7 +156,7 @@ final class Recommendation
             return;
         }
         update_option(WelcomeEmail::referrerKey($guestId), mb_substr($name, 0, 120), false);
-        update_option('fcp_refby_' . md5($guestId), ['c' => (string) ($who['contact'] ?? ''), 'o' => (string) ($who['org'] ?? '')], false);
+        update_option('fcp_refby_' . md5($guestId), ['c' => (string) ($who['contact'] ?? ''), 'o' => (string) ($who['org'] ?? ''), 'd' => (string) ($who['driver'] ?? '')], false);
         $k = 'fcp_refs_' . strtolower($code);
         $list = get_option($k, []);
         $list = is_array($list) ? $list : [];

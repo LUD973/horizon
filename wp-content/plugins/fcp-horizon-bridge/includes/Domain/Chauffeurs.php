@@ -57,6 +57,16 @@ final class Chauffeurs
             if ($id !== '' && isset($olds[$id]) && !isset($c['source'])) {
                 $c['source'] = $olds[$id]['source'];
             }
+            // Parrain, charte et étape (candidat) ne viennent jamais du tableau : on garde ceux enregistrés.
+            if ($id !== '' && isset($olds[$id])) {
+                foreach (['sponsor', 'charter', 'stage', 'applied'] as $f) {
+                    $c[$f] = $olds[$id][$f];
+                }
+                // Activer un candidat depuis le tableau le fait entrer dans l'équipe.
+                if (!empty($c['active']) && $olds[$id]['stage'] === 'candidate') {
+                    $c['stage'] = '';
+                }
+            }
             // Les photos de profil ne passent jamais par le tableau : on garde celles enregistrées.
             $c['photo'] = $id !== '' && isset($olds[$id]) ? $olds[$id]['photo'] : '';
             $c['photo_pending'] = $id !== '' && isset($olds[$id]) ? $olds[$id]['photo_pending'] : '';
@@ -110,6 +120,11 @@ final class Chauffeurs
             'dossier' => DriverDossier::clean($c['dossier'] ?? []),
             'photo'   => preg_match('/^[A-Za-z0-9-]+\.jpg$/', (string) ($c['photo'] ?? '')) ? (string) $c['photo'] : '',
             'photo_pending' => preg_match('/^[A-Za-z0-9-]+\.jpg$/', (string) ($c['photo_pending'] ?? '')) ? (string) $c['photo_pending'] : '',
+            // Candidat arrivé par l'invitation d'un collègue : inactif tant que la Maison n'a pas validé son dossier.
+            'stage'   => ($c['stage'] ?? '') === 'candidate' ? 'candidate' : '',
+            'sponsor' => preg_replace('/[^a-z0-9]/', '', strtolower((string) ($c['sponsor'] ?? ''))) ?? '',
+            'charter' => DriverCharter::clean($c['charter'] ?? null),
+            'applied' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($c['applied'] ?? '')) ? (string) $c['applied'] : '',
         ];
     }
 
@@ -245,5 +260,48 @@ final class Chauffeurs
             $d = '33' . substr($d, 1);
         }
         return $d;
+    }
+
+    /** Modifie un chauffeur précis (charte, validation, etc.) sans passer par le tableau. */
+    public static function patch(string $id, callable $fn): ?array
+    {
+        $raw = get_option(self::OPTION, []);
+        $found = null;
+        $out = [];
+        foreach (is_array($raw) ? $raw : [] as $c) {
+            $c = self::clean(is_array($c) ? $c : []);
+            if ($c === null) {
+                continue;
+            }
+            if ($c['id'] === $id) {
+                $c = self::clean($fn($c) + ['id' => $id, 'key' => $c['key']]);
+                $found = $c;
+            }
+            if ($c !== null) {
+                $out[] = $c;
+            }
+        }
+        if ($found !== null) {
+            update_option(self::OPTION, $out, false);
+        }
+        return $found;
+    }
+
+    /** Retire un chauffeur de la liste (suppression de compte). */
+    public static function remove(string $id): ?array
+    {
+        $gone = null;
+        $out = [];
+        foreach (self::all() as $c) {
+            if ($c['id'] === $id) {
+                $gone = $c;
+                continue;
+            }
+            $out[] = $c;
+        }
+        if ($gone !== null) {
+            update_option(self::OPTION, $out, false);
+        }
+        return $gone;
     }
 }

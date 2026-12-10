@@ -20,7 +20,7 @@ final class RecommendationTest extends TestCase
         self::assertMatchesRegularExpression('/^[a-z2-9]{8}$/', $perso);
         self::assertNotSame($perso, $pro);
         self::assertSame($perso, Recommendation::codeFor(self::A));
-        self::assertSame(['c' => self::A, 'o' => self::ORG], Recommendation::resolveFull(strtoupper($pro)));
+        self::assertSame(['c' => self::A, 'o' => self::ORG, 'd' => ''], Recommendation::resolveFull(strtoupper($pro)));
         self::assertSame(self::A, Recommendation::resolve($perso));
         self::assertNull(Recommendation::resolve('nope'));
     }

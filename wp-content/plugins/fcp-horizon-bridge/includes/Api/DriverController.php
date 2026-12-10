@@ -63,7 +63,8 @@ final class DriverController
     private function driverFromRequest(WP_REST_Request $request): ?array
     {
         $c = Chauffeurs::find((string) $request->get_param('d'));
-        if ($c === null || !$c['active'] || !hash_equals(self::signDriver($c), (string) $request->get_param('k'))) {
+        // Un candidat (inactif) garde l'accès à son application pour déposer son dossier ; il ne reçoit aucune course.
+        if ($c === null || (!$c['active'] && $c['stage'] !== 'candidate') || !hash_equals(self::signDriver($c), (string) $request->get_param('k'))) {
             return null;
         }
         return $c;
@@ -433,6 +434,9 @@ final class DriverController
             'status' => DriverDossier::STATUS[$dz['status']] ?? '', 'company' => $dz['company'], 'mandate' => $dz['mandate'] !== '',
             'docs' => $docs, 'dossier' => $check['state'],
             'photo' => ($c['photo'] ?? '') !== '' ? 'ok' : '', 'photoPending' => ($c['photo_pending'] ?? '') !== '',
+            'stage' => $c['stage'] ?? '', 'candidate' => ($c['stage'] ?? '') === 'candidate',
+            'charter' => ($c['charter']['at'] ?? '') !== '' ? ['v' => $c['charter']['v'], 'at' => substr((string) $c['charter']['at'], 0, 10), 'current' => \FCP\Horizon\Domain\DriverCharter::upToDate($c)] : null,
+            'team' => ($c['source'] ?? 'team') === 'partner' ? 'partner' : 'team',
         ];
     }
 

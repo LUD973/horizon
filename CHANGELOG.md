@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.8] — Réseau des chauffeurs, charte qualité, suppression de compte
+
+- **Recommander un collègue** (application chauffeur › Profil) : lien d’invitation nominatif. Le collègue lit la Charte Chauffeur (Chauffeur Excellence System, Annexe A), l’accepte (date, version et empreinte conservées), renseigne son identité, son statut et son véhicule, puis dépose son dossier dans son application. Il reste inactif, sans aucune course, jusqu’à la validation par la Maison (Console › Chauffeurs › « Valider ce chauffeur », refusée si la charte manque ; avertissement si des pièces bloquantes manquent). La Maison reçoit un e-mail à chaque candidature.
+- **Charte pour l’équipe en place** : chaque chauffeur peut la lire et l’accepter depuis son Profil ; une nouvelle version la redemande. La Console affiche la date d’acceptation et le parrain.
+- **Faire découvrir la Maison** : le chauffeur partage un lien Mon espace à son nom ; ses proches sont accueillis « de la part de » lui (même mécanique que la recommandation client).
+- **Supprimer mon compte** : depuis Mon espace (client), l’application chauffeur, et la fiche client de la Console (gérant). Confirmation écrite (SUPPRIMER). Effacé : identité, coordonnées, préférences, dates, accès, rattachements, fiche interne, messages, coordonnées des passagers, photos et documents (chauffeur). Conservé sans nom, e-mail ni téléphone : courses et paiements passés (obligation comptable de 10 ans). Refusé tant qu’une course ou mission à venir est ouverte.
+
 ## [plugin 0.66.7] — Comptes préparés : la recommandation s’y rattache
 
 - La Maison peut préparer le compte d’un invité avant sa recommandation (Nouveau client, invitation décochée) et régler son statut, ses attentions et son tarif.

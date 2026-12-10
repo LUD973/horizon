@@ -372,6 +372,10 @@
      La traduction s'applique à l'écran rendu (dictionnaire ci-dessous), y compris aux fenêtres ouvertes par-dessus. */
   var EN = {
     'Mon voyage': 'My journey', 'Trajets': 'Trips', 'Messages': 'Messages', 'Factures': 'Invoices', 'Profil': 'Profile', 'Mon espace': 'My space', 'Navigation': 'Navigation',
+    'Supprimer mon compte': 'Delete my account', 'Supprimer définitivement': 'Delete permanently', 'Suppression…': 'Deleting…', 'Annuler': 'Cancel', 'Pour confirmer, tapez SUPPRIMER': 'To confirm, type DELETE',
+    'Toutes vos données personnelles seront supprimées : votre identité et vos coordonnées, vos préférences, vos adresses et dates enregistrées, vos messages, vos recommandations et l’accès à cet espace. Cette action est définitive.': 'All your personal data will be deleted: your identity and contact details, preferences, saved addresses and dates, messages, recommendations and access to this space. This cannot be undone.',
+    'Seules vos factures et vos paiements passés sont conservés dix ans, comme la loi l’impose, sans votre nom, votre e-mail ni votre téléphone. Une course à venir doit d’abord être annulée.': 'Only your past invoices and payments are kept for ten years, as required by law, without your name, e-mail or phone number. Any upcoming trip must be cancelled first.',
+    'Votre compte a été supprimé.': 'Your account has been deleted.', 'Vos données personnelles ont été effacées. Merci de la confiance que vous avez accordée à la Maison : nos portes vous restent ouvertes.': 'Your personal data has been erased. Thank you for the trust you placed in the Maison: our doors remain open to you.',
     'Bonsoir,': 'Good evening,', 'Bonjour,': 'Hello,', 'Bonsoir': 'Good evening', 'Bonjour': 'Hello', 'Se déconnecter': 'Sign out', 'Retour au site': 'Back to the website',
     'Votre prochain trajet': 'Your next journey', 'Votre prochaine prise en charge': 'Your next pick-up', 'Prochaine prise en charge': 'Next pick-up', 'Prise en charge': 'Pick-up', 'Destination': 'Destination', 'Prestation': 'Service',
     'Réserver': 'Book', 'Réserver votre prochain trajet': 'Book your next journey', 'Refaire un trajet': 'Book again', 'À suivre': 'To follow up', 'Écrire à la Maison…': 'Write to the Maison…', 'Écrire à la Maison': 'Write to the Maison', 'Écrivez à la Maison': 'Write to the Maison',
@@ -618,6 +622,10 @@
   }
   function viewLogin() { return refBanner() + viewLogin0(); }
   function viewLogin0() {
+    if (S.view === 'deleted') {
+      return '<div class="es-card es-login"><span class="es-serif">Votre compte a été supprimé.</span><p style="margin:0">Vos données personnelles ont été effacées. Merci de la confiance que vous avez accordée à la Maison : nos portes vous restent ouvertes.</p>' +
+        '<a class="es-btn ghost" href="/">Retour au site</a></div>';
+    }
     if (S.view === 'sent') {
       return '<form class="es-card es-login" data-form="code" novalidate><span class="es-serif">Votre code est parti.</span>' +
         '<p style="margin:0">' + (S.welcome ? 'Bienvenue à la Maison. Pour confirmer votre adresse <strong>' + esc(S.email) + '</strong>, nous venons de vous envoyer un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.' : 'Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail avec un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.') + '</p>' +
@@ -1247,11 +1255,24 @@
       '<div class="es-li"><span>Téléphone</span><span class="v m">' + (c.has_phone ? 'Enregistré' : 'À indiquer lors d’une réservation') + '</span></div>' +
       '</div></div>' + accountsRow();
     h += '<button type="button" class="es-link" data-act="logout" style="color:var(--navy);text-decoration:underline;font-size:13px;align-self:center">Se déconnecter</button>';
+    if (S.account === 'perso') h += delRow();
     return h + '</div>';
   }
 
   /* Mes comptes : personnel et professionnel(s), séparés (trajets, reçus, factures) ; on passe de l'un à l'autre. */
   var DEPS = [['direction', 'Direction générale'], ['administration', 'Administration'], ['sales', 'Commercial'], ['marketing', 'Marketing'], ['communication', 'Communication'], ['hr', 'Ressources humaines'], ['purchasing', 'Achats'], ['other', 'Autre']];
+  // Supprimer mon compte : ce qui est effacé, ce que la loi oblige à garder, puis confirmation écrite.
+  function delRow() {
+    if (!S.delOpen) return '<button type="button" class="es-link" data-act="delopen" style="color:#8C2F2F;font-size:12px;align-self:center;margin-top:-6px">Supprimer mon compte</button>';
+    return '<div class="es-card es-del" role="region" aria-label="Supprimer mon compte"><span class="es-serif" style="font-size:22px">Supprimer mon compte</span>' +
+      '<p class="es-note" style="margin:0">Toutes vos données personnelles seront supprimées : votre identité et vos coordonnées, vos préférences, vos adresses et dates enregistrées, vos messages, vos recommandations et l’accès à cet espace. Cette action est définitive.</p>' +
+      '<p class="es-note" style="margin:0">Seules vos factures et vos paiements passés sont conservés dix ans, comme la loi l’impose, sans votre nom, votre e-mail ni votre téléphone. Une course à venir doit d’abord être annulée.</p>' +
+      '<label class="es-k" for="es-delw" style="margin-top:4px">Pour confirmer, tapez SUPPRIMER</label><input id="es-delw" autocomplete="off" autocapitalize="characters" value="' + esc(S.delWord || '') + '">' +
+      (S.delErr ? '<p class="es-err" role="alert">' + esc(S.delErr) + '</p>' : '') +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="es-btn" data-act="delgo" style="background:#8C2F2F;border-color:#8C2F2F;color:#fff"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Suppression…' : 'Supprimer définitivement') + '</button>' +
+      '<button type="button" class="es-btn ghost" data-act="delcancel">Annuler</button></div></div>';
+  }
+
   function accountsRow() {
     var me = S.me, en = CL.en, F = S.addCo, fe = (F && F.err) || {};
     var lab = function (x) { return x.kind === 'personal' ? (en ? 'Personal account' : 'Compte personnel') : x.name; };
@@ -2242,6 +2263,18 @@
     if (act === 'addco-open') { S.addCo = {}; render(); return; }
     if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
+    if (act === 'delopen') { set({ delOpen: true, delErr: '', delWord: '' }); return; }
+    if (act === 'delcancel') { set({ delOpen: false, delErr: '' }); return; }
+    if (act === 'delgo') {
+      var w = ((document.getElementById('es-delw') || {}).value || '').trim().toUpperCase();
+      if (w !== 'SUPPRIMER' && w !== 'DELETE') { set({ delWord: w, delErr: CL.en ? 'Type DELETE to confirm.' : 'Tapez SUPPRIMER pour confirmer.' }); return; }
+      set({ busy: true, delErr: '', delWord: w });
+      api('delete-account', { method: 'POST', body: { confirm: w } }).then(function (j) {
+        if (j && j.ok) { set({ busy: false, delOpen: false, view: 'deleted', me: null, trips: null, prefs: null, choices: null }); return; }
+        set({ busy: false, delErr: (j && j.message) || 'La suppression n’a pas abouti. Réessayez.' });
+      }).catch(function () { set({ busy: false, delErr: 'Connexion interrompue. Réessayez.' }); });
+      return;
+    }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }
     if (act === 'pjcancel') { set({ pj: null, pjErr: {}, pjMsg: '' }); return; }

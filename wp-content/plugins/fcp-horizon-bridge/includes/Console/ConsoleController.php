@@ -388,8 +388,12 @@ final class ConsoleController
     private static function publicDrivers(array $list): array
     {
         $manage = current_user_can(Roles::MANAGE) || current_user_can(Roles::DRIVERS);
-        return array_map(static function (array $c) use ($manage): array {
+        $names = array_column($list, 'name', 'id');
+        return array_map(static function (array $c) use ($manage, $names): array {
             $out = $c;
+            $out['sponsorName'] = $c['sponsor'] !== '' ? (string) ($names[$c['sponsor']] ?? 'un ancien chauffeur') : '';
+            $out['charterAt'] = ($c['charter']['at'] ?? '') !== '' ? wp_date('d/m/Y', (int) strtotime((string) $c['charter']['at'])) : '';
+            $out['charterCurrent'] = \FCP\Horizon\Domain\DriverCharter::upToDate($c);
             unset($out['key'], $out['photo'], $out['photo_pending']);
             $out['hasPhoto'] = $c['photo'] !== '';
             $out['photoPending'] = $c['photo_pending'] !== '';

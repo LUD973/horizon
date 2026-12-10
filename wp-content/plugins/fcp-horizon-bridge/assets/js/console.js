@@ -1386,7 +1386,10 @@
     main().innerHTML = h + '</tbody></table><p class="fcpc-note">Les coordonnées restent internes : seul le prénom et le véhicule pourront plus tard apparaître au client.</p>';
   }
   function drvRow(d, i) {
-    return '<tr data-id="' + esc(d.id) + '"><td><input type="text" data-f="name" value="' + esc(d.name) + '" placeholder="Prénom Nom"></td>' +
+    var cand = d.stage === 'candidate';
+    return '<tr data-id="' + esc(d.id) + '"' + (cand ? ' class="fcpc-cand"' : '') + '><td><input type="text" data-f="name" value="' + esc(d.name) + '" placeholder="Prénom Nom">' +
+      (cand ? '<div class="fcpc-candbox"><b>Candidat</b> · recommandé par ' + esc(d.sponsorName || '—') + (d.applied ? ' · le ' + esc(d.applied.split('-').reverse().join('/')) : '') + '<br>Charte acceptée le ' + esc(d.charterAt || '—') + '<br><button class="fcpc-btn sm gold" data-drvok="' + esc(d.id) + '">Valider ce chauffeur</button></div>' :
+        (d.id ? '<div class="fcpc-note" style="margin:4px 0 0">' + (d.charterAt ? 'Charte acceptée le ' + esc(d.charterAt) + (d.charterCurrent ? '' : ' (ancienne version)') : 'Charte pas encore acceptée') + (d.sponsorName ? ' · recommandé par ' + esc(d.sponsorName) : '') + '</div>' : '')) + '</td>' +
       '<td><input type="tel" data-f="phone" value="' + esc(d.phone) + '" placeholder="06 12 34 56 78"><input type="email" data-f="email" value="' + esc(d.email || '') + '" placeholder="E-mail (bon de mission)" style="margin-top:4px"></td>' +
       '<td><input type="text" data-f="vehicle" value="' + esc(d.vehicle) + '" placeholder="Mercedes Classe E">' +
       '<select data-f="energy" title="Énergie du véhicule : sert au calcul du CO₂ de chaque course" style="margin-top:4px">' + [['', 'Énergie : d’après le modèle'], ['diesel', 'Diesel'], ['petrol', 'Essence'], ['hybrid', 'Hybride'], ['phev', 'Hybride rechargeable'], ['electric', 'Électrique']].map(function (o) { return '<option value="' + o[0] + '"' + ((d.energy || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
@@ -2173,6 +2176,7 @@
     h += '<h3>Note interne <small class="fcpc-note">· jamais visible du client</small></h3><textarea class="fcpc-pnote" data-pnote rows="3" maxlength="1500"' + (canEdit ? '' : ' disabled') + ' placeholder="Préfère le silence le matin, eau plate à température ambiante…">' + esc(p.note || '') + '</textarea>' +
       (canEdit ? '<div class="fcpc-acts"><button class="fcpc-btn sm" data-pnotesave>Enregistrer la note</button></div>' : '');
     h += '<h3>Historique</h3>' + ((p.history || []).length ? '<div class="fcpc-athist">' + p.history.slice(0, 15).map(function (l) { return '<div><span>' + esc(l.at.split('-').reverse().join('/')) + '</span> ' + esc(l.txt) + (l.by ? ' · ' + esc(l.by) : '') + '</div>'; }).join('') + '</div>' : '<p class="fcpc-note">Aucune modification pour l’instant.</p>');
+    if (kind === 'c' && P.manager) h += '<h3>Supprimer le compte</h3><p class="fcpc-note" style="margin-top:0">À la demande du client. Son identité, ses coordonnées, ses préférences, son accès à Mon espace et cette fiche sont effacés. Ses courses et paiements passés restent dans la comptabilité, sans nom, e-mail ni téléphone (obligation légale de 10 ans). Impossible tant qu’une course à venir est ouverte.</p><button class="fcpc-btn sm" style="color:#8c2f2f;border-color:#e2c3c3" data-pdel="' + esc(id) + '">Supprimer ce compte…</button>';
     return '<div class="fcpc-desk" data-pkind="' + kind + '" data-pid="' + esc(id) + '">' + h + '</div>';
   }
   function deskSave(box, body, msg) {
@@ -2198,6 +2202,18 @@
     if ((a = t.getAttribute('data-ptier')) !== null && t.hasAttribute('data-ptier')) { deskSave(box, { tier: a }, 'Statut enregistré.'); return true; }
     if ((a = t.getAttribute('data-ptagdel'))) { deskSave(box, { tags: (S.deskP.profile.tags || []).filter(function (x) { return x !== a; }) }); return true; }
     if (t.hasAttribute('data-pnotesave')) { deskSave(box, { note: box.querySelector('[data-pnote]').value }, 'Note enregistrée.'); return true; }
+    if ((a = t.getAttribute('data-pdel'))) {
+      var w = prompt('Supprimer définitivement ce compte client ? Cette action est irréversible.\nTapez SUPPRIMER pour confirmer.');
+      if (!w || w.trim().toUpperCase() !== 'SUPPRIMER') { if (w !== null) toast('Suppression annulée : le mot saisi ne correspond pas.'); return true; }
+      t.disabled = true;
+      api('clients/delete', { id: a, confirm: 'SUPPRIMER' }).then(function (r) {
+        t.disabled = false; if (!r.ok) { toast(r.message || 'Suppression impossible.'); return; }
+        S.clients = (S.clients || []).filter(function (c) { return c.id !== a; }); S.deskP = null;
+        var d = document.getElementById('fcpc-drawer'); if (d) d.classList.remove('open'); S.open = null;
+        if (S.tab === 'clients') renderClients(); toast('Compte supprimé. Les courses passées restent en comptabilité, anonymisées.');
+      });
+      return true;
+    }
     if ((a = t.getAttribute('data-prsave'))) {
       t.disabled = true;
       api('clients/rates', { id: a, on: document.getElementById('pr-on').checked, pct: document.getElementById('pr-pct').value, until: document.getElementById('pr-until').value }).then(function (r) {
@@ -2294,6 +2310,16 @@
     if ((a = t.getAttribute('data-tab'))) return go(a);
     if ((a = t.getAttribute('data-tab-go'))) return go(a);
     if ((a = t.getAttribute('data-filter'))) { S.filter = a; return renderList(); }
+    if ((a = t.getAttribute('data-drvok'))) {
+      t.disabled = true;
+      var go2 = function (force) { return api('drivers/approve', { id: a, force: force }).then(function (r) {
+        t.disabled = false;
+        if (!r.ok && r.incomplete && confirm(r.message + '\n\nValider quand même ? Il ne recevra aucune course tant que ses pièces bloquantes ne sont pas validées.')) return go2(true);
+        if (!r.ok) { toast(r.message || 'Validation impossible.'); return; }
+        S.drivers = S.drivers.map(function (x) { return x.id === a ? Object.assign(x, { active: true, stage: '' }) : x; }); renderDrivers(); toast('Chauffeur validé : il rejoint l’équipe et peut recevoir des courses.');
+      }); };
+      return go2(false);
+    }
     if (gsClick(t)) return;
     if (deskClick(t)) return;
     if ((a = t.getAttribute('data-org')) && t.tagName === 'TR') { e.preventDefault(); return openOrg(a); }

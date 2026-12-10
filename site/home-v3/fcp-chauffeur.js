@@ -30,6 +30,54 @@
     return { lang: l, en: l === 'en', set: !!st };
   })();
   var EN = {
+    "Invitation personnelle": "Personal invitation",
+    "de la part de": "on behalf of",
+    "Chauffeur French Class Prestige": "French Class Prestige chauffeur",
+    "Rejoindre la Maison": "Join the Maison",
+    "1 · La charte": "1 · The charter",
+    "2 · Vous": "2 · About you",
+    "J’ai lu la Charte Chauffeur French Class Prestige et je m’engage à la respecter.": "I have read the French Class Prestige Chauffeur Charter and commit to upholding it.",
+    "Prénom": "First name",
+    "Nom": "Last name",
+    "Téléphone (WhatsApp)": "Phone (WhatsApp)",
+    "E-mail": "E-mail",
+    "Société (facultatif)": "Company (optional)",
+    "Choisir…": "Choose…",
+    "J’accepte la charte et je continue": "I accept the charter and continue",
+    "Envoi…": "Sending…",
+    "Ensuite, vous déposerez vos documents et les photos de votre véhicule dans votre application. La Maison valide votre dossier avant toute mission.": "Next, you will upload your documents and vehicle photos in your app. The Maison approves your file before any mission.",
+    "Invitation indisponible": "Invitation unavailable",
+    "Charte chauffeur": "Chauffeur charter",
+    "Relire la charte": "Read the charter again",
+    "Lire et accepter la charte": "Read and accept the charter",
+    "Lisez et acceptez la charte de la Maison.": "Read and accept the Maison’s charter.",
+    "La charte a évolué : relisez-la et acceptez la nouvelle version.": "The charter has changed: read and accept the new version.",
+    "Recommander un collègue": "Recommend a colleague",
+    "Inviter un collègue": "Invite a colleague",
+    "Vous connaissez un chauffeur qui a votre niveau d’exigence ? Envoyez-lui votre invitation : il lira notre charte, puis déposera son dossier.": "Know a chauffeur who shares your standards? Send them your invitation: they will read our charter, then submit their file.",
+    "Dans l’équipe": "In the team",
+    "Dossier en cours": "File under review",
+    "En pause": "Paused",
+    "Faire découvrir la Maison": "Introduce the Maison",
+    "Partager French Class Prestige": "Share French Class Prestige",
+    "Partagez French Class Prestige avec votre entourage : vos proches y seront accueillis de votre part.": "Share French Class Prestige with the people around you: they will be welcomed on your behalf.",
+    "Supprimer mon compte": "Delete my account",
+    "Supprimer définitivement": "Delete permanently",
+    "Suppression…": "Deleting…",
+    "Annuler": "Cancel",
+    "Plus tard": "Later",
+    "Fermer": "Close",
+    "J’accepte la charte": "I accept the charter",
+    "J’ai lu la charte et je m’engage à la respecter.": "I have read the charter and commit to upholding it.",
+    "Pour confirmer, tapez SUPPRIMER": "To confirm, type DELETE",
+    "Toutes vos données seront supprimées : votre fiche, vos coordonnées, votre photo, vos documents et votre accès à l’application. Cette action est définitive.": "All your data will be deleted: your profile, contact details, photo, documents and access to the app. This cannot be undone.",
+    "Seules les courses et les paiements déjà effectués restent dans la comptabilité de la Maison, comme la loi l’impose. Si des missions vous sont encore confiées, demandez d’abord au dispatch de les réattribuer.": "Only completed trips and payments remain in the Maison’s accounts, as required by law. If missions are still assigned to you, first ask dispatch to reassign them.",
+    "Votre compte a été supprimé.": "Your account has been deleted.",
+    "Vos données ont été effacées. Merci pour le chemin parcouru avec la Maison.": "Your data has been erased. Thank you for the journey with the Maison.",
+    "Bienvenue dans la Maison": "Welcome to the Maison",
+    "Votre candidature": "Your application",
+    "Déposer mes documents": "Upload my documents",
+    "Déposez vos documents et les photos de votre véhicule dans l’onglet Documents. La Maison vérifie votre dossier, puis vous confie vos premières missions.": "Upload your documents and vehicle photos in the Documents tab. The Maison checks your file, then entrusts you with your first missions.",
     'Missions': 'Jobs', 'Planning': 'Schedule', 'Revenus': 'Earnings', 'Documents': 'Documents', 'Profil': 'Profile', 'Navigation chauffeur': 'Chauffeur navigation', 'French Class Prestige · Chauffeur': 'French Class Prestige · Chauffeur', 'FCP Chauffeur': 'FCP Chauffeur',
     'En service': 'On duty', 'Hors service': 'Off duty', 'Passez en service pour recevoir les courses proposées par la Maison.': 'Go on duty to receive jobs offered by the Maison.', 'Vous êtes en service.': 'You are on duty.', 'Vous êtes hors service.': 'You are off duty.',
     'Installez l’application': 'Install the app', 'Aujourd’hui': 'Today', 'Demain': 'Tomorrow', 'Prochaine': 'Next', 'Terminée': 'Completed', 'Annulée': 'Cancelled', 'Confirmée': 'Confirmed', 'Clôturée': 'Closed', 'À accepter': 'To accept', 'À préparer': 'To prepare',
@@ -447,6 +495,7 @@
     h += '<a class="wide" style="margin-top:8px" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, ici ' + D.name + '. ')) + '">Écrire au dispatch</a>';
     h += '<a class="wide" href="tel:' + MAISON + '">Appeler la Maison</a>';
     h += '<div class="row" style="flex-direction:column;align-items:stretch;gap:10px"><div class="l"><span>Langue · Language</span></div><div style="display:flex;gap:8px"><button type="button" data-lang="fr" aria-pressed="' + !CL.en + '" style="' + (CL.en ? 'height:44px;border-radius:22px;border:1px solid #C6A15B;background:transparent;color:#C9A867;font:inherit;font-size:13px;cursor:pointer;flex:1' : 'height:44px;border-radius:22px;border:1px solid #C6A15B;background:#C6A15B;color:#0B1F3A;font:inherit;font-size:13px;font-weight:500;cursor:pointer;flex:1') + '">Français</button><button type="button" data-lang="en" aria-pressed="' + CL.en + '" style="' + (CL.en ? 'height:44px;border-radius:22px;border:1px solid #C6A15B;background:#C6A15B;color:#0B1F3A;font:inherit;font-size:13px;font-weight:500;cursor:pointer;flex:1' : 'height:44px;border-radius:22px;border:1px solid #C6A15B;background:transparent;color:#C9A867;font:inherit;font-size:13px;cursor:pointer;flex:1') + '">English</button></div><span style="font-size:12px;color:rgba(246,241,231,.72)">L’application et la messagerie s’affichent dans cette langue.</span></div>';
+    h += profileNet(D);
     h += '<span class="note">Ce lien est personnel : ne le partagez pas. Pour changer de véhicule, écrivez au dispatch.</span>';
     return h + '</div>';
   }
@@ -916,23 +965,197 @@
     return h + '</div></div>';
   }
 
+  // ---------- Réseau : invitation d'un collègue et charte, faire découvrir la Maison, suppression du compte ----------
+  var PCODE = (q.get('p') || '').toLowerCase();
+  var NET = { sp: null, err: '', f: { status: '', lang: CL.lang }, errs: {}, busy: false, gone: false, sheet: '', ch: null, inv: null, share: null, delErr: '', welcome: q.get('welcome') === '1' };
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '#fcpd .net-card{border:1px solid rgba(198,161,91,.45);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;background:rgba(246,241,231,.04)}' +
+      '#fcpd .net-inv{border:1px solid #C6A15B;border-radius:6px;padding:22px 18px;text-align:center;background:linear-gradient(160deg,#13294a,#0B1F3A);display:flex;flex-direction:column;gap:6px}' +
+      '#fcpd .net-inv b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:30px;line-height:1.1;color:#F6F1E7}' +
+      '#fcpd .net-ch{max-height:46vh;overflow-y:auto;border:1px solid rgba(198,161,91,.35);border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.55;background:rgba(246,241,231,.05)}' +
+      '#fcpd .bs .net-ch{background:#fff;border-color:#e4dccb}' +
+      '#fcpd .net-ch h3{margin:14px 0 6px;font-family:"Cormorant Garamond",Georgia,serif;font-size:20px;font-weight:500}#fcpd .net-ch ul{margin:0;padding-left:18px}#fcpd .net-ch li{margin:0 0 6px}' +
+      '#fcpd .net-f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#C9A867;letter-spacing:.5px}' +
+      '#fcpd .net-f input,#fcpd .net-f select{height:46px;border-radius:6px;border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.06);color:#F6F1E7;font:inherit;font-size:16px;padding:0 12px}' +
+      '#fcpd .bs .net-f input{background:#fff;color:#0B1F3A;border-color:#d9cfbb}' +
+      '#fcpd .net-f select option{color:#0B1F3A}#fcpd .net-e{color:#E9A99C;font-size:12px}#fcpd .bs .net-e{color:#9A3A2C}' +
+      '#fcpd .net-ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}#fcpd .net-ck input{width:22px;height:22px;flex:0 0 22px;margin-top:1px;accent-color:#C6A15B}' +
+      '#fcpd .net-li{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(246,241,231,.12)}';
+    document.head.appendChild(st);
+  })();
+  function netApi(path, body) {
+    return fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function dk() { return 'd=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY); }
+  function charterHtml(C) {
+    if (!C) return '<span class="note">Chargement de la charte…</span>';
+    return '<div class="net-ch" tabindex="0" aria-label="' + esc(C.title) + '"><span class="serif" style="font-size:22px">' + esc(C.title) + '</span><p>' + esc(C.intro) + '</p>' +
+      C.sections.map(function (s) { return '<h3>' + esc(s.title) + '</h3><ul>' + s.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>'; }).join('') + '<p style="margin-bottom:0">' + esc(C.closing) + '</p></div>';
+  }
+  // Candidature : le collègue invité lit la charte, l'accepte, puis indique qui il est. Ensuite seulement, son dossier.
+  function viewApply() {
+    if (NET.err && !NET.sp) return '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>Invitation indisponible</h1><span class="err">' + esc(NET.err) + '</span><a class="wide" href="' + esc(wa('Bonjour, j’ai reçu une invitation de chauffeur partenaire.')) + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
+    if (!NET.sp) return '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>Chargement…</h1></div>';
+    var F = NET.f, E = NET.errs, fl = function (k, label, type, ph, ac) { return '<label class="net-f">' + label + '<input name="' + k + '" type="' + (type || 'text') + '" value="' + esc(F[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (ac ? ' autocomplete="' + ac + '"' : '') + '>' + (E[k] ? '<span class="net-e">' + esc(E[k]) + '</span>' : '') + '</label>'; };
+    return '<div class="pg">' +
+      '<div class="net-inv"><span class="k">Invitation personnelle</span><span style="font-family:\'Cormorant Garamond\',Georgia,serif;font-style:italic;color:#E9DFC8">de la part de</span><b>' + esc(NET.sp.sponsor) + '</b><span class="k" style="color:#E9DFC8;letter-spacing:2px">Chauffeur French Class Prestige</span></div>' +
+      '<h1>Rejoindre la Maison</h1><span style="font-size:15px;line-height:1.5">' + esc(first(NET.sp.sponsor)) + ' vous recommande comme chauffeur partenaire. Avant tout, prenez le temps de lire notre charte : elle est la condition d’entrée dans la Maison.</span>' +
+      '<span class="k" style="margin-top:6px">1 · La charte</span>' + charterHtml(NET.sp.charter) +
+      '<label class="net-ck"><input type="checkbox" name="accept"' + (F.accept ? ' checked' : '') + '><span>J’ai lu la Charte Chauffeur French Class Prestige et je m’engage à la respecter.</span></label>' + (E.accept ? '<span class="net-e">' + esc(E.accept) + '</span>' : '') +
+      '<span class="k" style="margin-top:10px">2 · Vous</span>' +
+      '<form data-netapply="1" novalidate style="display:flex;flex-direction:column;gap:12px">' +
+      fl('first_name', 'Prénom', 'text', '', 'given-name') + fl('last_name', 'Nom', 'text', '', 'family-name') + fl('phone', 'Téléphone (WhatsApp)', 'tel', '06 12 34 56 78', 'tel') + fl('email', 'E-mail', 'email', '', 'email') +
+      '<label class="net-f">Statut<select name="status"><option value="">Choisir…</option>' + Object.keys(NET.sp.statuses || {}).map(function (k) { return '<option value="' + esc(k) + '"' + (F.status === k ? ' selected' : '') + '>' + esc(NET.sp.statuses[k]) + '</option>'; }).join('') + '</select>' + (E.status ? '<span class="net-e">' + esc(E.status) + '</span>' : '') + '</label>' +
+      fl('company', 'Société (facultatif)') + fl('vehicle', 'Véhicule', 'text', 'Mercedes Classe E') + fl('plate', 'Immatriculation', 'text', 'AB-123-CD') +
+      '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
+      (NET.msg ? '<span class="err">' + esc(NET.msg) + '</span>' : '') +
+      '<button type="submit" class="wide" style="background:#C6A15B;color:#0B1F3A"' + (NET.busy ? ' disabled' : '') + '>' + (NET.busy ? 'Envoi…' : 'J’accepte la charte et je continue') + '</button></form>' +
+      '<span class="note">Ensuite, vous déposerez vos documents et les photos de votre véhicule dans votre application. La Maison valide votre dossier avant toute mission.</span></div>';
+  }
+  function readApply(form) {
+    ['first_name', 'last_name', 'phone', 'email', 'status', 'company', 'vehicle', 'plate'].forEach(function (k) { var el = form.querySelector('[name="' + k + '"]'); if (el) NET.f[k] = el.value.trim(); });
+    var ck = app.querySelector('input[name="accept"]'); NET.f.accept = !!(ck && ck.checked);
+  }
+  function applySubmit(form) {
+    readApply(form);
+    var F = NET.f, E = {};
+    if (!F.accept) E.accept = 'Lisez et acceptez la charte pour continuer.';
+    if ((F.first_name || '').length < 2) E.first_name = 'Indiquez votre prénom.';
+    if (!F.last_name) E.last_name = 'Indiquez votre nom.';
+    if ((F.phone || '').replace(/\D/g, '').length < 9) E.phone = 'Indiquez votre numéro.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(F.email || '')) E.email = 'Indiquez une adresse e-mail valide.';
+    if (!F.status) E.status = 'Choisissez votre statut.';
+    NET.errs = E; NET.msg = '';
+    if (Object.keys(E).length) { render(); return; }
+    NET.busy = true; render();
+    netApi('driver/apply', Object.assign({ p: PCODE, charter: NET.sp.charter.version, accept: true, lang: CL.lang, website: (form.querySelector('[name="website"]') || {}).value || '' }, F)).then(function (j) {
+      NET.busy = false;
+      if (j && j.ok && j.url) { location.href = j.url; return; }
+      NET.errs = (j && j.errors) || {}; NET.msg = (j && j.message) || 'L’envoi n’a pas abouti. Réessayez.'; render();
+    }).catch(function () { NET.busy = false; NET.msg = 'Pas de connexion. Réessayez.'; render(); });
+  }
+  function loadSponsor() {
+    netApi('driver/sponsor?p=' + encodeURIComponent(PCODE) + '&lang=' + CL.lang).then(function (j) { if (j && j.ok) NET.sp = j; else NET.err = (j && j.message) || 'Invitation invalide.'; render(); })
+      .catch(function () { NET.err = 'Pas de connexion. Réessayez dans un instant.'; render(); });
+  }
+  // Candidat : bienvenue et marche à suivre, en tête des missions.
+  function candBanner() {
+    var D = S.app && S.app.driver; if (!D || !D.candidate) return '';
+    return '<div class="pg" style="padding-bottom:0"><div class="net-card"><span class="k">' + (NET.welcome ? 'Bienvenue dans la Maison' : 'Votre candidature') + '</span>' +
+      '<span class="serif" style="font-size:24px;line-height:1.15">Charte acceptée' + (D.charter ? ' le ' + esc(shortDate(D.charter.at)) : '') + '. Place à votre dossier.</span>' +
+      '<span style="font-size:14px;line-height:1.5">Déposez vos documents et les photos de votre véhicule dans l’onglet Documents. La Maison vérifie votre dossier, puis vous confie vos premières missions.</span>' +
+      '<button type="button" class="wide" data-tab="docs">Déposer mes documents</button></div></div>';
+  }
+  // Profil : charte, recommander un collègue, faire découvrir la Maison, supprimer le compte.
+  function profileNet(D) {
+    var h = '';
+    h += '<div class="net-card"><span class="k">Charte chauffeur</span>' + (D.charter && D.charter.current ? '<span style="font-size:14px">Acceptée le ' + esc(shortDate(D.charter.at)) + '.</span><button type="button" class="ghost" data-netsheet="charter" style="align-self:flex-start">Relire la charte</button>' :
+      '<span style="font-size:14px;line-height:1.5">' + (D.charter ? 'La charte a évolué : relisez-la et acceptez la nouvelle version.' : 'Lisez et acceptez la charte de la Maison.') + '</span><button type="button" class="wide" data-netsheet="charter">Lire et accepter la charte</button>') + '</div>';
+    if (!D.candidate) {
+      h += '<div class="net-card"><span class="k">Recommander un collègue</span><span style="font-size:14px;line-height:1.5">Vous connaissez un chauffeur qui a votre niveau d’exigence ? Envoyez-lui votre invitation : il lira notre charte, puis déposera son dossier.</span>' +
+        '<button type="button" class="wide" data-netinvite="1">Inviter un collègue</button>' +
+        (NET.inv && NET.inv.invited && NET.inv.invited.length ? '<div>' + NET.inv.invited.map(function (x) { return '<div class="net-li"><span>' + esc(x.name) + '</span><span style="color:#C9A867">' + (x.state === 'team' ? 'Dans l’équipe' : x.state === 'review' ? 'Dossier en cours' : 'En pause') + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+      h += '<div class="net-card"><span class="k">Faire découvrir la Maison</span><span style="font-size:14px;line-height:1.5">Partagez French Class Prestige avec votre entourage : vos proches y seront accueillis de votre part.</span>' +
+        '<button type="button" class="ghost" data-netshare="1" style="align-self:flex-start">Partager French Class Prestige</button>' + (NET.share && NET.share.guests ? '<span class="note">' + NET.share.guests + ' personne' + (NET.share.guests > 1 ? 's ont' : ' a') + ' rejoint la Maison de votre part. Merci.</span>' : '') + '</div>';
+    }
+    h += '<button type="button" class="ghost" data-netsheet="del" style="align-self:center;border-color:rgba(233,169,156,.5);color:#E9A99C;margin-top:6px">Supprimer mon compte</button>';
+    return h;
+  }
+  function netSheet() {
+    if (NET.sheet === 'charter') {
+      var D = S.app.driver, done = D.charter && D.charter.current;
+      return '<div class="ov" data-ovclose="1"><div class="bs" style="gap:12px">' + charterHtml(NET.ch) +
+        (done ? '<button type="button" class="wide" data-netclose="1">Fermer</button>' :
+          '<label class="net-ck"><input type="checkbox" id="fcpd-chok"><span>J’ai lu la charte et je m’engage à la respecter.</span></label>' + (NET.delErr ? '<span class="net-e">' + esc(NET.delErr) + '</span>' : '') +
+          '<button type="button" class="wide" data-netcharter="1"' + (NET.busy ? ' disabled' : '') + '>' + (NET.busy ? 'Enregistrement…' : 'J’accepte la charte') + '</button><button type="button" class="ghost" data-netclose="1" style="align-self:center">Plus tard</button>') + '</div></div>';
+    }
+    if (NET.sheet === 'del') {
+      return '<div class="ov" data-ovclose="1"><div class="bs" style="gap:12px"><span class="serif" style="font-size:26px">Supprimer mon compte</span>' +
+        '<span style="font-size:14px;line-height:1.55">Toutes vos données seront supprimées : votre fiche, vos coordonnées, votre photo, vos documents et votre accès à l’application. Cette action est définitive.</span>' +
+        '<span style="font-size:14px;line-height:1.55">Seules les courses et les paiements déjà effectués restent dans la comptabilité de la Maison, comme la loi l’impose. Si des missions vous sont encore confiées, demandez d’abord au dispatch de les réattribuer.</span>' +
+        '<label class="net-f" style="color:#0B1F3A">Pour confirmer, tapez SUPPRIMER<input id="fcpd-delw" autocomplete="off" autocapitalize="characters"></label>' + (NET.delErr ? '<span class="net-e">' + esc(NET.delErr) + '</span>' : '') +
+        '<button type="button" class="wide" data-netdel="1" style="background:#8C2F2F;border-color:#8C2F2F"' + (NET.busy ? ' disabled' : '') + '>' + (NET.busy ? 'Suppression…' : 'Supprimer définitivement') + '</button>' +
+        '<button type="button" class="ghost" data-netclose="1" style="align-self:center">Annuler</button></div></div>';
+    }
+    return '';
+  }
+  function shareText(url, msg) {
+    if (navigator.share) { navigator.share({ title: 'French Class Prestige', text: msg, url: url }).catch(function () {}); return; }
+    var full = msg + ' ' + url;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(function () { toast('Message copié : collez-le dans WhatsApp ou un SMS.'); }, function () { window.prompt('Copiez ce message :', full); });
+    else window.prompt('Copiez ce message :', full);
+  }
+  function netClick(t) {
+    var a;
+    if ((a = t.getAttribute('data-netsheet'))) {
+      NET.sheet = a; NET.delErr = ''; render();
+      if (a === 'charter' && !NET.ch) netApi('driver/charter?' + dk(), { lang: CL.lang }).then(function (j) { if (j && j.charter) { NET.ch = j.charter; render(); } });
+      return true;
+    }
+    if (t.hasAttribute('data-netclose')) { NET.sheet = ''; render(); return true; }
+    if (t.hasAttribute('data-netcharter')) {
+      var ok = document.getElementById('fcpd-chok');
+      if (!ok || !ok.checked) { NET.delErr = 'Cochez la case pour accepter la charte.'; render(); return true; }
+      NET.busy = true; render();
+      netApi('driver/charter?' + dk(), { accept: true, charter: NET.ch && NET.ch.version }).then(function (j) {
+        NET.busy = false; if (j && j.ok) { NET.sheet = ''; S.app.driver.charter = { at: j.at, current: true }; toast('Charte acceptée. Merci.'); } else { NET.delErr = (j && j.message) || 'Échec. Réessayez.'; render(); }
+      }).catch(function () { NET.busy = false; NET.delErr = 'Pas de connexion.'; render(); });
+      return true;
+    }
+    if (t.hasAttribute('data-netinvite')) {
+      netApi('driver/invite?' + dk()).then(function (j) {
+        if (!j || !j.ok) { toast((j && j.message) || 'Invitation indisponible.'); return; }
+        NET.inv = j; render();
+        shareText(j.url, first(j.name) + ', chauffeur French Class Prestige, vous invite à rejoindre la Maison comme chauffeur partenaire. Lisez notre charte et déposez votre candidature :');
+      });
+      return true;
+    }
+    if (t.hasAttribute('data-netshare')) {
+      netApi('driver/share?' + dk()).then(function (j) {
+        if (!j || !j.ok) { toast((j && j.message) || 'Partage indisponible.'); return; }
+        NET.share = j; render();
+        shareText(j.url, 'Je vous fais découvrir French Class Prestige, la Maison avec laquelle je travaille comme chauffeur : transferts, mise à disposition, voyages sur mesure. Vous y serez accueilli de ma part.');
+      });
+      return true;
+    }
+    if (t.hasAttribute('data-netdel')) {
+      var w = ((document.getElementById('fcpd-delw') || {}).value || '').trim().toUpperCase();
+      if (w !== 'SUPPRIMER' && w !== 'DELETE') { NET.delErr = 'Tapez SUPPRIMER pour confirmer.'; render(); return true; }
+      NET.busy = true; render();
+      netApi('driver/delete?' + dk(), { confirm: w }).then(function (j) {
+        NET.busy = false;
+        if (j && j.ok) { NET.sheet = ''; NET.gone = true; try { localStorage.removeItem('fcpd_lang'); } catch (x) {} render(); return; }
+        NET.delErr = (j && j.message) || 'La suppression n’a pas abouti.'; render();
+      }).catch(function () { NET.busy = false; NET.delErr = 'Pas de connexion. Réessayez.'; render(); });
+      return true;
+    }
+    return false;
+  }
+
   // ---------- Rendu ----------
   function render() {
     var draft = document.getElementById('fcpd-msg'), dv = draft ? draft.value : '';
     var keepScroll = (document.querySelector('#fcpd .scroll') || {}).scrollTop || 0, keepSheet = (document.getElementById('fcpd-sheet') || {}).scrollTop || 0;
     readClose();
     var h = '<div class="wrap">';
-    if (!APP) {
+    if (NET.gone) {
+      h += '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>Votre compte a été supprimé.</h1><span style="font-size:15px;line-height:1.5">Vos données ont été effacées. Merci pour le chemin parcouru avec la Maison.</span></div>';
+    } else if (!APP && PCODE) {
+      h += '<div class="scroll">' + viewApply() + '</div>';
+    } else if (!APP) {
       if (S.single) h += mission(S.single);
       else h += '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<span class="err">' + esc(S.err) + '</span>' : '') + '</div>';
     } else if (!S.app) {
       h += '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<span class="err">' + esc(S.err) + '</span><a class="wide" href="tel:' + MAISON + '">Appeler la Maison</a>' : '') + '</div>';
     } else {
       var body = { missions: tabMissions, planning: tabPlanning, revenus: tabRevenus, docs: tabDocs, profil: tabProfil }[S.tab]();
+      if (S.tab === 'missions') body = candBanner() + body;
       h += '<div class="scroll">' + body + '</div><nav aria-label="Navigation chauffeur">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + svg(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
       var m = S.open ? find(S.open) : null;
       var of = offerNow();
-      if (of) { if (!of._end) of._end = Date.now() + (of.left || 0) * 1000; h += offerSheet(of); }
+      if (NET.sheet) h += netSheet();
+      else if (of) { if (!of._end) of._end = Date.now() + (of.left || 0) * 1000; h += offerSheet(of); }
       else if (m) h += mission(m);
       else if (S.alert) h += alertSheet();
     }
@@ -1054,6 +1277,8 @@
     unlockAudio();
     var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
     var a;
+    if (netClick(t)) return;
+    if (NET.sheet && t.hasAttribute('data-ovclose') && e.target === t) { NET.sheet = ''; render(); return; }
     if (t.hasAttribute('data-copylink')) { copyLink(t); return; }
     if ((a = t.getAttribute('data-lang'))) {
       try { localStorage.setItem('fcpd_lang', a); } catch (x) {}
@@ -1107,6 +1332,9 @@
     render(); loadApp(); pushInit();
     setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo && !S.pbusy && !S.up) loadApp(true); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) loadApp(true); });
+  } else if (PCODE) {
+    render(); loadSponsor();
+    app.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-netapply')) { e.preventDefault(); applySubmit(e.target); } });
   } else {
     render(); loadSingle();
     setInterval(function () { if (!document.hidden && !S.busy && !S.chatOpen && !S.photo) loadSingle(); }, 60000);

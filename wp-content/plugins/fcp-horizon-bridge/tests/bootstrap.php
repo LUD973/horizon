@@ -61,3 +61,12 @@ if (!function_exists('esc_url')) {
 if (!function_exists('esc_html_e')) {
     function esc_html_e($text, $domain = 'default') { echo htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
 }
+if (!function_exists('wp_strip_all_tags')) {
+    function wp_strip_all_tags($t) { return trim(strip_tags((string) $t)); }
+}
+if (!function_exists('is_email')) {
+    function is_email($e) { return filter_var((string) $e, FILTER_VALIDATE_EMAIL) !== false ? (string) $e : false; }
+}
+if (!function_exists('wp_salt')) {
+    function wp_salt($s = 'auth') { return 'test-salt'; }
+}
