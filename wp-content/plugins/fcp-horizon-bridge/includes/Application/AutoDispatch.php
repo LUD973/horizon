@@ -249,7 +249,8 @@ final class AutoDispatch
     {
         $id = (string) ($row['contact']['portal_preferences']['driver'] ?? '');
         $c = $id !== '' ? Chauffeurs::find($id) : null;
-        return $c !== null && $c['active'] && DriverDossier::check($c['dossier'])['state'] !== 'blocked' ? ['id' => $c['id'], 'name' => $c['name']] : null;
+        return $c !== null && $c['active'] && DriverDossier::check($c['dossier'])['state'] !== 'blocked'
+            && DriverQuality::blockReason(Config::fromEnvironment(), $c['id']) === '' ? ['id' => $c['id'], 'name' => $c['name']] : null;
     }
 
     /**
@@ -276,10 +277,11 @@ final class AutoDispatch
             return null; // au-delà de 24 h : personne d'autre pour l'instant
         }
         $list = [];
+        $compliance = (new DriverQuality($this->config))->complianceMap(); // suspendu ou charte non signée après échéance : pas de nouvelle mission
         foreach (Chauffeurs::all() as $c) {
             $s = $live[$c['id']] ?? null;
             if ($s === null || empty($s['on']) || !$c['active'] || in_array($c['id'], $busy, true) || in_array($c['id'], $declined, true)
-                || DriverDossier::check($c['dossier'])['state'] === 'blocked') {
+                || DriverDossier::check($c['dossier'])['state'] === 'blocked' || (isset($compliance[$c['id']]) && !$compliance[$c['id']]['ok'])) {
                 continue;
             }
             $km = ($pick !== null && $s['lat'] !== null) ? (int) round(PriceCalculator::hav($pick, [(float) $s['lat'], (float) $s['lng']])) : null;

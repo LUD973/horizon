@@ -298,6 +298,8 @@ final class DriverController
             'ride'        => is_array($flex['ride'] ?? null) ? $flex['ride'] : ['status' => '', 'at' => []],
             'unread'      => self::lastFrom($flex) === 'client',
             'arrival'     => ArrivalPhoto::present($flex),
+            // Check-list avant départ : la Maison peut la retirer pour certains chauffeurs (suivi et photo d'arrivée restent dus).
+            'checklist'   => self::checklistFor((string) ($flex['dispatch']['driver_id'] ?? '')),
             // Mission confiée par la Maison : le chauffeur l'accepte (ou la refuse) dans son application.
             'accepted'    => !empty($flex['dispatch']['accepted_at']) || empty($flex['dispatch']) || (string) ($d['service_date'] ?? '') < wp_date('Y-m-d') || !empty($flex['ride']['status']),
             // Statut du client (particulier ou entreprise, habitué, VIP, membre) et la consigne qui va avec.
@@ -323,6 +325,12 @@ final class DriverController
     {
         $f = $row['details']['flexible_json'] ?? [];
         return !empty($f['dispatch']) && empty($f['dispatch']['accepted_at']) && empty($f['ride']['status']);
+    }
+
+    private static function checklistFor(string $driverId): bool
+    {
+        $c = $driverId !== '' ? Chauffeurs::find($driverId) : null;
+        return $c === null || $c['checklist'];
     }
 
     public static function masked(array $m): array
@@ -437,6 +445,7 @@ final class DriverController
             'stage' => $c['stage'] ?? '', 'candidate' => ($c['stage'] ?? '') === 'candidate',
             'charter' => ($c['charter']['at'] ?? '') !== '' ? ['v' => $c['charter']['v'], 'at' => substr((string) $c['charter']['at'], 0, 10), 'current' => \FCP\Horizon\Domain\DriverCharter::upToDate($c)] : null,
             'team' => ($c['source'] ?? 'team') === 'partner' ? 'partner' : 'team',
+            'checklist' => $c['checklist'] ?? true,
         ];
     }
 

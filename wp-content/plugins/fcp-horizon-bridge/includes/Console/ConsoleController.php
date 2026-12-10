@@ -301,6 +301,10 @@ final class ConsoleController
             if ($check['state'] === 'blocked' && !($req->get_param('force') && current_user_can(Roles::MANAGE))) {
                 return $this->out(['ok' => false, 'blocked' => true, 'message' => 'Affectation bloquée : ' . implode(', ', $check['expired']) . ' expiré(s) pour ' . $c['name'] . '.'], 409);
             }
+            $why = \FCP\Horizon\Application\DriverQuality::blockReason($this->config, $c['id']);
+            if ($why !== '' && !($req->get_param('force') && current_user_can(Roles::MANAGE))) {
+                return $this->out(['ok' => false, 'blocked' => true, 'message' => $c['name'] . ' : ' . $why], 409);
+            }
             $dispatch = [
                 'driver_id'   => $c['id'],
                 'name'        => $c['name'],

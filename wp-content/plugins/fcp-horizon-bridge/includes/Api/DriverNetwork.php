@@ -5,6 +5,7 @@ namespace FCP\Horizon\Api;
 
 use FCP\Horizon\Application\ArrivalPhoto;
 use FCP\Horizon\Application\DriverDocs;
+use FCP\Horizon\Application\DriverQuality;
 use FCP\Horizon\Application\Recommendation;
 use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Console\Roles;
@@ -20,14 +21,13 @@ use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * Réseau des chauffeurs : un chauffeur recommande un collègue, le collègue lit et accepte la charte qualité,
- * puis dépose son dossier ; la Maison valide. Le chauffeur peut aussi faire découvrir la Maison à son entourage,
+ * Réseau des chauffeurs : un chauffeur recommande un collègue, le collègue découvre les valeurs de la Maison,
+ * crée son compte, dépose son dossier et signe la charte d'engagement dans son application ; la Maison valide. Le chauffeur peut aussi faire découvrir la Maison à son entourage,
  * et supprimer son compte.
  *
  *   GET  /driver/invite?d&k          lien nominatif pour un collègue + collègues déjà invités
- *   GET  /driver/sponsor?p=          page d'invitation : nom du parrain + charte (public)
- *   POST /driver/apply               candidature : identité, véhicule, charte acceptée (public, limité)
- *   POST /driver/charter             acceptation de la charte par un chauffeur déjà en place (nouvelle version)
+ *   GET  /driver/sponsor?p=          page d'invitation : nom du parrain + valeurs de la Maison (public)
+ *   POST /driver/apply               candidature : identité, véhicule (public, limité)
  *   GET  /driver/share?d&k           lien « Mon espace » à son nom pour son entourage (clients)
  *   POST /driver/delete              suppression du compte chauffeur
  *   POST /console/drivers/approve    la Maison valide un candidat
@@ -48,7 +48,6 @@ final class DriverNetwork
             register_rest_route(self::NS, '/driver/invite', ['methods' => 'GET', 'callback' => [$this, 'invite'], 'permission_callback' => $open]);
             register_rest_route(self::NS, '/driver/sponsor', ['methods' => 'GET', 'callback' => [$this, 'sponsor'], 'permission_callback' => $open]);
             register_rest_route(self::NS, '/driver/apply', ['methods' => 'POST', 'callback' => [$this, 'apply'], 'permission_callback' => $open]);
-            register_rest_route(self::NS, '/driver/charter', ['methods' => 'POST', 'callback' => [$this, 'charter'], 'permission_callback' => $open]);
             register_rest_route(self::NS, '/driver/share', ['methods' => 'GET', 'callback' => [$this, 'share'], 'permission_callback' => $open]);
             register_rest_route(self::NS, '/driver/delete', ['methods' => 'POST', 'callback' => [$this, 'delete'], 'permission_callback' => $open]);
             register_rest_route(self::NS, '/console/drivers/approve', ['methods' => 'POST', 'callback' => [$this, 'approve'],
@@ -128,8 +127,9 @@ final class DriverNetwork
         if ($s === null) {
             return $this->out(['ok' => false, 'message' => 'Cette invitation n’est plus valable. Demandez un nouveau lien au chauffeur qui vous a invité.'], 404);
         }
-        $en = (string) $r->get_param('lang') === 'en';
-        return $this->out(['ok' => true, 'sponsor' => $s['name'], 'charter' => DriverCharter::text($en), 'statuses' => DriverDossier::STATUS], 200);
+        $t = DriverCharter::inLang(DriverCharter::firstContent(), (string) $r->get_param('lang'));
+        return $this->out(['ok' => true, 'sponsor' => $s['name'], 'house' => ['title' => $t['welcome']['title'], 'p' => $t['welcome']['p'], 'values_title' => $t['values_title'], 'values' => $t['values']],
+            'statuses' => DriverDossier::STATUS], 200);
     }
 
     public function apply(WP_REST_Request $r): WP_REST_Response
@@ -167,9 +167,6 @@ final class DriverNetwork
         if (!isset(DriverDossier::STATUS[$status])) {
             $errors['status'] = 'Choisissez votre statut.';
         }
-        if (!$r->get_param('accept') || (string) $r->get_param('charter') !== DriverCharter::VERSION) {
-            $errors['accept'] = 'Lisez et acceptez la charte pour continuer.';
-        }
         if ($errors !== []) {
             return $this->out(['ok' => false, 'errors' => $errors, 'message' => (string) reset($errors)], 422);
         }
@@ -183,9 +180,8 @@ final class DriverNetwork
         }
         $new = Chauffeurs::add([
             'name' => $first . ' ' . $last, 'phone' => $phone, 'email' => $email, 'source' => 'partner',
-            'vehicle' => $t('vehicle', 60), 'plate' => $t('plate', 16), 'lang' => (string) $r->get_param('lang') === 'en' ? 'en' : 'fr',
+            'vehicle' => $t('vehicle', 60), 'plate' => $t('plate', 16), 'lang' => DriverCharter::lang((string) $r->get_param('lang')),
             'active' => false, 'stage' => 'candidate', 'sponsor' => $s['id'], 'applied' => wp_date('Y-m-d'),
-            'charter' => DriverCharter::acceptance($ip),
             'dossier' => ['status' => $status, 'company' => $t('company', 80)],
         ]);
         if ($new === null) {
@@ -193,28 +189,10 @@ final class DriverNetwork
         }
         Logger::info('Candidature chauffeur (recommandée)', ['driver' => $new['id'], 'sponsor' => $s['id']]);
         $this->alertMaison('Nouvelle candidature chauffeur : ' . $new['name'],
-            $new['name'] . ' (' . $phone . ', ' . $email . ') a accepté la charte chauffeur le ' . wp_date('d/m/Y à H:i') . ".\n"
+            $new['name'] . ' (' . $phone . ', ' . $email . ') a créé son compte chauffeur le ' . wp_date('d/m/Y à H:i') . ".\n"
             . 'Recommandé par ' . $s['name'] . ".\nVéhicule : " . ($new['vehicle'] ?: '—') . ' · ' . ($new['plate'] ?: '—') . ".\n"
-            . "Il dépose maintenant son dossier depuis son application. Validez-le dans la Console, onglet Chauffeurs : " . home_url('/console/'));
+            . "Il dépose maintenant son dossier et signe la charte d’engagement depuis son application. Validez-le dans la Console, onglet Chauffeurs : " . home_url('/console/'));
         return $this->out(['ok' => true, 'url' => DriverController::appLink($new) . '&welcome=1'], 200);
-    }
-
-    public function charter(WP_REST_Request $r): WP_REST_Response
-    {
-        $c = $this->driver($r);
-        if ($c === null) {
-            return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide.'], 403);
-        }
-        if ($r->get_method() === 'POST' && !$r->get_param('accept')) {
-            return $this->out(['ok' => true, 'charter' => DriverCharter::text((string) $r->get_param('lang') === 'en')], 200);
-        }
-        if ((string) $r->get_param('charter') !== DriverCharter::VERSION) {
-            return $this->out(['ok' => false, 'message' => 'La charte a changé : rechargez la page.'], 409);
-        }
-        $ip = $this->ip();
-        $c = Chauffeurs::patch($c['id'], static fn (array $x): array => ['charter' => DriverCharter::acceptance($ip)] + $x);
-        Logger::info('Charte chauffeur acceptée', ['driver' => $c['id'] ?? '']);
-        return $this->out(['ok' => true, 'at' => wp_date('Y-m-d')], 200);
     }
 
     public function share(WP_REST_Request $r): WP_REST_Response
@@ -291,8 +269,14 @@ final class DriverNetwork
         if ($c === null || $c['stage'] !== 'candidate') {
             return $this->out(['ok' => false, 'message' => 'Candidat introuvable.'], 404);
         }
-        if (empty($c['charter'])) {
-            return $this->out(['ok' => false, 'message' => 'La charte n’a pas été acceptée.'], 409);
+        $q = new DriverQuality($this->config);
+        try {
+            $signed = $q->ready() ? $q->signedCurrent($id) : true; // module pas encore installé : la validation reste possible
+        } catch (\Throwable $e) {
+            return $this->out(['ok' => false, 'message' => 'Vérification de la charte impossible pour l’instant. Réessayez.'], 503);
+        }
+        if (!$signed) {
+            return $this->out(['ok' => false, 'message' => 'La charte d’engagement en vigueur n’a pas encore été signée par ce candidat.'], 409);
         }
         if (DriverDossier::check($c['dossier'])['state'] === 'blocked' && !$r->get_param('force')) {
             return $this->out(['ok' => false, 'message' => 'Dossier incomplet : des pièces obligatoires manquent ou sont expirées.', 'incomplete' => true], 409);

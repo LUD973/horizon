@@ -1374,13 +1374,13 @@
   function renderDrivers() {
     var list = S.drivers.length ? S.drivers : [];
     var h = '<div class="fcpc-head"><div><h2>Chauffeurs</h2><div class="fcpc-sub">Votre équipe et vos partenaires. Ils reçoivent leurs courses sur WhatsApp, sans compte ni application à installer.</div></div>' +
-      ((CAN.manage || CAN.drivers) ? '<div class="fcpc-nav"><button class="fcpc-btn" data-act="add-driver">Ajouter un chauffeur</button><button class="fcpc-btn pri" data-act="save-drivers">Enregistrer</button></div>' : '') + '</div>';
+      ((CAN.manage || CAN.drivers) ? '<div class="fcpc-nav"><button class="fcpc-btn" data-dq-open="1">Qualité &amp; Conformité</button><button class="fcpc-btn" data-act="add-driver">Ajouter un chauffeur</button><button class="fcpc-btn pri" data-act="save-drivers">Enregistrer</button></div>' : '') + '</div>';
     if (!(CAN.manage || CAN.drivers)) {
       h += '<table class="fcpc-table"><thead><tr><th>Nom</th><th>Téléphone</th><th>Véhicule</th><th>Immatriculation</th></tr></thead><tbody>' +
         (list.length ? list.filter(function (d) { return d.active; }).map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.phone) + '</td><td>' + esc(d.vehicle) + '</td><td>' + esc(d.plate) + '</td></tr>'; }).join('') : '<tr><td colspan="4">Aucun chauffeur enregistré.</td></tr>') + '</tbody></table>';
       main().innerHTML = h; return;
     }
-    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone · e-mail</th><th>Véhicule</th><th>Immatriculation</th><th>Langue</th><th>Dossier</th><th>Actif</th><th></th></tr></thead><tbody id="fcpc-drv">';
+    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone · e-mail</th><th>Véhicule</th><th>Immatriculation</th><th>Langue</th><th>Dossier</th><th>Actif</th><th title="Check-list avant départ dans l’application">Check-list</th><th></th></tr></thead><tbody id="fcpc-drv">';
     list.forEach(function (d, i) { h += drvRow(d, i); });
     if (!list.length) h += drvRow({ id: '', name: '', phone: '', vehicle: '', plate: '', active: true }, 0);
     main().innerHTML = h + '</tbody></table><p class="fcpc-note">Les coordonnées restent internes : seul le prénom et le véhicule pourront plus tard apparaître au client.</p>';
@@ -1388,8 +1388,8 @@
   function drvRow(d, i) {
     var cand = d.stage === 'candidate';
     return '<tr data-id="' + esc(d.id) + '"' + (cand ? ' class="fcpc-cand"' : '') + '><td><input type="text" data-f="name" value="' + esc(d.name) + '" placeholder="Prénom Nom">' +
-      (cand ? '<div class="fcpc-candbox"><b>Candidat</b> · recommandé par ' + esc(d.sponsorName || '—') + (d.applied ? ' · le ' + esc(d.applied.split('-').reverse().join('/')) : '') + '<br>Charte acceptée le ' + esc(d.charterAt || '—') + '<br><button class="fcpc-btn sm gold" data-drvok="' + esc(d.id) + '">Valider ce chauffeur</button></div>' :
-        (d.id ? '<div class="fcpc-note" style="margin:4px 0 0">' + (d.charterAt ? 'Charte acceptée le ' + esc(d.charterAt) + (d.charterCurrent ? '' : ' (ancienne version)') : 'Charte pas encore acceptée') + (d.sponsorName ? ' · recommandé par ' + esc(d.sponsorName) : '') + '</div>' : '')) + '</td>' +
+      (cand ? '<div class="fcpc-candbox"><b>Candidat</b> · recommandé par ' + esc(d.sponsorName || '—') + (d.applied ? ' · le ' + esc(d.applied.split('-').reverse().join('/')) : '') + '<br>' + (d.charterCurrent ? 'Charte d’engagement signée le ' + esc(d.charterAt) : 'Charte d’engagement pas encore signée') + '<br><button class="fcpc-btn sm gold" data-drvok="' + esc(d.id) + '">Valider ce chauffeur</button></div>' :
+        (d.id ? '<div class="fcpc-note" style="margin:4px 0 0">' + (d.charterAt ? 'Charte signée le ' + esc(d.charterAt) + (d.charterCurrent ? '' : ' (ancienne version, à signer de nouveau)') : 'Charte d’engagement pas encore signée') + (d.sponsorName ? ' · recommandé par ' + esc(d.sponsorName) : '') + '</div>' : '')) + '</td>' +
       '<td><input type="tel" data-f="phone" value="' + esc(d.phone) + '" placeholder="06 12 34 56 78"><input type="email" data-f="email" value="' + esc(d.email || '') + '" placeholder="E-mail (bon de mission)" style="margin-top:4px"></td>' +
       '<td><input type="text" data-f="vehicle" value="' + esc(d.vehicle) + '" placeholder="Mercedes Classe E">' +
       '<select data-f="energy" title="Énergie du véhicule : sert au calcul du CO₂ de chaque course" style="margin-top:4px">' + [['', 'Énergie : d’après le modèle'], ['diesel', 'Diesel'], ['petrol', 'Essence'], ['hybrid', 'Hybride'], ['phev', 'Hybride rechargeable'], ['electric', 'Électrique']].map(function (o) { return '<option value="' + o[0] + '"' + ((d.energy || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
@@ -1397,6 +1397,7 @@
       '<td><select data-f="lang">' + [['fr', 'Français'], ['en', 'Anglais'], ['pt', 'Portugais'], ['es', 'Espagnol'], ['ar', 'Arabe'], ['it', 'Italien'], ['de', 'Allemand']].map(function (l) { return '<option value="' + l[0] + '"' + ((d.lang || 'fr') === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></td>' +
       '<td>' + (d.id ? '<button class="fcpc-btn sm" data-dossier="' + esc(d.id) + '">' + dossierPill(d) + '</button>' : '<small>Après enregistrement</small>') + '</td>' +
       '<td><input type="checkbox" data-f="active"' + (d.active !== false ? ' checked' : '') + '></td>' +
+      '<td><input type="checkbox" data-f="checklist" title="Décochée : le chauffeur fait seulement son suivi et la photo d’arrivée"' + (d.checklist !== false ? ' checked' : '') + '></td>' +
       '<td style="white-space:nowrap">' + (d.appLink ? '<button class="fcpc-btn sm gold" data-wa-app="' + esc(d.id) + '">Envoyer l’application</button> <button class="fcpc-btn sm" data-copy="' + esc(d.appLink) + '">Copier le lien</button> <button class="fcpc-btn sm" data-act="new-link" title="L’ancien lien cessera de fonctionner">Nouveau lien</button> ' : '') +
       '<button class="fcpc-btn sm" data-act="del-driver">Retirer</button></td></tr>';
   }
@@ -1410,6 +1411,182 @@
     });
     return out;
   }
+
+  // ---------- Chauffeurs › Qualité & Conformité ----------
+  var DQ = { on: false, d: null, q: '', co: '', st: '', per: '365', det: null, view: '' };
+  var DQ_CH = { signed: ['Signée', 'ok'], outdated: ['Ancienne version', 'warn'], pending: ['À signer', 'bad'] };
+  function dqLoad() { main().innerHTML = '<p class="fcpc-note">Chargement…</p>'; api('quality').then(function (r) { DQ.d = r; renderQuality(); }); }
+  function dqDays(iso) { if (!iso) return 99999; return (Date.now() - new Date(iso.slice(0, 10) + 'T12:00:00').getTime()) / 864e5; }
+  function dqScore(s) { return s && s.state === 'scored' ? '<b>' + String(s.total).replace('.', ',') + '</b><small> / 100</small>' : '<small>En cours d’évaluation (' + ((s && s.count) || 0) + '/' + ((s && s.min) || 3) + ')</small>'; }
+  function renderQuality() {
+    var R = DQ.d || {}, h = '<div class="fcpc-head"><div><h2>Qualité &amp; Conformité</h2><div class="fcpc-sub">Charte d’engagement, suivi qualité, signalements et formations. Toute décision est humaine et inscrite au journal.</div></div>' +
+      '<div class="fcpc-nav"><button class="fcpc-btn" data-dq="back">‹ Chauffeurs</button><button class="fcpc-btn" data-dq="export">Exporter (CSV)</button><button class="fcpc-btn" data-dq="audit">Journal</button>' + (CAN.manage ? '<button class="fcpc-btn" data-dq="settings">Réglages</button><button class="fcpc-btn pri" data-dq="versions">Versions de la charte</button>' : '') + '</div></div>';
+    if (R.ready === false) { main().innerHTML = h + '<p class="fcpc-note">Le module n’est pas encore installé dans la base (migration 010). Il s’activera dès son application.</p>'; return; }
+    if (!R.ok) { main().innerHTML = h + '<p class="fcpc-note">' + esc(R.message || 'Lecture impossible.') + '</p>'; return; }
+    var V = R.version || {}, L = R.drivers || [];
+    var act = L.filter(function (d) { return d.active || d.stage === 'candidate'; });
+    var nSig = act.filter(function (d) { return d.charter.state === 'signed'; }).length, nInc = act.reduce(function (n, d) { return n + d.incidents.length; }, 0), nBl = act.filter(function (d) { return d.blocked; }).length;
+    var sc = act.filter(function (d) { return d.score.state === 'scored'; }), avg = sc.length ? Math.round(sc.reduce(function (n, d) { return n + d.score.total; }, 0) / sc.length * 10) / 10 : null;
+    h += '<div class="fcpc-kpis"><div class="fcpc-kpi"><span>Charte en vigueur</span><b>' + esc(V.version || '—') + '</b><small>' + (V.deadline ? 'à signer avant le ' + esc(V.deadline.split('-').reverse().join('/')) + (V.block ? ' · blocage activé' : '') : 'sans date limite') + '</small></div>' +
+      '<div class="fcpc-kpi' + (nSig < act.length ? ' alert' : '') + '"><span>Signatures</span><b>' + nSig + '/' + act.length + '</b></div>' +
+      '<div class="fcpc-kpi"><span>Score moyen</span><b>' + (avg === null ? '—' : String(avg).replace('.', ',')) + '</b></div>' +
+      '<div class="fcpc-kpi' + (nInc ? ' alert' : '') + '"><span>Signalements ouverts</span><b>' + nInc + '</b></div>' +
+      '<div class="fcpc-kpi' + (nBl ? ' alert' : '') + '"><span>Missions bloquées</span><b>' + nBl + '</b></div></div>';
+    if (CAN.manage && R.version) h += '<div class="fcpc-acts" style="margin:0 0 14px;flex-wrap:wrap;align-items:flex-end;gap:10px"><label class="fcpc-f" style="max-width:190px"><span>Date limite de signature</span><input type="date" id="dq-dl" value="' + esc(V.deadline || '') + '"></label>' +
+      '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="dq-bl"' + (V.block ? ' checked' : '') + '> Après cette date, bloquer les nouvelles missions des chauffeurs non signataires</label><button class="fcpc-btn sm" data-dq="deadline">Enregistrer</button>' +
+      '<button class="fcpc-btn sm gold" data-dq="remind">Relancer les non-signataires</button></div>';
+    var cos = {}; L.forEach(function (d) { if (d.company) cos[d.company] = 1; });
+    h += '<div class="fcpc-acts" style="margin:0 0 12px;flex-wrap:wrap;gap:8px"><input type="search" id="dq-q" placeholder="Chauffeur…" value="' + esc(DQ.q) + '" style="max-width:220px">' +
+      '<select id="dq-co"><option value="">Toutes les sociétés</option>' + Object.keys(cos).sort().map(function (c) { return '<option' + (DQ.co === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+      '<select id="dq-st">' + [['', 'Tous les statuts'], ['pending', 'Charte à signer'], ['outdated', 'Ancienne version'], ['signed', 'Charte signée'], ['inc', 'Signalement ouvert'], ['blocked', 'Missions bloquées'], ['eval', 'En cours d’évaluation'], ['cand', 'Candidats']].map(function (o) { return '<option value="' + o[0] + '"' + (DQ.st === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<select id="dq-per" title="Période de signature">' + [['30', '30 derniers jours'], ['90', '90 jours'], ['365', '12 mois'], ['all', 'Toute période']].map(function (o) { return '<option value="' + o[0] + '"' + (DQ.per === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    var q = DQ.q.toLowerCase(), rows = L.filter(function (d) {
+      if (q && (d.name + ' ' + d.company).toLowerCase().indexOf(q) < 0) return false;
+      if (DQ.co && d.company !== DQ.co) return false;
+      if (DQ.per !== 'all' && d.charter.at && dqDays(d.charter.at) > +DQ.per) return false;
+      switch (DQ.st) { case 'pending': case 'outdated': case 'signed': return d.charter.state === DQ.st; case 'inc': return d.incidents.length > 0; case 'blocked': return !!d.blocked; case 'eval': return d.score.state !== 'scored'; case 'cand': return d.stage === 'candidate'; }
+      return d.active || d.stage === 'candidate';
+    });
+    h += '<table class="fcpc-table"><thead><tr><th>Chauffeur</th><th>Société</th><th>Charte</th><th>Score qualité</th><th>Signalements</th><th>Formations</th><th>Nouvelles missions</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (d) {
+        var c = DQ_CH[d.charter.state];
+        return '<tr data-dqd="' + esc(d.id) + '" style="cursor:pointer"><td><b>' + esc(d.name) + '</b>' + (d.stage === 'candidate' ? ' <span class="fcpc-tag">Candidat</span>' : '') + '</td><td>' + esc(d.company || '—') + '</td>' +
+          '<td><span class="fcpc-tag ' + c[1] + '">' + c[0] + '</span>' + (d.charter.version ? '<br><small>v' + esc(d.charter.version) + ' · ' + esc(d.charter.at.split('-').reverse().join('/')) + '</small>' : '') + '</td>' +
+          '<td>' + dqScore(d.score) + '</td><td>' + (d.incidents.length ? d.incidents.map(function (s) { return '<span class="fcpc-tag ' + (s === 'critical' ? 'bad' : s === 'major' ? 'warn' : '') + '">' + ({ minor: 'Mineur', major: 'Majeur', critical: 'Critique' }[s]) + '</span>'; }).join(' ') : '—') + '</td>' +
+          '<td>' + (((d.trainings.completed || 0) + (d.trainings.validated || 0)) + '/' + (((d.trainings.assigned || 0) + (d.trainings.completed || 0) + (d.trainings.validated || 0)) || 0)) + '</td>' +
+          '<td>' + (d.blocked ? '<span class="fcpc-tag bad" title="' + esc(d.blocked) + '">Bloquées</span>' : '<span class="fcpc-tag ok">Autorisées</span>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="7">Aucun chauffeur pour ces filtres.</td></tr>') + '</tbody></table>' +
+      '<p class="fcpc-note">Le score s’affiche après ' + ((R.settings && R.settings.min_evaluations) || 3) + ' évaluations ; jamais de note par défaut. Aucune exclusion n’est automatique : une suspension ne porte que sur les nouvelles attributions et se lève ici.</p>';
+    main().innerHTML = h;
+  }
+  function dqOpen(id) {
+    var dr = document.getElementById('fcpc-drawer'); S.open = 'dq:' + id;
+    dr.innerHTML = '<button class="x" data-act="close">×</button><p class="fcpc-note">Chargement…</p>'; dr.classList.add('open');
+    api('quality/driver?id=' + encodeURIComponent(id)).then(function (r) { DQ.det = r; dqDrawer(); });
+  }
+  function dqSel(id, opts, v) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (v === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
+  function dqDrawer() {
+    var r = DQ.det || {}, dr = document.getElementById('fcpc-drawer'); if (!r.ok) { dr.innerHTML = '<button class="x" data-act="close">×</button><p class="fcpc-note">' + esc(r.message || 'Lecture impossible.') + '</p>'; return; }
+    var D = r.driver, R = DQ.d || {}, crit = R.criteria || {}, h = '<button class="x" data-act="close">×</button><h2 style="margin-top:0">' + esc(D.name) + '</h2><div class="fcpc-sub">' + esc(D.company || 'Sans société') + ' · ' + (D.stage === 'candidate' ? 'Candidat' : D.active ? 'Actif' : 'Inactif') + '</div>';
+    var cp = r.compliance || { ok: true };
+    h += '<h3>Attribution de nouvelles missions</h3>' + (cp.ok ? '<p><span class="fcpc-tag ok">Autorisée</span></p>' : '<p><span class="fcpc-tag bad">Bloquée</span> ' + esc(cp.reason) + '</p>') +
+      '<div class="fcpc-acts" style="gap:8px;flex-wrap:wrap"><input type="text" id="dq-why" placeholder="Motif (obligatoire pour suspendre)" style="flex:1;min-width:200px"><button class="fcpc-btn sm" data-dqsus="1">Suspendre</button><button class="fcpc-btn sm gold" data-dqsus="0">Réactiver</button></div>' +
+      '<p class="fcpc-note">La suspension ne touche que les nouvelles attributions ; les missions déjà confiées sont inchangées. Le chauffeur est prévenu.</p>';
+    h += '<h3>Charte d’engagement</h3>' + (r.acceptances.length ? '<table class="fcpc-table"><tbody>' + r.acceptances.map(function (a) { return '<tr><td>v' + esc(a.version) + ' · ' + esc(a.lang.toUpperCase()) + '</td><td>' + esc(new Date(a.signed_at).toLocaleString('fr-FR')) + '</td><td><a class="fcpc-btn sm" href="' + esc(C.api + 'quality/pdf?id=' + encodeURIComponent(a.id) + '&_wpnonce=' + C.nonce) + '">PDF</a></td></tr>'; }).join('') + '</tbody></table>' : '<p class="fcpc-note">Aucune signature.</p>');
+    h += '<h3>Suivi qualité</h3><p>' + dqScore(r.score) + '</p>';
+    if (r.reviews && r.reviews.length) h += '<p class="fcpc-note">Avis clients (12 mois) : ' + r.reviews.length + ' · moyenne ' + String(r.reviewAvg).replace('.', ',') + ' ★</p>' + r.reviews.slice(0, 5).map(function (v) { return '<p class="fcpc-note" style="margin:2px 0">' + '★'.repeat(v.n) + ' · ' + esc(v.ref) + (v.comment ? ' · « ' + esc(v.comment) + ' »' : '') + '</p>'; }).join('');
+    if (r.evaluations.length) h += '<table class="fcpc-table"><tbody>' + r.evaluations.slice(0, 8).map(function (e) { return '<tr><td>' + esc(e.created_at.slice(0, 10).split('-').reverse().join('/')) + '</td><td>' + esc({ maison: 'Maison', client: 'Client', mystery: 'Client mystère', audit: 'Audit' }[e.source] || e.source) + (e.mission_ref ? ' · ' + esc(e.mission_ref) : '') + '</td><td><b>' + String(e.total).replace('.', ',') + '</b></td></tr>'; }).join('') + '</tbody></table>';
+    h += '<details><summary class="fcpc-btn sm" style="margin:8px 0">Nouvelle évaluation</summary><div style="display:grid;grid-template-columns:1fr 90px;gap:6px;align-items:center;margin:8px 0">' +
+      Object.keys(crit).map(function (k) { return '<span style="font-size:13px">' + esc(crit[k]) + ' <small>(' + ((R.settings && R.settings.weights[k]) || '') + ' pts)</small></span>' + dqSel('dq-r-' + k, [['', '—'], ['5', '5'], ['4', '4'], ['3', '3'], ['2', '2'], ['1', '1']], ''); }).join('') + '</div>' +
+      '<div class="fcpc-acts" style="gap:6px;flex-wrap:wrap">' + dqSel('dq-src', [['maison', 'Évaluation Maison'], ['client', 'Retour client'], ['mystery', 'Client mystère'], ['audit', 'Audit']], 'maison') + '<input type="text" id="dq-mref" placeholder="Référence mission" style="max-width:150px"></div>' +
+      '<textarea id="dq-com" rows="2" placeholder="Commentaire" style="width:100%;margin:6px 0"></textarea><button class="fcpc-btn sm pri" data-dq="evaluate">Enregistrer l’évaluation</button></details>';
+    h += '<h3>Signalements</h3>' + (r.incidents.length ? r.incidents.map(function (i) {
+      return '<div style="border:1px solid var(--line);padding:10px 12px;margin:0 0 8px"><b>' + esc(R.severity[i.severity] || i.severity) + '</b> · ' + esc(i.occurred_at.slice(0, 16).replace('T', ' ')) + (i.mission_ref ? ' · ' + esc(i.mission_ref) : '') + ' · <span class="fcpc-tag">' + esc(R.statuses[i.status] || i.status) + '</span>' +
+        '<p style="margin:6px 0"><b>' + esc(i.nature) + '</b> — ' + esc(i.description) + '</p>' + (i.evidence ? '<p class="fcpc-note">Éléments : ' + esc(i.evidence) + '</p>' : '') +
+        (i.driver_observations ? '<p style="margin:4px 0;background:#f7f3ea;padding:6px 8px">' + (i.contested ? 'Contestation' : 'Observations') + ' du chauffeur : ' + esc(i.driver_observations) + '</p>' : '') +
+        (i.decision ? '<p class="fcpc-note">Décision (' + esc(i.decided_by || '') + ') : ' + esc(i.decision) + '</p>' : '') +
+        (i.status !== 'closed' ? '<div class="fcpc-acts" style="gap:6px;flex-wrap:wrap">' + dqSel('dq-is-' + i.id, Object.keys(R.statuses).map(function (k) { return [k, R.statuses[k]]; }), i.status) + '<input type="text" id="dq-id-' + esc(i.id) + '" placeholder="Décision écrite (obligatoire pour clore)" style="flex:1;min-width:180px"><button class="fcpc-btn sm" data-dqdec="' + esc(i.id) + '">Mettre à jour</button></div>' : '') + '</div>';
+    }).join('') : '<p class="fcpc-note">Aucun signalement.</p>');
+    h += '<details><summary class="fcpc-btn sm" style="margin:8px 0">Nouveau signalement</summary><div style="display:flex;flex-direction:column;gap:6px;margin:8px 0">' +
+      dqSel('dq-sev', [['', 'Gravité…'], ['minor', 'Manquement mineur'], ['major', 'Manquement majeur'], ['critical', 'Manquement critique']], '') +
+      '<input type="text" id="dq-nat" placeholder="Nature (ex. retard, tenue, comportement)"><input type="datetime-local" id="dq-at"><input type="text" id="dq-imref" placeholder="Référence mission (facultatif)">' +
+      '<textarea id="dq-desc" rows="3" placeholder="Description des faits"></textarea><textarea id="dq-ev" rows="2" placeholder="Éléments, témoignages, pièces (facultatif)"></textarea>' +
+      '<label style="font-size:13px"><input type="checkbox" id="dq-ask" checked> Demander les observations du chauffeur</label>' +
+      '<label style="font-size:13px"><input type="checkbox" id="dq-susp"> Incident critique : suspendre les nouvelles attributions pendant l’examen</label>' +
+      '<button class="fcpc-btn sm pri" data-dq="report" style="align-self:flex-start">Enregistrer le signalement</button></div></details>';
+    var tr = (R.settings && R.settings.trainings) || [];
+    h += '<h3>Formations</h3>' + (r.trainings.length ? '<table class="fcpc-table"><tbody>' + r.trainings.map(function (t) { return '<tr><td>' + esc(t.title) + '</td><td>' + ({ assigned: 'À suivre', completed: 'Suivie', validated: 'Validée' }[t.status]) + '</td><td>' + (t.status === 'completed' ? '<button class="fcpc-btn sm" data-dqtv="' + esc(t.module_code) + '">Valider</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="fcpc-note">Aucune formation attribuée.</p>') +
+      (tr.length ? '<div class="fcpc-acts" style="gap:6px">' + dqSel('dq-tr', tr.map(function (t) { return [t.code, t.title]; }), '') + '<button class="fcpc-btn sm" data-dq="assign">Attribuer</button></div>' : '');
+    h += '<h3>Message au chauffeur</h3><div class="fcpc-acts" style="gap:6px"><input type="text" id="dq-msg" placeholder="Notification et e-mail" style="flex:1"><button class="fcpc-btn sm" data-dq="msg">Envoyer</button></div>';
+    var chk = DQ.d && (S.drivers || []).filter(function (x) { return x.id === D.id; })[0];
+    h += '<h3>Journal</h3>' + (r.audit.length ? '<table class="fcpc-table"><tbody>' + r.audit.slice(0, 30).map(function (a) { return '<tr><td>' + esc(new Date(a.at).toLocaleString('fr-FR')) + '</td><td>' + esc(dqAct(a)) + '</td><td>' + esc(a.actor) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="fcpc-note">Rien pour l’instant.</p>');
+    dr.innerHTML = h;
+  }
+  function dqVersions() {
+    var R = DQ.d || {}, dr = document.getElementById('fcpc-drawer'); S.open = 'dqv';
+    dr.innerHTML = '<button class="x" data-act="close">×</button><p class="fcpc-note">Chargement…</p>'; dr.classList.add('open');
+    var draft = (R.versions || []).filter(function (v) { return v.status === 'draft'; })[0];
+    api('quality/version' + (draft ? '?id=' + draft.id : '')).then(function (r) {
+      var E = r.edit || {}, L = R.langs || {}, h = '<button class="x" data-act="close">×</button><h2 style="margin-top:0">Versions de la charte</h2>';
+      h += '<table class="fcpc-table"><tbody>' + (R.versions || []).map(function (v) { return '<tr><td>v' + esc(v.version) + '</td><td>' + esc({ draft: 'Brouillon', published: 'En vigueur', archived: 'Archivée' }[v.status]) + '</td><td>' + esc((v.published_at || v.created_at || '').slice(0, 10).split('-').reverse().join('/')) + '</td></tr>'; }).join('') + '</tbody></table>';
+      h += '<p class="fcpc-note">Une version publiée n’est jamais modifiée : toute évolution crée une nouvelle version, que chaque chauffeur relit et signe. Les signatures déjà données restent attachées à leur version.</p>';
+      h += '<h3>' + (draft ? 'Brouillon v' + esc(draft.version) : 'Nouvelle version (à partir du texte en vigueur)') + '</h3>' + (draft ? '' : '<input type="text" id="dqv-num" placeholder="Numéro, ex. 2027.1" style="max-width:160px">');
+      Object.keys(L).forEach(function (l) {
+        var e = E[l] || {};
+        h += '<details' + (l === 'fr' ? ' open' : '') + '><summary style="cursor:pointer;font-weight:600;margin:10px 0 6px">' + esc(L[l]) + '</summary>' +
+          '<label class="fcpc-f"><span>Ce qui change (une ligne par point, montré aux chauffeurs)</span><textarea rows="3" data-dqv="' + l + ':changes">' + esc(e.changes || '') + '</textarea></label>' +
+          '<label class="fcpc-f"><span>Préambule</span><textarea rows="4" data-dqv="' + l + ':preamble">' + esc(e.preamble || '') + '</textarea></label>' +
+          '<label class="fcpc-f"><span>Articles · « ## Titre », « > introduction », « - point », paragraphe</span><textarea rows="14" data-dqv="' + l + ':articles" style="font-family:monospace;font-size:12px">' + esc(e.articles || '') + '</textarea></label>' +
+          '<label class="fcpc-f"><span>Engagement final</span><textarea rows="3" data-dqv="' + l + ':engagement">' + esc(e.engagement || '') + '</textarea></label></details>';
+      });
+      h += '<div class="fcpc-acts" style="gap:8px;flex-wrap:wrap;margin-top:10px">' + (draft ? '<button class="fcpc-btn" data-dqv-save="' + esc(draft.id) + '">Enregistrer le brouillon</button>' : '<button class="fcpc-btn" data-dqv-new="1">Créer le brouillon</button>') + '</div>';
+      if (draft) h += '<h3>Publier</h3><div class="fcpc-acts" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="fcpc-f" style="max-width:180px"><span>Date limite de signature</span><input type="date" id="dqv-dl"></label><label style="font-size:13px"><input type="checkbox" id="dqv-bl"> Bloquer les nouvelles missions après cette date</label><button class="fcpc-btn gold" data-dqv-pub="' + esc(draft.id) + '">Publier et prévenir les chauffeurs</button></div>';
+      dr.innerHTML = h;
+    });
+  }
+  function dqTexts() { var o = {}; root.querySelectorAll('[data-dqv]').forEach(function (t) { var p = t.getAttribute('data-dqv').split(':'); (o[p[0]] = o[p[0]] || {})[p[1]] = t.value; }); return o; }
+  function dqSettings() {
+    var R = DQ.d || {}, S2 = R.settings || {}, crit = R.criteria || {}, dr = document.getElementById('fcpc-drawer'); S.open = 'dqs';
+    var h = '<button class="x" data-act="close">×</button><h2 style="margin-top:0">Réglages qualité</h2><h3>Barème du score (total 100)</h3><div style="display:grid;grid-template-columns:1fr 80px;gap:6px;align-items:center">' +
+      Object.keys(crit).map(function (k) { return '<span style="font-size:13px">' + esc(crit[k]) + '</span><input type="number" min="0" max="100" data-dqw="' + k + '" value="' + esc(S2.weights[k]) + '">'; }).join('') + '</div><p class="fcpc-note" id="dq-wsum"></p>' +
+      '<label class="fcpc-f" style="max-width:260px"><span>Évaluations avant d’afficher un score</span><input type="number" min="1" max="20" id="dq-min" value="' + esc(S2.min_evaluations) + '"></label>' +
+      '<h3>Modules de formation</h3><label class="fcpc-f"><span>Une ligne par module : code | titre | lien (facultatif)</span><textarea rows="6" id="dq-trs" style="font-family:monospace;font-size:12px">' + esc((S2.trainings || []).map(function (t) { return t.code + ' | ' + t.title + (t.url ? ' | ' + t.url : ''); }).join('\n')) + '</textarea></label>' +
+      '<button class="fcpc-btn pri" data-dq="savesettings">Enregistrer</button><p class="fcpc-note">Les évaluations déjà enregistrées gardent le barème de leur date.</p>';
+    dr.innerHTML = h; dr.classList.add('open'); dqSum();
+  }
+  function dqSum() { var n = 0; root.querySelectorAll('[data-dqw]').forEach(function (i) { n += +i.value || 0; }); var e = document.getElementById('dq-wsum'); if (e) { e.textContent = 'Total : ' + n + ' / 100'; e.style.color = n === 100 ? '' : '#9A3A2C'; } }
+  function dqAudit() {
+    var dr = document.getElementById('fcpc-drawer'); S.open = 'dqa'; dr.innerHTML = '<button class="x" data-act="close">×</button><p class="fcpc-note">Chargement…</p>'; dr.classList.add('open');
+    api('quality/audit').then(function (r) {
+      dr.innerHTML = '<button class="x" data-act="close">×</button><h2 style="margin-top:0">Journal d’audit</h2><p class="fcpc-note">Signatures, évaluations, signalements, décisions, suspensions, formations, versions et notifications. Le journal ne peut être ni modifié ni effacé.</p><table class="fcpc-table"><tbody>' +
+        (r.items || []).map(function (a) { return '<tr><td>' + esc(new Date(a.at).toLocaleString('fr-FR')) + '</td><td>' + esc(a.driverName || '—') + '</td><td>' + esc(dqAct(a)) + '</td><td>' + esc(a.actor) + '</td></tr>'; }).join('') + '</tbody></table>';
+    });
+  }
+  var DQ_ACT = { 'charter_acceptance.sign': 'Charte signée', 'charter_version.publish': 'Version de la charte publiée', 'charter_version.draft': 'Brouillon de charte créé', 'charter_version.edit_draft': 'Brouillon de charte modifié', 'charter_version.deadline': 'Date limite de signature', 'quality_score.evaluate': 'Évaluation qualité', 'incident.report': 'Signalement enregistré', 'incident.observe': 'Observations du chauffeur', 'incident.contest': 'Contestation du chauffeur', 'incident.decide': 'Décision sur un signalement', 'compliance.suspend': 'Nouvelles attributions suspendues', 'compliance.reactivate': 'Réactivation', 'training.assign': 'Formation attribuée', 'training.completed': 'Formation suivie', 'training.validated': 'Formation validée', 'settings.update': 'Réglages qualité', 'notification.send': 'Message envoyé' };
+  function dqAct(a) { return DQ_ACT[a.entity + '.' + a.action] || (a.entity + ' · ' + a.action); }
+  function dqDone(r, msg, reopen) { if (!r.ok) { toast(r.message || 'Action impossible.'); return; } if (msg) toast(msg); api('quality').then(function (x) { DQ.d = x; renderQuality(); if (reopen) dqOpen(reopen); }); }
+  function dqClick(t) {
+    var a, id = DQ.det && DQ.det.driver && DQ.det.driver.id, v = function (k) { var e = document.getElementById(k); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; };
+    if ((a = t.getAttribute('data-dqd'))) { dqOpen(a); return true; }
+    if ((a = t.getAttribute('data-dqsus')) !== null && a !== undefined && t.hasAttribute('data-dqsus')) { api('quality/suspend', { driver: id, on: a === '1', reason: v('dq-why') }).then(function (r) { dqDone(r, a === '1' ? 'Nouvelles attributions suspendues. Le chauffeur est prévenu.' : 'Chauffeur réactivé.', id); }); return true; }
+    if ((a = t.getAttribute('data-dqdec'))) { api('quality/decide', { id: a, status: v('dq-is-' + a), decision: v('dq-id-' + a) }).then(function (r) { dqDone(r, 'Signalement mis à jour.', id); }); return true; }
+    if ((a = t.getAttribute('data-dqtv'))) { api('quality/training', { driver: id, code: a, status: 'validated' }).then(function (r) { dqDone(r, 'Formation validée.', id); }); return true; }
+    if ((a = t.getAttribute('data-dqv-new'))) { api('quality/version', { action: 'draft', version: v('dqv-num'), texts: dqTexts() }).then(function (r) { if (!r.ok) return toast(r.message || 'Création impossible.'); api('quality').then(function (x) { DQ.d = x; dqVersions(); }); }); return true; }
+    if ((a = t.getAttribute('data-dqv-save'))) { api('quality/version', { action: 'update', id: a, texts: dqTexts() }).then(function (r) { toast(r.ok ? 'Brouillon enregistré.' : (r.message || 'Échec.')); }); return true; }
+    if ((a = t.getAttribute('data-dqv-pub'))) {
+      if (!confirm('Publier cette version ? Elle devient la charte en vigueur, ne pourra plus être modifiée, et tous les chauffeurs seront invités à la signer.')) return true;
+      api('quality/version', { action: 'update', id: a, texts: dqTexts() }).then(function () { return api('quality/version', { action: 'publish', id: a, deadline: v('dqv-dl'), block: v('dqv-bl') }); }).then(function (r) { if (r.ok) { document.getElementById('fcpc-drawer').classList.remove('open'); S.open = null; } dqDone(r, 'Nouvelle version publiée. Les chauffeurs sont prévenus.'); });
+      return true;
+    }
+    if (!(a = t.getAttribute('data-dq'))) return false;
+    switch (a) {
+      case 'back': DQ.on = false; renderDrivers(); break;
+      case 'export': api('quality/export').then(function (r) { if (!r.ok) return toast(r.message || 'Export impossible.'); var b = new Blob([r.csv], { type: 'text/csv;charset=utf-8' }), u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = r.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000); }); break;
+      case 'audit': dqAudit(); break;
+      case 'settings': dqSettings(); break;
+      case 'versions': dqVersions(); break;
+      case 'deadline': api('quality/version', { action: 'deadline', deadline: v('dq-dl'), block: v('dq-bl') }).then(function (r) { dqDone(r, 'Date limite enregistrée.'); }); break;
+      case 'remind': var m = prompt('Message aux chauffeurs qui n’ont pas signé la charte en vigueur :', 'Merci de lire et de signer votre charte d’engagement dans votre espace chauffeur.'); if (m) api('quality/notify', { target: 'pending', message: m }).then(function (r) { dqDone(r, (r.sent || 0) + ' chauffeur(s) relancé(s).'); }); break;
+      case 'msg': api('quality/notify', { target: id, message: v('dq-msg') }).then(function (r) { dqDone(r, 'Message envoyé.', id); }); break;
+      case 'evaluate': var rt = {}; Object.keys((DQ.d || {}).criteria || {}).forEach(function (k) { rt[k] = +v('dq-r-' + k); }); api('quality/evaluate', { driver: id, ratings: rt, source: v('dq-src'), mission: v('dq-mref'), comment: v('dq-com') }).then(function (r) { dqDone(r, 'Évaluation enregistrée.', id); }); break;
+      case 'report': api('quality/incident', { driver: id, severity: v('dq-sev'), nature: v('dq-nat'), occurred_at: v('dq-at'), mission_ref: v('dq-imref'), description: v('dq-desc'), evidence: v('dq-ev'), ask_driver: v('dq-ask'), suspend: v('dq-susp') }).then(function (r) { dqDone(r, 'Signalement enregistré.', id); }); break;
+      case 'assign': api('quality/training', { driver: id, code: v('dq-tr') }).then(function (r) { dqDone(r, 'Formation attribuée.', id); }); break;
+      case 'savesettings':
+        var w = {}; root.querySelectorAll('[data-dqw]').forEach(function (i) { w[i.getAttribute('data-dqw')] = +i.value || 0; });
+        var trs = v('dq-trs').split('\n').map(function (l) { var p = l.split('|').map(function (x) { return x.trim(); }); return { code: p[0] || '', title: p[1] || '', url: p[2] || '' }; }).filter(function (x) { return x.code && x.title; });
+        api('quality/settings', { weights: w, min_evaluations: +v('dq-min'), trainings: trs }).then(function (r) { if (r.ok) { document.getElementById('fcpc-drawer').classList.remove('open'); S.open = null; } dqDone(r, 'Réglages enregistrés.'); }); break;
+      default: return false;
+    }
+    return true;
+  }
+  root.addEventListener('input', function (e) {
+    var t = e.target; if (!t || !t.id) { if (t && t.hasAttribute && t.hasAttribute('data-dqw')) dqSum(); return; }
+    if (t.id === 'dq-q') { DQ.q = t.value; clearTimeout(dqClick._h); dqClick._h = setTimeout(function () { renderQuality(); var i = document.getElementById('dq-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); }
+  });
+  root.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !t.id) return;
+    if (t.id === 'dq-co') { DQ.co = t.value; renderQuality(); } else if (t.id === 'dq-st') { DQ.st = t.value; renderQuality(); } else if (t.id === 'dq-per') { DQ.per = t.value; renderQuality(); }
+  });
 
   // ---------- Paiements ----------
   var PAY_ST = { paid: ['Payé', 'ok'], pending: ['En attente', 'warn'], failed: ['Échoué', 'bad'], expired: ['Expiré', ''], refunded: ['Remboursé', ''], partially_refunded: ['Remboursé en partie', 'warn'], offered: ['Offert · geste commercial', 'gold'], cancelled: ['Annulé', ''] };
@@ -1765,7 +1942,7 @@
 
   // ---------- Dossier chauffeur ----------
   var DOCS = [['vtc_card', 'Carte professionnelle VTC', 1], ['registry', 'Inscription au registre VTC', 1], ['licence', 'Permis de conduire', 1], ['insurance', 'Assurance RC pro et transport de personnes', 1],
-    ['vehicle_ins', 'Attestation d’assurance du véhicule', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['record', 'Contrôle du casier (vérifié)', 0], ['kbis', 'Kbis ou avis INSEE', 0], ['rib', 'RIB reçu (non conservé ici)', 0],
+    ['vehicle_ins', 'Attestation d’assurance du véhicule', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['kbis', 'Kbis ou avis INSEE', 0], ['rib', 'RIB reçu (non conservé ici)', 0],
     ['veh_front', 'Photo du véhicule · avant', 0], ['veh_back', 'Photo du véhicule · arrière', 0], ['veh_left', 'Photo du véhicule · côté gauche', 0], ['veh_right', 'Photo du véhicule · côté droit', 0], ['veh_inside', 'Photo du véhicule · intérieur (banquette arrière)', 0]];
   function docUrl(d, doc, pending) { return C.api + 'driver-doc?id=' + encodeURIComponent(d.id) + '&doc=' + doc + (pending ? '&which=pending' : '') + '&_wpnonce=' + C.nonce + '&v=' + Date.now(); }
   function pendingDocs(d) { var n = 0, x = (d.dossier && d.dossier.docs) || {}; for (var k in x) if (x[k] && x[k].pending) n++; return n; }
@@ -2307,6 +2484,8 @@
     var t = e.target.closest('button, a, tr');
     if (!t) return;
     var a;
+    if (t.hasAttribute('data-dq-open')) { DQ.on = true; return dqLoad(); }
+    if (dqClick(t)) return;
     if ((a = t.getAttribute('data-tab'))) return go(a);
     if ((a = t.getAttribute('data-tab-go'))) return go(a);
     if ((a = t.getAttribute('data-filter'))) { S.filter = a; return renderList(); }

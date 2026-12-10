@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var API = '/wp-json/fcp/v1/portal/';
+  var CREST = 'https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/img/crest.jpg';
   var LOGO = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png';
   var WA_NUM = '33656898611';
   function wa(t) { return 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent(t || 'Bonjour French Class Prestige, je vous écris depuis mon espace.'); }
@@ -611,8 +612,9 @@
       '<span style="font-family:Georgia,serif;font-style:italic;font-size:15px;color:rgba(246,241,231,.8);margin-top:8px">' + (en ? 'on behalf of' : 'de la part de') + '</span>' +
       '<span style="font-family:Georgia,serif;font-size:28px;line-height:1.15;color:#F6F1E7">' + esc(name) + '</span>' +
       (company ? '<span style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#C6A15B">' + esc(company) + '</span>' : '') +
-      '<span style="width:40px;height:1px;background:#C6A15B;margin:12px auto 6px"></span>' +
-      '<span style="font-size:11px;letter-spacing:.32em;color:#E9DFC8">FRENCH CLASS PRESTIGE</span></div>';
+      '<span style="width:40px;height:1px;background:#C6A15B;margin:12px auto 4px"></span>' +
+      '<img src="' + CREST + '" alt="French Class Prestige" width="88" height="88" style="width:88px;height:88px;display:block;margin:-6px auto -10px;mix-blend-mode:lighten">' +
+      '<span style="font-size:10px;letter-spacing:.32em;color:#E9DFC8">FRENCH CLASS PRESTIGE</span></div>';
   }
   function refBanner() {
     if (!REF || !REF.name) return '';

@@ -30,6 +30,33 @@
     return { lang: l, en: l === 'en', set: !!st };
   })();
   var EN = {
+    "Créer mon compte et continuer": "Create my account and continue",
+    "Découvrez d’abord ce qui nous rassemble.": "First, discover what brings us together.",
+    "Ensuite, dans votre application : vos documents, les photos de votre véhicule et la signature de votre charte d’engagement. La Maison valide votre dossier avant toute mission.": "Next, in your app: your documents, vehicle photos and the signature of your commitment charter. The Maison approves your file before any mission.",
+    "Votre compte est créé. Deux étapes avant vos premières missions.": "Your account is created. Two steps before your first missions.",
+    "Déposez vos documents et les photos de votre véhicule dans l’onglet Documents, et signez votre charte d’engagement. La Maison vérifie votre dossier, puis vous confie vos premières missions.": "Upload your documents and vehicle photos in the Documents tab, and sign your commitment charter. The Maison checks your file, then assigns your first missions.",
+    "Signer ma charte d’engagement": "Sign my commitment charter",
+    "Charte d’engagement signée. Merci.": "Commitment charter signed. Thank you.",
+    "Mon engagement auprès de la Maison": "My commitment to the Maison",
+    "Lire et signer ma charte": "Read and sign my charter",
+    "Lire et signer": "Read and sign",
+    "Relire la charte et les standards de la Maison": "Read the charter and the Maison’s standards again",
+    "Suivi qualité": "Quality follow-up",
+    "En cours d’évaluation": "Being evaluated",
+    "Formations": "Training",
+    "J’ai suivi ce module": "I have completed this module",
+    "Ouvrir": "Open",
+    "Validée": "Validated",
+    "Suivie": "Completed",
+    "À suivre": "To do",
+    "Envoyer mes observations": "Send my observations",
+    "Contester": "Contest",
+    "Retour": "Back",
+    "Attribution de nouvelles missions suspendue": "New mission assignments suspended",
+    "Les missions déjà confiées restent inchangées. La Maison examine la situation avec vous ; vous pouvez transmettre vos observations depuis votre profil.": "Missions already assigned remain unchanged. The Maison is reviewing the situation with you; you can send your observations from your profile.",
+    "Écrire à la Maison": "Write to the Maison",
+    "Merci. La Maison a bien reçu vos observations.": "Thank you. The Maison has received your observations.",
+    "Écrivez vos observations.": "Write your observations.",
     "Invitation personnelle": "Personal invitation",
     "de la part de": "on behalf of",
     "Chauffeur French Class Prestige": "French Class Prestige chauffeur",
@@ -808,7 +835,7 @@
   function checksOf(ref) { try { return JSON.parse(localStorage.getItem('fcpChk_' + ref) || '{}'); } catch (e) { return {}; } }
   function saveChecks(ref, c) { try { localStorage.setItem('fcpChk_' + ref, JSON.stringify(c)); } catch (e) {} }
   function mission(m) {
-    var s = step(m), ck = checksOf(m.reference), all = CHECKS.every(function (x, i) { return ck[i]; });
+    var s = step(m), ck = checksOf(m.reference), noChk = m.checklist === false, all = noChk || CHECKS.every(function (x, i) { return ck[i]; });
     var target = s >= 3 ? (m.destination || m.origin) : m.origin;
     var h = '<div class="sheet" id="fcpd-sheet"><div class="sh">' +
       (APP ? '<button type="button" class="back" data-back="1" aria-label="Retour">' + svg('M15 6l-6 6 6 6', 20) + '</button>' : '<span style="height:10px"></span>') +
@@ -831,7 +858,7 @@
       var c0 = creds(m);
       h += '<div class="white"><span class="kd">Arrivée enregistrée · ' + esc(m.arrival.time) + '</span><img class="prev" alt="Véhicule sur place" src="' + API + 'driver/arrival/photo?r=' + encodeURIComponent(c0.r) + '&s=' + encodeURIComponent(c0.s) + '"><span style="font-size:12px">' + (m.arrival.gps ? 'Position enregistrée' + (m.arrival.acc ? ' (± ' + m.arrival.acc + ' m)' : '') : 'Position non disponible') + ' · transmise à la Maison</span></div>';
     }
-    if (s === 0 && !m.cancelled) {
+    if (s === 0 && !m.cancelled && !noChk) {
       h += '<div><span class="kd">Check-list avant départ · obligatoire</span>' + CHECKS.map(function (c, i) { return '<button type="button" class="chk' + (ck[i] ? ' on' : '') + '" data-chk="' + i + '" aria-pressed="' + (ck[i] ? 'true' : 'false') + '"><i>' + (ck[i] ? '✓' : '') + '</i>' + esc(c) + '</button>'; }).join('') + '</div>';
     }
     if (s === 4 && !closed(m)) {
@@ -988,21 +1015,18 @@
     return fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
   function dk() { return 'd=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY); }
-  function charterHtml(C) {
-    if (!C) return '<span class="note">Chargement de la charte…</span>';
-    return '<div class="net-ch" tabindex="0" aria-label="' + esc(C.title) + '"><span class="serif" style="font-size:22px">' + esc(C.title) + '</span><p>' + esc(C.intro) + '</p>' +
-      C.sections.map(function (s) { return '<h3>' + esc(s.title) + '</h3><ul>' + s.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>'; }).join('') + '<p style="margin-bottom:0">' + esc(C.closing) + '</p></div>';
+  function valuesHtml(V) {
+    return '<div class="eng-vals">' + (V || []).map(function (v) { return '<div class="eng-val">' + svg(ICO[v[0]] || ICO.excellence, 22) + '<b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></div>'; }).join('') + '</div>';
   }
-  // Candidature : le collègue invité lit la charte, l'accepte, puis indique qui il est. Ensuite seulement, son dossier.
+  // Candidature : le collègue invité découvre les valeurs, indique qui il est ; ensuite, dossier et signature de la charte dans son application.
   function viewApply() {
     if (NET.err && !NET.sp) return '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>Invitation indisponible</h1><span class="err">' + esc(NET.err) + '</span><a class="wide" href="' + esc(wa('Bonjour, j’ai reçu une invitation de chauffeur partenaire.')) + '" target="_blank" rel="noopener">Écrire à la Maison</a></div>';
     if (!NET.sp) return '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>Chargement…</h1></div>';
     var F = NET.f, E = NET.errs, fl = function (k, label, type, ph, ac) { return '<label class="net-f">' + label + '<input name="' + k + '" type="' + (type || 'text') + '" value="' + esc(F[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (ac ? ' autocomplete="' + ac + '"' : '') + '>' + (E[k] ? '<span class="net-e">' + esc(E[k]) + '</span>' : '') + '</label>'; };
     return '<div class="pg">' +
-      '<div class="net-inv"><span class="k">Invitation personnelle</span><span style="font-family:\'Cormorant Garamond\',Georgia,serif;font-style:italic;color:#E9DFC8">de la part de</span><b>' + esc(NET.sp.sponsor) + '</b><span class="k" style="color:#E9DFC8;letter-spacing:2px">Chauffeur French Class Prestige</span></div>' +
-      '<h1>Rejoindre la Maison</h1><span style="font-size:15px;line-height:1.5">' + esc(first(NET.sp.sponsor)) + ' vous recommande comme chauffeur partenaire. Avant tout, prenez le temps de lire notre charte : elle est la condition d’entrée dans la Maison.</span>' +
-      '<span class="k" style="margin-top:6px">1 · La charte</span>' + charterHtml(NET.sp.charter) +
-      '<label class="net-ck"><input type="checkbox" name="accept"' + (F.accept ? ' checked' : '') + '><span>J’ai lu la Charte Chauffeur French Class Prestige et je m’engage à la respecter.</span></label>' + (E.accept ? '<span class="net-e">' + esc(E.accept) + '</span>' : '') +
+      '<div class="net-inv"><span class="k">Invitation personnelle</span><span style="font-family:\'Cormorant Garamond\',Georgia,serif;font-style:italic;color:#E9DFC8">de la part de</span><b>' + esc(NET.sp.sponsor) + '</b><span style="width:40px;height:1px;background:#C6A15B;margin:8px auto 2px"></span><img src="https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/img/crest.jpg" alt="French Class Prestige" width="80" height="80" style="width:80px;height:80px;display:block;margin:-6px auto -10px;mix-blend-mode:lighten"><span class="k" style="color:#E9DFC8;letter-spacing:2px">Chauffeur French Class Prestige</span></div>' +
+      '<h1>Rejoindre la Maison</h1><span style="font-size:15px;line-height:1.5">' + esc(first(NET.sp.sponsor)) + ' vous recommande comme chauffeur partenaire. Découvrez d’abord ce qui nous rassemble.</span>' +
+      '<span class="k" style="margin-top:6px">1 · ' + esc(NET.sp.house.values_title) + '</span>' + valuesHtml(NET.sp.house.values) +
       '<span class="k" style="margin-top:10px">2 · Vous</span>' +
       '<form data-netapply="1" novalidate style="display:flex;flex-direction:column;gap:12px">' +
       fl('first_name', 'Prénom', 'text', '', 'given-name') + fl('last_name', 'Nom', 'text', '', 'family-name') + fl('phone', 'Téléphone (WhatsApp)', 'tel', '06 12 34 56 78', 'tel') + fl('email', 'E-mail', 'email', '', 'email') +
@@ -1010,17 +1034,15 @@
       fl('company', 'Société (facultatif)') + fl('vehicle', 'Véhicule', 'text', 'Mercedes Classe E') + fl('plate', 'Immatriculation', 'text', 'AB-123-CD') +
       '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
       (NET.msg ? '<span class="err">' + esc(NET.msg) + '</span>' : '') +
-      '<button type="submit" class="wide" style="background:#C6A15B;color:#0B1F3A"' + (NET.busy ? ' disabled' : '') + '>' + (NET.busy ? 'Envoi…' : 'J’accepte la charte et je continue') + '</button></form>' +
-      '<span class="note">Ensuite, vous déposerez vos documents et les photos de votre véhicule dans votre application. La Maison valide votre dossier avant toute mission.</span></div>';
+      '<button type="submit" class="wide" style="background:#C6A15B;color:#0B1F3A"' + (NET.busy ? ' disabled' : '') + '>' + (NET.busy ? 'Envoi…' : 'Créer mon compte et continuer') + '</button></form>' +
+      '<span class="note">Ensuite, dans votre application : vos documents, les photos de votre véhicule et la signature de votre charte d’engagement. La Maison valide votre dossier avant toute mission.</span></div>';
   }
   function readApply(form) {
     ['first_name', 'last_name', 'phone', 'email', 'status', 'company', 'vehicle', 'plate'].forEach(function (k) { var el = form.querySelector('[name="' + k + '"]'); if (el) NET.f[k] = el.value.trim(); });
-    var ck = app.querySelector('input[name="accept"]'); NET.f.accept = !!(ck && ck.checked);
   }
   function applySubmit(form) {
     readApply(form);
     var F = NET.f, E = {};
-    if (!F.accept) E.accept = 'Lisez et acceptez la charte pour continuer.';
     if ((F.first_name || '').length < 2) E.first_name = 'Indiquez votre prénom.';
     if (!F.last_name) E.last_name = 'Indiquez votre nom.';
     if ((F.phone || '').replace(/\D/g, '').length < 9) E.phone = 'Indiquez votre numéro.';
@@ -1029,7 +1051,7 @@
     NET.errs = E; NET.msg = '';
     if (Object.keys(E).length) { render(); return; }
     NET.busy = true; render();
-    netApi('driver/apply', Object.assign({ p: PCODE, charter: NET.sp.charter.version, accept: true, lang: CL.lang, website: (form.querySelector('[name="website"]') || {}).value || '' }, F)).then(function (j) {
+    netApi('driver/apply', Object.assign({ p: PCODE, lang: CL.lang, website: (form.querySelector('[name="website"]') || {}).value || '' }, F)).then(function (j) {
       NET.busy = false;
       if (j && j.ok && j.url) { location.href = j.url; return; }
       NET.errs = (j && j.errors) || {}; NET.msg = (j && j.message) || 'L’envoi n’a pas abouti. Réessayez.'; render();
@@ -1043,15 +1065,15 @@
   function candBanner() {
     var D = S.app && S.app.driver; if (!D || !D.candidate) return '';
     return '<div class="pg" style="padding-bottom:0"><div class="net-card"><span class="k">' + (NET.welcome ? 'Bienvenue dans la Maison' : 'Votre candidature') + '</span>' +
-      '<span class="serif" style="font-size:24px;line-height:1.15">Charte acceptée' + (D.charter ? ' le ' + esc(shortDate(D.charter.at)) : '') + '. Place à votre dossier.</span>' +
-      '<span style="font-size:14px;line-height:1.5">Déposez vos documents et les photos de votre véhicule dans l’onglet Documents. La Maison vérifie votre dossier, puis vous confie vos premières missions.</span>' +
-      '<button type="button" class="wide" data-tab="docs">Déposer mes documents</button></div></div>';
+      '<span class="serif" style="font-size:24px;line-height:1.15">Votre compte est créé. Deux étapes avant vos premières missions.</span>' +
+      '<span style="font-size:14px;line-height:1.5">Déposez vos documents et les photos de votre véhicule dans l’onglet Documents, et signez votre charte d’engagement. La Maison vérifie votre dossier, puis vous confie vos premières missions.</span>' +
+      '<button type="button" class="wide" data-tab="docs">Déposer mes documents</button>' +
+      (ENG.d && ENG.d.ready && ENG.d.status !== 'signed' ? '<button type="button" class="ghost" data-engstep="welcome">Signer ma charte d’engagement</button>' : (ENG.d && ENG.d.status === 'signed' ? '<span class="note">Charte d’engagement signée. Merci.</span>' : '')) + '</div></div>';
   }
   // Profil : charte, recommander un collègue, faire découvrir la Maison, supprimer le compte.
   function profileNet(D) {
     var h = '';
-    h += '<div class="net-card"><span class="k">Charte chauffeur</span>' + (D.charter && D.charter.current ? '<span style="font-size:14px">Acceptée le ' + esc(shortDate(D.charter.at)) + '.</span><button type="button" class="ghost" data-netsheet="charter" style="align-self:flex-start">Relire la charte</button>' :
-      '<span style="font-size:14px;line-height:1.5">' + (D.charter ? 'La charte a évolué : relisez-la et acceptez la nouvelle version.' : 'Lisez et acceptez la charte de la Maison.') + '</span><button type="button" class="wide" data-netsheet="charter">Lire et accepter la charte</button>') + '</div>';
+    h += engProfile();
     if (!D.candidate) {
       h += '<div class="net-card"><span class="k">Recommander un collègue</span><span style="font-size:14px;line-height:1.5">Vous connaissez un chauffeur qui a votre niveau d’exigence ? Envoyez-lui votre invitation : il lira notre charte, puis déposera son dossier.</span>' +
         '<button type="button" class="wide" data-netinvite="1">Inviter un collègue</button>' +
@@ -1063,13 +1085,6 @@
     return h;
   }
   function netSheet() {
-    if (NET.sheet === 'charter') {
-      var D = S.app.driver, done = D.charter && D.charter.current;
-      return '<div class="ov" data-ovclose="1"><div class="bs" style="gap:12px">' + charterHtml(NET.ch) +
-        (done ? '<button type="button" class="wide" data-netclose="1">Fermer</button>' :
-          '<label class="net-ck"><input type="checkbox" id="fcpd-chok"><span>J’ai lu la charte et je m’engage à la respecter.</span></label>' + (NET.delErr ? '<span class="net-e">' + esc(NET.delErr) + '</span>' : '') +
-          '<button type="button" class="wide" data-netcharter="1"' + (NET.busy ? ' disabled' : '') + '>' + (NET.busy ? 'Enregistrement…' : 'J’accepte la charte') + '</button><button type="button" class="ghost" data-netclose="1" style="align-self:center">Plus tard</button>') + '</div></div>';
-    }
     if (NET.sheet === 'del') {
       return '<div class="ov" data-ovclose="1"><div class="bs" style="gap:12px"><span class="serif" style="font-size:26px">Supprimer mon compte</span>' +
         '<span style="font-size:14px;line-height:1.55">Toutes vos données seront supprimées : votre fiche, vos coordonnées, votre photo, vos documents et votre accès à l’application. Cette action est définitive.</span>' +
@@ -1090,24 +1105,14 @@
     var a;
     if ((a = t.getAttribute('data-netsheet'))) {
       NET.sheet = a; NET.delErr = ''; render();
-      if (a === 'charter' && !NET.ch) netApi('driver/charter?' + dk(), { lang: CL.lang }).then(function (j) { if (j && j.charter) { NET.ch = j.charter; render(); } });
       return true;
     }
     if (t.hasAttribute('data-netclose')) { NET.sheet = ''; render(); return true; }
-    if (t.hasAttribute('data-netcharter')) {
-      var ok = document.getElementById('fcpd-chok');
-      if (!ok || !ok.checked) { NET.delErr = 'Cochez la case pour accepter la charte.'; render(); return true; }
-      NET.busy = true; render();
-      netApi('driver/charter?' + dk(), { accept: true, charter: NET.ch && NET.ch.version }).then(function (j) {
-        NET.busy = false; if (j && j.ok) { NET.sheet = ''; S.app.driver.charter = { at: j.at, current: true }; toast('Charte acceptée. Merci.'); } else { NET.delErr = (j && j.message) || 'Échec. Réessayez.'; render(); }
-      }).catch(function () { NET.busy = false; NET.delErr = 'Pas de connexion.'; render(); });
-      return true;
-    }
     if (t.hasAttribute('data-netinvite')) {
       netApi('driver/invite?' + dk()).then(function (j) {
         if (!j || !j.ok) { toast((j && j.message) || 'Invitation indisponible.'); return; }
         NET.inv = j; render();
-        shareText(j.url, first(j.name) + ', chauffeur French Class Prestige, vous invite à rejoindre la Maison comme chauffeur partenaire. Lisez notre charte et déposez votre candidature :');
+        shareText(j.url, first(j.name) + ', chauffeur French Class Prestige, vous invite à rejoindre la Maison comme chauffeur partenaire. Découvrez nos valeurs et déposez votre candidature :');
       });
       return true;
     }
@@ -1133,6 +1138,195 @@
     return false;
   }
 
+  // ---------- Engagement : charte d'engagement (bienvenue, valeurs, charte, signature), suivi qualité, formations, signalements ----------
+  var ENG = { d: null, lang: '', flow: '', ro: false, checks: [false, false, false, false], sig: '', ink: 0, busy: false, err: '', done: null, auto: false, obs: {}, oerr: {} };
+  var ICO = {
+    excellence: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z', responsabilite: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
+    sobriete: 'M12 3a9 9 0 1 0 .01 0M8 12h8', anticipation: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 .01 0',
+    discretion: 'M3 11s3.5 5 9 5 9-5 9-5M7 14.5l-1.5 2M12 16v2.5M17 14.5l1.5 2', loyaute: 'M9 12a4 4 0 1 0 .01 0M15 12a4 4 0 1 0 .01 0',
+    ponctualite: 'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2', elegance: 'M3 8l7 4-7 4zM21 8l-7 4 7 4zM10 11h4v2h-4z',
+    bienveillance: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', confidentialite: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'
+  };
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '#fcpd .eng{display:flex;flex-direction:column;gap:14px}#fcpd .eng h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:34px;line-height:1.08;margin:0}' +
+      '#fcpd .eng p{margin:0;font-size:15px;line-height:1.6}#fcpd .eng .gold{width:44px;height:1px;background:#C6A15B}' +
+      '#fcpd .eng-vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#fcpd .eng-val{border:1px solid rgba(198,161,91,.4);border-radius:8px;padding:14px 12px;display:flex;flex-direction:column;gap:6px;background:rgba(246,241,231,.04)}' +
+      '#fcpd .eng-val b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:20px;color:#F6F1E7}#fcpd .eng-val span{font-size:13px;line-height:1.45;color:rgba(246,241,231,.82)}#fcpd .eng-val svg{color:#C6A15B}' +
+      '#fcpd .eng-txt{font-size:14.5px;line-height:1.6;display:flex;flex-direction:column;gap:8px}#fcpd .eng-txt h3{margin:14px 0 2px;font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;font-weight:500;color:#E9DFC8}#fcpd .eng-txt ul{margin:0;padding-left:18px}#fcpd .eng-txt li{margin:0 0 5px}' +
+      '#fcpd .eng-langs{display:flex;gap:6px;flex-wrap:wrap}#fcpd .eng-langs button{height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(198,161,91,.5);background:transparent;color:#F6F1E7;font:inherit;font-size:13px}#fcpd .eng-langs button[aria-pressed="true"]{background:#C6A15B;color:#0B1F3A}' +
+      '#fcpd .eng-id{border:1px solid rgba(198,161,91,.4);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px}#fcpd .eng-id div{display:flex;justify-content:space-between;gap:10px}#fcpd .eng-id i{font-style:normal;color:#C9A867}' +
+      '#fcpd .eng-sig{width:100%;height:170px;border-radius:8px;background:#fff;touch-action:none;display:block;border:1px solid #C6A15B}' +
+      '#fcpd .eng-box{border:1px solid rgba(198,161,91,.45);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}#fcpd .eng-warn{border-color:#E08A7A;background:rgba(224,138,122,.12)}' +
+      '#fcpd .eng-score{font-family:"Cormorant Garamond",Georgia,serif;font-size:38px;line-height:1;color:#F6F1E7}#fcpd .eng textarea,#fcpd .eng-box textarea{width:100%;min-height:80px;border-radius:6px;border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.06);color:#F6F1E7;font:inherit;font-size:15px;padding:10px;box-sizing:border-box}';
+    document.head.appendChild(st);
+  })();
+  function engLoad(lang) {
+    if (lang) ENG.lang = lang;
+    return netApi('driver/engagement?' + dk() + '&lang=' + encodeURIComponent(ENG.lang || (S.app && S.app.driver && S.app.driver.lang) || CL.lang)).then(function (j) {
+      if (!j || !j.ok) return;
+      ENG.d = j; ENG.lang = j.lang || ENG.lang;
+      if (!ENG.auto && j.ready && j.version && j.status !== 'signed') {
+        ENG.auto = true; var later = ''; try { later = sessionStorage.getItem('fcpd_eng_later') || ''; } catch (e) {}
+        if (!later || (S.app && S.app.driver && S.app.driver.candidate)) ENG.flow = 'welcome';
+      }
+      if (!S.busy && !S.photo) render();
+    }).catch(function () {});
+  }
+  function engC() { return (ENG.d && ENG.d.charter) || null; }
+  function engUi(k) { var C = engC(); return (C && C.ui && C.ui[k]) || ''; }
+  function engLangs() {
+    var L = (ENG.d && ENG.d.langs) || {};
+    return '<div class="eng-langs" role="group" aria-label="' + esc(engUi('lang')) + '">' + Object.keys(L).map(function (k) { return '<button type="button" data-englang="' + k + '" aria-pressed="' + (ENG.lang === k) + '">' + esc(L[k]) + '</button>'; }).join('') + '</div>';
+  }
+  function engCharterText(C) {
+    var h = '<div class="eng-txt"><h3 style="margin-top:0">' + esc(C.preamble_title) + '</h3>' + (C.preamble || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+    (C.articles || []).forEach(function (a) {
+      h += '<h3>' + esc(a[0]) + '</h3>' + (a[1] ? '<p>' + esc(a[1]) + '</p>' : '') + (a[2] && a[2].length ? '<ul>' + a[2].map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : '') + (a[3] || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+    });
+    h += '<h3>' + esc(C.engagement_title) + '</h3>' + (C.engagement || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+    if (C.independence) h += '<p style="font-size:12.5px;color:rgba(246,241,231,.7)">' + esc(C.independence) + '</p>';
+    return h + '</div>';
+  }
+  function engView() {
+    var C = engC(), V = ENG.d.version || {}, me = ENG.d.me || {}, cand = S.app.driver && S.app.driver.candidate;
+    var head = '<span class="k">French Class Prestige · ' + esc(C.title) + '</span>';
+    var later = cand || ENG.ro ? '' : '<button type="button" class="ghost" data-englater="1" style="align-self:center">Plus tard</button>';
+    if (ENG.flow === 'welcome') {
+      return '<div class="pg eng">' + head + '<span class="gold"></span><h1>' + esc(C.welcome.title) + '</h1>' + (C.welcome.p || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
+        (V.isUpdate ? '<div class="eng-box"><span class="k">Version ' + esc(V.version) + (V.deadline ? ' · à signer avant le ' + esc(V.deadline) : '') + '</span>' + (V.changes && V.changes.length ? '<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.5">' + V.changes.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') + '</div>' : '') +
+        '<span class="k" style="margin-top:4px">' + esc(engUi('lang')) + '</span>' + engLangs() +
+        '<button type="button" class="wide" data-engstep="values" style="background:#C6A15B;color:#0B1F3A">' + esc(C.welcome.cta) + '</button>' + later + '</div>';
+    }
+    if (ENG.flow === 'values') {
+      return '<div class="pg eng">' + head + '<h1>' + esc(C.values_title) + '</h1><div class="eng-vals">' + (C.values || []).map(function (v) {
+        return '<div class="eng-val">' + svg(ICO[v[0]] || ICO.excellence, 22) + '<b>' + esc(v[1]) + '</b><span>' + esc(v[2]) + '</span></div>'; }).join('') + '</div>' +
+        '<button type="button" class="wide" data-engstep="charter" style="background:#C6A15B;color:#0B1F3A">' + esc(engUi('read')) + '</button>' +
+        '<button type="button" class="ghost" data-engstep="welcome" style="align-self:center">Retour</button></div>';
+    }
+    if (ENG.flow === 'charter') {
+      return '<div class="pg eng">' + head + '<h1>' + esc(C.title) + '</h1><span style="font-size:13px;color:#C9A867">Version ' + esc(V.version) + ' · ' + esc(C.house) + '</span>' + engLangs() + engCharterText(C) +
+        (ENG.ro ? '<button type="button" class="wide" data-engclose="1">Fermer</button>' :
+          '<button type="button" class="wide" data-engstep="sign" style="background:#C6A15B;color:#0B1F3A">' + esc(engUi('to_sign')) + '</button><button type="button" class="ghost" data-engstep="values" style="align-self:center">Retour</button>') + '</div>';
+    }
+    if (ENG.flow === 'sign') {
+      var now = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+      var ok = ENG.checks.every(Boolean) && ENG.ink > 8;
+      return '<div class="pg eng">' + head + '<h1>' + esc(engUi('sign_title')) + '</h1>' +
+        '<div class="eng-id">' + [[engUi('name'), me.name], [engUi('company'), me.company || '—'], [engUi('driver_id'), me.id], [engUi('version'), V.version + ' · ' + ((ENG.d.langs || {})[ENG.lang] || '')], [engUi('when'), p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes())]]
+          .map(function (r) { return '<div><i>' + esc(r[0]) + '</i><span>' + esc(r[1] || '') + '</span></div>'; }).join('') + '</div>' +
+        (C.checks || []).map(function (c, i) { return '<label class="net-ck"><input type="checkbox" data-engck="' + i + '"' + (ENG.checks[i] ? ' checked' : '') + '><span>' + esc(c) + '</span></label>'; }).join('') +
+        '<span class="k" style="margin-top:4px">' + esc(engUi('sign_here')) + '</span><canvas id="fcpd-sig" class="eng-sig" aria-label="' + esc(engUi('sign_here')) + '"></canvas>' +
+        '<button type="button" class="ghost" data-engclear="1" style="align-self:flex-start">' + esc(engUi('clear')) + '</button>' +
+        (ENG.err ? '<span class="err">' + esc(ENG.err) + '</span>' : '') +
+        '<button type="button" class="wide" id="fcpd-engsign" data-engsign="1" style="background:#C6A15B;color:#0B1F3A"' + (ok && !ENG.busy ? '' : ' disabled') + '>' + esc(ENG.busy ? engUi('signing') : engUi('sign_btn')) + '</button>' +
+        '<span class="note">' + esc(engUi('simple')) + '</span><button type="button" class="ghost" data-engstep="charter" style="align-self:center">Retour</button></div>';
+    }
+    if (ENG.flow === 'done') {
+      var dn = ENG.done || {};
+      return '<div class="pg eng" style="text-align:center;align-items:center">' + head + '<span class="gold"></span><h1>' + esc(engUi('done_title')) + '</h1>' + (C.ui.done_p || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
+        '<span style="font-size:13px;color:#C9A867">Version ' + esc(dn.version || V.version) + (dn.at ? ' · ' + esc(dn.at) : '') + '</span>' +
+        (cand ? '<div class="eng-box" style="text-align:left"><span style="font-size:14px;line-height:1.5">' + esc(engUi('not_activation')) + '</span></div>' : '') +
+        '<button type="button" class="ghost" data-engview="1" style="align-self:stretch">' + esc(engUi('view')) + '</button>' +
+        (dn.id ? '<a class="ghost" style="align-self:stretch;text-align:center;display:inline-flex;align-items:center;justify-content:center;min-height:44px" href="' + esc(API + 'driver/engagement/pdf?' + dk() + '&id=' + encodeURIComponent(dn.id)) + '" download>' + esc(engUi('download')) + '</a>' : '') +
+        '<button type="button" class="wide" data-engclose="1" style="align-self:stretch;background:#C6A15B;color:#0B1F3A">' + esc(engUi('continue')) + '</button></div>';
+    }
+    return '';
+  }
+  function engCanReady() {
+    var b = document.getElementById('fcpd-engsign'); if (b) b.disabled = !(ENG.checks.every(Boolean) && ENG.ink > 8) || ENG.busy;
+  }
+  // Cadre de signature : tracé au doigt ou à la souris, gardé entre deux rendus.
+  function engBind() {
+    var cv = document.getElementById('fcpd-sig'); if (!cv || cv._b) return; cv._b = 1;
+    var r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+    x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#0B1F3A'; x.lineWidth = 2.4 * dpr;
+    if (ENG.sig) { var im = new Image(); im.onload = function () { x.drawImage(im, 0, 0, cv.width, cv.height); }; im.src = ENG.sig; }
+    var down = false, pt = function (e) { var b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * dpr, (e.clientY - b.top) * dpr]; };
+    cv.addEventListener('pointerdown', function (e) { down = true; try { cv.setPointerCapture(e.pointerId); } catch (z) {} var p = pt(e); x.beginPath(); x.moveTo(p[0], p[1]); e.preventDefault(); });
+    cv.addEventListener('pointermove', function (e) { if (!down) return; var p = pt(e); x.lineTo(p[0], p[1]); x.stroke(); ENG.ink++; e.preventDefault(); });
+    var end = function () { if (!down) return; down = false; ENG.sig = cv.toDataURL('image/jpeg', 0.85); engCanReady(); };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
+  }
+  function engSign() {
+    if (!ENG.checks.every(Boolean) || ENG.ink <= 8 || !ENG.sig) { ENG.err = engUi('need_all'); render(); return; }
+    ENG.busy = true; ENG.err = ''; render();
+    netApi('driver/engagement/sign?' + dk(), { version_id: ENG.d.version.id, lang: ENG.lang, checks: ENG.checks, signature: ENG.sig, client_time: new Date().toString() }).then(function (j) {
+      ENG.busy = false;
+      if (j && j.ok) { ENG.done = j; ENG.flow = 'done'; ENG.sig = ''; ENG.ink = 0; ENG.checks = [false, false, false, false]; if (S.app && S.app.driver) S.app.driver.charter = { v: j.version, at: '', current: true }; engLoad(); window.scrollTo(0, 0); render(); return; }
+      ENG.err = (j && j.message) || 'La signature n’a pas abouti. Réessayez.'; render();
+    }).catch(function () { ENG.busy = false; ENG.err = 'Pas de connexion. Réessayez.'; render(); });
+  }
+  // Bandeaux en tête des missions : suspension des nouvelles attributions, charte à signer.
+  function engBanner() {
+    var d = ENG.d; if (!d || !d.ready) return '';
+    var h = '';
+    if (d.suspended) h += '<div class="pg" style="padding-bottom:0"><div class="eng-box eng-warn"><span class="k">Attribution de nouvelles missions suspendue</span><span style="font-size:14px;line-height:1.5">' + esc(d.suspended.replace(/^Attribution de nouvelles missions suspendue\s*:?\s*/, '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</span><span style="font-size:13px;line-height:1.5">Les missions déjà confiées restent inchangées. La Maison examine la situation avec vous ; vous pouvez transmettre vos observations depuis votre profil.</span><a class="ghost" style="align-self:flex-start" target="_blank" rel="noopener" href="' + esc(wa('Bonjour, ici ' + (S.app.driver.name || '') + '. ')) + '">Écrire à la Maison</a></div></div>';
+    if (d.version && d.status !== 'signed' && !(S.app.driver && S.app.driver.candidate)) h += '<div class="pg" style="padding-bottom:0"><div class="eng-box"><span class="k">Charte d’engagement · version ' + esc(d.version.version) + '</span><span style="font-size:14px;line-height:1.5">' + (d.status === 'outdated' ? 'La charte évolue. Merci de la relire et de la signer' : 'Merci de lire et de signer votre charte d’engagement') + (d.version.deadline ? ' avant le ' + esc(d.version.deadline) : '') + '.</span><button type="button" class="wide" data-engstep="welcome">Lire et signer</button></div></div>';
+    return h;
+  }
+  // Profil : Mon engagement auprès de la Maison.
+  function engProfile() {
+    var d = ENG.d; if (!d || !d.ready || !d.version) return '';
+    var V = d.version, h = '<div class="net-card"><span class="k">Mon engagement auprès de la Maison</span>';
+    var last = (d.history || [])[0];
+    if (d.status === 'signed') h += '<span style="font-size:14px;line-height:1.5">Charte signée le ' + esc(last ? last.at : '') + ' · version ' + esc(last ? last.version : V.version) + '.</span>';
+    else h += '<span style="font-size:14px;line-height:1.5">' + (d.status === 'outdated' ? 'Nouvelle version ' + esc(V.version) + ' à signer' : 'Charte à signer') + (V.deadline ? ' avant le ' + esc(V.deadline) : '') + '.</span><button type="button" class="wide" data-engstep="welcome">Lire et signer ma charte</button>';
+    h += '<button type="button" class="ghost" data-engview="1" style="align-self:flex-start">Relire la charte et les standards de la Maison</button>';
+    if (d.history && d.history.length) h += '<div>' + d.history.map(function (a) { return '<div class="net-li"><span>Version ' + esc(a.version) + ' · ' + esc(a.at) + '</span><a style="color:#C9A867" href="' + esc(API + 'driver/engagement/pdf?' + dk() + '&id=' + encodeURIComponent(a.id)) + '" download>PDF</a></div>'; }).join('') + '</div>';
+    h += '</div>';
+    var sc = d.score || {};
+    h += '<div class="net-card"><span class="k">Suivi qualité</span>' + (sc.state === 'scored'
+      ? '<span class="eng-score">' + esc(String(sc.total).replace('.', ',')) + '<small style="font-size:18px;color:#C9A867"> / 100</small></span><span style="font-size:13px;line-height:1.5">Moyenne de vos ' + sc.count + ' dernières évaluations sur douze mois. Ponctualité, satisfaction client, sécurité, présentation, standards de service, communication et conformité.</span>'
+      : '<span class="serif" style="font-size:22px">En cours d’évaluation</span><span style="font-size:13px;line-height:1.5">Votre score apparaîtra après ' + (sc.min || 3) + ' évaluations' + (sc.count ? ' (' + sc.count + ' à ce jour)' : '') + '.</span>') + '</div>';
+    if (d.trainings && d.trainings.length) {
+      h += '<div class="net-card"><span class="k">Formations</span>' + d.trainings.map(function (t) {
+        var st = t.status === 'validated' ? 'Validée' : t.status === 'completed' ? 'Suivie' : 'À suivre';
+        return '<div class="net-li" style="align-items:center;gap:8px"><span>' + esc(t.title) + '</span><span style="display:flex;gap:8px;align-items:center">' + (t.url ? '<a style="color:#C9A867" target="_blank" rel="noopener" href="' + esc(t.url) + '">Ouvrir</a>' : '') +
+          (t.status === 'assigned' ? '<button type="button" class="ghost" style="height:32px" data-engtr="' + esc(t.code) + '">J’ai suivi ce module</button>' : '<span style="color:#C9A867">' + st + '</span>') + '</span></div>';
+      }).join('') + '</div>';
+    }
+    (d.incidents || []).forEach(function (i) {
+      h += '<div class="eng-box' + (i.canObserve ? ' eng-warn' : '') + '"><span class="k">Signalement · ' + esc(i.at) + ' · ' + esc(i.severity) + '</span><b style="font-weight:500">' + esc(i.nature) + '</b><span style="font-size:13px;line-height:1.5">' + esc(i.description) + '</span>' +
+        '<span style="font-size:12px;color:#C9A867">' + esc(i.statusLabel) + '</span>' + (i.decision ? '<span style="font-size:13px;line-height:1.5">Décision de la Maison : ' + esc(i.decision) + '</span>' : '') +
+        (i.observations ? '<span style="font-size:13px;line-height:1.5">Vos observations : ' + esc(i.observations) + '</span>' : '') +
+        (i.canObserve ? '<textarea data-engobs="' + esc(i.id) + '" placeholder="Votre version des faits…">' + esc(ENG.obs[i.id] || '') + '</textarea>' + (ENG.oerr[i.id] ? '<span class="net-e">' + esc(ENG.oerr[i.id]) + '</span>' : '') +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="wide" style="flex:1" data-engsend="' + esc(i.id) + '">Envoyer mes observations</button><button type="button" class="ghost" data-engcontest="' + esc(i.id) + '">Contester</button></div>' : '') + '</div>';
+    });
+    return h;
+  }
+  function engObserve(id, contest) {
+    var ta = app.querySelector('[data-engobs="' + id + '"]'), txt = ta ? ta.value.trim() : '';
+    ENG.obs[id] = txt;
+    if (!txt) { ENG.oerr[id] = 'Écrivez vos observations.'; render(); return; }
+    if (contest && !window.confirm('Contester ce signalement ? La Maison réexaminera les faits avec vos observations.')) return;
+    netApi('driver/engagement/observe?' + dk(), { id: id, text: txt, contest: !!contest }).then(function (j) {
+      if (j && j.ok) { delete ENG.obs[id]; ENG.oerr[id] = ''; toast('Merci. La Maison a bien reçu vos observations.'); engLoad(); }
+      else { ENG.oerr[id] = (j && j.message) || 'Échec. Réessayez.'; render(); }
+    }).catch(function () { ENG.oerr[id] = 'Pas de connexion.'; render(); });
+  }
+  function engClick(t) {
+    var a;
+    if ((a = t.getAttribute('data-engstep'))) { ENG.flow = a; ENG.ro = false; ENG.err = ''; render(); var sc = document.querySelector('#fcpd .scroll'); if (sc) sc.scrollTop = 0; return true; }
+    if (t.hasAttribute('data-engview')) { ENG.flow = 'charter'; ENG.ro = true; render(); var s2 = document.querySelector('#fcpd .scroll'); if (s2) s2.scrollTop = 0; return true; }
+    if (t.hasAttribute('data-engclose')) { ENG.flow = ''; ENG.ro = false; render(); return true; }
+    if (t.hasAttribute('data-englater')) { try { sessionStorage.setItem('fcpd_eng_later', '1'); } catch (e) {} ENG.flow = ''; render(); return true; }
+    if ((a = t.getAttribute('data-englang'))) { engLoad(a); return true; }
+    if (t.hasAttribute('data-engclear')) { ENG.sig = ''; ENG.ink = 0; render(); return true; }
+    if (t.hasAttribute('data-engsign')) { engSign(); return true; }
+    if ((a = t.getAttribute('data-engsend'))) { engObserve(a, false); return true; }
+    if ((a = t.getAttribute('data-engcontest'))) { engObserve(a, true); return true; }
+    if ((a = t.getAttribute('data-engtr'))) { netApi('driver/engagement/training?' + dk(), { code: a }).then(function () { engLoad(); }); return true; }
+    return false;
+  }
+  app.addEventListener('change', function (e) {
+    var t = e.target, a = t.getAttribute && t.getAttribute('data-engck');
+    if (a !== null && a !== undefined) { ENG.checks[+a] = !!t.checked; engCanReady(); }
+  });
+  app.addEventListener('input', function (e) { var a = e.target.getAttribute && e.target.getAttribute('data-engobs'); if (a) ENG.obs[a] = e.target.value; });
+
   // ---------- Rendu ----------
   function render() {
     var draft = document.getElementById('fcpd-msg'), dv = draft ? draft.value : '';
@@ -1148,9 +1342,11 @@
       else h += '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<span class="err">' + esc(S.err) + '</span>' : '') + '</div>';
     } else if (!S.app) {
       h += '<div class="pg"><span class="k">French Class Prestige · Chauffeur</span><h1>' + (S.err ? 'Lien indisponible' : 'Chargement…') + '</h1>' + (S.err ? '<span class="err">' + esc(S.err) + '</span><a class="wide" href="tel:' + MAISON + '">Appeler la Maison</a>' : '') + '</div>';
+    } else if (ENG.flow && engC()) {
+      h += '<div class="scroll">' + engView() + '</div>';
     } else {
       var body = { missions: tabMissions, planning: tabPlanning, revenus: tabRevenus, docs: tabDocs, profil: tabProfil }[S.tab]();
-      if (S.tab === 'missions') body = candBanner() + body;
+      if (S.tab === 'missions') body = engBanner() + candBanner() + body;
       h += '<div class="scroll">' + body + '</div><nav aria-label="Navigation chauffeur">' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + svg(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
       var m = S.open ? find(S.open) : null;
       var of = offerNow();
@@ -1165,6 +1361,7 @@
     var nd = document.getElementById('fcpd-msg'); if (nd && dv) nd.value = dv;
     var sc = document.querySelector('#fcpd .scroll'); if (sc) sc.scrollTop = keepScroll;
     var sh = document.getElementById('fcpd-sheet'); if (sh) sh.scrollTop = keepSheet;
+    engBind();
     var ms = document.getElementById('fcpd-msgs'); if (ms) ms.parentNode.scrollTop = ms.parentNode.scrollHeight;
   }
   function readClose() {
@@ -1202,7 +1399,7 @@
   function loadApp(silent) {
     fetch(API + 'driver/app?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.ok && !CL.set && j.driver && j.driver.lang) { var dl = j.driver.lang === 'fr' ? 'fr' : 'en'; if (dl !== CL.lang) { try { localStorage.setItem('fcpd_lang', dl); } catch (x) {} location.reload(); return; } } if (j && j.ok) { S.app = j; S.err = ''; rtConnect(j.rt, function () { if (!S.busy && !S.photo && !S.up) loadApp(true); if (S.chatOpen) loadChat(); }); if (j.maison) MAISON = j.maison; if (S.goto && find(S.goto)) { S.open = S.goto; S.goto = ''; } if (liveOn() && LIVE.watch === null) liveStart(); if (!liveOn() && LIVE.watch !== null) liveStop(); var prevO = (S._of || ''), nowO = (j.offers || []).map(function (o) { return o.reference; }).join(','); if (nowO && nowO !== prevO) { LIVE.ring = 0; } S._of = nowO; checkNew(); } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
+      .then(function (j) { if (j && j.ok && !CL.set && j.driver && j.driver.lang) { var dl = j.driver.lang === 'fr' ? 'fr' : 'en'; if (dl !== CL.lang) { try { localStorage.setItem('fcpd_lang', dl); } catch (x) {} location.reload(); return; } } if (j && j.ok) { S.app = j; S.err = ''; if (!ENG.loading) { ENG.loading = 1; engLoad(); } rtConnect(j.rt, function () { if (!S.busy && !S.photo && !S.up) loadApp(true); if (S.chatOpen) loadChat(); }); if (j.maison) MAISON = j.maison; if (S.goto && find(S.goto)) { S.open = S.goto; S.goto = ''; } if (liveOn() && LIVE.watch === null) liveStart(); if (!liveOn() && LIVE.watch !== null) liveStop(); var prevO = (S._of || ''), nowO = (j.offers || []).map(function (o) { return o.reference; }).join(','); if (nowO && nowO !== prevO) { LIVE.ring = 0; } S._of = nowO; checkNew(); } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
       .catch(function () { if (!silent) { S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); } });
   }
   function loadSingle() {
@@ -1278,6 +1475,7 @@
     var t = e.target.closest('button, a, [data-ovclose]'); if (!t) return;
     var a;
     if (netClick(t)) return;
+    if (engClick(t)) return;
     if (NET.sheet && t.hasAttribute('data-ovclose') && e.target === t) { NET.sheet = ''; render(); return; }
     if (t.hasAttribute('data-copylink')) { copyLink(t); return; }
     if ((a = t.getAttribute('data-lang'))) {

@@ -2,6 +2,21 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.10] — Horizon Driver : charte d’engagement, qualité et conformité
+
+- **Charte d’engagement du chauffeur** (version 2026.1, en français, anglais, portugais et espagnol), dans l’application : écran de bienvenue, les dix valeurs de la Maison, texte officiel (articles 1 à 8 ; article 8 « Qualité et engagement professionnel »), signature. Écran de signature : nom, raison sociale, identifiant, version, date et heure, quatre cases jamais précochées, signature manuscrite au doigt avec « Effacer et recommencer », bouton « Signer mon engagement ». Confirmation avec Consulter / Télécharger le PDF signé / Continuer.
+- Preuve conservée en base (tables 010) : horodatage du serveur, version et langue présentées, empreinte SHA-256 du texte, empreinte de la signature, IP hachée, navigateur. L’image de la signature est dans un dossier privé du site. Présentée comme signature électronique simple, jamais comme signature qualifiée. Une signature ne peut être ni modifiée ni supprimée.
+- La signature n’active pas le compte : un candidat signe dans son application et la Maison le valide ensuite (validation refusée tant que la charte en vigueur n’est pas signée). La page d’invitation présente désormais les valeurs ; la charte se signe dans l’application.
+- **Profil › Mon engagement auprès de la Maison** : statut et date de signature, versions signées (PDF), relecture de la charte et des standards, score qualité (« En cours d’évaluation » avant 3 évaluations, jamais 100 par défaut), formations, signalements avec observations ou contestation.
+- **Console › Chauffeurs › Qualité & Conformité** : tableau filtrable (chauffeur, société, statut, période), export CSV, journal d’audit en ajout seul. Fiche chauffeur : signatures et PDF, évaluations (barème 20/20/20/15/10/10/5 modifiable), avis clients, signalements en trois niveaux avec décision écrite, suspension et réactivation des nouvelles attributions (motif obligatoire, missions déjà confiées inchangées), formations, message au chauffeur. Aucune exclusion automatique.
+- **Versions de la charte** : brouillon à partir du texte en vigueur, liste des changements par langue, publication avec date limite et blocage facultatif des nouvelles missions après cette date. Une version publiée n’est jamais modifiée. Les chauffeurs sont prévenus (notification et e-mail).
+- Le dispatch automatique et l’affectation manuelle respectent la suspension et, si activé, le blocage après date limite (le gérant peut forcer une affectation).
+- Certification interne : non activée. Feature flag `driver_certification_enabled = false`, table préparée, aucune mention dans les interfaces.
+- **Check-list avant départ par chauffeur** : case « Check-list » dans Console › Chauffeurs. Décochée, le chauffeur n’a plus la check-list ; il fait son suivi et la photo d’arrivée comme d’habitude.
+- **Dossier chauffeur** : le contrôle du casier ne fait plus partie des pièces demandées.
+- **Carton d’invitation** (Mon espace, e-mail, application chauffeur) : l’emblème de la Maison remplace la seule mention écrite.
+- Migration `supabase/migrations/010_driver_quality.sql` (non destructive), retour arrière `docs/010_driver_quality_rollback.sql`. Sans la migration, le module reste en retrait sans gêner le reste.
+
 ## [plugin 0.66.9] — Gamme de véhicule habituelle
 
 - Mon espace › Mes préférences : le client choisit sa gamme habituelle (Confort, Business, First ou Van · Classe V).

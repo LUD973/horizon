@@ -21,7 +21,6 @@ final class DriverDossier
         'vehicle_ins' => ['Attestation d’assurance du véhicule', true, true],
         'registration'=> ['Carte grise du véhicule', false, true],
         'inspection'  => ['Contrôle technique', true, true],
-        'record'      => ['Contrôle du casier (vérifié)', false, true],
         'kbis'        => ['Kbis ou avis INSEE', false, true],
         'rib'         => ['RIB reçu (non conservé ici)', false, false],
         // Photos du véhicule, exigées pour accepter le chauffeur : la Maison vérifie l'état et la présentation.

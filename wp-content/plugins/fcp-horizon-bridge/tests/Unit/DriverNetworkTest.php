@@ -10,36 +10,64 @@ use PHPUnit\Framework\TestCase;
 
 final class DriverNetworkTest extends TestCase
 {
-    public function testCharterIsComplete(): void
+    public function testCharterIsCompleteInFourLanguages(): void
     {
-        foreach ([false, true] as $en) {
-            $c = DriverCharter::text($en);
-            self::assertSame(DriverCharter::VERSION, $c['version']);
-            self::assertCount(5, $c['sections'][0]['items']);
-            self::assertCount(7, $c['sections'][1]['items']);
+        foreach (array_keys(DriverCharter::LANGS) as $l) {
+            $t = DriverCharter::inLang(DriverCharter::firstContent(), $l);
+            self::assertCount(10, $t['values'], $l);
+            self::assertCount(8, $t['articles'], $l);
+            self::assertCount(4, $t['checks'], $l);
+            self::assertNotEmpty($t['independence'] ?? $t['engagement'], $l);
+            self::assertStringNotContainsString('certif', strtolower(json_encode($t, JSON_UNESCAPED_UNICODE)), $l);
         }
-        self::assertStringContainsString('10 minutes avant', implode(' ', DriverCharter::text()['sections'][0]['items']));
+        $fr = DriverCharter::inLang(DriverCharter::firstContent(), 'fr');
+        self::assertStringContainsString('Qualité et engagement professionnel', $fr['articles'][7][0]);
+        self::assertStringContainsString('suspension conservatoire immédiate des nouvelles attributions', json_encode($fr['articles'][7], JSON_UNESCAPED_UNICODE));
+        // Langue inconnue : texte français.
+        self::assertSame($fr['title'], DriverCharter::inLang(DriverCharter::firstContent(), 'de')['title']);
     }
 
-    public function testAcceptanceIsDatedWithoutClearIp(): void
+    public function testHashChangesWithTextVersionAndLanguage(): void
     {
-        $a = DriverCharter::acceptance('203.0.113.9');
-        self::assertSame(DriverCharter::VERSION, $a['v']);
-        self::assertStringNotContainsString('203.0.113.9', json_encode($a));
-        self::assertSame($a, DriverCharter::clean($a));
-        self::assertSame([], DriverCharter::clean(['v' => 'x']));
-        self::assertTrue(DriverCharter::upToDate(['charter' => $a]));
-        self::assertFalse(DriverCharter::upToDate(['charter' => ['v' => '2025-01'] + $a]));
+        $fr = DriverCharter::inLang(DriverCharter::firstContent(), 'fr');
+        $h = DriverCharter::hash($fr, '2026.1', 'fr');
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $h);
+        self::assertSame($h, DriverCharter::hash($fr, '2026.1', 'fr'));
+        self::assertNotSame($h, DriverCharter::hash($fr, '2026.2', 'fr'));
+        $fr2 = $fr;
+        $fr2['articles'][0][2][0] .= '.';
+        self::assertNotSame($h, DriverCharter::hash($fr2, '2026.1', 'fr'));
+    }
+
+    public function testArticlesRoundTripThroughTheEditor(): void
+    {
+        $fr = DriverCharter::inLang(DriverCharter::firstContent(), 'fr');
+        $txt = DriverCharter::articlesText($fr['articles']);
+        self::assertSame(DriverCharter::articlesText(DriverCharter::parseArticles($txt)), $txt);
+        self::assertCount(8, DriverCharter::parseArticles($txt));
+    }
+
+    public function testSignatureMarkOnTheDriverFile(): void
+    {
+        self::assertSame(['v' => '2026.1', 'at' => '2026-12-10T10:00:00+00:00'], DriverCharter::mark(['v' => '2026.1', 'at' => '2026-12-10T10:00:00+00:00', 'ip' => 'x']));
+        self::assertSame([], DriverCharter::mark(['v' => 'x']));
+        update_option('fcp_charter_current', '2026.1');
+        self::assertTrue(DriverCharter::upToDate(['charter' => ['v' => '2026.1', 'at' => '2026-12-10']]));
+        self::assertFalse(DriverCharter::upToDate(['charter' => ['v' => '2025-01', 'at' => '2025-01-10']]));
+        self::assertFalse(DriverCharter::upToDate(['charter' => []]));
     }
 
     public function testCandidateKeepsSponsorAndStaysInactive(): void
     {
-        $c = Chauffeurs::clean(['name' => 'Yanis Martin', 'active' => false, 'stage' => 'candidate', 'sponsor' => 'abc123', 'charter' => DriverCharter::acceptance('1.1.1.1'), 'applied' => '2026-12-10']);
+        $c = Chauffeurs::clean(['name' => 'Yanis Martin', 'active' => false, 'stage' => 'candidate', 'sponsor' => 'abc123', 'charter' => ['v' => '2026.1', 'at' => '2026-12-10'], 'applied' => '2026-12-10']);
         self::assertSame('candidate', $c['stage']);
         self::assertFalse($c['active']);
         self::assertSame('abc123', $c['sponsor']);
         self::assertSame('2026-12-10', $c['applied']);
         self::assertSame('', Chauffeurs::clean(['name' => 'X', 'stage' => 'boss'])['stage']);
+        // Check-list avant mission : activée par défaut, retirable chauffeur par chauffeur.
+        self::assertTrue($c['checklist']);
+        self::assertFalse(Chauffeurs::clean(['name' => 'X', 'checklist' => false])['checklist']);
     }
 
     public function testDriverShareLinkResolvesToTheDriver(): void

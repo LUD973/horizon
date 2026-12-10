@@ -62,6 +62,9 @@ final class Chauffeurs
                 foreach (['sponsor', 'charter', 'stage', 'applied'] as $f) {
                     $c[$f] = $olds[$id][$f];
                 }
+                if (!isset($c['checklist'])) {
+                    $c['checklist'] = $olds[$id]['checklist'];
+                }
                 // Activer un candidat depuis le tableau le fait entrer dans l'équipe.
                 if (!empty($c['active']) && $olds[$id]['stage'] === 'candidate') {
                     $c['stage'] = '';
@@ -123,7 +126,9 @@ final class Chauffeurs
             // Candidat arrivé par l'invitation d'un collègue : inactif tant que la Maison n'a pas validé son dossier.
             'stage'   => ($c['stage'] ?? '') === 'candidate' ? 'candidate' : '',
             'sponsor' => preg_replace('/[^a-z0-9]/', '', strtolower((string) ($c['sponsor'] ?? ''))) ?? '',
-            'charter' => DriverCharter::clean($c['charter'] ?? null),
+            'charter' => DriverCharter::mark($c['charter'] ?? null),
+            // Check-list avant mission : activée par défaut ; la Maison peut la retirer chauffeur par chauffeur.
+            'checklist' => !isset($c['checklist']) || (bool) $c['checklist'],
             'applied' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($c['applied'] ?? '')) ? (string) $c['applied'] : '',
         ];
     }

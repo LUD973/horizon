@@ -57,6 +57,7 @@ final class EmailLayout
         $en = $lang === 'en';
         $e = static fn (string $t): string => esc_html($t);
         $sans = 'font-family:Helvetica,Arial,sans-serif;';
+        $crest = defined('FCP_HORIZON_URL') ? FCP_HORIZON_URL . 'assets/img/crest.jpg' : '';
         return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 28px">'
             . '<tr><td bgcolor="' . self::NAVY . '" style="background:' . self::NAVY . ';padding:8px">'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid ' . self::GOLD . '">'
@@ -66,7 +67,8 @@ final class EmailLayout
             . '<p style="margin:6px 0 0;font-family:Georgia,serif;font-size:26px;line-height:1.25;color:#ffffff">' . $e($person) . '</p>'
             . ($company !== '' ? '<p style="margin:6px 0 0;' . $sans . 'font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#E9DFC8">' . $e($company) . '</p>' : '')
             . '<p style="margin:16px auto 0;width:40px;border-top:1px solid ' . self::GOLD . ';font-size:0;line-height:0">&nbsp;</p>'
-            . '<p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:' . self::GOLD . '">French Class Prestige</p>'
+            . ($crest !== '' ? '<img src="' . esc_url($crest) . '" width="80" height="80" alt="French Class Prestige" style="display:block;border:0;width:80px;height:80px;margin:6px auto 0">' : '')
+            . '<p style="margin:' . ($crest !== '' ? '4' : '12') . 'px 0 0;font-family:Georgia,serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:' . self::GOLD . '">French Class Prestige</p>'
             . '</td></tr></table></td></tr></table>';
     }
 
