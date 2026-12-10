@@ -584,7 +584,23 @@
   function step(st) { return /accepted|mission|closed/.test(st) ? 3 : st === 'quote_sent' ? 2 : 1; }
 
   /* ---------- Connexion ---------- */
-  function viewLogin() {
+  /* « Recommander la Maison » : ?de=<code> dans le lien partagé par un client. */
+  var REF = (function () {
+    var m = /[?&]de=([a-z2-9]{8})\b/i.exec(location.search), now = Date.now(), v = null;
+    try {
+      if (m) { localStorage.setItem('fcp_de', JSON.stringify({ c: m[1].toLowerCase(), t: now })); history.replaceState(null, '', location.pathname + location.hash); }
+      v = JSON.parse(localStorage.getItem('fcp_de') || 'null');
+      if (v && now - v.t > 30 * 864e5) { localStorage.removeItem('fcp_de'); v = null; }
+    } catch (e) { v = m ? { c: m[1].toLowerCase(), t: now } : null; }
+    return v ? { code: v.c, fresh: !!m, name: '' } : null;
+  })();
+  function refBanner() {
+    if (!REF || !REF.name) return '';
+    return '<div class="es-card gold" style="gap:6px"><span class="es-k">' + (CL.en ? 'Recommended by ' : 'De la part de ') + esc(REF.name) + '</span><span class="es-serif">' + (CL.en ? 'Welcome to the Maison.' : 'Bienvenue à la Maison.') + '</span>' +
+      '<p class="es-note" style="margin:0">' + (CL.en ? esc(REF.name) + ' wished to introduce you to French Class Prestige. We are delighted to welcome you, and will look after you with the same care.' : esc(REF.name) + ' a souhaité vous faire découvrir French Class Prestige. Nous sommes heureux de vous accueillir, et prendrons soin de vous avec la même attention.') + '</p></div>';
+  }
+  function viewLogin() { return refBanner() + viewLogin0(); }
+  function viewLogin0() {
     if (S.view === 'sent') {
       return '<form class="es-card es-login" data-form="code" novalidate><span class="es-serif">Votre code est parti.</span>' +
         '<p style="margin:0">' + (S.welcome ? 'Bienvenue à la Maison. Pour confirmer votre adresse <strong>' + esc(S.email) + '</strong>, nous venons de vous envoyer un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.' : 'Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail avec un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.') + '</p>' +
@@ -858,6 +874,27 @@
       api('push', { method: 'POST', body: { action: 'off', sub: sub.toJSON() } });
       return sub.unsubscribe();
     }).then(function () { PUSH.busy = false; PUSH.on = false; PUSH.msg = CL.en ? 'Notifications off. You can turn them back on at any time.' : 'Notifications désactivées. Vous pouvez les réactiver à tout moment.'; render(); }, function () { PUSH.busy = false; render(); });
+  }
+  /* Recommander la Maison : lien personnel, feuille de partage du téléphone, proches qui nous ont rejoints. */
+  function recoRow() {
+    var R = S.reco;
+    if (!R) { S.reco = { loading: true }; api('recommend').then(function (j) { S.reco = j.ok ? j : { err: true }; render(); }); }
+    var h = '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (CL.en ? 'Recommend the Maison' : 'Recommander la Maison') + '</span>' +
+      '<div class="es-card" style="gap:10px"><span class="es-serif" style="font-size:22px">' + (CL.en ? 'Share French Class Prestige with those close to you.' : 'Faites découvrir la Maison à vos proches.') + '</span>' +
+      '<p class="es-note" style="margin:0">' + (CL.en ? 'They will be welcomed in your name, with the same care as you.' : 'Ils seront accueillis de votre part, avec la même attention que vous.') + '</p>' +
+      '<button type="button" class="es-main-btn" data-act="reco-share"' + (R && R.url ? '' : ' disabled') + '>' + (CL.en ? 'Recommend the Maison' : 'Recommander la Maison') + '</button>' +
+      (S.recoMsg ? '<span class="es-note" role="status" style="margin:0;font-size:12px;color:var(--gold-t)">' + esc(S.recoMsg) + '</span>' : '') + '</div>';
+    if (R && R.guests && R.guests.length) h += '<div class="es-list">' + R.guests.map(function (g) { return '<div class="es-li"><span>' + esc(g.name) + '</span><span class="v">' + (CL.en ? 'Joined the Maison' : 'A rejoint la Maison') + '</span></div>'; }).join('') + '</div>' +
+      '<span class="es-note" style="margin:0 8px;font-size:12px">' + (CL.en ? 'Thank you for your trust.' : 'Merci pour votre confiance.') + '</span>';
+    return h + '</div>';
+  }
+  function recoShare() {
+    var R = S.reco; if (!R || !R.url) return;
+    var text = CL.en ? 'I recommend French Class Prestige, my chauffeur service in Paris. You will be welcomed on my behalf.' : 'Je vous recommande French Class Prestige, la Maison qui m’accompagne pour mes déplacements. Vous y serez accueilli de ma part.';
+    if (navigator.share) { navigator.share({ title: 'French Class Prestige', text: text, url: R.url }).catch(function () {}); return; }
+    var done = function () { set({ recoMsg: CL.en ? 'Link copied. Paste it in a message to your friends.' : 'Lien copié. Collez-le dans un message à vos proches.' }); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + R.url).then(done, function () { window.prompt('', R.url); });
+    else window.prompt('', R.url);
   }
   function pushRow() {
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1165,6 +1202,7 @@
         '<div class="es-list"><div class="es-li"><span>Suggestions de la Maison</span><span class="v">' + (suggestOn() ? 'Activées' : 'Désactivées') + '</span></div>' +
         (suggestOn() ? '<div class="es-li"><span>Envies et séjours</span><span class="v">' + (ne ? ne + ' choisie' + (ne > 1 ? 's' : '') : '—') + '</span></div><div class="es-li"><span>Mes voyages</span><span class="v">' + (nt ? nt + ' à venir' : '—') + '</span></div>' : '') + '</div></div>';
     }
+    if (S.account === 'perso') h += recoRow();
     h += pushRow();
     h += installCard();
     if (pl.length || (S.dates || []).length) {
@@ -1923,7 +1961,12 @@
   }
   function loadMe() {
     return api('me').then(function (j) {
-      if (!j.ok) { set({ view: 'login' }); return; }
+      if (!j.ok) {
+        if (REF && REF.fresh) { S.view = 'signup'; S.su = S.su || {}; } else S.view = 'login';
+        render();
+        if (REF && !REF.name) api('referrer?de=' + REF.code).then(function (r) { if (r.ok && r.name) { REF.name = r.name; render(); } });
+        return;
+      }
       var saved = '';
       try { saved = localStorage.getItem('fcp_espace_acct') || ''; } catch (e) {}
       var ids = j.accounts.map(function (a) { return a.id; });
@@ -2127,6 +2170,7 @@
     }
     if (act === 'cplater') { try { localStorage.setItem(cpLaterKey(), '1'); } catch (x) {} set({ sec: 'home', cpErr: '' }); return; }
     if (act === 'again') { set({ view: 'login', err: '', welcome: false }); return; }
+    if (act === 'reco-share') { recoShare(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }
@@ -2214,8 +2258,9 @@
       set({ su: su, suErr: {}, busy: true, err: '', email: su.email });
       su.locale = CL.lang;
       if (su.type === 'company') su.account_type = 'company';
+      if (REF) su.de = REF.code;
       api('signup', { method: 'POST', body: su }).then(function (j) {
-        if (j.ok) set({ busy: false, view: 'sent', welcome: true });
+        if (j.ok) { try { localStorage.removeItem('fcp_de'); } catch (x) {} set({ busy: false, view: 'sent', welcome: true }); }
         else set({ busy: false, suErr: j.errors || {}, err: j.errors ? '' : (j.message || 'La création n’a pas abouti. Réessayez.') });
       }).catch(function () { set({ busy: false, err: 'Connexion interrompue. Réessayez.' }); });
       return;

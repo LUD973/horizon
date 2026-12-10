@@ -45,6 +45,13 @@ if (!function_exists('wp_create_nonce')) {
 if (!function_exists('esc_attr')) {
     function esc_attr($text) { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
 }
+// Options WordPress en mémoire (tests seulement).
+if (!function_exists('get_option')) {
+    $GLOBALS['__fcp_test_options'] = [];
+    function get_option($k, $d = false) { return array_key_exists($k, $GLOBALS['__fcp_test_options']) ? $GLOBALS['__fcp_test_options'][$k] : $d; }
+    function update_option($k, $v, $a = null) { $GLOBALS['__fcp_test_options'][$k] = $v; return true; }
+    function delete_option($k) { unset($GLOBALS['__fcp_test_options'][$k]); return true; }
+}
 if (!function_exists('esc_html')) {
     function esc_html($text) { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
 }

@@ -18,6 +18,11 @@ Toutes les évolutions notables du plugin et du socle Horizon.
   bienvenue, ouverte par « Vous avez choisi de nous rejoindre, et nous en sommes sincèrement heureux. Merci pour la confiance
   que vous accordez à la Maison. » Pour une entreprise : remerciement au nom de la société et mention de la validation en cours.
   Lettre commune aux trois cas : `Application/WelcomeEmail` (testée).
+- **Recommander la Maison** (Mon espace › Profil) : lien personnel partagé par la feuille de partage du téléphone
+  (WhatsApp, Messages, Mail…) ou copié sur ordinateur ; liste « A rejoint la Maison » (prénom et initiale seulement).
+  Le proche qui ouvre le lien arrive sur la création de compte avec « De la part de Ludovic S. — Bienvenue à la Maison » ;
+  sa lettre de bienvenue nomme et remercie la personne qui l'a recommandé. Lien valable 30 jours sur l'appareil,
+  sans vocabulaire de parrainage ni réduction. Routes `GET /portal/recommend` et `GET /portal/referrer`.
 - Signature réglable par la variable `FCP_MAIL_SIGNER` (par défaut « La Maison French Class Prestige »).
 
 ## [plugin 0.66.1] — Console : filtres des réservations et fiche client

@@ -113,6 +113,8 @@ final class PortalController
         register_rest_route(self::NS, '/portal/extra', ['methods' => 'POST', 'callback' => [$this, 'extra'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/receipt', ['methods' => 'POST', 'callback' => [$this, 'receiptMail'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/logout', ['methods' => 'POST', 'callback' => [$this, 'logout'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/recommend', ['methods' => 'GET', 'callback' => [$this, 'recommend'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/referrer', ['methods' => 'GET', 'callback' => [$this, 'referrer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/company-profile', ['methods' => 'POST', 'callback' => [$this, 'companyProfile'], 'permission_callback' => $open]);
     }
 
@@ -219,6 +221,12 @@ final class PortalController
                 ], (bool) $request->get_param('news'));
                 $contact = $repo->findContact($id) ?? ['id' => $id, 'email' => $email, 'first_name' => $first];
                 Logger::info('Compte client créé depuis Mon espace', ['contact' => $id]);
+                // Arrivé par le lien d'un client : la Maison retient qui l'a recommandée.
+                $refId = \FCP\Horizon\Application\Recommendation::resolve((string) $request->get_param('de'));
+                $referrer = $refId !== null ? $repo->findContact($refId) : null;
+                if ($referrer !== null) {
+                    \FCP\Horizon\Application\Recommendation::record($id, $refId, \FCP\Horizon\Application\Recommendation::fullName($referrer));
+                }
                 // Venu de lui-même : la lettre de bienvenue part après sa première connexion (adresse prouvée).
                 update_option('fcp_welcome_' . md5($id), ['lang' => $locale, 'company' => $company], false);
             }
@@ -273,6 +281,49 @@ final class PortalController
         $this->finishCompanySignup($contactId, hash('sha256', (string) $x['t']));
         $this->welcomeOnce($contactId);
         return new WP_REST_Response(['ok' => true], 200);
+    }
+
+    /**
+     * « Recommander la Maison » : lien personnel du client connecté et personnes arrivées grâce à lui
+     * (prénom et initiale seulement, jamais leurs dépenses).
+     */
+    public function recommend(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return new WP_REST_Response(['ok' => false], 401);
+        }
+        try {
+            $me = $this->repo()->findContact($contactId);
+            $code = \FCP\Horizon\Application\Recommendation::codeFor($contactId);
+            $guests = [];
+            foreach (array_reverse(\FCP\Horizon\Application\Recommendation::guests($contactId)) as $g) {
+                $c = $this->repo()->findContact((string) $g['id']);
+                if ($c !== null) {
+                    $guests[] = ['name' => \FCP\Horizon\Application\Recommendation::shortName($c), 'since' => (string) $g['at']];
+                }
+                if (count($guests) >= 30) {
+                    break;
+                }
+            }
+            $en = (string) ($me['preferred_language'] ?? '') === 'en';
+            return new WP_REST_Response(['ok' => true, 'url' => home_url(($en ? '/en/my-space/' : '/mon-espace/') . '?de=' . $code), 'guests' => $guests,
+                'name' => \FCP\Horizon\Support\PersonName::first((string) ($me['first_name'] ?? ''))], 200);
+        } catch (\Throwable $e) {
+            Logger::error('Recommandation indisponible', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false], 503);
+        }
+    }
+
+    /** Lien de recommandation ouvert par un proche : le prénom et l'initiale de la personne qui recommande, rien d'autre. */
+    public function referrer(WP_REST_Request $request): WP_REST_Response
+    {
+        if (!(new RateLimiter(20))->allow('portal_ref_' . $this->clientIp())) {
+            return new WP_REST_Response(['ok' => false], 429);
+        }
+        $id = \FCP\Horizon\Application\Recommendation::resolve((string) $request->get_param('de'));
+        $c = $id !== null ? $this->repo()->findContact($id) : null;
+        return new WP_REST_Response($c !== null ? ['ok' => true, 'name' => \FCP\Horizon\Application\Recommendation::shortName($c)] : ['ok' => false], 200);
     }
 
     /** Première connexion d'un client venu de lui-même : lettre de bienvenue de la Maison, une seule fois. */
