@@ -1380,7 +1380,7 @@
         (list.length ? list.filter(function (d) { return d.active; }).map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.phone) + '</td><td>' + esc(d.vehicle) + '</td><td>' + esc(d.plate) + '</td></tr>'; }).join('') : '<tr><td colspan="4">Aucun chauffeur enregistré.</td></tr>') + '</tbody></table>';
       main().innerHTML = h; return;
     }
-    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone · e-mail</th><th>Véhicule</th><th>Immatriculation</th><th>Langue</th><th>Dossier</th><th>Actif</th><th title="Check-list avant départ dans l’application">Check-list</th><th></th></tr></thead><tbody id="fcpc-drv">';
+    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone · e-mail</th><th>Véhicule</th><th>Immatriculation</th><th>Langue</th><th>Dossier</th><th>Actif</th><th title="Check-list avant départ dans l’application">Check-list</th><th title="Score qualité visible dans l’application du chauffeur">Score visible</th><th></th></tr></thead><tbody id="fcpc-drv">';
     list.forEach(function (d, i) { h += drvRow(d, i); });
     if (!list.length) h += drvRow({ id: '', name: '', phone: '', vehicle: '', plate: '', active: true }, 0);
     main().innerHTML = h + '</tbody></table><p class="fcpc-note">Les coordonnées restent internes : seul le prénom et le véhicule pourront plus tard apparaître au client.</p>';
@@ -1398,6 +1398,7 @@
       '<td>' + (d.id ? '<button class="fcpc-btn sm" data-dossier="' + esc(d.id) + '">' + dossierPill(d) + '</button>' : '<small>Après enregistrement</small>') + '</td>' +
       '<td><input type="checkbox" data-f="active"' + (d.active !== false ? ' checked' : '') + '></td>' +
       '<td><input type="checkbox" data-f="checklist" title="Décochée : le chauffeur fait seulement son suivi et la photo d’arrivée"' + (d.checklist !== false ? ' checked' : '') + '></td>' +
+      '<td><input type="checkbox" data-f="quality" title="Décochée : le score n’apparaît plus dans l’application du chauffeur ; la Maison continue d’évaluer"' + (d.quality !== false ? ' checked' : '') + '></td>' +
       '<td style="white-space:nowrap">' + (d.appLink ? '<button class="fcpc-btn sm gold" data-wa-app="' + esc(d.id) + '">Envoyer l’application</button> <button class="fcpc-btn sm" data-copy="' + esc(d.appLink) + '">Copier le lien</button> <button class="fcpc-btn sm" data-act="new-link" title="L’ancien lien cessera de fonctionner">Nouveau lien</button> ' : '') +
       '<button class="fcpc-btn sm" data-act="del-driver">Retirer</button></td></tr>';
   }
@@ -1452,7 +1453,7 @@
         var c = DQ_CH[d.charter.state];
         return '<tr data-dqd="' + esc(d.id) + '" style="cursor:pointer"><td><b>' + esc(d.name) + '</b>' + (d.stage === 'candidate' ? ' <span class="fcpc-tag">Candidat</span>' : '') + '</td><td>' + esc(d.company || '—') + '</td>' +
           '<td><span class="fcpc-tag ' + c[1] + '">' + c[0] + '</span>' + (d.charter.version ? '<br><small>v' + esc(d.charter.version) + ' · ' + esc(d.charter.at.split('-').reverse().join('/')) + '</small>' : '') + '</td>' +
-          '<td>' + dqScore(d.score) + '</td><td>' + (d.incidents.length ? d.incidents.map(function (s) { return '<span class="fcpc-tag ' + (s === 'critical' ? 'bad' : s === 'major' ? 'warn' : '') + '">' + ({ minor: 'Mineur', major: 'Majeur', critical: 'Critique' }[s]) + '</span>'; }).join(' ') : '—') + '</td>' +
+          '<td>' + dqScore(d.score) + (d.scoreVisible === false ? '<br><span class="fcpc-tag">Masqué au chauffeur</span>' : '') + '</td><td>' + (d.incidents.length ? d.incidents.map(function (s) { return '<span class="fcpc-tag ' + (s === 'critical' ? 'bad' : s === 'major' ? 'warn' : '') + '">' + ({ minor: 'Mineur', major: 'Majeur', critical: 'Critique' }[s]) + '</span>'; }).join(' ') : '—') + '</td>' +
           '<td>' + (((d.trainings.completed || 0) + (d.trainings.validated || 0)) + '/' + (((d.trainings.assigned || 0) + (d.trainings.completed || 0) + (d.trainings.validated || 0)) || 0)) + '</td>' +
           '<td>' + (d.blocked ? '<span class="fcpc-tag bad" title="' + esc(d.blocked) + '">Bloquées</span>' : '<span class="fcpc-tag ok">Autorisées</span>') + '</td></tr>';
       }).join('') : '<tr><td colspan="7">Aucun chauffeur pour ces filtres.</td></tr>') + '</tbody></table>' +
@@ -1473,7 +1474,8 @@
       '<div class="fcpc-acts" style="gap:8px;flex-wrap:wrap"><input type="text" id="dq-why" placeholder="Motif (obligatoire pour suspendre)" style="flex:1;min-width:200px"><button class="fcpc-btn sm" data-dqsus="1">Suspendre</button><button class="fcpc-btn sm gold" data-dqsus="0">Réactiver</button></div>' +
       '<p class="fcpc-note">La suspension ne touche que les nouvelles attributions ; les missions déjà confiées sont inchangées. Le chauffeur est prévenu.</p>';
     h += '<h3>Charte d’engagement</h3>' + (r.acceptances.length ? '<table class="fcpc-table"><tbody>' + r.acceptances.map(function (a) { return '<tr><td>v' + esc(a.version) + ' · ' + esc(a.lang.toUpperCase()) + '</td><td>' + esc(new Date(a.signed_at).toLocaleString('fr-FR')) + '</td><td><a class="fcpc-btn sm" href="' + esc(C.api + 'quality/pdf?id=' + encodeURIComponent(a.id) + '&_wpnonce=' + C.nonce) + '">PDF</a></td></tr>'; }).join('') + '</tbody></table>' : '<p class="fcpc-note">Aucune signature.</p>');
-    h += '<h3>Suivi qualité</h3><p>' + dqScore(r.score) + '</p>';
+    h += '<h3>Suivi qualité</h3><p>' + dqScore(r.score) + (D.scoreVisible === false ? ' <span class="fcpc-tag">Masqué au chauffeur</span>' : '') + '</p>' +
+      '<p class="fcpc-note">' + (D.scoreVisible === false ? 'Le chauffeur ne voit pas son score. ' : 'Le chauffeur voit son score dans son application. ') + 'Réglage dans l’onglet Chauffeurs, colonne « Score visible ».</p>';
     if (r.reviews && r.reviews.length) h += '<p class="fcpc-note">Avis clients (12 mois) : ' + r.reviews.length + ' · moyenne ' + String(r.reviewAvg).replace('.', ',') + ' ★</p>' + r.reviews.slice(0, 5).map(function (v) { return '<p class="fcpc-note" style="margin:2px 0">' + '★'.repeat(v.n) + ' · ' + esc(v.ref) + (v.comment ? ' · « ' + esc(v.comment) + ' »' : '') + '</p>'; }).join('');
     if (r.evaluations.length) h += '<table class="fcpc-table"><tbody>' + r.evaluations.slice(0, 8).map(function (e) { return '<tr><td>' + esc(e.created_at.slice(0, 10).split('-').reverse().join('/')) + '</td><td>' + esc({ maison: 'Maison', client: 'Client', mystery: 'Client mystère', audit: 'Audit' }[e.source] || e.source) + (e.mission_ref ? ' · ' + esc(e.mission_ref) : '') + '</td><td><b>' + String(e.total).replace('.', ',') + '</b></td></tr>'; }).join('') + '</tbody></table>';
     h += '<details><summary class="fcpc-btn sm" style="margin:8px 0">Nouvelle évaluation</summary><div style="display:grid;grid-template-columns:1fr 90px;gap:6px;align-items:center;margin:8px 0">' +

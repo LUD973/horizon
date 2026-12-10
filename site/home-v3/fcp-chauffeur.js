@@ -1278,7 +1278,7 @@
     if (d.history && d.history.length) h += '<div>' + d.history.map(function (a) { return '<div class="net-li"><span>Version ' + esc(a.version) + ' · ' + esc(a.at) + '</span><a style="color:#C9A867" href="' + esc(API + 'driver/engagement/pdf?' + dk() + '&id=' + encodeURIComponent(a.id)) + '" download>PDF</a></div>'; }).join('') + '</div>';
     h += '</div>';
     var sc = d.score || {};
-    h += '<div class="net-card"><span class="k">Suivi qualité</span>' + (sc.state === 'scored'
+    if (d.score) h += '<div class="net-card"><span class="k">Suivi qualité</span>' + (sc.state === 'scored'
       ? '<span class="eng-score">' + esc(String(sc.total).replace('.', ',')) + '<small style="font-size:18px;color:#C9A867"> / 100</small></span><span style="font-size:13px;line-height:1.5">Moyenne de vos ' + sc.count + ' dernières évaluations sur douze mois. Ponctualité, satisfaction client, sécurité, présentation, standards de service, communication et conformité.</span>'
       : '<span class="serif" style="font-size:22px">En cours d’évaluation</span><span style="font-size:13px;line-height:1.5">Votre score apparaîtra après ' + (sc.min || 3) + ' évaluations' + (sc.count ? ' (' + sc.count + ' à ce jour)' : '') + '.</span>') + '</div>';
     if (d.trainings && d.trainings.length) {

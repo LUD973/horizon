@@ -68,6 +68,9 @@ final class DriverNetworkTest extends TestCase
         // Check-list avant mission : activée par défaut, retirable chauffeur par chauffeur.
         self::assertTrue($c['checklist']);
         self::assertFalse(Chauffeurs::clean(['name' => 'X', 'checklist' => false])['checklist']);
+        // Suivi qualité : visible par défaut, masquable chauffeur par chauffeur.
+        self::assertTrue($c['quality']);
+        self::assertFalse(Chauffeurs::clean(['name' => 'X', 'quality' => false])['quality']);
     }
 
     public function testDriverShareLinkResolvesToTheDriver(): void

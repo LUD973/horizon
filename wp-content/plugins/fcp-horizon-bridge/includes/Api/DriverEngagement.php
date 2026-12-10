@@ -111,7 +111,8 @@ final class DriverEngagement
                 'status' => $signedCur ? 'signed' : ($acc === [] ? 'pending' : 'outdated'),
                 'history' => array_map(static fn (array $a): array => ['id' => $a['id'], 'version' => $a['version'], 'lang' => $a['lang'], 'at' => wp_date('d/m/Y à H:i', (int) strtotime((string) $a['signed_at']))], $acc),
                 'me' => ['name' => $d['name'], 'company' => (string) ($d['dossier']['company'] ?? ''), 'id' => strtoupper($d['id'])],
-                'score' => $score, 'criteria' => DriverQuality::CRITERIA,
+                // Suivi qualité masqué pour ce chauffeur : la Maison évalue toujours, rien n'apparaît dans son application.
+                'score' => $d['quality'] ? $score : null, 'criteria' => DriverQuality::CRITERIA,
                 'trainings' => array_map(static fn (array $t): array => ['code' => $t['module_code'], 'title' => $t['title'], 'url' => (string) ($t['url'] ?? ''), 'status' => $t['status']], $q->trainingRecords($d['id'])),
                 'incidents' => $incidents,
                 'suspended' => !$susp['ok'] ? $susp['reason'] : '',
@@ -230,7 +231,7 @@ final class DriverEngagement
                     'charter' => isset($signedBy[$d['id']]) ? ['state' => 'signed', 'version' => $signedBy[$d['id']]['version'], 'at' => substr((string) $signedBy[$d['id']]['signed_at'], 0, 10)]
                         : (isset($lastSign[$d['id']]) ? ['state' => 'outdated', 'version' => $lastSign[$d['id']]['version'], 'at' => substr((string) $lastSign[$d['id']]['signed_at'], 0, 10)] : ['state' => 'pending', 'version' => '', 'at' => '']),
                     'score' => $sc, 'incidents' => $inc[$d['id']] ?? [], 'trainings' => $tr[$d['id']] ?? [],
-                    'blocked' => isset($comp[$d['id']]) && !$comp[$d['id']]['ok'] ? $comp[$d['id']]['reason'] : ''];
+                    'blocked' => isset($comp[$d['id']]) && !$comp[$d['id']]['ok'] ? $comp[$d['id']]['reason'] : '', 'scoreVisible' => $d['quality']];
             }
             return $this->out(['ok' => true, 'ready' => true,
                 'version' => $cur === null ? null : ['id' => $cur['id'], 'version' => $cur['version'], 'published' => substr((string) $cur['published_at'], 0, 10),
@@ -254,7 +255,7 @@ final class DriverEngagement
         $ev = $q->evaluations($d['id'], 50);
         $reviews = $q->clientReviews($d['id']);
         $chk = DriverDossier::check($d['dossier']);
-        return $this->out(['ok' => true, 'driver' => ['id' => $d['id'], 'name' => $d['name'], 'company' => (string) ($d['dossier']['company'] ?? ''), 'source' => $d['source'], 'stage' => $d['stage'], 'active' => $d['active']],
+        return $this->out(['ok' => true, 'driver' => ['id' => $d['id'], 'name' => $d['name'], 'company' => (string) ($d['dossier']['company'] ?? ''), 'source' => $d['source'], 'stage' => $d['stage'], 'active' => $d['active'], 'scoreVisible' => $d['quality']],
             'acceptances' => $q->acceptances($d['id']), 'evaluations' => $ev, 'score' => DriverQuality::score($ev, (int) $settings['min_evaluations'], wp_date('Y-m-d')),
             'reviews' => $reviews, 'reviewAvg' => $reviews !== [] ? round(array_sum(array_column($reviews, 'n')) / count($reviews), 2) : null,
             'dossier' => $chk, 'incidents' => $q->incidents($d['id']), 'trainings' => $q->trainingRecords($d['id']),
