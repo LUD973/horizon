@@ -276,3 +276,22 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-csp small{color:#6b7280}
 .fcpc-quote{border:1px solid var(--line);background:#fff;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
 .fcpc-quote .fcpc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* 0.66.1 — Fiche client, panneau latéral et barre du haut sur téléphone */
+.fcpc-drawer{visibility:hidden;box-shadow:none;transition:transform .25s,visibility 0s linear .25s}
+.fcpc-drawer.open{visibility:visible;box-shadow:-20px 0 60px rgba(11,31,58,.18);transition:transform .25s}
+.fcpc-clopen{font-size:11px;letter-spacing:.08em;color:var(--gold2);margin-left:6px;white-space:nowrap}
+.fcpc-table tr[data-client]{cursor:pointer}
+.fcpc-table tr[data-client]:hover td{background:#fbf8f2}
+.fcpc-clride{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:2px;padding:10px 12px;margin:0 0 6px;font:13px Jost;color:var(--ink);cursor:pointer}
+.fcpc-clride:hover{border-color:var(--gold)}
+.fcpc-clride small{color:var(--mute)}
+.fcpc-clprefs{margin:0;padding-left:18px;line-height:1.7}
+@media (max-width:782px){
+  .fcpc-drawer{width:100vw;padding:20px 16px 60px}
+  .fcpc-drawer .x{font-size:32px;padding:4px 8px}
+  .fcpc-brand{font-size:17px}
+  .fcpc-tabs{min-width:0}
+  .fcpc-head input[type=search]{min-width:0!important;width:100%}
+}
+@media (max-width:560px){.fcpc-brand{display:none}.fcpc-top{gap:8px}}

@@ -6,6 +6,7 @@ namespace FCP\Horizon\Console;
 use FCP\Horizon\Data\ContactRepository;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
+use FCP\Horizon\Domain\ClientPreferences;
 use FCP\Horizon\Domain\ClientTier;
 use FCP\Horizon\Support\Config;
 use FCP\Horizon\Support\Logger;
@@ -80,6 +81,8 @@ final class ClientAccounts
             'since'   => !empty($c['created_at']) ? wp_date('j M Y', (int) strtotime((string) $c['created_at'])) : '',
             'invited' => (string) get_option('fcp_inv_' . md5((string) $c['id']), ''),
             'prefs'   => is_array($c['portal_preferences'] ?? null) && $c['portal_preferences'] !== [],
+            // Fiche client de la Console : préférences à bord lisibles, une par ligne.
+            'prefsList' => ClientPreferences::lines(ClientPreferences::normalize($c['portal_preferences'] ?? [])),
         ], $rows);
         $tiers = [];
         foreach (ClientTier::TIERS as $k => [$label, , $mgr]) {

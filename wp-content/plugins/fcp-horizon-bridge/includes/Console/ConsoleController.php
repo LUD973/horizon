@@ -1135,6 +1135,8 @@ final class ConsoleController
             'phone'       => (string) ($c['phone'] ?? ''),
             'email'       => (string) ($c['email'] ?? ''),
             'booker'      => $booker,
+            'cid'         => (string) ($r['contact_id'] ?? ''),
+            'bid'         => (string) ($r['booked_by_contact_id'] ?? ''),
             'total'       => $total,
             'paid'        => $paid,
             'ride'        => $ride ? ['status' => (string) ($ride['status'] ?? ''), 'at' => (array) ($ride['at'] ?? []), 'close' => is_array($ride['close'] ?? null) ? $ride['close'] : null] : null,

@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.1] — Console : filtres des réservations et fiche client
+
+- Réservations : les filtres À valider, À traiter, À venir, Confirmées, Passées et Toutes réagissent enfin au clic (ils n'étaient pas branchés).
+- Une course s'ouvre aussi depuis le Planning ou une fiche client quand la liste des réservations n'a pas encore été chargée.
+- Clients › Particuliers et contacts : toucher un client ouvre sa fiche — coordonnées, appel, WhatsApp, e-mail, préférences à bord, courses à venir et historique (chaque course s'ouvre, avec retour à la fiche), nouvelle course et invitation.
+- Téléphone : panneau latéral plein écran et vraiment caché une fois fermé (plus d'ombre sur le bord droit), barre du haut allégée.
+
 ## [plugin 0.66.0] — Mes envies et la Sélection de la Maison
 
 - Préférences du client enrichies : envies (gastronomie, culture, bien-être…), voyages et séjours (week-ends, étranger, sur mesure, croisières), moments, budget indicatif.
