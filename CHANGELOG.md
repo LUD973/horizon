@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.15] — Grille de sous-traitance par gamme et par année du véhicule
+
+- **Finances › Rémunération des chauffeurs** : nouvelle grille Confort, Business, Van, First (CDG, Orly, Le Bourget, Beauvais, Disneyland, Paris, petite couronne, mise à disposition), modifiable case par case. Case vide : prix au kilomètre (1,60 / 2,20 / 2,50 / 3,50 €) sur la distance de la course ; Confort au minimum 40 €.
+- **Année du véhicule** (Chauffeurs, carte grise) : Business, Van, First de 2020 à 2023 payés 10 € de moins par course et par heure ; tarif plein à partir de 2024. Année manquante : tarif 2020–2023. Accueil en gare : + 5 € (Business, Van, First).
+- **Véhicules acceptés** : Business, Van, First à partir de 2020 ; Confort à partir de 2023. Un véhicule trop ancien est signalé dans le choix du chauffeur et sur la ligne de rémunération.
+- L'ancienne grille Paris (4 trajets) est remplacée. Aucune migration.
+
 ## [plugin 0.66.14] — Réserver une table chez une adresse partenaire
 
 - **Mon espace › fiche d'une adresse** : « Réserver une table » ouvre un formulaire guidé (formule, jour, service et heure par créneaux de 15 min, adultes, enfants avec l'âge de chacun, chaise haute si un enfant a moins de 4 ans, occasion, fenêtre, allergies, chauffeur aller ou aller-retour). Jours de fermeture et capacité appliqués côté client et serveur.

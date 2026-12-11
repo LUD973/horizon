@@ -892,10 +892,17 @@
   }
   function kpi(v, l, alert) { return '<div class="fcpc-kpi' + (alert ? ' alert' : '') + '"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>'; }
 
+  // Année du véhicule : Business, Van, First à partir de 2020 ; Confort à partir de 2023.
+  var MIN_YEAR = { c: 2023, e: 2020, v: 2020, s: 2020 };
+  function yearWarn(d, range) {
+    if (!d.year) return ' · année du véhicule à renseigner';
+    var min = MIN_YEAR[range] || 2020;
+    return d.year < min ? ' · ⚠ véhicule de ' + d.year + ' : non accepté dans cette gamme' : (d.year < 2024 && range !== 'c' ? ' · tarif ' + '2020–2023' : '');
+  }
   function driverSelect(x) {
     var cur = x.dispatch ? x.dispatch.driver_id : '';
     var o = '<option value="">— Affecter un chauffeur —</option>';
-    S.drivers.forEach(function (d) { if (d.active || d.id === cur) o += '<option value="' + esc(d.id) + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.name + (d.vehicle ? ' · ' + d.vehicle : '') + (d.check && d.check.state === 'blocked' ? ' · ⚠ documents expirés' : '')) + '</option>'; });
+    S.drivers.forEach(function (d) { if (d.active || d.id === cur) o += '<option value="' + esc(d.id) + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.name + (d.vehicle ? ' · ' + d.vehicle : '') + (d.check && d.check.state === 'blocked' ? ' · ⚠ documents expirés' : '') + yearWarn(d, x.range)) + '</option>'; });
     if (cur && !S.drivers.some(function (d) { return d.id === cur; })) o += '<option value="' + esc(cur) + '" selected>' + esc(x.dispatch.name) + '</option>';
     return '<select data-assign="' + esc(x.ref) + '"' + (CAN.dispatch ? '' : ' disabled title="Réservé au dispatcher et au gérant"') + '>' + o + '</select>';
   }
@@ -1393,6 +1400,7 @@
         (d.id ? '<div class="fcpc-note" style="margin:4px 0 0">' + (d.charterAt ? 'Charte signée le ' + esc(d.charterAt) + (d.charterCurrent ? '' : ' (ancienne version, à signer de nouveau)') : 'Charte d’engagement pas encore signée') + (d.sponsorName ? ' · recommandé par ' + esc(d.sponsorName) : '') + '</div>' : '')) + '</td>' +
       '<td><input type="tel" data-f="phone" value="' + esc(d.phone) + '" placeholder="06 12 34 56 78"><input type="email" data-f="email" value="' + esc(d.email || '') + '" placeholder="E-mail (bon de mission)" style="margin-top:4px"></td>' +
       '<td><input type="text" data-f="vehicle" value="' + esc(d.vehicle) + '" placeholder="Mercedes Classe E">' +
+      '<input type="text" inputmode="numeric" maxlength="4" data-f="year" value="' + (d.year ? d.year : '') + '" placeholder="Année (carte grise)" title="Année de première immatriculation : fixe la part du chauffeur (tarif plein à partir de 2024) et les gammes acceptées" style="margin-top:4px' + (d.id && !d.year ? ';border-color:#C6A15B' : '') + '">' +
       '<select data-f="energy" title="Énergie du véhicule : sert au calcul du CO₂ de chaque course" style="margin-top:4px">' + [['', 'Énergie : d’après le modèle'], ['diesel', 'Diesel'], ['petrol', 'Essence'], ['hybrid', 'Hybride'], ['phev', 'Hybride rechargeable'], ['electric', 'Électrique']].map(function (o) { return '<option value="' + o[0] + '"' + ((d.energy || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
       '<td><input type="text" data-f="plate" value="' + esc(d.plate) + '" placeholder="AB-123-CD"></td>' +
       '<td><select data-f="lang">' + [['fr', 'Français'], ['en', 'Anglais'], ['pt', 'Portugais'], ['es', 'Espagnol'], ['ar', 'Arabe'], ['it', 'Italien'], ['de', 'Allemand']].map(function (l) { return '<option value="' + l[0] + '"' + ((d.lang || 'fr') === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></td>' +
@@ -2050,24 +2058,27 @@
       '<div class="fcpc-acts"><button class="fcpc-btn pri" data-act="po-save">Enregistrer la règle</button></div></details>';
     return h;
   }
-  // Grille de sous-traitance Paris : ce que touche le chauffeur, trajet par trajet, comparé au prix client.
+  // Grille de sous-traitance : ce que touche le chauffeur, trajet par trajet et par gamme (tarif plein, véhicule récent).
   function subGridHtml(SG) {
-    if (!SG) return '';
-    var T = [['e', 'Business (Classe E)'], ['s', 'First (Classe S)'], ['v', 'Van (Classe V)']];
-    var K = [['ville', 'Paris ↔ Paris', 'zones', 'paris'], ['airport', 'Paris ↔ CDG, Orly, Le Bourget', 'prices', 'airport'], ['cdgorly', 'CDG ↔ Orly', 'prices', 'cdgorly'], ['hour', 'Mise à disposition, par heure', 'hourly', '']];
-    var cg = S.grid && S.grid.grid;
-    var cli = function (k, t) { if (!cg) return null; return k[3] ? cg[k[2]][k[3]][t] : cg[k[2]][t]; };
-    return '<div class="fcpc-sgbox"><label class="fcpc-ck"><input type="checkbox" id="sg-on"' + (SG.on ? ' checked' : '') + '> Grille de sous-traitance Paris (montant versé au chauffeur, TTC)</label>' +
+    if (!SG || !SG.routes) return '';
+    var T = [['c', 'Confort'], ['e', 'Business (Classe E)'], ['v', 'Van (Classe V)'], ['s', 'First (Classe S)']];
+    var f = function (v) { return v == null ? '' : String(v).replace('.', ','); };
+    return '<div class="fcpc-sgbox"><label class="fcpc-ck"><input type="checkbox" id="sg-on"' + (SG.on ? ' checked' : '') + '> Grille de sous-traitance (montant minimum versé au chauffeur, TTC)</label>' +
+      '<p class="fcpc-note" style="margin:4px 0 8px">Montants du tarif plein, véhicule de ' + SG.fullFrom + ' ou plus récent. Business, Van et First de ' + (SG.fullFrom - 4) + ' à ' + (SG.fullFrom - 1) + ' : la décote ci-dessous est retirée par course et par heure. Case vide : la course se paie au kilomètre.</p>' +
       '<table class="fcpc-table fcpc-grid2"><thead><tr><th>Trajet</th>' + T.map(function (t) { return '<th>' + t[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      K.map(function (k) {
-        return '<tr><th>' + k[1] + '</th>' + T.map(function (t) {
-          var v = SG.grid[t[0]][k[0]], c = cli(k, t[0]);
-          return '<td><input data-sg="' + t[0] + '|' + k[0] + '" inputmode="decimal" value="' + String(v).replace('.', ',') + '">' +
-            (c != null ? '<small class="fcpc-sgm' + (c - v < 15 ? ' low' : '') + '">client ' + eur(c) + ' · Maison ' + eur(c - v) + '</small>' : '') + '</td>';
+      Object.keys(SG.routes).map(function (k) {
+        return '<tr><th>' + esc(SG.routes[k]) + (k === 'hour' ? ' <small>(' + SG.minh + ' h min.)</small>' : '') + '</th>' + T.map(function (t) {
+          var v = SG.grid[t[0]][k], old = t[0] !== 'c' && v != null ? v - SG.age : null;
+          return '<td><input data-sg="' + t[0] + '|' + k + '" inputmode="decimal" value="' + f(v) + '" placeholder="au km">' + (old != null ? '<small class="fcpc-sgm">' + (SG.fullFrom - 4) + '–' + (SG.fullFrom - 1) + ' : ' + eur(old) + '</small>' : '') + '</td>';
         }).join('') + '</tr>';
-      }).join('') + '</tbody></table>' +
-      '<label class="fcpc-f" style="max-width:260px"><span>Mise à disposition : heures minimum payées</span><input type="text" inputmode="numeric" id="sg-minh" value="' + SG.minh + '"></label>' +
-      '<p class="fcpc-note">S’applique aux courses Business, First et Van dans Paris, vers ou depuis CDG, Orly et Le Bourget, entre CDG et Orly, et aux mises à disposition. Les autres courses (banlieue, Beauvais, Disneyland, Confort) suivent le pourcentage.</p></div>';
+      }).join('') +
+      '<tr><th>Prix au kilomètre (hors forfait)</th>' + T.map(function (t) { return '<td><input data-sgkm="' + t[0] + '" inputmode="decimal" value="' + (SG.km[t[0]] != null ? Number(SG.km[t[0]]).toFixed(2).replace('.', ',') : '') + '"></td>'; }).join('') + '</tr>' +
+      '</tbody></table>' +
+      '<div class="fcpc-pay"><label class="fcpc-f"><span>Décote ' + (SG.fullFrom - 4) + '–' + (SG.fullFrom - 1) + ' (€ par course et par heure)</span><input type="text" inputmode="decimal" id="sg-age" value="' + f(SG.age) + '"></label>' +
+      '<label class="fcpc-f"><span>Accueil en gare (€, Business, Van, First)</span><input type="text" inputmode="decimal" id="sg-gare" value="' + f(SG.gare) + '"></label>' +
+      '<label class="fcpc-f"><span>Confort : minimum par course (€)</span><input type="text" inputmode="decimal" id="sg-cmin" value="' + f(SG.cmin) + '"></label>' +
+      '<label class="fcpc-f"><span>Mise à disposition : heures minimum payées</span><input type="text" inputmode="numeric" id="sg-minh" value="' + SG.minh + '"></label></div>' +
+      '<p class="fcpc-note">Véhicules acceptés : Business, Van et First à partir de ' + SG.minYear.e + ', Confort à partir de ' + SG.minYear.c + '. L’année se renseigne dans Chauffeurs (carte grise). Année manquante : tarif ' + (SG.fullFrom - 4) + '–' + (SG.fullFrom - 1) + ' appliqué. Banlieue = petite couronne (92, 93, 94) ; au-delà, prix au kilomètre sur la distance de la course.</p></div>';
   }
   // Objet oublié : part du chauffeur et frais Stripe → prix payé par le client (arrondi à l'euro supérieur).
   function lostSetBlock() {
@@ -2088,7 +2099,11 @@
     main().querySelectorAll('[data-podrv]').forEach(function (i) { var v = n(i.value); if (v != null) b.drivers[i.getAttribute('data-podrv')] = v; });
     main().querySelectorAll('[data-porng]').forEach(function (i) { var v = n(i.value); if (v != null) b.ranges[i.getAttribute('data-porng')] = v; });
     var sg = document.getElementById('sg-on');
-    if (sg) { b.sub = { on: sg.checked, minh: +document.getElementById('sg-minh').value || 3, grid: {} }; main().querySelectorAll('[data-sg]').forEach(function (i) { var p = i.getAttribute('data-sg').split('|'), v = n(i.value); if (v > 0) { b.sub.grid[p[0]] = b.sub.grid[p[0]] || {}; b.sub.grid[p[0]][p[1]] = v; } }); }
+    if (sg) {
+      b.sub = { v: 2, on: sg.checked, minh: +document.getElementById('sg-minh').value || 3, age: n(document.getElementById('sg-age').value), gare: n(document.getElementById('sg-gare').value), cmin: n(document.getElementById('sg-cmin').value), grid: {}, km: {} };
+      main().querySelectorAll('[data-sg]').forEach(function (i) { var p = i.getAttribute('data-sg').split('|'), v = n(i.value); b.sub.grid[p[0]] = b.sub.grid[p[0]] || {}; b.sub.grid[p[0]][p[1]] = v > 0 ? v : null; });
+      main().querySelectorAll('[data-sgkm]').forEach(function (i) { var v = n(i.value); if (v > 0) b.sub.km[i.getAttribute('data-sgkm')] = v; });
+    }
     if (!(b.pct > 0 && b.pct <= 100)) { toast('Indiquez un pourcentage entre 1 et 100.'); return; }
     btn.disabled = true;
     api('payout', b).then(function (j) { btn.disabled = false; if (!j.ok) { toast(j.message || 'Enregistrement impossible.'); return; } S.payout = j; S.payoutOpen = true; toast('Règle enregistrée. Les courses sont recalculées.'); loadFinance(true); });
