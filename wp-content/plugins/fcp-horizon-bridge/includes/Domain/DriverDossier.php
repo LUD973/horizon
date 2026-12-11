@@ -22,6 +22,8 @@ final class DriverDossier
         'registration'=> ['Carte grise du véhicule', false, true],
         'inspection'  => ['Contrôle technique', true, true],
         'kbis'        => ['Kbis ou avis INSEE', false, true],
+        // Obligation de vigilance (C. trav. L8222-1) : dès 5 000 € HT de prestations dans l'année, à renouveler tous les 6 mois.
+        'urssaf'      => ['Attestation de vigilance URSSAF (6 mois)', true, false],
         'rib'         => ['RIB reçu (non conservé ici)', false, false],
         // Photos du véhicule, exigées pour accepter le chauffeur : la Maison vérifie l'état et la présentation.
         'veh_front'   => ['Photo du véhicule · avant', false, true],

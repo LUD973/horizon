@@ -97,7 +97,7 @@
     "J’accepte la charte": "I accept the charter",
     "J’ai lu la charte et je m’engage à la respecter.": "I have read the charter and commit to upholding it.",
     "Pour confirmer, tapez SUPPRIMER": "To confirm, type DELETE",
-    "Toutes vos données seront supprimées : votre fiche, vos coordonnées, votre photo, vos documents et votre accès à l’application. Cette action est définitive.": "All your data will be deleted: your profile, contact details, photo, documents and access to the app. This cannot be undone.",
+    "Votre fiche, vos coordonnées, votre photo et votre accès à l’application seront supprimés. Cette action est définitive. Si vous avez déjà effectué des missions pour la Maison, vos pièces réglementaires (carte VTC, assurances, permis…) sont conservées le temps que la loi l’impose, dans un classeur privé, puis détruites.": "Your profile, contact details, photo and access to the app will be deleted. This cannot be undone. If you have already carried out missions for the Maison, your regulatory documents (VTC card, insurance, licence…) are kept for the period required by law in a private file, then destroyed.",
     "Seules les courses et les paiements déjà effectués restent dans la comptabilité de la Maison, comme la loi l’impose. Si des missions vous sont encore confiées, demandez d’abord au dispatch de les réattribuer.": "Only completed trips and payments remain in the Maison’s accounts, as required by law. If missions are still assigned to you, first ask dispatch to reassign them.",
     "Votre compte a été supprimé.": "Your account has been deleted.",
     "Vos données ont été effacées. Merci pour le chemin parcouru avec la Maison.": "Your data has been erased. Thank you for the journey with the Maison.",
@@ -1087,7 +1087,7 @@
   function netSheet() {
     if (NET.sheet === 'del') {
       return '<div class="ov" data-ovclose="1"><div class="bs" style="gap:12px"><span class="serif" style="font-size:26px">Supprimer mon compte</span>' +
-        '<span style="font-size:14px;line-height:1.55">Toutes vos données seront supprimées : votre fiche, vos coordonnées, votre photo, vos documents et votre accès à l’application. Cette action est définitive.</span>' +
+        '<span style="font-size:14px;line-height:1.55">Votre fiche, vos coordonnées, votre photo et votre accès à l’application seront supprimés. Cette action est définitive. Si vous avez déjà effectué des missions pour la Maison, vos pièces réglementaires (carte VTC, assurances, permis…) sont conservées le temps que la loi l’impose, dans un classeur privé, puis détruites.</span>' +
         '<span style="font-size:14px;line-height:1.55">Seules les courses et les paiements déjà effectués restent dans la comptabilité de la Maison, comme la loi l’impose. Si des missions vous sont encore confiées, demandez d’abord au dispatch de les réattribuer.</span>' +
         '<label class="net-f" style="color:#0B1F3A">Pour confirmer, tapez SUPPRIMER<input id="fcpd-delw" autocomplete="off" autocapitalize="characters"></label>' + (NET.delErr ? '<span class="net-e">' + esc(NET.delErr) + '</span>' : '') +
         '<button type="button" class="wide" data-netdel="1" style="background:#8C2F2F;border-color:#8C2F2F"' + (NET.busy ? ' disabled' : '') + '>' + (NET.busy ? 'Suppression…' : 'Supprimer définitivement') + '</button>' +

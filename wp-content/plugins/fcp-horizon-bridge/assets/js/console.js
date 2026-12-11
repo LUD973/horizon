@@ -125,7 +125,7 @@
 
   // ---------- Shell ----------
   function shell() {
-    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements']];
+    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['classeur', 'Classeur'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
     if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
@@ -188,6 +188,7 @@
     else if (tab === 'atelier') loadAtelier();
     else if (tab === 'clients') loadClients();
     else if (tab === 'partners') loadPartners();
+    else if (tab === 'classeur') loadClasseur();
   }
   function main() { return document.getElementById('fcpc-main'); }
 
@@ -1590,6 +1591,201 @@
     if (t.id === 'dq-co') { DQ.co = t.value; renderQuality(); } else if (t.id === 'dq-st') { DQ.st = t.value; renderQuality(); } else if (t.id === 'dq-per') { DQ.per = t.value; renderQuality(); }
   });
 
+  // ---------- Classeur : pièces des chauffeurs, clients, sociétés et partenaires ----------
+  var VK = { d: null, kind: '', q: '', st: '', own: null, up: null, odet: null };
+  var VK_KIND = { driver: 'Chauffeur', client: 'Client', company: 'Société', partner: 'Partenaire' };
+  var VK_ST = { current: ['En cours', 'ok'], pending: ['En attente de validation', 'warn'], archived: ['Archivée', ''], refused: ['Refusée', 'bad'] };
+  function vkDate(s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—'; }
+  function loadClasseur() { api('classeur').then(function (r) { VK.d = r; renderClasseur(); }); }
+  function renderClasseur() {
+    var R = VK.d || {}, h = '<div class="fcpc-head"><div><h2>Classeur</h2><div class="fcpc-sub">Toutes les pièces de la Maison, rangées par titulaire. Rien n’est effacé en silence : une pièce remplacée est archivée ; au terme de sa durée de conservation, elle vous est proposée à la destruction.</div></div>' +
+      '<div class="fcpc-nav"><button class="fcpc-btn pri" data-vk="upnew">Déposer une pièce</button>' + (R.canManage ? '<button class="fcpc-btn" data-vk="destroylist">À détruire' + (R.stats && R.stats.destroy ? ' · ' + R.stats.destroy : '') + '</button>' : '') + '</div></div>';
+    if (R.ready === false) { main().innerHTML = h + '<p class="fcpc-note">Le classeur n’est pas encore installé dans la base (migration 011). Il s’activera dès son application ; d’ici là, les pièces chauffeurs restent gérées comme avant.</p>'; return; }
+    if (!R.ok) { main().innerHTML = h + '<p class="fcpc-note">' + esc(R.message || 'Lecture impossible.') + '</p>'; return; }
+    var S2 = R.stats || {};
+    h += '<div class="fcpc-kpis"><div class="fcpc-kpi' + (S2.expired ? ' alert' : '') + '"><span>Pièces expirées</span><b>' + (S2.expired || 0) + '</b></div><div class="fcpc-kpi"><span>Expirent sous 30 jours</span><b>' + (S2.soon || 0) + '</b></div>' +
+      '<div class="fcpc-kpi' + (S2.missing ? ' alert' : '') + '"><span>Dossiers incomplets</span><b>' + (S2.missing || 0) + '</b></div><div class="fcpc-kpi"><span>En attente de validation</span><b>' + (S2.pending || 0) + '</b></div>' +
+      '<div class="fcpc-kpi"><span>Durée écoulée</span><b>' + (S2.destroy || 0) + '</b><small>à détruire, sur confirmation</small></div></div>';
+    var chip = function (k, l) { return '<button data-vkk="' + k + '" class="' + (VK.kind === k ? 'on' : '') + '">' + l + '</button>'; };
+    var L = R.owners || [], cnt = function (k) { return L.filter(function (o) { return !k || o.kind === k; }).length; };
+    h += '<div class="fcpc-chips">' + chip('', 'Tous · ' + cnt('')) + chip('driver', 'Chauffeurs · ' + cnt('driver')) + chip('client', 'Clients · ' + cnt('client')) + chip('company', 'Sociétés · ' + cnt('company')) + chip('partner', 'Partenaires · ' + cnt('partner')) + '</div>';
+    h += '<div class="fcpc-acts" style="margin:0 0 12px;gap:8px;flex-wrap:wrap"><input type="search" id="vk-q" placeholder="Rechercher un titulaire…" value="' + esc(VK.q) + '" style="max-width:240px">' +
+      '<select id="vk-st">' + [['', 'Tous les dossiers'], ['missing', 'Incomplets'], ['expired', 'Pièce expirée'], ['soon', 'Expire sous 30 jours'], ['pending', 'En attente de validation'], ['ended', 'Relation terminée'], ['destroy', 'Durée de conservation écoulée']].map(function (o) { return '<option value="' + o[0] + '"' + (VK.st === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    var q = VK.q.toLowerCase(), rows = L.filter(function (o) {
+      if (VK.kind && o.kind !== VK.kind) return false;
+      if (q && o.name.toLowerCase().indexOf(q) < 0) return false;
+      switch (VK.st) { case 'missing': return o.missing.length > 0; case 'expired': return o.expired > 0; case 'soon': return o.soon > 0; case 'pending': return o.counts.pending > 0; case 'ended': return !!o.ended; case 'destroy': return o.destroy > 0; }
+      return true;
+    });
+    h += '<table class="fcpc-table"><thead><tr><th>Titulaire</th><th>Type</th><th>Pièces</th><th>À surveiller</th><th>Dernier dépôt</th></tr></thead><tbody>' + (rows.length ? rows.map(function (o) {
+      var att = [];
+      if (o.expired) att.push('<span class="fcpc-tag" style="background:#F6DEDA;color:#8C2F2F">' + o.expired + ' expirée' + (o.expired > 1 ? 's' : '') + '</span>');
+      if (o.soon) att.push('<span class="fcpc-tag">' + o.soon + ' expire' + (o.soon > 1 ? 'nt' : '') + ' bientôt</span>');
+      if (o.counts.pending) att.push('<span class="fcpc-tag">' + o.counts.pending + ' à valider</span>');
+      if (o.missing.length) att.push('<span class="fcpc-tag" title="' + esc(o.missing.join(', ')) + '">' + o.missing.length + ' manquante' + (o.missing.length > 1 ? 's' : '') + '</span>');
+      if (o.ended) att.push('<span class="fcpc-tag">Relation terminée le ' + vkDate(o.ended) + '</span>');
+      return '<tr data-vko="' + esc(o.kind + '|' + o.id) + '" style="cursor:pointer"><td><b>' + esc(o.name) + '</b>' + (o.sub ? '<br><small>' + esc(o.sub) + '</small>' : '') + '</td><td>' + VK_KIND[o.kind] + '</td>' +
+        '<td>' + (o.counts.current || 0) + ' en cours' + (o.counts.archived ? ' · ' + o.counts.archived + ' archivée' + (o.counts.archived > 1 ? 's' : '') : '') + (o.counts.refused ? ' · ' + o.counts.refused + ' refusée' + (o.counts.refused > 1 ? 's' : '') : '') + '</td>' +
+        '<td>' + (att.join(' ') || '<span class="fcpc-note" style="margin:0">—</span>') + '</td><td>' + vkDate(o.last) + '</td></tr>';
+    }).join('') : '<tr><td colspan="5">Aucun dossier pour ces filtres. Les clients, sociétés et partenaires apparaissent ici dès leur première pièce.</td></tr>') + '</tbody></table>';
+    main().innerHTML = h;
+  }
+  function vkDrawer(html) { var dr = document.getElementById('fcpc-drawer'); dr.innerHTML = '<button class="x" data-act="close">×</button>' + html; dr.classList.add('open'); return dr; }
+  function vkOwner(kind, id) {
+    var o = ((VK.d || {}).owners || []).filter(function (x) { return x.kind === kind && x.id === id; })[0] || { kind: kind, id: id, name: (VK.up && VK.up.name) || '', missing: [] };
+    VK.own = o; S.open = 'vk';
+    vkDrawer('<p class="fcpc-note">Chargement…</p>');
+    api('classeur/owner?kind=' + kind + '&id=' + encodeURIComponent(id)).then(function (r) { VK.odet = r; vkOwnerRender(); });
+  }
+  function vkOwnerRender() {
+    var o = VK.own, r = VK.odet || {}, cat = ((VK.d || {}).catalog || {})[o.kind] || {}, docs = r.docs || [];
+    var h = '<h2 style="margin-top:0">' + esc(o.name || '—') + '</h2><div class="fcpc-sub">' + VK_KIND[o.kind] + (o.sub ? ' · ' + esc(o.sub) : '') + '</div>' +
+      '<div class="fcpc-acts" style="gap:8px;flex-wrap:wrap;margin:10px 0"><button class="fcpc-btn sm pri" data-vk="uphere">Déposer une pièce</button>' +
+      '<a class="fcpc-btn sm" href="' + esc(C.api + 'classeur/zip?kind=' + o.kind + '&id=' + encodeURIComponent(o.id) + '&name=' + encodeURIComponent(o.name || '') + '&_wpnonce=' + C.nonce) + '">Télécharger le dossier complet (ZIP)</a></div>';
+    if (o.missing && o.missing.length) h += '<p class="fcpc-note" style="color:#8C2F2F">Pièces manquantes : ' + esc(o.missing.join(', ')) + '.</p>';
+    if (VK.up && VK.up.here) h += vkUpForm();
+    var groups = [['pending', 'En attente de validation'], ['current', 'En cours'], ['archived', 'Archives'], ['refused', 'Refusées']];
+    groups.forEach(function (g) {
+      var list = docs.filter(function (d) { return d.status === g[0]; });
+      if (!list.length && g[0] !== 'current') return;
+      h += '<h3>' + g[1] + ' · ' + list.length + '</h3>' + (list.length ? list.map(vkDocCard).join('') : '<p class="fcpc-note">Aucune pièce en cours.</p>');
+    });
+    var ended = r.ended || '';
+    h += '<h3>Relation avec la Maison</h3><p class="fcpc-note">' + (ended ? 'Terminée le ' + vkDate(ended) + ' : les durées de conservation « après la relation » courent depuis cette date.' : 'En cours : les pièces sont gardées tant que la relation dure.') + '</p>' +
+      '<div class="fcpc-acts" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="fcpc-f" style="max-width:180px"><span>Fin de la relation</span><input type="date" id="vk-end" value="' + esc(ended) + '"></label><button class="fcpc-btn sm" data-vk="relation">Enregistrer</button>' + (ended ? '<button class="fcpc-btn sm" data-vk="resume">La relation reprend</button>' : '') + '</div>';
+    h += '<h3>Journal</h3>' + ((r.events || []).length ? '<table class="fcpc-table"><tbody>' + r.events.slice(0, 40).map(function (e) {
+      return '<tr><td>' + esc(new Date(e.at).toLocaleString('fr-FR')) + '</td><td>' + esc({ deposit: 'Dépôt', validate: 'Validation', refuse: 'Refus', archive: 'Archivage', view: 'Consultation', export: 'Export du dossier', destroy: 'Destruction', hold: 'Mise sous conservation (litige)', release: 'Fin de conservation pour litige', end_relation: 'Fin de relation', resume_relation: 'Reprise de la relation' }[e.action] || e.action) + '</td><td>' + esc(e.actor) + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="fcpc-note">Rien pour l’instant.</p>');
+    var dr = document.getElementById('fcpc-drawer'); dr.innerHTML = '<button class="x" data-act="close">×</button>' + h;
+  }
+  function vkDocCard(d) {
+    var url = C.api + 'classeur/file?id=' + d.id + '&_wpnonce=' + C.nonce, st = VK_ST[d.status] || ['', ''];
+    var v = d.validity === 'expired' ? '<span class="fcpc-tag" style="background:#F6DEDA;color:#8C2F2F">Expirée le ' + vkDate(d.valid_until) + '</span>' : d.validity === 'soon' ? '<span class="fcpc-tag">Expire le ' + vkDate(d.valid_until) + '</span>' : d.valid_until ? '<small>Valable jusqu’au ' + vkDate(d.valid_until) + '</small>' : '';
+    var h = '<div style="border:1px solid var(--line);padding:10px 12px;margin:0 0 8px;display:flex;flex-direction:column;gap:4px">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(d.label) + '</b>' + v + '</div>' +
+      (d.title && d.title !== d.label ? '<span>' + esc(d.title) + '</span>' : '') +
+      '<small>Déposée le ' + vkDate(d.uploaded_at) + (d.uploaded_by ? ' par ' + esc(d.uploaded_by) : '') + (d.doc_date ? ' · document du ' + vkDate(d.doc_date) : '') + (d.validated_by && d.status === 'current' ? ' · validée par ' + esc(d.validated_by) : '') + (d.archived_at ? ' · archivée le ' + vkDate(d.archived_at) : '') + '</small>' +
+      (d.refused_reason ? '<small style="color:#8C2F2F">Motif du refus : ' + esc(d.refused_reason) + '</small>' : '') + (d.note ? '<small>' + esc(d.note) + '</small>' : '') +
+      '<small style="color:var(--muted,#777)">' + (d.legal_hold ? 'Conservée pour litige ou contrôle : jamais proposée à la destruction.' : d.keep_until ? 'À garder jusqu’au ' + vkDate(d.keep_until) : 'À garder tant que la relation dure') + '</small>' +
+      '<div class="fcpc-acts" style="gap:6px;flex-wrap:wrap;margin-top:4px"><a class="fcpc-btn sm" target="_blank" rel="noopener" href="' + esc(url) + '">Voir</a><a class="fcpc-btn sm" href="' + esc(url + '&dl=1') + '">Télécharger</a>';
+    if (d.status === 'pending') h += (d.validity !== undefined && ((VK.d.catalog[d.owner_kind] || {})[d.category] || {}).validity ? '<input type="date" id="vk-vu-' + d.id + '" value="' + esc(d.valid_until || '') + '" title="Valable jusqu’au" style="max-width:150px">' : '') +
+      '<button class="fcpc-btn sm gold" data-vkst="current|' + d.id + '">Valider</button><input type="text" id="vk-why-' + d.id + '" placeholder="Motif du refus" style="max-width:180px"><button class="fcpc-btn sm" data-vkst="refused|' + d.id + '">Refuser</button>';
+    if (d.status === 'current') h += '<button class="fcpc-btn sm" data-vkst="archived|' + d.id + '">Archiver</button>';
+    if ((VK.d || {}).canManage) h += '<button class="fcpc-btn sm" data-vkhold="' + (d.legal_hold ? '0' : '1') + '|' + d.id + '">' + (d.legal_hold ? 'Lever la conservation pour litige' : 'Conserver (litige ou contrôle)') + '</button>';
+    return h + '</div></div>';
+  }
+  function vkUpForm() {
+    var U = VK.up || {}, cats = ((VK.d || {}).catalog || {})[U.kind] || {}, c = cats[U.cat] || null;
+    var h = '<div class="fcpc-card" style="border:1px solid var(--gold,#C6A15B);padding:14px;margin:10px 0;display:flex;flex-direction:column;gap:8px"><b>Déposer une pièce</b>';
+    if (!U.here) {
+      h += '<label class="fcpc-f"><span>Titulaire</span><select id="vk-ukind">' + Object.keys(VK_KIND).map(function (k) { return '<option value="' + k + '"' + (U.kind === k ? ' selected' : '') + '>' + VK_KIND[k] + '</option>'; }).join('') + '</select></label>';
+      if (U.id) h += '<p style="margin:0"><b>' + esc(U.name) + '</b> <button class="fcpc-btn sm" data-vk="upwho">Changer</button></p>';
+      else h += '<input type="search" id="vk-uq" placeholder="' + (U.kind === 'driver' ? 'Nom du chauffeur…' : 'Nom, e-mail ou société…') + '" value="' + esc(U.q || '') + '"><div id="vk-ures">' + (U.res || []).map(function (x) { return '<button class="fcpc-btn sm" style="margin:2px" data-vkpick="' + esc(x.kind + '|' + x.id + '|' + x.label) + '">' + esc(x.label) + (x.sub ? ' · ' + esc(x.sub) : '') + '</button>'; }).join('') + '</div>';
+    }
+    h += '<label class="fcpc-f"><span>Catégorie</span><select id="vk-ucat"><option value="">Choisir…</option>' + Object.keys(cats).map(function (k) { return '<option value="' + k + '"' + (U.cat === k ? ' selected' : '') + '>' + esc(cats[k].label) + '</option>'; }).join('') + '</select></label>' +
+      (c ? '<p class="fcpc-note" style="margin:0">Conservation : ' + esc(c.rule) + '.</p>' : '') +
+      '<label class="fcpc-f"><span>Intitulé (facultatif)</span><input type="text" id="vk-utitle" value="' + esc(U.title || '') + '" placeholder="Ex. Facture n° 2026-118"></label>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="fcpc-f" style="max-width:170px"><span>Date du document</span><input type="date" id="vk-udate" value="' + esc(U.date || '') + '"></label>' +
+      (c && c.validity ? '<label class="fcpc-f" style="max-width:170px"><span>Valable jusqu’au</span><input type="date" id="vk-uvu" value="' + esc(U.vu || '') + '"></label>' : '') + '</div>' +
+      '<label class="fcpc-f"><span>Note (facultatif)</span><input type="text" id="vk-unote" value="' + esc(U.note || '') + '"></label>' +
+      '<label class="fcpc-f"><span>Fichier · PDF, JPEG ou PNG, 12 Mo au plus</span><input type="file" id="vk-ufile" accept="application/pdf,image/jpeg,image/png"></label>' +
+      (U.err ? '<p class="fcpc-note" style="color:#8C2F2F">' + esc(U.err) + '</p>' : '') +
+      '<div class="fcpc-acts" style="gap:8px"><button class="fcpc-btn sm pri" data-vk="upsend"' + (U.busy ? ' disabled' : '') + '>' + (U.busy ? 'Envoi…' : 'Ranger au classeur') + '</button><button class="fcpc-btn sm" data-vk="upcancel">Annuler</button></div></div>';
+    return h;
+  }
+  function vkUpOpen() { S.open = 'vkup'; vkDrawer('<h2 style="margin-top:0">Déposer une pièce</h2>' + vkUpForm()); }
+  function vkUpRead() {
+    var U = VK.up, g = function (id) { var e = document.getElementById(id); return e ? e.value : undefined; };
+    if (!U) return;
+    ['cat:vk-ucat', 'title:vk-utitle', 'date:vk-udate', 'vu:vk-uvu', 'note:vk-unote'].forEach(function (p) { var a = p.split(':'), v = g(a[1]); if (v !== undefined) U[a[0]] = v; });
+  }
+  function vkUpRerender() { vkUpRead(); if (VK.up.here) vkOwnerRender(); else vkUpOpen(); }
+  function vkUpSend() {
+    vkUpRead(); var U = VK.up, f = document.getElementById('vk-ufile');
+    if (!U.id) { U.err = 'Choisissez le titulaire.'; return vkUpRerender(); }
+    if (!U.cat) { U.err = 'Choisissez la catégorie.'; return vkUpRerender(); }
+    if (!f || !f.files || !f.files[0]) { U.err = 'Choisissez le fichier.'; return vkUpRerender(); }
+    if (f.files[0].size > 12 * 1024 * 1024) { U.err = 'Fichier trop lourd (12 Mo au plus).'; return vkUpRerender(); }
+    var rd = new FileReader();
+    rd.onload = function () {
+      U.busy = true; U.err = ''; var here = U.here;
+      api('classeur/upload', { kind: U.kind, id: U.id, name: U.name, category: U.cat, title: U.title, doc_date: U.date, valid_until: U.vu, note: U.note, file: rd.result }).then(function (r) {
+        U.busy = false;
+        if (!r.ok) { U.err = r.message || 'Le dépôt n’a pas abouti.'; return vkUpRerender(); }
+        toast('Pièce rangée au classeur.'); VK.up = null;
+        api('classeur').then(function (x) { VK.d = x; if (S.tab === 'classeur') renderClasseur(); vkOwner(U.kind, U.id); });
+      });
+    };
+    rd.readAsDataURL(f.files[0]);
+  }
+  function vkSearch(q) {
+    var U = VK.up; U.q = q;
+    if (U.kind === 'driver') {
+      U.res = ((VK.d || {}).owners || []).filter(function (o) { return o.kind === 'driver' && (!q || o.name.toLowerCase().indexOf(q.toLowerCase()) >= 0); }).slice(0, 8).map(function (o) { return { kind: 'driver', id: o.id, label: o.name, sub: o.sub }; });
+      return vkUpRerender();
+    }
+    if (q.length < 2) { U.res = []; return vkUpRerender(); }
+    api('search?q=' + encodeURIComponent(q)).then(function (r) {
+      var g = (r && r.groups) || {};
+      U.res = U.kind === 'client' ? (g.clients || []).map(function (x) { return { kind: 'client', id: x.id, label: x.label, sub: x.sub }; })
+        : (g.orgs || []).filter(function (x) { return U.kind === 'partner' ? x.kind === 'partner' : x.kind !== 'partner'; }).map(function (x) { return { kind: U.kind, id: x.id, label: x.label, sub: x.sub }; });
+      vkUpRerender(); var i = document.getElementById('vk-uq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    });
+  }
+  function vkDestroyList() {
+    S.open = 'vkd'; vkDrawer('<p class="fcpc-note">Chargement…</p>');
+    api('classeur/destroy').then(function (r) {
+      var it = r.items || [];
+      vkDrawer('<h2 style="margin-top:0">À détruire</h2><p class="fcpc-note">Ces pièces ont dépassé leur durée de conservation. Rien n’est détruit sans votre confirmation ; une pièce mise sous conservation pour litige n’apparaît jamais ici. La destruction efface le fichier et garde une trace au journal.</p>' +
+        (it.length ? '<table class="fcpc-table"><tbody>' + it.map(function (d) { return '<tr><td><input type="checkbox" data-vkdel="' + d.id + '" checked></td><td><b>' + esc(d.owner_name || '—') + '</b><br><small>' + VK_KIND[d.owner_kind] + '</small></td><td>' + esc(d.label) + (d.title && d.title !== d.label ? '<br><small>' + esc(d.title) + '</small>' : '') + '</td><td>Gardée jusqu’au ' + vkDate(d.keep_until) + '</td></tr>'; }).join('') + '</tbody></table>' +
+          '<button class="fcpc-btn" style="background:#8C2F2F;border-color:#8C2F2F;color:#fff" data-vk="destroygo">Détruire les pièces cochées</button>' : '<p>Aucune pièce à détruire aujourd’hui.</p>'));
+    });
+  }
+  function vkClick(t) {
+    var a;
+    if ((a = t.getAttribute('data-vko'))) { var p = a.split('|'); VK.up = null; vkOwner(p[0], p.slice(1).join('|')); return true; }
+    if ((a = t.getAttribute('data-vkk')) !== null) { VK.kind = a; renderClasseur(); return true; }
+    if ((a = t.getAttribute('data-vkpick'))) { var q = a.split('|'); VK.up.kind = q[0]; VK.up.id = q[1]; VK.up.name = q.slice(2).join('|'); VK.up.res = []; vkUpRerender(); return true; }
+    if ((a = t.getAttribute('data-vkst'))) {
+      var s = a.split('|'), body = { id: s[1], status: s[0] }, w = document.getElementById('vk-why-' + s[1]), vu = document.getElementById('vk-vu-' + s[1]);
+      if (s[0] === 'refused') body.reason = w ? w.value : '';
+      if (vu) body.valid_until = vu.value;
+      api('classeur/status', body).then(function (r) { if (!r.ok) return toast(r.message || 'Action impossible.'); toast(s[0] === 'current' ? 'Pièce validée.' : s[0] === 'refused' ? 'Pièce refusée et gardée un an.' : 'Pièce archivée.'); api('classeur').then(function (x) { VK.d = x; if (S.tab === 'classeur') renderClasseur(); vkOwner(VK.own.kind, VK.own.id); }); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-vkhold'))) { var hh = a.split('|'); api('classeur/hold', { id: hh[1], on: hh[0] === '1' }).then(function () { vkOwner(VK.own.kind, VK.own.id); }); return true; }
+    if (!(a = t.getAttribute('data-vk'))) return false;
+    switch (a) {
+      case 'upnew': VK.up = { kind: VK.kind || 'driver', res: [] }; vkUpOpen(); if (VK.up.kind === 'driver') vkSearch(''); break;
+      case 'uphere': VK.up = { kind: VK.own.kind, id: VK.own.id, name: VK.own.name, here: true }; vkOwnerRender(); break;
+      case 'upwho': VK.up.id = ''; VK.up.name = ''; vkUpRerender(); if (VK.up.kind === 'driver') vkSearch(''); break;
+      case 'upcancel': if (VK.up && VK.up.here) { VK.up = null; vkOwnerRender(); } else { VK.up = null; document.getElementById('fcpc-drawer').classList.remove('open'); S.open = null; } break;
+      case 'upsend': vkUpSend(); break;
+      case 'relation': case 'resume':
+        api('classeur/relation', { kind: VK.own.kind, id: VK.own.id, ended_on: a === 'resume' ? '' : (document.getElementById('vk-end') || {}).value || '' }).then(function () { toast('Relation mise à jour.'); api('classeur').then(function (x) { VK.d = x; if (S.tab === 'classeur') renderClasseur(); vkOwner(VK.own.kind, VK.own.id); }); });
+        break;
+      case 'destroylist': vkDestroyList(); break;
+      case 'destroygo':
+        var ids = []; root.querySelectorAll('[data-vkdel]').forEach(function (c) { if (c.checked) ids.push(c.getAttribute('data-vkdel')); });
+        if (!ids.length || !confirm('Détruire définitivement ' + ids.length + ' pièce(s) ? Le fichier sera effacé ; une trace restera au journal.')) break;
+        api('classeur/destroy', { ids: ids }).then(function (r) { toast((r.destroyed || 0) + ' pièce(s) détruite(s).'); loadClasseur(); vkDestroyList(); });
+        break;
+      default: return false;
+    }
+    return true;
+  }
+  root.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !t.id) return;
+    if (t.id === 'vk-st') { VK.st = t.value; renderClasseur(); }
+    else if (t.id === 'vk-ukind') { vkUpRead(); VK.up.kind = t.value; VK.up.id = ''; VK.up.name = ''; VK.up.cat = ''; VK.up.res = []; vkUpRerender(); if (t.value === 'driver') vkSearch(''); }
+    else if (t.id === 'vk-ucat') vkUpRerender();
+  });
+  root.addEventListener('input', function (e) {
+    var t = e.target; if (!t || !t.id) return;
+    if (t.id === 'vk-q') { VK.q = t.value; clearTimeout(vkClick._h); vkClick._h = setTimeout(function () { renderClasseur(); var i = document.getElementById('vk-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); }
+    else if (t.id === 'vk-uq') { clearTimeout(vkClick._s); var v = t.value; vkClick._s = setTimeout(function () { vkSearch(v); }, 300); }
+  });
+
   // ---------- Paiements ----------
   var PAY_ST = { paid: ['Payé', 'ok'], pending: ['En attente', 'warn'], failed: ['Échoué', 'bad'], expired: ['Expiré', ''], refunded: ['Remboursé', ''], partially_refunded: ['Remboursé en partie', 'warn'], offered: ['Offert · geste commercial', 'gold'], cancelled: ['Annulé', ''] };
   function payClick(t) {
@@ -1944,7 +2140,7 @@
 
   // ---------- Dossier chauffeur ----------
   var DOCS = [['vtc_card', 'Carte professionnelle VTC', 1], ['registry', 'Inscription au registre VTC', 1], ['licence', 'Permis de conduire', 1], ['insurance', 'Assurance RC pro et transport de personnes', 1],
-    ['vehicle_ins', 'Attestation d’assurance du véhicule', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['kbis', 'Kbis ou avis INSEE', 0], ['rib', 'RIB reçu (non conservé ici)', 0],
+    ['vehicle_ins', 'Attestation d’assurance du véhicule', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['kbis', 'Kbis ou avis INSEE', 0], ['urssaf', 'Attestation de vigilance URSSAF (6 mois)', 1], ['rib', 'RIB reçu (non conservé ici)', 0],
     ['veh_front', 'Photo du véhicule · avant', 0], ['veh_back', 'Photo du véhicule · arrière', 0], ['veh_left', 'Photo du véhicule · côté gauche', 0], ['veh_right', 'Photo du véhicule · côté droit', 0], ['veh_inside', 'Photo du véhicule · intérieur (banquette arrière)', 0]];
   function docUrl(d, doc, pending) { return C.api + 'driver-doc?id=' + encodeURIComponent(d.id) + '&doc=' + doc + (pending ? '&which=pending' : '') + '&_wpnonce=' + C.nonce + '&v=' + Date.now(); }
   function pendingDocs(d) { var n = 0, x = (d.dossier && d.dossier.docs) || {}; for (var k in x) if (x[k] && x[k].pending) n++; return n; }
@@ -2487,6 +2683,7 @@
     if (!t) return;
     var a;
     if (t.hasAttribute('data-dq-open')) { DQ.on = true; return dqLoad(); }
+    if (vkClick(t)) return;
     if (dqClick(t)) return;
     if ((a = t.getAttribute('data-tab'))) return go(a);
     if ((a = t.getAttribute('data-tab-go'))) return go(a);

@@ -236,9 +236,28 @@ final class DriverNetwork
                 $files[] = ArrivalPhoto::dir('drivers') . '/' . basename((string) $c[$f]);
             }
         }
+        // Classeur : un candidat qui n'a jamais roulé pour la Maison repart sans rien laisser ;
+        // un chauffeur qui a effectué des missions voit ses pièces réglementaires conservées le temps légal, puis détruites.
+        $vault = new \FCP\Horizon\Application\Vault($this->config);
+        $retain = false;
+        if ($vault->ready()) {
+            try {
+                if ($c['stage'] === 'candidate') {
+                    foreach ($vault->documents('driver', $c['id']) as $vd) {
+                        $vault->destroy((string) $vd['id'], 'chauffeur (suppression de son compte)', true);
+                    }
+                } else {
+                    $vault->endRelation('driver', $c['id'], wp_date('Y-m-d'), 'chauffeur (suppression de son compte)');
+                    $retain = true;
+                }
+            } catch (\Throwable $e) {
+                Logger::error('Classeur : fin de relation non inscrite', ['driver' => $c['id'], 'error' => $e->getMessage()]);
+                $retain = true; // dans le doute, on garde les pièces
+            }
+        }
         foreach ($c['dossier']['docs'] ?? [] as $d) {
             foreach (['file', 'pending'] as $f) {
-                if (($d[$f] ?? '') !== '') {
+                if (($d[$f] ?? '') !== '' && !$retain) {
                     $files[] = DriverDocs::dir() . '/' . basename((string) $d[$f]);
                 }
             }
@@ -258,7 +277,7 @@ final class DriverNetwork
             delete_option($k);
         }
         Logger::info('Compte chauffeur supprimé à sa demande', ['driver' => $c['id']]);
-        $this->alertMaison('Compte chauffeur supprimé : ' . $c['name'], $c['name'] . ' a supprimé son compte chauffeur depuis son application le ' . wp_date('d/m/Y à H:i') . '. Sa fiche, sa photo et ses documents ont été effacés.');
+        $this->alertMaison('Compte chauffeur supprimé : ' . $c['name'], $c['name'] . ' a supprimé son compte chauffeur depuis son application le ' . wp_date('d/m/Y à H:i') . '. Sa fiche et sa photo ont été effacées.' . ($retain ? ' Ses pièces réglementaires restent au classeur pour la durée légale.' : ' Ses documents ont été effacés.'));
         return $this->out(['ok' => true], 200);
     }
 

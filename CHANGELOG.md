@@ -2,6 +2,16 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.13] — Classeur des pièces (migration 011)
+
+- **Console › Classeur** : toutes les pièces des chauffeurs, clients, sociétés et partenaires, rangées par titulaire ; en cours, en attente, archives, refusées ; journal ; export ZIP du dossier complet ; pièces expirées, bientôt expirées, dossiers incomplets.
+- **Plus aucune pièce chauffeur effacée** : une pièce remplacée est archivée, une pièce refusée reste un an (motif gardé). Reprise automatique des pièces déjà déposées.
+- **Durées de conservation** par catégorie (10 ans pièces comptables, 5 ans contrats, collaboration + 5 ans pièces réglementaires) ; « À détruire » sur confirmation du gérant, jamais automatique ; conservation pour litige.
+- **Bon de mission archivé automatiquement** au dossier du client ou de la société à chaque envoi.
+- **Attestation de vigilance URSSAF** ajoutée au dossier chauffeur (6 mois, non bloquante).
+- Suppression de compte : un candidat ne laisse rien ; un chauffeur qui a roulé garde ses pièces réglementaires le temps légal ; un client garde ses factures et bons.
+- **0.66.11–0.66.12** : score qualité masquable par chauffeur ; changement de téléphone et d’e-mail dans Mon espace (code à la nouvelle adresse, ancienne prévenue).
+
 ## [plugin 0.66.10] — Horizon Driver : charte d’engagement, qualité et conformité
 
 - **Charte d’engagement du chauffeur** (version 2026.1, en français, anglais, portugais et espagnol), dans l’application : écran de bienvenue, les dix valeurs de la Maison, texte officiel (articles 1 à 8 ; article 8 « Qualité et engagement professionnel »), signature. Écran de signature : nom, raison sociale, identifiant, version, date et heure, quatre cases jamais précochées, signature manuscrite au doigt avec « Effacer et recommencer », bouton « Signer mon engagement ». Confirmation avec Consulter / Télécharger le PDF signé / Continuer.

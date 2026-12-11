@@ -99,10 +99,38 @@ final class MissionOrder
             }
             $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), 'French Class Prestige · Dispatch', (string) $c['email'], $subject, $html, $text);
             set_transient('fcp_bon_' . $sig, 1, 60 * DAY_IN_SECONDS);
+            $this->file($row, $d, $html);
             return true;
         } catch (\Throwable $e) {
             Logger::error('Bon de mission non envoyé', ['ref' => $ref, 'error' => $e->getMessage()]);
             return false;
+        }
+    }
+
+    /**
+     * Copie figée du bon de mission au classeur, au moment où il part (le bon de commande est exigé en cas de contrôle VTC).
+     * Rangé au dossier de la société quand la course est professionnelle, sinon au dossier du client.
+     */
+    private function file(array $row, array $d, string $html): void
+    {
+        try {
+            $v = new Vault($this->config);
+            if (!$v->ready()) {
+                return;
+            }
+            $org = (string) ($row['organization_id'] ?? '');
+            $kind = $org !== '' ? 'company' : 'client';
+            $owner = $org !== '' ? $org : (string) ($row['contact_id'] ?? '');
+            if ($owner === '') {
+                return;
+            }
+            $ct = is_array($row['contact'] ?? null) ? $row['contact'] : [];
+            $name = $org !== '' ? (string) ($row['organization']['name'] ?? '') : trim((string) ($ct['first_name'] ?? '') . ' ' . (string) ($ct['last_name'] ?? ''));
+            $v->deposit($kind, $owner, $name, $kind === 'company' ? 'po' : 'order', $html, 'text/html', 'html', [
+                'title' => 'Bon de mission ' . (string) $row['public_reference'], 'doc_date' => (string) ($d['service_date'] ?? ''), 'source' => 'system', 'by' => 'Dispatch',
+            ]);
+        } catch (\Throwable $e) {
+            Logger::error('Classeur : bon de mission non archivé', ['ref' => $row['public_reference'] ?? '', 'error' => $e->getMessage()]);
         }
     }
 

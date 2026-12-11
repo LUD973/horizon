@@ -70,3 +70,10 @@ if (!function_exists('is_email')) {
 if (!function_exists('wp_salt')) {
     function wp_salt($s = 'auth') { return 'test-salt'; }
 }
+
+if (!function_exists('wp_upload_dir')) {
+    function wp_upload_dir(): array { $d = sys_get_temp_dir() . '/fcp-test-uploads'; @mkdir($d, 0777, true); return ['basedir' => $d, 'baseurl' => 'https://example.test/wp-content/uploads']; }
+}
+if (!function_exists('wp_mkdir_p')) {
+    function wp_mkdir_p(string $d): bool { return is_dir($d) || @mkdir($d, 0777, true); }
+}

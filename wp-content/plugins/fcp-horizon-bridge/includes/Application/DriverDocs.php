@@ -13,6 +13,8 @@ use FCP\Horizon\Support\Logger;
  * Pièces du dossier chauffeur envoyées depuis l'application (photo ou PDF),
  * rangées dans un dossier privé interdit d'accès direct et servies uniquement par l'API
  * (le chauffeur concerné, le gérant). Rappels automatiques avant échéance.
+ * Classeur (migration 011) : plus aucune pièce n'est effacée ; une pièce remplacée est archivée,
+ * une pièce refusée reste consultable un an. Sans la migration, l'ancien comportement s'applique.
  */
 final class DriverDocs
 {
@@ -79,13 +81,63 @@ final class DriverDocs
         }
     }
 
+    private static function vault(): ?Vault
+    {
+        try {
+            $v = new Vault(Config::fromEnvironment());
+            return $v->ready() ? $v : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Inscription au classeur ; silencieuse en cas d'erreur (la pièce reste dans le dossier chauffeur). */
+    private static function file(callable $fn): void
+    {
+        $v = self::vault();
+        if ($v === null) {
+            return;
+        }
+        try {
+            $fn($v);
+        } catch (\Throwable $e) {
+            Logger::error('Classeur : pièce chauffeur non inscrite', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /** Ligne du classeur pour ce fichier, créée au besoin (pièces déposées avant le classeur). */
+    private static function vaultRow(Vault $v, string $driverId, string $doc, string $file, string $status, string $expires): array
+    {
+        $rel = 'docs/' . basename($file);
+        $row = $v->byFile('driver', $driverId, $rel);
+        if ($row !== null) {
+            return $row;
+        }
+        $p = self::dir() . '/' . basename($file);
+        $c = Chauffeurs::find($driverId);
+        return $v->register('driver', $driverId, (string) ($c['name'] ?? ''), \FCP\Horizon\Domain\VaultCatalog::exists('driver', $doc) ? $doc : 'other', $rel,
+            str_ends_with($file, '.pdf') ? 'application/pdf' : 'image/jpeg', is_file($p) ? (int) filesize($p) : 0, is_file($p) ? (string) hash_file('sha256', $p) : str_repeat('0', 64),
+            ['status' => $status, 'valid_until' => $expires, 'source' => 'driver_app', 'by' => (string) ($c['name'] ?? 'chauffeur'), 'title' => DriverDossier::DOCS[$doc][0] ?? '']);
+    }
+
     /** Envoi du chauffeur : la pièce attend la validation de la Maison. */
     public static function submit(string $driverId, string $doc, string $file, string $expires): ?array
     {
-        return Chauffeurs::updateDoc($driverId, $doc, static function (array $x) use ($file, $expires): array {
+        $keep = self::vault() !== null;
+        return Chauffeurs::updateDoc($driverId, $doc, static function (array $x) use ($file, $expires, $driverId, $doc, $keep): array {
             if (($x['pending'] ?? '') !== '' && $x['pending'] !== $file) {
-                self::delete((string) $x['pending']);
+                $old = (string) $x['pending'];
+                if ($keep) {
+                    // Pièce remplacée par le chauffeur avant validation : archivée, pas effacée.
+                    self::file(static function (Vault $v) use ($driverId, $doc, $old): void {
+                        $r = self::vaultRow($v, $driverId, $doc, $old, 'pending', '');
+                        $v->setStatus((string) $r['id'], 'archived', 'chauffeur', '');
+                    });
+                } else {
+                    self::delete($old);
+                }
             }
+            self::file(static fn (Vault $v) => self::vaultRow($v, $driverId, $doc, $file, 'pending', $expires));
             $x['pending'] = $file;
             $x['pending_expires'] = $expires;
             $x['sent_at'] = wp_date('Y-m-d');
@@ -94,12 +146,24 @@ final class DriverDocs
     }
 
     /** Validation (ou refus) par la Maison. */
-    public static function review(string $driverId, string $doc, bool $approve, string $expires): ?array
+    public static function review(string $driverId, string $doc, bool $approve, string $expires, string $by = 'Maison', string $reason = ''): ?array
     {
-        return Chauffeurs::updateDoc($driverId, $doc, static function (array $x) use ($approve, $expires): array {
+        $keep = self::vault() !== null;
+        return Chauffeurs::updateDoc($driverId, $doc, static function (array $x) use ($approve, $expires, $driverId, $doc, $keep, $by, $reason): array {
             $p = (string) ($x['pending'] ?? '');
+            if ($p !== '') {
+                $vu = $expires !== '' ? $expires : (string) ($x['pending_expires'] ?? '');
+                $prev = (string) ($x['file'] ?? '');
+                self::file(static function (Vault $v) use ($driverId, $doc, $p, $prev, $approve, $vu, $by, $reason): void {
+                    if ($approve && $prev !== '' && $prev !== $p) {
+                        self::vaultRow($v, $driverId, $doc, $prev, 'current', ''); // l'ancienne pièce, inscrite si besoin, sera archivée
+                    }
+                    $r = self::vaultRow($v, $driverId, $doc, $p, 'pending', $vu);
+                    $v->setStatus((string) $r['id'], $approve ? 'current' : 'refused', $by, $reason, $vu);
+                });
+            }
             if ($approve && $p !== '') {
-                if (($x['file'] ?? '') !== '' && $x['file'] !== $p) {
+                if (($x['file'] ?? '') !== '' && $x['file'] !== $p && !$keep) {
                     self::delete((string) $x['file']);
                 }
                 $x['file'] = $p;
@@ -109,7 +173,7 @@ final class DriverDocs
                     $x['alerted'] = [];
                 }
                 $x['expires'] = $new;
-            } elseif (!$approve && $p !== '') {
+            } elseif (!$approve && $p !== '' && !$keep) {
                 self::delete($p);
             }
             $x['pending'] = '';

@@ -44,7 +44,7 @@ final class Roles
 
     /** Onglets de la Console et la case qui les ouvre. */
     public const TABS = [
-        'today' => 'fcp_view_today', 'week' => 'fcp_view_planning', 'map' => 'fcp_view_map', 'list' => 'fcp_view_list', 'drivers' => 'fcp_view_drivers', 'clients' => 'fcp_view_clients', 'concierge' => 'fcp_view_concierge', 'partners' => 'fcp_view_partners',
+        'today' => 'fcp_view_today', 'week' => 'fcp_view_planning', 'map' => 'fcp_view_map', 'list' => 'fcp_view_list', 'drivers' => 'fcp_view_drivers', 'clients' => 'fcp_view_clients', 'concierge' => 'fcp_view_concierge', 'partners' => 'fcp_view_partners', 'classeur' => self::DRIVERS,
         'finance' => self::FINANCE, 'selfbill' => self::FINANCE, 'pay' => self::FINANCE,
     ];
 

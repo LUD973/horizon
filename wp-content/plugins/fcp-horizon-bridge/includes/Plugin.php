@@ -150,6 +150,7 @@ final class Plugin
         // Onglet Clients : comptes créés par l'équipe, invitation à Mon espace.
         (new \FCP\Horizon\Console\ClientAccounts($this->config))->register();
         (new \FCP\Horizon\Console\ClientDesk($this->config))->register();
+        (new \FCP\Horizon\Console\VaultDesk($this->config))->register();
         (new \FCP\Horizon\Api\DriverNetwork($this->config))->register();
         (new \FCP\Horizon\Api\DriverEngagement($this->config))->register();
         (new \FCP\Horizon\Console\PartnerHub($this->config))->register();

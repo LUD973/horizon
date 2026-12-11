@@ -1018,7 +1018,8 @@ final class ConsoleController
     {
         $expires = (string) $req->get_param('expires');
         $expires = preg_match('/^\d{4}-\d{2}-\d{2}$/', $expires) ? $expires : '';
-        $c = \FCP\Horizon\Application\DriverDocs::review((string) $req->get_param('id'), (string) $req->get_param('doc'), (string) $req->get_param('action') === 'approve', $expires);
+        $c = \FCP\Horizon\Application\DriverDocs::review((string) $req->get_param('id'), (string) $req->get_param('doc'), (string) $req->get_param('action') === 'approve', $expires,
+            (string) (wp_get_current_user()->display_name ?: 'Maison'), (string) $req->get_param('reason'));
         if ($c === null) {
             return $this->out(['ok' => false, 'message' => 'Chauffeur ou pièce introuvable.'], 404);
         }

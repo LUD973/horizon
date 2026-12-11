@@ -106,6 +106,15 @@ final class AccountEraser
             update_option(Negotiated::OPTION, $neg, false);
         }
         update_option('fcp_erased_' . $m, ['at' => gmdate('c'), 'by' => $by], false); // trace sans donnée personnelle
+        // Classeur : factures, bons et contrats restent le temps légal ; la fin de relation fait courir les durées.
+        try {
+            $v = new Vault($this->config);
+            if ($v->ready()) {
+                $v->endRelation('client', $contactId, wp_date('Y-m-d'), 'suppression du compte (' . $by . ')');
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Classeur : fin de relation client non inscrite', ['error' => $e->getMessage()]);
+        }
         Logger::info('Compte client supprimé', ['contact' => $contactId, 'by' => $by]);
         return ['ok' => true];
     }
