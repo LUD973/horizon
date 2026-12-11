@@ -98,6 +98,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'GET', 'callback' => [$this, 'preferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/preferences', ['methods' => 'POST', 'callback' => [$this, 'savePreferences'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/project', ['methods' => 'POST', 'callback' => [$this, 'project'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/venue-request', ['methods' => 'POST', 'callback' => [$this, 'venueRequest'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/book', ['methods' => 'POST', 'callback' => [$this, 'book'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'GET', 'callback' => [$this, 'chat'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/chat', ['methods' => 'POST', 'callback' => [$this, 'chatPost'], 'permission_callback' => $open]);
@@ -1116,6 +1117,100 @@ final class PortalController
             Logger::error('Déclenchement outbox impossible', []);
         }
         return $this->noStore(new WP_REST_Response(['ok' => true, 'reference' => $outcome['reference']], 200));
+    }
+
+    /**
+     * Réservation d'une table chez une adresse partenaire, depuis sa fiche dans Mon espace.
+     * La demande arrive à la Maison (Conciergerie de la Console, comme un projet) et, en copie, au partenaire.
+     * Le partenaire ne reçoit ni le téléphone ni l'e-mail du client : la Maison reste l'interlocuteur.
+     */
+    public function venueRequest(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Reconnectez-vous pour réserver.'], 401));
+        }
+        if (!(new RateLimiter(5))->allow('portal_venue_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        $venueId = (string) $request->get_param('venue');
+        $v = \FCP\Horizon\Domain\PartnerVenues::get($venueId);
+        $c = $this->repo()->findContact($contactId);
+        if ($v === null || $c === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Adresse introuvable.'], 404));
+        }
+        [$errors, $r] = \FCP\Horizon\Domain\PartnerVenues::check($v, (array) $request->get_json_params(), wp_date('Y-m-d'));
+        $phone = (string) ($c['phone'] ?? '') !== '' ? (string) $c['phone'] : (string) $request->get_param('phone');
+        if (strlen(preg_replace('/\D/', '', $phone) ?? '') < 8) {
+            $errors['phone'] = 'Indiquez votre numéro : la Maison vous confirme la table par WhatsApp.';
+        }
+        if ($errors !== []) {
+            return new WP_REST_Response(['ok' => false, 'errors' => $errors], 422);
+        }
+        $lines = \FCP\Horizon\Domain\PartnerVenues::lines($v, $r, false);
+        $guests = $r['adults'] + count($r['children']);
+        $params = [
+            'profile' => 'individual', 'first_name' => (string) ($c['first_name'] ?? ''), 'last_name' => (string) ($c['last_name'] ?? ''),
+            'email' => (string) $c['email'], 'phone' => $phone, 'preferred_channel' => 'whatsapp',
+            'locale' => (string) $request->get_param('locale') === 'en' ? 'en' : 'fr',
+            'category' => 'private', 'subcategory' => 'experience', 'source' => 'espace',
+            'service_date' => $r['date'], 'service_time' => $r['time'],
+            'origin' => $r['chauffeur'] ? $r['pickup'] : 'Réservation de table',
+            'destination' => $v['name'] . ', ' . $v['place'],
+            'passengers' => max(1, min(60, $guests)),
+            'message' => 'Réservation de table · ' . $v['name'] . ($v['example'] ? ' (adresse d’exemple)' : '') . '. ' . implode('. ', $lines) . '. (Demande envoyée depuis Mon espace.)',
+            'consent_processing' => true, // demande envoyée par le client connecté, après la mention affichée sous le bouton
+        ];
+        $result = (new EnquiryValidator())->validate($params);
+        if (!$result->isValid()) {
+            return new WP_REST_Response(['ok' => false, 'errors' => $result->errors()], 422);
+        }
+        try {
+            $outcome = EnquiryServiceFactory::make($this->config)->submit($result->input(), [
+                'ip' => $this->clientIp(), 'request_id' => wp_generate_uuid4(), 'fiche_base' => admin_url('admin.php?page=fcp-horizon-enquiry&ref='),
+            ]);
+        } catch (\Throwable $e) {
+            Logger::error('Réservation de table impossible', ['error' => $e->getMessage()]);
+            return new WP_REST_Response(['ok' => false, 'message' => 'Votre demande n’a pas pu être envoyée. Réessayez, ou écrivez-nous sur WhatsApp.'], 503);
+        }
+        $this->notifyVenue($v, $r, (string) ($c['first_name'] ?? ''), (string) ($c['last_name'] ?? ''), (string) $outcome['reference']);
+        try {
+            wp_schedule_single_event(time(), 'fcp_horizon_process_outbox_now');
+            if (function_exists('spawn_cron')) {
+                spawn_cron();
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Déclenchement outbox impossible', []);
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'reference' => $outcome['reference'], 'summary' => $lines, 'partnerCopy' => true], 200));
+    }
+
+    /** Copie de la demande au partenaire (adresse d'exemple : à la Maison, marquée « copie partenaire »). */
+    private function notifyVenue(array $v, array $r, string $first, string $last, string $ref): void
+    {
+        try {
+            $brevo = new BrevoClient($this->config);
+            $internal = $this->config->get('FCP_MAIL_INTERNAL') !== '' ? $this->config->get('FCP_MAIL_INTERNAL') : (string) get_option('admin_email');
+            $to = $v['email'] !== '' ? (string) $v['email'] : $internal;
+            if (!$brevo->isConfigured() || $to === '' || $this->config->get('FCP_MAIL_FROM') === '') {
+                return;
+            }
+            $guest = trim(\FCP\Horizon\Support\PersonName::first($first) . ' ' . mb_substr($last, 0, 1) . ($last !== '' ? '.' : ''));
+            $lines = \FCP\Horizon\Domain\PartnerVenues::lines($v, $r, true);
+            $html = \FCP\Horizon\Support\EmailLayout::wrap(
+                ($v['email'] === '' ? '<p style="font-size:12px;color:#7A5C2B;margin:0 0 14px">Copie partenaire · adresse d’exemple : voici ce que recevra l’établissement.</p>' : '')
+                . '<p style="font-size:20px;margin:0 0 6px">Nouvelle demande de table</p><p style="margin:0 0 16px;color:#555">' . esc_html($v['name']) . ' · référence ' . esc_html($ref) . '</p>'
+                . '<p style="margin:0 0 6px"><b>Client de la Maison :</b> ' . esc_html($guest) . '</p>'
+                . '<ul style="margin:0 0 16px;padding-left:18px;line-height:1.6">' . implode('', array_map(static fn ($l) => '<li>' . esc_html($l) . '</li>', $lines)) . '</ul>'
+                . '<p style="margin:0 0 6px">Merci de confirmer la disponibilité à la Maison. French Class Prestige reste l’interlocuteur du client et vous confirme son arrivée.</p>',
+                'Partenaires', 'fr'
+            );
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), 'French Class Prestige', $to,
+                ($v['email'] === '' ? '[Copie partenaire · exemple] ' : '') . 'Demande de table · ' . $v['name'] . ' · ' . $r['date'] . ' ' . $r['time'] . ' · ' . ($r['adults'] + count($r['children'])) . ' pers.',
+                $html, implode("\n", $lines));
+        } catch (\Throwable $e) {
+            Logger::error('Copie partenaire non envoyée', ['error' => $e->getMessage()]);
+        }
     }
 
     /** Programmes en marque blanche du compte (coordinateur) : liste, ou tableau de bord d'un programme avec ?id=. */

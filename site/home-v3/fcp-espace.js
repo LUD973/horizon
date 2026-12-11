@@ -378,6 +378,24 @@
     '#fcp-espace .es-fiche-gift{background:#0B1F3A;color:#F6F1E7;border:1px solid #C6A15B;border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:6px}',
     '#fcp-espace .es-fiche-gift .t{font-family:"Cormorant Garamond",serif;font-size:24px;line-height:1.2}',
     '#fcp-espace .es-fiche{max-width:760px;margin:0 auto}',
+    '#fcp-espace .es-tb{display:flex;flex-direction:column;gap:22px;max-width:640px;margin:0 auto}',
+    '#fcp-espace .es-tbs{display:flex;flex-direction:column;gap:10px}',
+    '#fcp-espace .es-tbs .es-k8{margin:0}',
+    '#fcp-espace .es-tbs .es-chips{display:flex;flex-wrap:wrap;gap:8px}',
+    '#fcp-espace .es-times .es-chip{min-width:72px}',
+    '#fcp-espace .es-tbl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted,#5b6472)}',
+    '#fcp-espace .es-tbl input,#fcp-espace .es-tbl textarea,#fcp-espace .es-tb select{font:inherit;font-size:16px;color:var(--navy);padding:12px;border:1px solid rgba(11,31,58,.22);border-radius:6px;background:#fff}',
+    '#fcp-espace .es-step{display:inline-flex;align-items:center;gap:12px}',
+    '#fcp-espace .es-step button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(11,31,58,.3);background:#fff;font-size:18px;color:var(--navy);cursor:pointer}',
+    '#fcp-espace .es-step button[disabled]{opacity:.35;cursor:default}',
+    '#fcp-espace .es-step b{min-width:18px;text-align:center;font-weight:500}',
+    '#fcp-espace .es-tb input[type=checkbox]{width:22px;height:22px;accent-color:#0B1F3A}',
+    '#fcp-espace .es-tbsum{position:sticky;bottom:76px;background:#0B1F3A;color:#F6F1E7;border:1px solid #C6A15B;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(5,14,31,.25)}',
+    '#fcp-espace .es-tbsum .t{font-family:"Cormorant Garamond",serif;font-size:20px;line-height:1.2}',
+    '#fcp-espace .es-tb label.es-li{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--navy);text-align:left}',
+    '#fcp-espace .es-tb label.es-li .es-meta{text-transform:none;letter-spacing:0}',
+    '#fcp-espace .es-tbsum{position:sticky;bottom:76px;padding:12px 14px!important;gap:6px!important}',
+    '#fcp-espace .es-tbsum .t{font-size:17px!important}',
   ].join('\n');
 
   var ICONS = {
@@ -1186,19 +1204,22 @@
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^\/]*$/, '') : ''; })();
   var ADDR_DEST = [['', 'Toutes'], ['fr', 'Paris et France'], ['br', 'Brésil'], ['an', 'Antilles'], ['gy', 'Guyane']];
   var ADDR = [
-    { id: 'table', lat: 48.858, lng: 2.294, dest: 'fr', ex: true, cat: 'Table', name: 'Le Belvédère', place: 'Paris 7e · vue sur la Seine', img: 'table-seine.jpg',
+    { id: 'table', lat: 48.858, lng: 2.294, dest: 'fr', ex: true, cat: 'Table', name: 'Le Belvédère', to: 'au Belvédère', place: 'Paris 7e · vue sur la Seine', img: 'table-seine.jpg',
       gift: 'Une table près des fenêtres et une coupe de champagne à l’arrivée.', how: 'Réservation par la Maison, trajet aller-retour compris.',
       // Fiche complète (modèle pour les partenaires : ce qu'ils fournissent, ce que le client découvre).
       fiche: {
         intro: ['Au dernier étage d’un immeuble haussmannien du quai Branly, Le Belvédère sert une cuisine de saison face à la tour Eiffel.',
           'Une salle intimiste d’une vingtaine de tables, de grandes baies ouvertes sur la Seine, un service qui sait se faire discret. L’adresse des dîners qui comptent.'],
         offers: [
-          { t: 'Dîner avec vue', who: 'Pour deux', d: 'Table près des fenêtres, coupe de champagne à l’arrivée, chauffeur aller-retour en Classe Business ou First.' },
-          { t: 'Soirée de demande en mariage', who: 'Pour deux', d: 'La table la plus discrète, fleurs et dessert personnalisé en accord avec le chef, chauffeur First. Photographe sur demande.' },
-          { t: 'Déjeuner d’affaires', who: 'Jusqu’à 8 convives', d: 'Salon privé, menu servi en 1 h 15, chauffeurs pour vos invités, une seule facture pour la société.' }
+          { k: 'vue', t: 'Dîner avec vue', who: 'Pour deux', d: 'Table près des fenêtres, coupe de champagne à l’arrivée, chauffeur aller-retour en Classe Business ou First.' },
+          { k: 'mariage', t: 'Soirée de demande en mariage', who: 'Pour deux', d: 'La table la plus discrète, fleurs et dessert personnalisé en accord avec le chef, chauffeur First. Photographe sur demande.' },
+          { k: 'affaires', t: 'Déjeuner d’affaires', who: 'Jusqu’à 8 convives', d: 'Salon privé, menu servi en 1 h 15, chauffeurs pour vos invités, une seule facture pour la société.' }
         ],
         info: [['Situation', 'Paris 7e, quai Branly, face à la tour Eiffel'], ['Accès', 'Dépose au pied de l’immeuble, ascenseur jusqu’au dernier étage'],
-          ['Horaires', 'Déjeuner 12 h – 14 h, dîner 19 h 30 – 22 h 30, fermé le dimanche'], ['Tenue', 'Élégante'], ['Langues', 'Français, anglais']]
+          ['Horaires', 'Déjeuner 12 h – 14 h, dîner 19 h 30 – 22 h 30, fermé le dimanche'], ['Tenue', 'Élégante'], ['Langues', 'Français, anglais']],
+        // Réservation en ligne (mêmes règles que le serveur : PartnerVenues).
+        book: { venue: 'table', closed: [0], max: 10, services: { dejeuner: ['Déjeuner', '12:00', '13:30'], diner: ['Dîner', '19:30', '22:00'] },
+          formulas: { table: 'Table seule', vue: 'Dîner avec vue', mariage: 'Demande en mariage', affaires: 'Déjeuner d’affaires' } }
       } },
     { id: 'hotel', lat: 48.872, lng: 2.31, dest: 'fr', ex: true, cat: 'Hôtel', name: 'Hôtel des Lumières', place: 'Paris 8e · hôtel particulier', img: '',
       gift: 'Accueil personnalisé et surclassement selon disponibilité.', how: 'Votre chauffeur vous dépose, la réception vous attend par votre nom.' },
@@ -1298,10 +1319,117 @@
       (why || S.geoMsg ? '<p class="es-note" role="status" style="margin:0 8px;font-size:12px;color:var(--gold-t)">' + esc(S.geoMsg || why) + '</p>' : '') +
       '<div class="es-adrs">' + list.map(function (a) { return adrCard(a, false); }).join('') + '</div></div>';
   }
+  /* Réservation d'une table chez une adresse partenaire : formulaire guidé, puis envoi à la Maison et au partenaire. */
+  var TB_DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  function tbOpen(a, formula, fromTrip) {
+    var B = a.fiche.book, t = fromTrip ? myTrips()[0] : null, svc = formula === 'affaires' ? 'dejeuner' : 'diner';
+    var pl = places()[0];
+    S.tb = { venue: B.venue, formula: formula || 'table', date: '', minDate: t && t.from > todayIso() ? t.from : todayIso(), service: svc, time: '', adults: 2, kids: [], highchair: false,
+      occasion: formula === 'mariage' ? 'mariage' : formula === 'affaires' ? 'affaires' : '', window: true, allergies: '', notes: '',
+      chauffeur: true, pickup: (pl && pl.address) || '', back: true, phone: '', err: {}, busy: false, done: null, trip: t ? t.place : '' };
+    S.sec = 'adr'; render(); window.scrollTo(0, 0);
+  }
+  function adrTo(a) { return a.to || ('à ' + a.name); }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function tbSlots(B, svc) {
+    var s = B.services[svc]; if (!s) return [];
+    var out = [], h = +s[1].slice(0, 2) * 60 + +s[1].slice(3), e = +s[2].slice(0, 2) * 60 + +s[2].slice(3);
+    for (; h <= e; h += 15) out.push(('0' + Math.floor(h / 60)).slice(-2) + ':' + ('0' + h % 60).slice(-2));
+    return out;
+  }
+  function tbClosed(B, iso) { if (!iso) return false; var d = new Date(iso + 'T12:00:00'); return B.closed.indexOf(d.getDay()) >= 0; }
+  function tbQuickDays(B, min) {
+    var out = [], d = new Date(min + 'T12:00:00');
+    for (var i = 0; out.length < 5 && i < 14; i++) {
+      var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      if (B.closed.indexOf(d.getDay()) < 0) out.push([iso, (iso === todayIso() ? 'Aujourd’hui' : TB_DAYS[d.getDay()] + ' ' + d.getDate())]);
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+  function tbForm(a) {
+    var T = S.tb, B = a.fiche.book, E = T.err || {}, err = function (k) { return E[k] ? '<p class="es-err" role="alert" style="margin:4px 0 0">' + esc(E[k]) + '</p>' : ''; };
+    var chip = function (attr, val, cur, label) { return '<button type="button" class="es-chip" data-' + attr + '="' + esc(val) + '" aria-pressed="' + (cur === val) + '">' + esc(label) + '</button>'; };
+    var step = function (k, n, min, max) { return '<span class="es-step"><button type="button" data-tbstep="' + k + '|-1" aria-label="Moins"' + (n <= min ? ' disabled' : '') + '>−</button><b>' + n + '</b><button type="button" data-tbstep="' + k + '|1" aria-label="Plus"' + (n >= max ? ' disabled' : '') + '>+</button></span>'; };
+    if (T.done) {
+      return '<div class="es-pg" style="display:flex;flex-direction:column;gap:16px;text-align:center;align-items:center;padding-top:40px">' +
+        '<span style="width:56px;height:56px;border-radius:50%;border:1px solid #C6A15B;display:flex;align-items:center;justify-content:center;color:#C6A15B;font-size:26px">✓</span>' +
+        '<h1 style="margin:0">Votre demande est envoyée</h1><p class="es-note" style="margin:0">À la Maison et ' + esc(adrTo(a)) + ' · référence ' + esc(T.done.reference) + '</p>' +
+        '<div class="es-card" style="text-align:left;width:100%;gap:6px">' + (T.done.summary || []).map(function (l) { return '<span style="font-size:14px">' + esc(l) + '</span>'; }).join('') + '</div>' +
+        '<p style="margin:0;font-size:15px;line-height:1.55">La Maison vérifie la table avec l’établissement et vous confirme l’heure par WhatsApp' + (T.chauffeur ? ', avec votre chauffeur' : '') + '.</p>' +
+        '<button type="button" class="es-btn ghost" data-act="tbclose">Retour à la fiche</button></div>';
+    }
+    var guests = T.adults + T.kids.length, slots = tbSlots(B, T.service), closed = tbClosed(B, T.date);
+    var h = '<div class="es-pg es-tb">' + '<button type="button" class="es-back" data-act="tbclose">‹ ' + esc(a.name) + '</button>' +
+      '<h1 style="margin:6px 0 2px">Réserver une table</h1><p class="es-note" style="margin:0 0 6px">' + esc(a.name) + ' · ' + esc(a.place) + (T.trip ? ' · pendant votre séjour à ' + esc(T.trip) : '') + '</p>';
+    h += '<div class="es-tbs"><span class="es-k8">La formule</span><div class="es-chips">' + Object.keys(B.formulas).map(function (k) { return chip('tbformula', k, T.formula, B.formulas[k]); }).join('') + '</div></div>';
+    h += '<div class="es-tbs"><span class="es-k8">Le jour</span><div class="es-chips">' + tbQuickDays(B, T.minDate).map(function (d) { return chip('tbdate', d[0], T.date, d[1]); }).join('') + '</div>' +
+      '<label class="es-tbl">Ou une autre date<input type="date" data-tbin="date" min="' + T.minDate + '" value="' + esc(T.date) + '"></label>' +
+      (closed ? '<p class="es-err" role="alert" style="margin:4px 0 0">' + esc(a.name) + ' est fermé ce jour-là. Choisissez un autre jour.</p>' : '') + err('date') + '</div>';
+    h += '<div class="es-tbs"><span class="es-k8">Le service et l’heure</span><div class="es-seg" role="group" style="margin:0">' + Object.keys(B.services).map(function (k) { return '<button type="button" data-tbsvc="' + k + '" aria-pressed="' + (T.service === k) + '">' + esc(B.services[k][0]) + '</button>'; }).join('') + '</div>' +
+      '<div class="es-chips es-times">' + slots.map(function (s) { return chip('tbtime', s, T.time, s.replace(':', ' h ')); }).join('') + '</div>' + err('service') + err('time') + '</div>';
+    h += '<div class="es-tbs"><span class="es-k8">Les convives</span><div class="es-list">' +
+      '<div class="es-li"><span>Adultes</span>' + step('adults', T.adults, 1, B.max) + '</div>' +
+      '<div class="es-li"><span style="display:flex;flex-direction:column"><span>Enfants</span><span class="es-meta" style="font-size:12px">Moins de 18 ans</span></span>' + step('kids', T.kids.length, 0, Math.min(8, B.max - T.adults)) + '</div>' +
+      T.kids.map(function (age, i) { return '<div class="es-li"><span class="es-meta">Âge de l’enfant ' + (i + 1) + '</span><select data-tbage="' + i + '">' + ['<option value="">Âge…</option>'].concat(Array.apply(null, Array(18)).map(function (_, n) { return '<option value="' + n + '"' + (age === n ? ' selected' : '') + '>' + (n === 0 ? 'Moins d’un an' : n + ' an' + (n > 1 ? 's' : '')) + '</option>'; })).join('') + '</select></div>'; }).join('') +
+      (T.kids.some(function (x) { return x !== null && x < 4; }) ? '<label class="es-li" style="cursor:pointer"><span>Chaise haute</span><input type="checkbox" data-tbck="highchair"' + (T.highchair ? ' checked' : '') + '></label>' : '') +
+      '</div>' + (guests >= B.max ? '<p class="es-note" style="margin:4px 0 0;font-size:12px">Au-delà de ' + B.max + ' personnes, la Maison organise un salon privé : écrivez-nous.</p>' : '') + err('adults') + err('children') + '</div>';
+    h += '<div class="es-tbs"><span class="es-k8">L’occasion</span><div class="es-chips">' + [['', 'Aucune'], ['anniversaire', 'Anniversaire'], ['mariage', 'Demande en mariage'], ['affaires', 'Affaires'], ['fete', 'Autre célébration']].map(function (o) { return chip('tbocc', o[0], T.occasion, o[1]); }).join('') + '</div>' +
+      '<label class="es-li" style="cursor:pointer;margin-top:8px;border:0;padding:0 8px"><span>Près des fenêtres, si possible</span><input type="checkbox" data-tbck="window"' + (T.window ? ' checked' : '') + '></label>' +
+      '<label class="es-tbl">Allergies ou régimes (facultatif)<input data-tbin="allergies" maxlength="300" value="' + esc(T.allergies) + '" placeholder="Ex. sans gluten, allergie aux fruits à coque"></label>' +
+      '<label class="es-tbl">Une précision pour la Maison (facultatif)<textarea data-tbin="notes" maxlength="500" rows="2" placeholder="Ex. surprise, fleurs, gâteau d’anniversaire">' + esc(T.notes) + '</textarea></label></div>';
+    h += '<div class="es-tbs"><span class="es-k8">Votre chauffeur</span><label class="es-li" style="cursor:pointer"><span style="display:flex;flex-direction:column"><span>Avec un chauffeur de la Maison</span><span class="es-meta" style="font-size:12px">Il vous dépose et vous attend, la soirée sans contrainte</span></span><input type="checkbox" data-tbck="chauffeur"' + (T.chauffeur ? ' checked' : '') + '></label>' +
+      (T.chauffeur ? '<label class="es-tbl">Où vous prend-il ?<input data-tbin="pickup" maxlength="160" value="' + esc(T.pickup) + '" placeholder="Adresse, hôtel…" autocomplete="street-address"></label>' + err('pickup') +
+        (places().length > 1 ? '<div class="es-chips">' + places().slice(0, 4).map(function (p) { return '<button type="button" class="es-chip" data-tbpick="' + esc(p.address) + '" aria-pressed="' + (T.pickup === p.address) + '">' + esc(p.label || p.address) + '</button>'; }).join('') + '</div>' : '') +
+        '<label class="es-li" style="cursor:pointer;border:0;padding:0 8px"><span>Retour compris</span><input type="checkbox" data-tbck="back"' + (T.back ? ' checked' : '') + '></label>' : '') + '</div>';
+    if (!(S.me && S.me.contact && S.me.contact.has_phone)) h += '<div class="es-tbs"><label class="es-tbl">Votre téléphone (WhatsApp), pour la confirmation<input data-tbin="phone" type="tel" value="' + esc(T.phone) + '" placeholder="+33 6 …"></label>' + err('phone') + '</div>';
+    var d = T.date ? new Date(T.date + 'T12:00:00') : null;
+    var sum = [d ? TB_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getMonth()] : 'Jour à choisir', T.time ? T.time.replace(':', ' h ') : 'heure à choisir',
+      T.adults + ' adulte' + (T.adults > 1 ? 's' : '') + (T.kids.length ? ', ' + T.kids.length + ' enfant' + (T.kids.length > 1 ? 's' : '') : ''), B.formulas[T.formula]];
+    h += '<div class="es-tbsum"><span class="es-k" style="color:#C6A15B">Votre demande</span><span class="t">' + esc(sum.join(' · ')) + '</span>' + (T.chauffeur ? '<span class="es-meta" style="color:rgba(246,241,231,.75)">Avec chauffeur' + (T.back ? ', aller et retour' : ', aller simple') + '</span>' : '') +
+      (E._ ? '<p class="es-err" role="alert" style="margin:0;color:#F3B7AD">' + esc(E._) + '</p>' : '') +
+      '<button type="button" class="es-btn" data-act="tbsend" style="background:#C6A15B;border-color:#C6A15B;color:#0B1F3A"' + (T.busy ? ' disabled' : '') + '>' + (T.busy ? 'Envoi…' : 'Envoyer ma demande') + '</button>' +
+      '</div><p class="es-note" style="margin:-8px 0 0;font-size:12px">Votre demande est transmise à la Maison et ' + esc(adrTo(a)) + '. L’établissement reçoit votre prénom et l’initiale de votre nom, jamais vos coordonnées : la Maison reste votre interlocutrice.</p></div>';
+    return h;
+  }
+  function tbSend(a) {
+    var T = S.tb, B = a.fiche.book, E = {};
+    if (!T.date) E.date = 'Choisissez un jour.'; else if (tbClosed(B, T.date)) E.date = a.name + ' est fermé ce jour-là.';
+    if (!T.time) E.time = 'Choisissez une heure.';
+    if (T.kids.some(function (x) { return x === null; })) E.children = 'Indiquez l’âge de chaque enfant.';
+    if (T.chauffeur && T.pickup.trim().length < 4) E.pickup = 'Indiquez l’adresse où votre chauffeur vous prend.';
+    T.err = E;
+    if (Object.keys(E).length) { render(); var f = document.querySelector('#fcp-espace .es-err'); if (f) f.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    T.busy = true; render();
+    api('venue-request', { method: 'POST', body: { venue: T.venue, formula: T.formula, date: T.date, service: T.service, time: T.time, adults: T.adults, children: T.kids, highchair: T.highchair,
+      occasion: T.occasion, window: T.window, allergies: T.allergies, notes: T.notes, chauffeur: T.chauffeur, pickup: T.pickup, back: T.back, phone: T.phone, locale: CL.en ? 'en' : 'fr' } }).then(function (j) {
+      T.busy = false;
+      if (j && j.ok) { T.done = j; render(); window.scrollTo(0, 0); return; }
+      T.err = (j && j.errors) || { _: (j && j.message) || 'La demande n’a pas pu partir. Réessayez, ou écrivez-nous sur WhatsApp.' }; render();
+    }).catch(function () { T.busy = false; T.err = { _: 'Connexion interrompue. Réessayez.' }; render(); });
+  }
+  function tbClick(t, a) {
+    var T = S.tb; if (!T) return false;
+    var d = t.dataset;
+    if (d.tbformula) { T.formula = d.tbformula; if (d.tbformula === 'affaires') { T.service = 'dejeuner'; T.occasion = 'affaires'; T.time = ''; } else if (d.tbformula !== 'table') { if (T.service !== 'diner') T.time = ''; T.service = 'diner'; if (d.tbformula === 'mariage') T.occasion = 'mariage'; } }
+    else if (d.tbdate) { T.date = d.tbdate; T.err.date = ''; }
+    else if (d.tbsvc) { if (T.service !== d.tbsvc) T.time = ''; T.service = d.tbsvc; }
+    else if (d.tbtime) { T.time = d.tbtime; T.err.time = ''; }
+    else if (d.tbocc !== undefined && t.hasAttribute('data-tbocc')) T.occasion = d.tbocc;
+    else if (d.tbpick) T.pickup = d.tbpick;
+    else if (d.tbstep) {
+      var p = d.tbstep.split('|'), B = a.fiche.book, n = +p[1];
+      if (p[0] === 'adults') T.adults = Math.max(1, Math.min(B.max - T.kids.length, T.adults + n));
+      else if (n > 0 && T.adults + T.kids.length < B.max) T.kids.push(null); else if (n < 0) T.kids.pop();
+    } else return false;
+    render(); return true;
+  }
+
   /* Fiche d'une adresse : présentation, attention de la Maison, formules, informations pratiques. */
   function secAdr() {
     var a = ADDR.filter(function (x) { return x.id === S.adrId; })[0];
     if (!a || !a.fiche) { S.sec = 'home'; return ''; }
+    if (S.tb && S.tb.venue === (a.fiche.book || {}).venue) return tbForm(a);
     var F = a.fiche, tl = myTrips(), t = tl[0];
     var ask = function (what) { return wa('Bonjour, je souhaite réserver ' + what + ' au ' + a.name + (a.ex ? ' (adresse d’exemple vue dans mon espace)' : '') + '.' + (t ? ' Mon séjour : ' + t.place + ', à partir du ' + fmtDay(t.from) + '.' : '')); };
     var h = '<div class="es-fiche">' +
@@ -1314,13 +1442,13 @@
       '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8" style="margin:0">Les formules de la Maison</span>' + F.offers.map(function (o) {
         return '<div class="es-card" style="gap:6px"><div class="es-row"><span style="font-family:\'Cormorant Garamond\',serif;font-size:22px;line-height:1.15">' + esc(o.t) + '</span><span class="es-meta" style="font-size:12px;white-space:nowrap">' + esc(o.who) + '</span></div>' +
           '<span style="font-size:14px;line-height:1.55">' + esc(o.d) + '</span><div class="es-row" style="margin-top:4px"><span class="es-meta" style="font-size:12px">Sur demande</span>' +
-          '<a class="es-link" style="color:var(--gold-t);font-size:13px" target="_blank" rel="noopener" href="' + ask('la formule « ' + o.t + ' »') + '">Choisir cette formule ›</a></div></div>';
+          (F.book ? '<button type="button" class="es-link" style="color:var(--gold-t);font-size:13px" data-act="tbopen" data-v="' + esc(o.k) + '">Choisir cette formule ›</button>' : '<a class="es-link" style="color:var(--gold-t);font-size:13px" target="_blank" rel="noopener" href="' + ask('la formule « ' + o.t + ' »') + '">Choisir cette formule ›</a>') + '</div></div>';
       }).join('') + '</div>' +
       '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8" style="margin:0">Informations pratiques</span><div class="es-list">' + F.info.map(function (r) {
         return '<div class="es-li" style="align-items:flex-start;gap:16px"><span class="es-meta" style="flex:0 0 92px">' + esc(r[0]) + '</span><span style="text-align:right">' + esc(r[1]) + '</span></div>';
       }).join('') + '</div></div>' +
-      '<div style="display:flex;flex-direction:column;gap:10px"><a class="es-main-btn" target="_blank" rel="noopener" href="' + ask('une table') + '">Réserver avec la Maison</a>' +
-      (t ? '<a class="es-btn ghost" style="text-align:center" target="_blank" rel="noopener" href="' + wa('Bonjour, je souhaite ajouter ' + a.name + ' à mon séjour : ' + t.place + ', à partir du ' + fmtDay(t.from) + '.') + '">Ajouter à mon séjour · ' + esc(t.place) + '</a>' : '') +
+      '<div style="display:flex;flex-direction:column;gap:10px">' + (F.book ? '<button type="button" class="es-main-btn" data-act="tbopen" data-v="table">Réserver une table</button>' : '<a class="es-main-btn" target="_blank" rel="noopener" href="' + ask('une table') + '">Réserver avec la Maison</a>') +
+      (t ? (F.book ? '<button type="button" class="es-btn ghost" data-act="tbopen" data-v="table" data-trip="1">Ajouter à mon séjour · ' + esc(t.place) + '</button>' : '<a class="es-btn ghost" style="text-align:center" target="_blank" rel="noopener" href="' + wa('Bonjour, je souhaite ajouter ' + a.name + ' à mon séjour : ' + t.place + ', à partir du ' + fmtDay(t.from) + '.') + '">Ajouter à mon séjour · ' + esc(t.place) + '</a>') : '') +
       '<p class="es-note" style="margin:0;font-size:12px;text-align:center">La Maison confirme la table, l’attention et le chauffeur, puis vous envoie le détail.</p></div>' +
       '</div></div>';
     return h;
@@ -2418,9 +2546,10 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-adr],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-adr],[data-tbformula],[data-tbdate],[data-tbsvc],[data-tbtime],[data-tbocc],[data-tbpick],[data-tbstep],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
-    if (t && t.dataset.adr) { S.adrId = t.dataset.adr; S.sec = 'adr'; render(); window.scrollTo(0, 0); return; }
+    if (t && t.dataset.adr) { S.adrId = t.dataset.adr; S.tb = null; S.sec = 'adr'; render(); window.scrollTo(0, 0); return; }
+    if (S.sec === 'adr' && S.tb) { var aT = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aT && tbClick(t, aT)) return; }
     readPj(); readNote(); readBk(); readVc();
     if (t.dataset.again) {
       var src = trips().filter(function (x) { return x.reference === t.dataset.again; })[0]; if (!src) return;
@@ -2527,6 +2656,9 @@
     if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'alltiers') { readBk(); S.bk.allTiers = true; render(); return; }
+    if (act === 'tbopen') { var aO = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aO) tbOpen(aO, t.dataset.v, !!t.dataset.trip); return; }
+    if (act === 'tbclose') { S.tb = null; render(); window.scrollTo(0, 0); return; }
+    if (act === 'tbsend') { var aS = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aS) tbSend(aS); return; }
     if (act === 'adrgeo') { S.adrManual = false; askGeo(false); return; }
     if (act === 'adrdest') { S.adrDest = t.dataset.v || ''; S.geoMsg = ''; S.adrManual = true; S.adrNear = false; render(); var r0 = document.querySelector('#fcp-espace .es-adrs'); if (r0) r0.scrollLeft = 0; return; }
     if (act === 'pdemo-book') { alert(CL.en ? 'Demo: as a partner, your concierge books here for your guests.' : 'Démonstration : en tant que partenaire, votre conciergerie réserve ici pour vos clients.'); return; }
@@ -2658,6 +2790,18 @@
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);
     root.addEventListener('input', onInput);
+    // Réservation de table : champs texte gardés sans redessiner ; cases, listes et date redessinent.
+    root.addEventListener('input', function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute('data-tbin'); if (!k || !S.tb || k === 'date') return;
+      S.tb[k] = e.target.value;
+      if (S.tb.err && S.tb.err[k]) { S.tb.err[k] = ''; var nx = e.target.parentNode && e.target.parentNode.nextElementSibling; if (nx && nx.classList.contains('es-err')) nx.remove(); }
+    });
+    root.addEventListener('change', function (e) {
+      var g = e.target.getAttribute && function (n) { return e.target.getAttribute(n); }; if (!g || !S.tb) return;
+      if (g('data-tbin') === 'date') { S.tb.date = e.target.value; S.tb.err.date = ''; render(); }
+      else if (g('data-tbck')) { S.tb[g('data-tbck')] = !!e.target.checked; render(); }
+      else if (g('data-tbage') !== null) { var v = e.target.value; S.tb.kids[+g('data-tbage')] = v === '' ? null : +v; S.tb.err.children = ''; render(); }
+    });
     root.addEventListener('change', function (e) {
       var n = e.target.name;
       if (S.bk && (n === 'origin' || n === 'destination')) { readBk(); geocode(n); setTimeout(function () { if (S.sugItems && S.sugItems[n] && S.sugItems[n].length && document.activeElement && document.activeElement.name !== n && !(document.activeElement.dataset && document.activeElement.dataset.pick)) { S.sugItems[n] = []; var bx = root.querySelector('[data-sug="' + n + '"]'); if (bx) bx.innerHTML = ''; } }, 250); }

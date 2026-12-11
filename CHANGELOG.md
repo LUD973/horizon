@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.14] — Réserver une table chez une adresse partenaire
+
+- **Mon espace › fiche d'une adresse** : « Réserver une table » ouvre un formulaire guidé (formule, jour, service et heure par créneaux de 15 min, adultes, enfants avec l'âge de chacun, chaise haute si un enfant a moins de 4 ans, occasion, fenêtre, allergies, chauffeur aller ou aller-retour). Jours de fermeture et capacité appliqués côté client et serveur.
+- **Route `/portal/venue-request`** : la demande entre dans la file de la Maison (demande privée, expérience, source espace) et une copie part au partenaire avec le prénom et l'initiale du nom seulement, sans téléphone, e-mail ni adresse de prise en charge. Pour une adresse d'exemple, la copie partenaire arrive à l'adresse interne de la Maison, marquée « [Copie partenaire · exemple] ».
+- Aucune migration.
+
 ## [plugin 0.66.13] — Classeur des pièces (migration 011)
 
 - **Console › Classeur** : toutes les pièces des chauffeurs, clients, sociétés et partenaires, rangées par titulaire ; en cours, en attente, archives, refusées ; journal ; export ZIP du dossier complet ; pièces expirées, bientôt expirées, dossiers incomplets.
