@@ -366,6 +366,18 @@
     '#fcp-espace .es-adr-dest{display:flex;gap:6px;overflow-x:auto;padding:0 8px}',
     '#fcp-espace .es-adr-dest button{flex:0 0 auto;height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;color:inherit;cursor:pointer}',
     '#fcp-espace .es-adr-dest button[aria-pressed="true"]{background:#0B1F3A;border-color:#0B1F3A;color:#F6F1E7}',
+    '#fcp-espace .es-fiche-hero{position:relative;aspect-ratio:4/3;max-height:62vh;width:100%;background:linear-gradient(135deg,#0B1F3A,#1d3459);display:flex;align-items:center;justify-content:center;overflow:hidden}',
+    '#fcp-espace .es-fiche-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}',
+    '#fcp-espace .es-fiche-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,14,31,.35) 0%,rgba(5,14,31,0) 35%,rgba(5,14,31,.82) 100%)}',
+    '#fcp-espace .es-fiche-hero .es-adr-ex{z-index:2;top:16px;left:auto;right:16px}',
+    '#fcp-espace .es-fiche-back{position:absolute;z-index:2;top:12px;left:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(5,14,31,.55);color:#F6F1E7;font-size:22px;cursor:pointer}',
+    '#fcp-espace .es-fiche-t{position:absolute;z-index:2;left:20px;right:20px;bottom:18px;color:#F6F1E7;display:flex;flex-direction:column;gap:4px}',
+    '#fcp-espace .es-fiche-t h1{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:40px;line-height:1.02;margin:0;color:#F6F1E7}',
+    '#fcp-espace .es-fiche-t > span:last-child{font-size:14px;color:rgba(246,241,231,.85)}',
+    '#fcp-espace .es-fiche-intro p{margin:0 0 10px;font-size:16px;line-height:1.65}',
+    '#fcp-espace .es-fiche-gift{background:#0B1F3A;color:#F6F1E7;border:1px solid #C6A15B;border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:6px}',
+    '#fcp-espace .es-fiche-gift .t{font-family:"Cormorant Garamond",serif;font-size:24px;line-height:1.2}',
+    '#fcp-espace .es-fiche{max-width:760px;margin:0 auto}',
   ].join('\n');
 
   var ICONS = {
@@ -1175,7 +1187,19 @@
   var ADDR_DEST = [['', 'Toutes'], ['fr', 'Paris et France'], ['br', 'Brésil'], ['an', 'Antilles'], ['gy', 'Guyane']];
   var ADDR = [
     { id: 'table', lat: 48.858, lng: 2.294, dest: 'fr', ex: true, cat: 'Table', name: 'Le Belvédère', place: 'Paris 7e · vue sur la Seine', img: 'table-seine.jpg',
-      gift: 'Une table près des fenêtres et une coupe de champagne à l’arrivée.', how: 'Réservation par la Maison, trajet aller-retour compris.' },
+      gift: 'Une table près des fenêtres et une coupe de champagne à l’arrivée.', how: 'Réservation par la Maison, trajet aller-retour compris.',
+      // Fiche complète (modèle pour les partenaires : ce qu'ils fournissent, ce que le client découvre).
+      fiche: {
+        intro: ['Au dernier étage d’un immeuble haussmannien du quai Branly, Le Belvédère sert une cuisine de saison face à la tour Eiffel.',
+          'Une salle intimiste d’une vingtaine de tables, de grandes baies ouvertes sur la Seine, un service qui sait se faire discret. L’adresse des dîners qui comptent.'],
+        offers: [
+          { t: 'Dîner avec vue', who: 'Pour deux', d: 'Table près des fenêtres, coupe de champagne à l’arrivée, chauffeur aller-retour en Classe Business ou First.' },
+          { t: 'Soirée de demande en mariage', who: 'Pour deux', d: 'La table la plus discrète, fleurs et dessert personnalisé en accord avec le chef, chauffeur First. Photographe sur demande.' },
+          { t: 'Déjeuner d’affaires', who: 'Jusqu’à 8 convives', d: 'Salon privé, menu servi en 1 h 15, chauffeurs pour vos invités, une seule facture pour la société.' }
+        ],
+        info: [['Situation', 'Paris 7e, quai Branly, face à la tour Eiffel'], ['Accès', 'Dépose au pied de l’immeuble, ascenseur jusqu’au dernier étage'],
+          ['Horaires', 'Déjeuner 12 h – 14 h, dîner 19 h 30 – 22 h 30, fermé le dimanche'], ['Tenue', 'Élégante'], ['Langues', 'Français, anglais']]
+      } },
     { id: 'hotel', lat: 48.872, lng: 2.31, dest: 'fr', ex: true, cat: 'Hôtel', name: 'Hôtel des Lumières', place: 'Paris 8e · hôtel particulier', img: '',
       gift: 'Accueil personnalisé et surclassement selon disponibilité.', how: 'Votre chauffeur vous dépose, la réception vous attend par votre nom.' },
     { id: 'champagne', lat: 49.04, lng: 3.96, dest: 'fr', ex: true, cat: 'Expérience', name: 'Maison Saint-Aubin', place: 'Épernay · Champagne', img: 'champagne.jpg',
@@ -1250,10 +1274,11 @@
     return '<span class="es-adr-mono">' + esc(a.name.replace(/^(Le |La |Les |Hôtel des |Spa |Maison |Château de |Table |Centre spatial et )/, '').charAt(0).toUpperCase()) + '</span>';
   }
   function adrCard(a, demo) {
-    return '<div class="es-adr">' + '<div class="es-adr-img">' + adrImg(a) + (a.ex ? '<span class="es-adr-ex">Exemple</span>' : '') + '</div>' +
+    var open = a.fiche && !demo ? ' data-adr="' + esc(a.id) + '" role="button" tabindex="0" aria-label="Découvrir ' + esc(a.name) + '" style="cursor:pointer"' : '';
+    return '<div class="es-adr">' + '<div class="es-adr-img"' + open + '>' + adrImg(a) + (a.ex ? '<span class="es-adr-ex">Exemple</span>' : '') + '</div>' +
       '<div class="es-adr-b"><span class="es-adr-cat">' + esc(a.cat) + '</span><span class="es-adr-n">' + esc(a.name) + '</span><span class="es-meta">' + esc(a.place) + '</span>' +
       '<span class="es-adr-gift"><b>✦ Votre attention</b>' + esc(a.gift) + '</span><span class="es-meta" style="font-size:12px">' + esc(a.how) + '</span>' +
-      (demo ? '' : '<a class="es-link" style="color:var(--gold-t);font-size:13px" target="_blank" rel="noopener" href="' + wa('Bonjour, je souhaite profiter de l’adresse « ' + a.name + ' »' + (a.ex ? ' (exemple vu dans mon espace)' : '') + '. Pouvez-vous m’en dire plus ?') + '">Demander à la Maison ›</a>') +
+      (demo ? '' : a.fiche ? '<button type="button" class="es-link" data-adr="' + esc(a.id) + '" style="color:var(--gold-t);font-size:13px;align-self:flex-start">Découvrir l’adresse ›</button>' : '<a class="es-link" style="color:var(--gold-t);font-size:13px" target="_blank" rel="noopener" href="' + wa('Bonjour, je souhaite profiter de l’adresse « ' + a.name + ' »' + (a.ex ? ' (exemple vu dans mon espace)' : '') + '. Pouvez-vous m’en dire plus ?') + '">Demander à la Maison ›</a>') +
       '</div></div>';
   }
   function adressesBlock() {
@@ -1272,6 +1297,33 @@
       '<div class="es-adr-dest" role="group" aria-label="Destinations">' + (navigator.geolocation ? '<button type="button" data-act="adrgeo" aria-pressed="' + !!(ctx && ctx.near && S.adrDest === ctx.dest) + '">⌖ Autour de moi</button>' : '') + ADDR_DEST.map(function (d) { return '<button type="button" data-act="adrdest" data-v="' + d[0] + '" aria-pressed="' + ((S.adrDest || '') === d[0]) + '">' + esc(d[1]) + '</button>'; }).join('') + '</div>' +
       (why || S.geoMsg ? '<p class="es-note" role="status" style="margin:0 8px;font-size:12px;color:var(--gold-t)">' + esc(S.geoMsg || why) + '</p>' : '') +
       '<div class="es-adrs">' + list.map(function (a) { return adrCard(a, false); }).join('') + '</div></div>';
+  }
+  /* Fiche d'une adresse : présentation, attention de la Maison, formules, informations pratiques. */
+  function secAdr() {
+    var a = ADDR.filter(function (x) { return x.id === S.adrId; })[0];
+    if (!a || !a.fiche) { S.sec = 'home'; return ''; }
+    var F = a.fiche, tl = myTrips(), t = tl[0];
+    var ask = function (what) { return wa('Bonjour, je souhaite réserver ' + what + ' au ' + a.name + (a.ex ? ' (adresse d’exemple vue dans mon espace)' : '') + '.' + (t ? ' Mon séjour : ' + t.place + ', à partir du ' + fmtDay(t.from) + '.' : '')); };
+    var h = '<div class="es-fiche">' +
+      '<div class="es-fiche-hero">' + adrImg(a) + '<button type="button" class="es-fiche-back" data-sec="home" aria-label="Retour">‹</button>' + (a.ex ? '<span class="es-adr-ex">Exemple</span>' : '') +
+      '<div class="es-fiche-t"><span class="es-adr-cat" style="color:#C6A15B">' + esc(a.cat) + '</span><h1>' + esc(a.name) + '</h1><span>' + esc(a.place) + '</span></div></div>' +
+      '<div class="es-pg" style="display:flex;flex-direction:column;gap:22px">' +
+      (a.ex ? '<div class="es-demo" style="margin:0">Adresse d’exemple : la fiche type d’un partenaire de la Maison.</div>' : '') +
+      '<div class="es-fiche-intro">' + F.intro.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+      '<div class="es-fiche-gift"><span class="es-k" style="color:#C6A15B">✦ L’attention de la Maison</span><span class="t">' + esc(a.gift) + '</span><span class="es-meta" style="color:rgba(246,241,231,.72)">Réservée aux clients de French Class Prestige.</span></div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8" style="margin:0">Les formules de la Maison</span>' + F.offers.map(function (o) {
+        return '<div class="es-card" style="gap:6px"><div class="es-row"><span style="font-family:\'Cormorant Garamond\',serif;font-size:22px;line-height:1.15">' + esc(o.t) + '</span><span class="es-meta" style="font-size:12px;white-space:nowrap">' + esc(o.who) + '</span></div>' +
+          '<span style="font-size:14px;line-height:1.55">' + esc(o.d) + '</span><div class="es-row" style="margin-top:4px"><span class="es-meta" style="font-size:12px">Sur demande</span>' +
+          '<a class="es-link" style="color:var(--gold-t);font-size:13px" target="_blank" rel="noopener" href="' + ask('la formule « ' + o.t + ' »') + '">Choisir cette formule ›</a></div></div>';
+      }).join('') + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8" style="margin:0">Informations pratiques</span><div class="es-list">' + F.info.map(function (r) {
+        return '<div class="es-li" style="align-items:flex-start;gap:16px"><span class="es-meta" style="flex:0 0 92px">' + esc(r[0]) + '</span><span style="text-align:right">' + esc(r[1]) + '</span></div>';
+      }).join('') + '</div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px"><a class="es-main-btn" target="_blank" rel="noopener" href="' + ask('une table') + '">Réserver avec la Maison</a>' +
+      (t ? '<a class="es-btn ghost" style="text-align:center" target="_blank" rel="noopener" href="' + wa('Bonjour, je souhaite ajouter ' + a.name + ' à mon séjour : ' + t.place + ', à partir du ' + fmtDay(t.from) + '.') + '">Ajouter à mon séjour · ' + esc(t.place) + '</a>' : '') +
+      '<p class="es-note" style="margin:0;font-size:12px;text-align:center">La Maison confirme la table, l’attention et le chauffeur, puis vous envoie le détail.</p></div>' +
+      '</div></div>';
+    return h;
   }
   /* Espace partenaire · démonstration (données fictives) : ce que verra un hôtel, une table ou une agence partenaire. */
   function secPdemo() {
@@ -1292,6 +1344,10 @@
       }).join('') + '</div>' +
       '<p class="es-note" style="margin:-8px 0 18px;font-size:12px">Votre réception suit chaque arrivée en direct : chauffeur en route, sur place, client à bord.</p>' +
       '<span class="es-k8" style="margin:0 0 8px">Votre attention, telle que nos clients la voient</span>' + adrCard(H, true) +
+      '<div class="es-card" style="margin-top:18px;gap:8px"><span class="es-k">Votre fiche</span><span style="font-size:14px;line-height:1.55">En touchant votre adresse, nos clients découvrent votre fiche. Vous nous confiez :</span>' +
+      '<div class="es-list">' + [['Vos photos', '3 à 6 images, le lieu et l’ambiance plutôt que la façade'], ['Votre présentation', 'Trois ou quatre lignes sur l’esprit du lieu'], ['L’attention offerte', 'Ce que vous réservez aux clients de la Maison'], ['Les formules', 'Composées avec la Maison : votre lieu, nos chauffeurs, notre service'], ['Les informations pratiques', 'Situation, accès, horaires, tenue, langues parlées']].map(function (x) {
+        return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span>' + esc(x[0]) + '</span><span class="es-meta" style="font-size:12px">' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div>' +
+      '<button type="button" class="es-link" data-adr="table" style="align-self:flex-start;color:var(--gold-t)">Voir une fiche modèle : Le Belvédère ›</button></div>' +
       '<span class="es-k8" style="margin:18px 0 8px">Ce que la Maison apporte à ses partenaires</span><div class="es-list">' + [
         ['Vos clients mis en avant', 'Votre adresse et votre attention présentées aux clients de la Maison.'],
         ['Un accueil à votre image', 'Chauffeurs en tenue, accueil nominatif, véhicules haut de gamme.'],
@@ -2151,7 +2207,7 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home' };
+        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
@@ -2163,6 +2219,7 @@
         else if (S.sec === 'prog') body = '<div class="es-pg" style="padding-bottom:0">' + back('team', 'Équipe') + '</div>' + secProg();
         else if (S.sec === 'profile') body = secProfile();
         else if (S.sec === 'pdemo') body = secPdemo();
+        else if (S.sec === 'adr') body = secAdr();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
         else if (S.sec === 'envies') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>Mes envies</h1>' + secEnvies() + '</div>';
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
@@ -2361,8 +2418,9 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-adr],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
+    if (t && t.dataset.adr) { S.adrId = t.dataset.adr; S.sec = 'adr'; render(); window.scrollTo(0, 0); return; }
     readPj(); readNote(); readBk(); readVc();
     if (t.dataset.again) {
       var src = trips().filter(function (x) { return x.reference === t.dataset.again; })[0]; if (!src) return;
