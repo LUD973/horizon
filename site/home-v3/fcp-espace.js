@@ -345,7 +345,24 @@
     '#fcp-espace .es-inst img{width:48px;height:48px;border-radius:11px;flex:0 0 auto}',
     '#fcp-espace .es-inst .tx{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45}',
     '#fcp-espace .es-inst b{font-weight:500;font-size:14px}',
-    '#fcp-espace .es-inst .x{align-self:flex-start;width:32px;height:32px;border:0;background:transparent;color:rgba(11,31,58,.5);cursor:pointer;font-size:16px}'
+    '#fcp-espace .es-inst .x{align-self:flex-start;width:32px;height:32px;border:0;background:transparent;color:rgba(11,31,58,.5);cursor:pointer;font-size:16px}',
+    '#fcp-espace .es-adrs{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 8px 8px;-webkit-overflow-scrolling:touch}',
+    '#fcp-espace .es-adrs .es-adr{flex:0 0 78%;max-width:300px;scroll-snap-align:start}',
+    '#fcp-espace .es-adr{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}',
+    '#fcp-espace .es-adr-img{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#0B1F3A,#1d3459);display:flex;align-items:center;justify-content:center}',
+    '#fcp-espace .es-adr-img img{width:100%;height:100%;object-fit:cover;display:block}',
+    '#fcp-espace .es-adr-mono{font-family:"Cormorant Garamond",serif;font-size:64px;color:#C6A15B;line-height:1}',
+    '#fcp-espace .es-adr-ex{position:absolute;top:10px;left:10px;background:rgba(11,31,58,.82);color:#F6F1E7;font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:4px 8px;border-radius:3px}',
+    '#fcp-espace .es-adr-b{padding:14px 16px 16px;display:flex;flex-direction:column;gap:5px}',
+    '#fcp-espace .es-adr-cat{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold-t)}',
+    '#fcp-espace .es-adr-n{font-family:"Cormorant Garamond",serif;font-size:22px;line-height:1.1}',
+    '#fcp-espace .es-adr-gift{display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.45;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}',
+    '#fcp-espace .es-adr-gift b{font-weight:500;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-t)}',
+    '#fcp-espace .es-demo{background:#F6F1E7;border:1px dashed #C6A15B;color:#7A5C2B;font-size:12px;padding:8px 12px;border-radius:6px;margin:6px 0 14px}',
+    '#fcp-espace .es-pd-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}',
+    '#fcp-espace .es-pd-kpis div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:2px}',
+    '#fcp-espace .es-pd-kpis b{font-family:"Cormorant Garamond",serif;font-size:28px;font-weight:400;line-height:1}',
+    '#fcp-espace .es-pd-kpis span{font-size:11px;color:var(--muted,#6b6b6b)}',
   ].join('\n');
 
   var ICONS = {
@@ -1141,10 +1158,77 @@
     }
     if (canBook()) h += voiceCard();
     if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
+    h += adressesBlock();
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
     var side = perksCard() + coCard() + selCard() + todo() + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
     return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
+  }
+
+  /* ---------- Les adresses de la Maison : partenaires et attentions réservées aux clients ----------
+     Exemples de présentation (adresses fictives, marquées « Exemple ») en attendant les premiers partenaires.
+     Pour remplacer un visuel : déposer l'image dans site/home-v3/img/adresses/ et changer « img ». */
+  var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^\/]*$/, '') : ''; })();
+  var ADDR = [
+    { id: 'table', ex: true, cat: 'Table', name: 'Le Belvédère', place: 'Paris 7e · vue sur la Seine', img: 'table-seine.jpg',
+      gift: 'Une table près des fenêtres et une coupe de champagne à l’arrivée.', how: 'Réservation par la Maison, trajet aller-retour compris.' },
+    { id: 'hotel', ex: true, cat: 'Hôtel', name: 'Hôtel des Lumières', place: 'Paris 8e · hôtel particulier', img: '',
+      gift: 'Accueil personnalisé et surclassement selon disponibilité.', how: 'Votre chauffeur vous dépose, la réception vous attend par votre nom.' },
+    { id: 'champagne', ex: true, cat: 'Expérience', name: 'Maison Saint-Aubin', place: 'Épernay · Champagne', img: 'champagne.jpg',
+      gift: 'Visite privée des caves et dégustation de trois cuvées.', how: 'Journée avec chauffeur au départ de Paris.' },
+    { id: 'chateau', ex: true, cat: 'Escapade', name: 'Château de Valmont', place: 'Val de Loire', img: 'chateau.jpg',
+      gift: 'Ouverture privée des jardins en fin de journée.', how: 'Journée ou week-end, transport et réservation par la Maison.' },
+    { id: 'spa', ex: true, cat: 'Bien-être', name: 'Spa Rive Gauche', place: 'Paris 6e', img: '',
+      gift: 'Un soin de 30 minutes offert pour tout soin réservé.', how: 'Votre chauffeur vous attend à la sortie.' }
+  ];
+  function adrImg(a) {
+    if (a.img && BASE) return '<img src="' + esc(BASE + 'img/adresses/' + a.img) + '" alt="" loading="lazy">';
+    return '<span class="es-adr-mono">' + esc(a.name.replace(/^(Le |La |Les |Hôtel des |Spa |Maison |Château de )/, '').charAt(0)) + '</span>';
+  }
+  function adrCard(a, demo) {
+    return '<div class="es-adr">' + '<div class="es-adr-img">' + adrImg(a) + (a.ex ? '<span class="es-adr-ex">Exemple</span>' : '') + '</div>' +
+      '<div class="es-adr-b"><span class="es-adr-cat">' + esc(a.cat) + '</span><span class="es-adr-n">' + esc(a.name) + '</span><span class="es-meta">' + esc(a.place) + '</span>' +
+      '<span class="es-adr-gift"><b>✦ Votre attention</b>' + esc(a.gift) + '</span><span class="es-meta" style="font-size:12px">' + esc(a.how) + '</span>' +
+      (demo ? '' : '<a class="es-link" style="color:var(--gold-t);font-size:13px" target="_blank" rel="noopener" href="' + wa('Bonjour, je souhaite profiter de l’adresse « ' + a.name + ' »' + (a.ex ? ' (exemple vu dans mon espace)' : '') + '. Pouvez-vous m’en dire plus ?') + '">Demander à la Maison ›</a>') +
+      '</div></div>';
+  }
+  function adressesBlock() {
+    return '<div style="display:flex;flex-direction:column;gap:10px"><div class="es-row" style="margin:0 8px"><span class="es-k8" style="margin:0">Les adresses de la Maison</span>' +
+      '<button type="button" class="es-link" data-sec="pdemo" style="font-size:12px;color:var(--gold-t)">Vous êtes un établissement ? ›</button></div>' +
+      '<p class="es-note" style="margin:0 8px;font-size:12px">Des lieux choisis par la Maison, avec une attention réservée à ses clients. Aperçu de présentation : nos premières adresses partenaires arrivent.</p>' +
+      '<div class="es-adrs">' + ADDR.map(function (a) { return adrCard(a, false); }).join('') + '</div></div>';
+  }
+  /* Espace partenaire · démonstration (données fictives) : ce que verra un hôtel, une table ou une agence partenaire. */
+  function secPdemo() {
+    var H = ADDR[1], rows = [
+      ['Aujourd’hui · 18:30', 'Aéroport CDG T2E → Hôtel des Lumières', 'M. et Mme Laurent · vol AF 023', 'Chauffeur en route', 'n'],
+      ['Demain · 09:00', 'Hôtel des Lumières → Gare de Lyon', 'Mme Chen · 3 bagages', 'Confirmée', ''],
+      ['Demain · 20:15', 'Hôtel des Lumières → Le Belvédère', 'M. Okafor · aller-retour', 'Confirmée', ''],
+      ['Hier · 22:10', 'Opéra Garnier → Hôtel des Lumières', 'Mme Duval', 'Terminée', 'n']
+    ];
+    var h = '<div class="es-pg">' + '<button type="button" class="es-back" data-sec="home">‹ Mon voyage</button>' +
+      '<div class="es-demo">Démonstration · toutes les données de cet écran sont fictives</div>' +
+      '<span class="es-k8" style="margin:0">Espace partenaire</span><h1 style="margin:4px 0 2px">Hôtel des Lumières</h1><p class="es-note" style="margin:0 0 14px">Exemple de l’espace d’un établissement partenaire de la Maison.</p>' +
+      '<div class="es-pd-kpis"><div><b>12</b><span>trajets ce mois-ci</span></div><div><b>9</b><span>clients accueillis</span></div><div><b>1</b><span>relevé mensuel unique</span></div></div>' +
+      '<button type="button" class="es-main-btn" data-act="pdemo-book">Réserver pour un client</button>' +
+      '<p class="es-note" style="margin:6px 0 18px;font-size:12px">Votre conciergerie réserve en quelques secondes au nom de votre client : transfert, mise à disposition, excursion.</p>' +
+      '<span class="es-k8" style="margin:0 0 8px">Les trajets de vos clients</span><div class="es-list" style="margin-bottom:18px">' + rows.map(function (r) {
+        return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span class="es-meta" style="font-size:12px">' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span><span class="es-meta" style="font-size:12px">' + esc(r[2]) + '</span></span><span class="es-chipst' + (r[4] ? ' n' : '') + '">' + esc(r[3]) + '</span></div>';
+      }).join('') + '</div>' +
+      '<p class="es-note" style="margin:-8px 0 18px;font-size:12px">Votre réception suit chaque arrivée en direct : chauffeur en route, sur place, client à bord.</p>' +
+      '<span class="es-k8" style="margin:0 0 8px">Votre attention, telle que nos clients la voient</span>' + adrCard(H, true) +
+      '<span class="es-k8" style="margin:18px 0 8px">Ce que la Maison apporte à ses partenaires</span><div class="es-list">' + [
+        ['Vos clients mis en avant', 'Votre adresse et votre attention présentées aux clients de la Maison.'],
+        ['Un accueil à votre image', 'Chauffeurs en tenue, accueil nominatif, véhicules haut de gamme.'],
+        ['Un suivi en temps réel', 'Chaque trajet suivi par votre conciergerie, du départ à l’arrivée.'],
+        ['Une seule facture', 'Un relevé mensuel détaillé par client, sans gestion au quotidien.'],
+        ['Un interlocuteur dédié', 'La Maison répond à votre équipe, jour et nuit.']
+      ].map(function (x) { return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span>' + esc(x[0]) + '</span><span class="es-meta" style="font-size:12px">' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div>' +
+      '<div class="es-card" style="margin-top:18px;background:var(--navy,#0B1F3A);color:#F6F1E7;border-color:#C6A15B"><span class="es-k" style="color:#C6A15B">Devenir partenaire</span>' +
+      '<span style="font-family:\'Cormorant Garamond\',serif;font-size:24px;line-height:1.15">Proposez une attention à nos clients, nous vous présentons à eux.</span>' +
+      '<span style="font-size:14px;line-height:1.55;color:rgba(246,241,231,.82)">Un accueil particulier, une table réservée, un surclassement, une expérience que vous seul pouvez offrir. Nous échangeons ensuite sur la meilleure façon de travailler ensemble.</span>' +
+      '<a class="es-btn" style="align-self:flex-start;background:#C6A15B;color:#0B1F3A;border-color:#C6A15B" target="_blank" rel="noopener" href="' + wa('Bonjour, je représente un établissement et je souhaite devenir partenaire de French Class Prestige.') + '">Échanger avec la Maison</a></div></div>';
+    return h;
   }
 
   function tripRow(t) {
@@ -1992,7 +2076,7 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home' };
+        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
@@ -2003,6 +2087,7 @@
         else if (S.sec === 'team') body = secTeam();
         else if (S.sec === 'prog') body = '<div class="es-pg" style="padding-bottom:0">' + back('team', 'Équipe') + '</div>' + secProg();
         else if (S.sec === 'profile') body = secProfile();
+        else if (S.sec === 'pdemo') body = secPdemo();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
         else if (S.sec === 'envies') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>Mes envies</h1>' + secEnvies() + '</div>';
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
@@ -2309,6 +2394,7 @@
     if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'alltiers') { readBk(); S.bk.allTiers = true; render(); return; }
+    if (act === 'pdemo-book') { alert(CL.en ? 'Demo: as a partner, your concierge books here for your guests.' : 'Démonstration : en tant que partenaire, votre conciergerie réserve ici pour vos clients.'); return; }
     if (act === 'ci-email') { S.ci = { mode: 'email', val: '' }; render(); return; }
     if (act === 'ci-phone') { S.ci = { mode: 'phone' }; render(); return; }
     if (act === 'ci-cancel') { S.ci = null; render(); return; }
