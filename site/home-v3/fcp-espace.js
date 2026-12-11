@@ -1252,15 +1252,50 @@
         pl.map(function (p) { return '<div class="es-li"><span>★ ' + esc(p.label) + '</span><span class="v m">' + esc(p.address.length > 32 ? p.address.slice(0, 31) + '…' : p.address) + '</span></div>'; }).join('') +
         (S.dates || []).map(function (d) { var x = d.date.split('-'); return '<div class="es-li"><span>' + esc(d.label) + '</span><span class="v">' + (+x[1]) + ' ' + MONTHS_L[+x[0] - 1] + '</span></div>'; }).join('') + '</div></div>';
     }
-    h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">Mon compte</span><div class="es-list">' +
-      '<div class="es-li"><span>E-mail</span><span class="v m">' + esc(c.email || '') + '</span></div>' +
-      '<div class="es-li"><span>Téléphone</span><span class="v m">' + (c.has_phone ? 'Enregistré' : 'À indiquer lors d’une réservation') + '</span></div>' +
-      '</div></div>' + accountsRow();
+    h += ciRow(c) + accountsRow();
     h += '<button type="button" class="es-link" data-act="logout" style="color:var(--navy);text-decoration:underline;font-size:13px;align-self:center">Se déconnecter</button>';
     if (S.account === 'perso') h += delRow();
     return h + '</div>';
   }
 
+  /* Mes coordonnées : téléphone (immédiat) et e-mail de connexion (code envoyé à la nouvelle adresse). */
+  function ciRow(c) {
+    var en = CL.en, C = S.ci || {}, ed = function (m) { return '<button type="button" class="es-link" data-act="ci-' + m + '" style="color:var(--gold-t);text-decoration:underline;padding:0;font-size:12px">' + (en ? 'Change' : 'Modifier') + '</button>'; };
+    var h = '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (en ? 'My contact details' : 'Mes coordonnées') + '</span><div class="es-list">' +
+      '<div class="es-li"><span style="display:flex;flex-direction:column;gap:2px"><span>' + (en ? 'E-mail · used to sign in' : 'E-mail · sert à vous connecter') + '</span><span class="v m" style="text-align:left">' + esc(c.email || '') + '</span></span>' + (C.mode ? '' : ed('email')) + '</div>' +
+      '<div class="es-li"><span style="display:flex;flex-direction:column;gap:2px"><span>' + (en ? 'Phone (WhatsApp)' : 'Téléphone (WhatsApp)') + '</span><span class="v m" style="text-align:left">' + (c.phone ? esc(c.phone) : (en ? 'Not given yet' : 'Pas encore indiqué')) + '</span></span>' + (C.mode ? '' : ed('phone')) + '</div></div>';
+    if (C.done) h += '<p class="es-note" role="status" style="margin:0 8px;font-size:12px;color:var(--gold-t)">' + esc(C.done) + '</p>';
+    if (C.mode) {
+      var inp = function (name, type, val, ph, ac) { return '<input name="' + name + '" type="' + type + '" value="' + esc(val || '') + '" placeholder="' + esc(ph) + '" autocomplete="' + ac + '"' + (C.err ? ' aria-invalid="true"' : '') + '>'; };
+      h += '<form class="es-card" data-form="ci" novalidate style="gap:10px">';
+      if (C.mode === 'phone') h += '<span class="es-serif" style="font-size:20px">' + (en ? 'New phone number' : 'Nouveau numéro') + '</span><label>' + (en ? 'Phone, with country code if outside France' : 'Téléphone, avec l’indicatif s’il n’est pas français') + inp('ci', 'tel', C.val !== undefined ? C.val : c.phone, '+33 6 …', 'tel') + '</label>';
+      else if (C.mode === 'email') h += '<span class="es-serif" style="font-size:20px">' + (en ? 'New e-mail address' : 'Nouvelle adresse e-mail') + '</span><label>' + (en ? 'New address' : 'Nouvelle adresse') + inp('ci', 'email', C.val, 'prenom@exemple.com', 'email') + '</label><p class="es-note" style="margin:0;font-size:12px">' + (en ? 'We will send a 6-digit code to this address to make sure it is yours. You will then sign in with it.' : 'Nous envoyons un code à 6 chiffres à cette adresse pour vérifier qu’elle est bien à vous. Vous vous connecterez ensuite avec elle.') + '</p>';
+      else h += '<span class="es-serif" style="font-size:20px">' + (en ? 'Confirm your new address' : 'Confirmez votre nouvelle adresse') + '</span><p class="es-note" style="margin:0">' + (en ? 'Enter the code sent to ' : 'Saisissez le code envoyé à ') + '<b>' + esc(C.sent || '') + '</b>.</p><label>' + (en ? '6-digit code' : 'Code à 6 chiffres') + '<input name="ci" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="' + esc(C.val || '') + '"' + (C.err ? ' aria-invalid="true"' : '') + '></label>';
+      if (C.err) h += '<p class="es-err" role="alert">' + esc(C.err) + '</p>';
+      h += '<div class="es-row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px"><button type="submit" class="es-btn"' + (C.busy ? ' disabled' : '') + '>' + (C.busy ? (en ? 'Please wait…' : 'Un instant…') : C.mode === 'email' ? (en ? 'Send the code' : 'Recevoir le code') : C.mode === 'code' ? (en ? 'Confirm' : 'Confirmer') : (en ? 'Save' : 'Enregistrer')) + '</button>' +
+        (C.mode === 'code' ? '<button type="button" class="es-btn ghost" data-act="ci-email">' + (en ? 'Change address' : 'Changer d’adresse') + '</button>' : '') +
+        '<button type="button" class="es-btn ghost" data-act="ci-cancel">' + (en ? 'Cancel' : 'Annuler') + '</button></div>';
+      if (C.mode !== 'phone') h += '<p class="es-note" style="margin:0;font-size:12px">' + (en ? 'Your current address will be notified of the change, for your security.' : 'Pour votre sécurité, votre adresse actuelle sera prévenue du changement.') + '</p>';
+      h += '</form>';
+    }
+    return h + '</div>';
+  }
+  function submitCi(f) {
+    var C = S.ci || {}, v = ((f.querySelector('[name="ci"]') || {}).value || '').trim(), en = CL.en, body;
+    C.val = v;
+    if (C.mode === 'phone') body = { action: 'phone', phone: v };
+    else if (C.mode === 'email') body = { action: 'email-start', email: v };
+    else body = { action: 'email-confirm', code: v };
+    C.busy = true; C.err = ''; S.ci = C; render();
+    api('contact-info', { method: 'POST', body: body }).then(function (j) {
+      C.busy = false;
+      if (!j || !j.ok) { C.err = (j && j.message) || (en ? 'Please try again.' : 'Réessayez.'); S.ci = C; render(); return; }
+      if (C.mode === 'phone') { S.me.contact.phone = j.phone; S.me.contact.has_phone = true; S.ci = { done: en ? 'Phone number updated.' : 'Numéro enregistré.' }; }
+      else if (C.mode === 'email') { S.ci = { mode: 'code', sent: j.sent, val: '' }; }
+      else { S.me.contact.email = j.email; S.email = j.email; S.ci = { done: en ? 'Address updated. Sign in with it from now on.' : 'Adresse modifiée. Vous vous connecterez désormais avec elle.' }; }
+      render();
+    }).catch(function () { C.busy = false; C.err = en ? 'Connection lost. Please try again.' : 'Connexion interrompue. Réessayez.'; S.ci = C; render(); });
+  }
   /* Mes comptes : personnel et professionnel(s), séparés (trajets, reçus, factures) ; on passe de l'un à l'autre. */
   var DEPS = [['direction', 'Direction générale'], ['administration', 'Administration'], ['sales', 'Commercial'], ['marketing', 'Marketing'], ['communication', 'Communication'], ['hr', 'Ressources humaines'], ['purchasing', 'Achats'], ['other', 'Autre']];
   // Supprimer mon compte : ce qui est effacé, ce que la loi oblige à garder, puis confirmation écrite.
@@ -2274,6 +2309,9 @@
     if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'alltiers') { readBk(); S.bk.allTiers = true; render(); return; }
+    if (act === 'ci-email') { S.ci = { mode: 'email', val: '' }; render(); return; }
+    if (act === 'ci-phone') { S.ci = { mode: 'phone' }; render(); return; }
+    if (act === 'ci-cancel') { S.ci = null; render(); return; }
     if (act === 'delopen') { set({ delOpen: true, delErr: '', delWord: '' }); return; }
     if (act === 'delcancel') { set({ delOpen: false, delErr: '' }); return; }
     if (act === 'delgo') {
@@ -2319,6 +2357,7 @@
     e.preventDefault();
     if (f.dataset.form === 'book') { checkBk(); return; }
     if (f.dataset.form === 'addco') { submitAddCo(f); return; }
+    if (f.dataset.form === 'ci') { submitCi(f); return; }
     if (f.dataset.form === 'project') {
       readPj();
       var P = S.pj, E = {};

@@ -117,6 +117,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/delete-account', ['methods' => 'POST', 'callback' => [$this, 'deleteAccount'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/recommend', ['methods' => 'GET', 'callback' => [$this, 'recommend'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/referrer', ['methods' => 'GET', 'callback' => [$this, 'referrer'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/contact-info', ['methods' => 'POST', 'callback' => [$this, 'contactInfo'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/company-profile', ['methods' => 'POST', 'callback' => [$this, 'companyProfile'], 'permission_callback' => $open]);
     }
 
@@ -683,7 +684,7 @@ final class PortalController
         return $this->noStore(new WP_REST_Response([
             'ok'       => true,
             'features' => ['book' => true, 'chat' => true, 'pay' => $this->payLive()],
-            'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== ''],
+            'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== '', 'phone' => (string) ($contact['phone'] ?? '')],
             'accounts' => $accounts,
             'welcome'  => $this->preparedFor($contactId, (string) ($contact['preferred_language'] ?? '') === 'en'),
             'catalog'  => \FCP\Horizon\Domain\Pricing\PriceCalculator::catalog(),
@@ -1723,6 +1724,165 @@ final class PortalController
             return null;
         }
         return hash_equals($this->sign($id . '.' . $exp), $sig) ? $id : null;
+    }
+
+    /**
+     * Mes coordonnées : changer de téléphone ou d'adresse e-mail (l'e-mail sert à se connecter).
+     *   { action: phone, phone }            enregistré tout de suite ; l'adresse actuelle est prévenue
+     *   { action: email-start, email }      code à 6 chiffres envoyé à la NOUVELLE adresse (preuve qu'elle est à lui)
+     *   { action: email-confirm, code }     l'adresse est remplacée ; l'ancienne reçoit un avis de sécurité
+     */
+    public function contactInfo(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Reconnectez-vous pour modifier vos coordonnées.'], 401));
+        }
+        if (!(new RateLimiter(8))->allow('portal_ci_' . $contactId)) {
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Trop de tentatives. Réessayez dans une minute.'], 429));
+        }
+        $en = false;
+        try {
+            $repo = $this->repo();
+            $c = $repo->findContact($contactId);
+            if ($c === null) {
+                return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+            }
+            $en = (string) ($c['preferred_language'] ?? '') === 'en';
+            $db = new \FCP\Horizon\Data\SupabaseClient($this->config);
+            $action = (string) $request->get_param('action');
+            $key = 'fcp_ci_' . md5($contactId);
+
+            if ($action === 'phone') {
+                $raw = trim((string) $request->get_param('phone'));
+                $phone = (str_starts_with($raw, '+') ? '+' : '') . (preg_replace('/\D/', '', $raw) ?? '');
+                $digits = strlen(preg_replace('/\D/', '', $phone) ?? '');
+                if ($digits < 9 || $digits > 15) {
+                    return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'Enter a valid phone number, with the country code if outside France.' : 'Indiquez un numéro valide, avec l’indicatif s’il n’est pas français.'], 422));
+                }
+                $db->update('contacts', ['id' => 'eq.' . $contactId], ['phone' => $phone]);
+                $this->contactLog($contactId, 'Téléphone modifié par le client');
+                $this->securityNotice((string) $c['email'], (string) ($c['first_name'] ?? ''), $en,
+                    $en ? 'Your phone number has been updated' : 'Votre numéro de téléphone a été modifié',
+                    $en ? 'The phone number on your French Class Prestige account was changed to ' . self::maskPhone($phone) . '.' : 'Le numéro de téléphone de votre compte French Class Prestige a été remplacé par ' . self::maskPhone($phone) . '.');
+                return $this->noStore(new WP_REST_Response(['ok' => true, 'phone' => $phone], 200));
+            }
+
+            if ($action === 'email-start') {
+                $email = strtolower(sanitize_email((string) $request->get_param('email')));
+                if ($email === '' || !is_email($email)) {
+                    return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'Enter a valid e-mail address.' : 'Indiquez une adresse e-mail valide.'], 422));
+                }
+                if (strcasecmp($email, (string) $c['email']) === 0) {
+                    return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'This is already your address.' : 'C’est déjà votre adresse actuelle.'], 422));
+                }
+                $other = $repo->findContactByEmail($email);
+                if ($other !== null && $other['id'] !== $contactId) {
+                    return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'This address is already used by another account. Write to us on WhatsApp and we will merge them.' : 'Cette adresse est déjà utilisée par un autre compte. Écrivez-nous sur WhatsApp : nous les réunirons.'], 409));
+                }
+                $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+                set_transient($key, ['email' => $email, 'h' => hash('sha256', $code), 'n' => 0], self::TOKEN_TTL);
+                $this->sendChangeCode($email, (string) ($c['first_name'] ?? ''), $code, $en);
+                return $this->noStore(new WP_REST_Response(['ok' => true, 'sent' => $email], 200));
+            }
+
+            if ($action === 'email-confirm') {
+                $p = get_transient($key);
+                $code = preg_replace('/\D/', '', (string) $request->get_param('code')) ?? '';
+                if (!is_array($p)) {
+                    return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'The code has expired. Ask for a new one.' : 'Le code a expiré. Demandez-en un nouveau.'], 410));
+                }
+                if (strlen($code) !== 6 || !hash_equals((string) $p['h'], hash('sha256', $code))) {
+                    $p['n'] = (int) $p['n'] + 1;
+                    if ($p['n'] >= 5) {
+                        delete_transient($key);
+                        return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'Too many attempts. Ask for a new code.' : 'Trop d’essais. Demandez un nouveau code.'], 429));
+                    }
+                    set_transient($key, $p, self::TOKEN_TTL);
+                    return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'Incorrect code.' : 'Code incorrect.'], 422));
+                }
+                delete_transient($key);
+                $other = $repo->findContactByEmail((string) $p['email']);
+                if ($other !== null && $other['id'] !== $contactId) {
+                    return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'This address is already used by another account.' : 'Cette adresse est déjà utilisée par un autre compte.'], 409));
+                }
+                $old = (string) $c['email'];
+                $db->update('contacts', ['id' => 'eq.' . $contactId], ['email' => (string) $p['email']]);
+                $this->contactLog($contactId, 'Adresse e-mail modifiée par le client (ancienne : ' . $old . ')');
+                // L'ancienne adresse est prévenue : si ce n'est pas lui, il nous écrit.
+                $this->securityNotice($old, (string) ($c['first_name'] ?? ''), $en,
+                    $en ? 'Your sign-in address has been changed' : 'Votre adresse de connexion a été modifiée',
+                    $en ? 'From now on, you sign in to your French Class Prestige space with ' . self::maskEmail((string) $p['email']) . '. This address will no longer receive our messages.' : 'Désormais, vous vous connectez à votre espace French Class Prestige avec ' . self::maskEmail((string) $p['email']) . '. Cette adresse-ci ne recevra plus nos messages.');
+                return $this->noStore(new WP_REST_Response(['ok' => true, 'email' => (string) $p['email']], 200));
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Coordonnées non modifiées', ['error' => $e->getMessage()]);
+            return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => $en ? 'The change could not be saved. Please try again.' : 'La modification n’a pas pu être enregistrée. Réessayez.'], 503));
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => false, 'message' => 'Action inconnue.'], 422));
+    }
+
+    private function contactLog(string $contactId, string $txt): void
+    {
+        try {
+            $prof = \FCP\Horizon\Domain\ClientProfile::log(\FCP\Horizon\Console\ClientDesk::read('c', $contactId), $txt, 'Client', wp_date('Y-m-d'));
+            update_option(\FCP\Horizon\Domain\ClientProfile::key('c', $contactId), $prof, false);
+        } catch (\Throwable $e) {
+            Logger::error('Historique client non mis à jour', ['error' => $e->getMessage()]);
+        }
+    }
+
+    public static function maskEmail(string $e): string
+    {
+        [$u, $d] = array_pad(explode('@', $e, 2), 2, '');
+        return mb_substr($u, 0, 2) . str_repeat('•', max(2, min(6, mb_strlen($u) - 2))) . '@' . $d;
+    }
+
+    public static function maskPhone(string $p): string
+    {
+        return strlen($p) > 4 ? str_repeat('•', max(0, strlen($p) - 4)) . substr($p, -4) : $p;
+    }
+
+    private function sendChangeCode(string $to, string $first, string $code, bool $en): void
+    {
+        $brevo = new BrevoClient($this->config);
+        if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
+            throw new \RuntimeException('mail_not_configured');
+        }
+        $first = \FCP\Horizon\Support\PersonName::first($first);
+        $hello = $first !== '' ? ($en ? 'Hello ' : 'Bonjour ') . esc_html($first) . ',' : ($en ? 'Hello,' : 'Bonjour,');
+        $html = \FCP\Horizon\Support\EmailLayout::wrap(
+            '<p style="font-size:20px;margin:0 0 18px">' . $hello . '</p>'
+            . '<p style="font-size:16px;line-height:1.6;margin:0">' . ($en ? 'To confirm this new address for your French Class Prestige space, enter this code (valid 20 minutes):' : 'Pour confirmer cette nouvelle adresse pour votre espace French Class Prestige, saisissez ce code (valable 20 minutes) :') . '</p>'
+            . '<p style="font-family:Helvetica,Arial,sans-serif;font-size:34px;letter-spacing:10px;color:#0B1F3A;margin:20px 0"><b>' . esc_html($code) . '</b></p>'
+            . '<p style="font-size:13px;color:#555;line-height:1.6;margin:0">' . ($en ? 'You did not ask for this? Simply ignore this message: nothing will change.' : 'Vous n’avez rien demandé ? Ignorez ce message : rien ne sera modifié.') . '</p>',
+            $en ? 'My space' : 'Mon espace', $en ? 'en' : 'fr'
+        );
+        $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $to,
+            ($en ? 'Your code ' : 'Votre code ') . $code . ' · French Class Prestige', $html,
+            ($en ? 'Code to confirm your new address: ' : 'Code pour confirmer votre nouvelle adresse : ') . $code);
+    }
+
+    private function securityNotice(string $to, string $first, bool $en, string $subject, string $txt): void
+    {
+        try {
+            $brevo = new BrevoClient($this->config);
+            if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '' || $to === '') {
+                return;
+            }
+            $first = \FCP\Horizon\Support\PersonName::first($first);
+            $hello = $first !== '' ? ($en ? 'Hello ' : 'Bonjour ') . esc_html($first) . ',' : ($en ? 'Hello,' : 'Bonjour,');
+            $wa = 'https://wa.me/33656898611';
+            $html = \FCP\Horizon\Support\EmailLayout::wrap(
+                '<p style="font-size:20px;margin:0 0 18px">' . $hello . '</p><p style="font-size:16px;line-height:1.6;margin:0 0 14px">' . esc_html($txt) . '</p>'
+                . '<p style="font-size:14px;color:#555;line-height:1.6;margin:0">' . ($en ? 'If you did not make this change, write to us right away on <a href="' . $wa . '" style="color:#7A5C2B">WhatsApp</a>.' : 'Si ce n’est pas vous, écrivez-nous tout de suite sur <a href="' . $wa . '" style="color:#7A5C2B">WhatsApp</a>.') . '</p>',
+                $en ? 'My space' : 'Mon espace', $en ? 'en' : 'fr'
+            );
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $to, $subject . ' · French Class Prestige', $html,
+                $txt . "\n\n" . ($en ? 'If you did not make this change, write to us on WhatsApp: ' : 'Si ce n’est pas vous, écrivez-nous sur WhatsApp : ') . $wa);
+        } catch (\Throwable $e) {
+            Logger::error('Avis de sécurité non envoyé', ['error' => $e->getMessage()]);
+        }
     }
 
     /* ---------- E-mail ---------- */
