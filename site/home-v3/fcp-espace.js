@@ -363,6 +363,9 @@
     '#fcp-espace .es-pd-kpis div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:2px}',
     '#fcp-espace .es-pd-kpis b{font-family:"Cormorant Garamond",serif;font-size:28px;font-weight:400;line-height:1}',
     '#fcp-espace .es-pd-kpis span{font-size:11px;color:var(--muted,#6b6b6b)}',
+    '#fcp-espace .es-adr-dest{display:flex;gap:6px;overflow-x:auto;padding:0 8px}',
+    '#fcp-espace .es-adr-dest button{flex:0 0 auto;height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;color:inherit;cursor:pointer}',
+    '#fcp-espace .es-adr-dest button[aria-pressed="true"]{background:#0B1F3A;border-color:#0B1F3A;color:#F6F1E7}',
   ].join('\n');
 
   var ICONS = {
@@ -1169,21 +1172,38 @@
      Exemples de présentation (adresses fictives, marquées « Exemple ») en attendant les premiers partenaires.
      Pour remplacer un visuel : déposer l'image dans site/home-v3/img/adresses/ et changer « img ». */
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^\/]*$/, '') : ''; })();
+  var ADDR_DEST = [['', 'Toutes'], ['fr', 'Paris et France'], ['br', 'Brésil'], ['an', 'Antilles'], ['gy', 'Guyane']];
   var ADDR = [
-    { id: 'table', ex: true, cat: 'Table', name: 'Le Belvédère', place: 'Paris 7e · vue sur la Seine', img: 'table-seine.jpg',
+    { id: 'table', dest: 'fr', ex: true, cat: 'Table', name: 'Le Belvédère', place: 'Paris 7e · vue sur la Seine', img: 'table-seine.jpg',
       gift: 'Une table près des fenêtres et une coupe de champagne à l’arrivée.', how: 'Réservation par la Maison, trajet aller-retour compris.' },
-    { id: 'hotel', ex: true, cat: 'Hôtel', name: 'Hôtel des Lumières', place: 'Paris 8e · hôtel particulier', img: '',
+    { id: 'hotel', dest: 'fr', ex: true, cat: 'Hôtel', name: 'Hôtel des Lumières', place: 'Paris 8e · hôtel particulier', img: '',
       gift: 'Accueil personnalisé et surclassement selon disponibilité.', how: 'Votre chauffeur vous dépose, la réception vous attend par votre nom.' },
-    { id: 'champagne', ex: true, cat: 'Expérience', name: 'Maison Saint-Aubin', place: 'Épernay · Champagne', img: 'champagne.jpg',
+    { id: 'champagne', dest: 'fr', ex: true, cat: 'Expérience', name: 'Maison Saint-Aubin', place: 'Épernay · Champagne', img: 'champagne.jpg',
       gift: 'Visite privée des caves et dégustation de trois cuvées.', how: 'Journée avec chauffeur au départ de Paris.' },
-    { id: 'chateau', ex: true, cat: 'Escapade', name: 'Château de Valmont', place: 'Val de Loire', img: 'chateau.jpg',
+    { id: 'chateau', dest: 'fr', ex: true, cat: 'Escapade', name: 'Château de Valmont', place: 'Val de Loire', img: 'chateau.jpg',
       gift: 'Ouverture privée des jardins en fin de journée.', how: 'Journée ou week-end, transport et réservation par la Maison.' },
-    { id: 'spa', ex: true, cat: 'Bien-être', name: 'Spa Rive Gauche', place: 'Paris 6e', img: '',
-      gift: 'Un soin de 30 minutes offert pour tout soin réservé.', how: 'Votre chauffeur vous attend à la sortie.' }
+    { id: 'spa', dest: 'fr', ex: true, cat: 'Bien-être', name: 'Spa Rive Gauche', place: 'Paris 6e', img: '',
+      gift: 'Un soin de 30 minutes offert pour tout soin réservé.', how: 'Votre chauffeur vous attend à la sortie.' },
+    { id: 'br-pousada', dest: 'br', ex: true, cat: 'Séjour', name: 'Pousada Sol Poente', place: 'Jericoacoara · Ceará', img: 'bresil-pousada.jpg',
+      gift: 'Surclassement selon disponibilité et cocktail au coucher du soleil.', how: 'Voyage sur mesure : vols, transferts et séjour organisés par la Maison.' },
+    { id: 'br-lagunes', dest: 'br', ex: true, cat: 'Expédition', name: 'Lagunes des Lençóis', place: 'Maranhão · parc national', img: 'bresil-lagunes.jpg',
+      gift: 'Guide privé francophone et baignade dans les lagunes à l’écart des groupes.', how: 'Excursion de deux jours, au départ de votre hôtel.' },
+    { id: 'br-dunes', dest: 'br', ex: true, cat: 'Expérience', name: 'Dunes de Cumbuco', place: 'Fortaleza · Ceará', img: 'bresil-dunes.jpg',
+      gift: 'Sortie privée en buggy avec chauffeur, au coucher du soleil.', how: 'Une demi-journée, prise en charge à votre hôtel.' },
+    { id: 'br-plage', dest: 'br', ex: true, cat: 'Table', name: 'Barraca do Mar', place: 'Praia do Futuro · Fortaleza', img: 'bresil-plage.jpg',
+      gift: 'Table en front de mer réservée et noix de coco fraîche offerte.', how: 'Réservation par la Maison, transfert compris.' },
+    { id: 'an-diamant', dest: 'an', ex: true, cat: 'Villa', name: 'Villa du Diamant', place: 'Le Diamant · Martinique', img: 'antilles-diamant.jpg',
+      gift: 'Accueil privé à la villa et bouteille de rhum vieux à l’arrivée.', how: 'Voyage sur mesure : vols, transferts et villa organisés par la Maison.' },
+    { id: 'an-table', dest: 'an', ex: true, cat: 'Table', name: 'Table Créole', place: 'Sainte-Anne · Guadeloupe', img: '',
+      gift: 'Dégustation de punchs maison offerte avant le dîner.', how: 'Réservation par la Maison, chauffeur aller-retour.' },
+    { id: 'gy-fleuve', dest: 'gy', ex: true, cat: 'Expédition', name: 'Lodge du Fleuve', place: 'Marais de Kaw · Guyane', img: 'guyane-fleuve.jpg',
+      gift: 'Nuit en carbet et sortie en pirogue au crépuscule avec un guide.', how: 'Escapade de deux jours au départ de Cayenne.' },
+    { id: 'gy-spatial', dest: 'gy', ex: true, cat: 'Visite', name: 'Centre spatial et îles du Salut', place: 'Kourou · Guyane', img: '',
+      gift: 'Visite guidée en petit groupe et traversée privée vers les îles.', how: 'Journée avec chauffeur au départ de Cayenne.' }
   ];
   function adrImg(a) {
     if (a.img && BASE) return '<img src="' + esc(BASE + 'img/adresses/' + a.img) + '" alt="" loading="lazy">';
-    return '<span class="es-adr-mono">' + esc(a.name.replace(/^(Le |La |Les |Hôtel des |Spa |Maison |Château de )/, '').charAt(0)) + '</span>';
+    return '<span class="es-adr-mono">' + esc(a.name.replace(/^(Le |La |Les |Hôtel des |Spa |Maison |Château de |Table |Centre spatial et )/, '').charAt(0).toUpperCase()) + '</span>';
   }
   function adrCard(a, demo) {
     return '<div class="es-adr">' + '<div class="es-adr-img">' + adrImg(a) + (a.ex ? '<span class="es-adr-ex">Exemple</span>' : '') + '</div>' +
@@ -1196,7 +1216,8 @@
     return '<div style="display:flex;flex-direction:column;gap:10px"><div class="es-row" style="margin:0 8px"><span class="es-k8" style="margin:0">Les adresses de la Maison</span>' +
       '<button type="button" class="es-link" data-sec="pdemo" style="font-size:12px;color:var(--gold-t)">Vous êtes un établissement ? ›</button></div>' +
       '<p class="es-note" style="margin:0 8px;font-size:12px">Des lieux choisis par la Maison, avec une attention réservée à ses clients. Aperçu de présentation : nos premières adresses partenaires arrivent.</p>' +
-      '<div class="es-adrs">' + ADDR.map(function (a) { return adrCard(a, false); }).join('') + '</div></div>';
+      '<div class="es-adr-dest" role="group" aria-label="Destinations">' + ADDR_DEST.map(function (d) { return '<button type="button" data-act="adrdest" data-v="' + d[0] + '" aria-pressed="' + ((S.adrDest || '') === d[0]) + '">' + esc(d[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="es-adrs">' + ADDR.filter(function (a) { return !S.adrDest || a.dest === S.adrDest; }).map(function (a) { return adrCard(a, false); }).join('') + '</div></div>';
   }
   /* Espace partenaire · démonstration (données fictives) : ce que verra un hôtel, une table ou une agence partenaire. */
   function secPdemo() {
@@ -2394,6 +2415,7 @@
     if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'alltiers') { readBk(); S.bk.allTiers = true; render(); return; }
+    if (act === 'adrdest') { S.adrDest = t.dataset.v || ''; render(); var r0 = document.querySelector('#fcp-espace .es-adrs'); if (r0) r0.scrollLeft = 0; return; }
     if (act === 'pdemo-book') { alert(CL.en ? 'Demo: as a partner, your concierge books here for your guests.' : 'Démonstration : en tant que partenaire, votre conciergerie réserve ici pour vos clients.'); return; }
     if (act === 'ci-email') { S.ci = { mode: 'email', val: '' }; render(); return; }
     if (act === 'ci-phone') { S.ci = { mode: 'phone' }; render(); return; }
