@@ -61,6 +61,8 @@ final class VaultCatalog
             'kbis'         => ['Kbis', false, ['end', 5], true],
             'insurance'    => ['Assurance RC professionnelle', true, ['end', 5], true],
             'urssaf'       => ['Attestation de vigilance URSSAF (6 mois)', true, ['end', 5], false],
+            'vtc_registry' => ['Inscription au registre VTC de la société', true, ['end', 5], false],
+            'fleet_insurance' => ['Assurance flotte · transport de personnes', true, ['end', 5], false],
             'invoice'      => ['Facture du partenaire', false, ['doc', 10], false],
             'other'        => ['Autre pièce', false, ['end', 5], false],
         ],

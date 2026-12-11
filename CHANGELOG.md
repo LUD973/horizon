@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.16] — Gestionnaires de flotte
+
+- **Console › Chauffeurs › Flottes** : fiche de chaque gestionnaire (raison sociale, contact, SIRET, adresse, TVA), lien personnel envoyé par WhatsApp, nouveau lien, retrait. Chaque chauffeur se rattache à sa flotte (colonne Flotte).
+- **Espace flotte** (`/flotte/?f=&k=`, servi par le plugin, sans page WordPress) : chauffeurs et état de leur dossier, proposition d'un nouveau chauffeur (candidat validé par la Maison, refusé si le véhicule est trop ancien), courses confiées à ses chauffeurs et rémunération par mois (relevé imprimable), pièces de la société à déposer (Kbis, registre VTC, assurance flotte, RC pro, URSSAF).
+- Le gestionnaire ne voit ni le prix client ni l'adresse des clients (seulement aéroport, gare ou code postal) et n'affecte aucune course : la Maison affecte chauffeur par chauffeur.
+- Pièces de la flotte rangées dans le Classeur (Partenaires, « fleet-… »), en attente de validation. Relevé d'auto-facturation d'un chauffeur de flotte établi au nom de la société.
+- Inclut la 0.66.15 (grille de sous-traitance par année). Aucune migration.
+
 ## [plugin 0.66.15] — Grille de sous-traitance par gamme et par année du véhicule
 
 - **Finances › Rémunération des chauffeurs** : nouvelle grille Confort, Business, Van, First (CDG, Orly, Le Bourget, Beauvais, Disneyland, Paris, petite couronne, mise à disposition), modifiable case par case. Case vide : prix au kilomètre (1,60 / 2,20 / 2,50 / 3,50 €) sur la distance de la course ; Confort au minimum 40 €.

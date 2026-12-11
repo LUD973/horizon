@@ -62,7 +62,7 @@ final class Chauffeurs
                 foreach (['sponsor', 'charter', 'stage', 'applied'] as $f) {
                     $c[$f] = $olds[$id][$f];
                 }
-                foreach (['checklist', 'quality'] as $f) {
+                foreach (['checklist', 'quality', 'fleet', 'year'] as $f) {
                     if (!isset($c[$f])) {
                         $c[$f] = $olds[$id][$f];
                     }
@@ -119,6 +119,8 @@ final class Chauffeurs
             'vehicle' => trim(mb_substr(wp_strip_all_tags((string) ($c['vehicle'] ?? '')), 0, 60)),
             'energy'  => isset(\FCP\Horizon\Domain\Carbon::ENERGIES[(string) ($c['energy'] ?? '')]) ? (string) $c['energy'] : '',
             // Année de première immatriculation (carte grise) : fixe la part du chauffeur et les gammes acceptées.
+            // Gestionnaire de flotte auquel le chauffeur est rattaché (Fleets), vide pour un chauffeur indépendant.
+            'fleet'   => preg_replace('/[^a-z0-9]/', '', strtolower((string) ($c['fleet'] ?? ''))) ?? '',
             'year'    => is_numeric($c['year'] ?? null) && (int) $c['year'] >= 1990 && (int) $c['year'] <= (int) gmdate('Y') + 1 ? (int) $c['year'] : 0,
             'plate'   => strtoupper(trim(mb_substr(preg_replace('/[^A-Za-z0-9\- ]/', '', (string) ($c['plate'] ?? '')) ?? '', 0, 16))),
             'lang'    => \FCP\Horizon\Application\Translator::lang((string) ($c['lang'] ?? 'fr')),

@@ -1378,17 +1378,76 @@
   function kv(k, v) { return '<dt>' + esc(k) + '</dt><dd>' + esc(v || '—') + '</dd>'; }
 
   // ---------- Chauffeurs ----------
-  function loadDrivers() { api('drivers').then(function (r) { S.drivers = (r && r.drivers) || []; renderDrivers(); }); }
+  function loadDrivers() {
+    S.fleetOn = false;
+    api('drivers').then(function (r) { S.drivers = (r && r.drivers) || []; renderDrivers(); });
+    if (CAN.manage || CAN.drivers) api('fleets').then(function (r) { if (r && r.ok) { S.fleets = r.fleets; if (S.tab === 'drivers' && !S.fleetOn && !DQ.on) renderDrivers(); } });
+  }
+  // ---------- Chauffeurs › Gestionnaires de flotte ----------
+  function renderFleets() {
+    var L = S.fleets || [];
+    var h = '<div class="fcpc-head"><div><h2>Gestionnaires de flotte</h2><div class="fcpc-sub">Sociétés qui mettent plusieurs chauffeurs et véhicules au service de la Maison. Chacune a son espace : ses chauffeurs, leurs courses et leur rémunération, les pièces de la société. La Maison affecte toujours chaque course à un chauffeur précis.</div></div>' +
+      '<div class="fcpc-nav"><button class="fcpc-btn" data-act="fleet-back">‹ Chauffeurs</button><button class="fcpc-btn" data-act="fleet-add">Ajouter une flotte</button><button class="fcpc-btn pri" data-act="fleet-save">Enregistrer</button></div></div>';
+    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Société</th><th>Contact</th><th>SIRET · adresse</th><th>TVA</th><th>Chauffeurs</th><th>Active</th><th></th></tr></thead><tbody id="fcpc-fleets">' +
+      (L.length ? L.map(fleetRow).join('') : fleetRow({ id: '', name: '', active: true })) + '</tbody></table>' +
+      '<p class="fcpc-note">Rattachez ensuite chaque chauffeur à sa flotte dans l’onglet Chauffeurs, colonne Flotte. Les pièces de la société arrivent dans le Classeur, rubrique Partenaires, à valider. Le relevé des chauffeurs d’une flotte est établi au nom de sa société.</p>';
+    main().innerHTML = h;
+  }
+  function fleetRow(f) {
+    var v = function (k) { return esc(f[k] || ''); };
+    return '<tr data-id="' + v('id') + '"><td><input type="text" data-f="name" value="' + v('name') + '" placeholder="Raison sociale"></td>' +
+      '<td><input type="text" data-f="contact" value="' + v('contact') + '" placeholder="Nom du gestionnaire"><input data-f="phone" type="tel" value="' + v('phone') + '" placeholder="Téléphone" style="margin-top:4px"><input data-f="email" type="email" value="' + v('email') + '" placeholder="E-mail" style="margin-top:4px"></td>' +
+      '<td><input type="text" data-f="siret" value="' + v('siret') + '" placeholder="SIRET"><input type="text" data-f="address" value="' + v('address') + '" placeholder="Adresse du siège" style="margin-top:4px"></td>' +
+      '<td><select data-f="vat"><option value="">—</option><option value="assujetti"' + (f.vat === 'assujetti' ? ' selected' : '') + '>Assujettie</option><option value="franchise"' + (f.vat === 'franchise' ? ' selected' : '') + '>Franchise</option></select><input type="text" data-f="vat_no" value="' + v('vat_no') + '" placeholder="N° TVA" style="margin-top:4px"></td>' +
+      '<td>' + (f.id ? (f.drivers || 0) : '—') + '</td><td><input type="checkbox" data-f="active"' + (f.active !== false ? ' checked' : '') + '></td>' +
+      '<td style="white-space:nowrap">' + (f.link ? '<button class="fcpc-btn sm gold" data-fleet-wa="' + v('id') + '">Envoyer son espace</button> <button class="fcpc-btn sm" data-copy="' + esc(f.link) + '">Copier le lien</button> <a class="fcpc-btn sm" href="' + esc(f.link) + '" target="_blank" rel="noopener">Ouvrir</a> <button class="fcpc-btn sm" data-act="fleet-newlink" title="L’ancien lien cessera de fonctionner">Nouveau lien</button> ' : '<small>Lien après enregistrement</small> ') +
+      '<button class="fcpc-btn sm" data-act="fleet-del">Retirer</button></td></tr>';
+  }
+  function collectFleets() {
+    var out = [];
+    root.querySelectorAll('#fcpc-fleets tr').forEach(function (tr) {
+      var o = { id: tr.getAttribute('data-id') || '' };
+      tr.querySelectorAll('[data-f]').forEach(function (i) { o[i.getAttribute('data-f')] = i.type === 'checkbox' ? i.checked : i.value; });
+      if (tr.getAttribute('data-new') === '1') o.new_link = true;
+      if (o.name && o.name.trim()) out.push(o);
+    });
+    return out;
+  }
+  function fleetClick(t) {
+    var a = t.getAttribute('data-act'), id = t.getAttribute('data-fleet-wa');
+    if (id) {
+      var f = (S.fleets || []).filter(function (x) { return x.id === id; })[0]; if (!f) return true;
+      var msg = 'Bonjour' + (f.contact ? ' ' + f.contact.split(' ')[0] : '') + ', voici l’espace de ' + f.name + ' chez French Class Prestige : vos chauffeurs, leurs courses et leur rémunération, et les pièces de votre société. Ce lien vous est personnel. ' + f.link;
+      window.open('https://wa.me/' + String(f.phone || '').replace(/\D/g, '').replace(/^0/, '33') + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      return true;
+    }
+    if (a === 'fleet-open') { S.fleetOn = true; if (S.fleets) renderFleets(); else api('fleets').then(function (r) { S.fleets = (r && r.fleets) || []; renderFleets(); }); return true; }
+    if (a === 'fleet-back') { S.fleetOn = false; renderDrivers(); return true; }
+    if (a === 'fleet-add') { document.getElementById('fcpc-fleets').insertAdjacentHTML('beforeend', fleetRow({ id: '', name: '', active: true })); return true; }
+    if (a === 'fleet-del') { if (confirmFleetDel(t)) t.closest('tr').remove(); return true; }
+    if (a === 'fleet-newlink') { t.closest('tr').setAttribute('data-new', '1'); toast('Un nouveau lien sera créé à l’enregistrement.'); return true; }
+    if (a === 'fleet-save') {
+      t.disabled = true;
+      api('fleets', { fleets: collectFleets() }).then(function (r) { t.disabled = false; if (r.ok) { S.fleets = r.fleets; renderFleets(); toast('Flottes enregistrées.'); } else toast(r.message || 'Enregistrement impossible.'); });
+      return true;
+    }
+    return false;
+  }
+  function confirmFleetDel(t) {
+    var n = +((t.closest('tr').children[4] || {}).textContent || 0);
+    return !n || window.confirm('Ses ' + n + ' chauffeur(s) redeviendront indépendants dans l’annuaire. Retirer cette flotte ?');
+  }
   function renderDrivers() {
+    if (S.fleetOn) return renderFleets();
     var list = S.drivers.length ? S.drivers : [];
     var h = '<div class="fcpc-head"><div><h2>Chauffeurs</h2><div class="fcpc-sub">Votre équipe et vos partenaires. Ils reçoivent leurs courses sur WhatsApp, sans compte ni application à installer.</div></div>' +
-      ((CAN.manage || CAN.drivers) ? '<div class="fcpc-nav"><button class="fcpc-btn" data-dq-open="1">Qualité &amp; Conformité</button><button class="fcpc-btn" data-act="add-driver">Ajouter un chauffeur</button><button class="fcpc-btn pri" data-act="save-drivers">Enregistrer</button></div>' : '') + '</div>';
+      ((CAN.manage || CAN.drivers) ? '<div class="fcpc-nav"><button class="fcpc-btn" data-dq-open="1">Qualité &amp; Conformité</button><button class="fcpc-btn" data-act="fleet-open">Flottes' + (S.fleets && S.fleets.length ? ' (' + S.fleets.length + ')' : '') + '</button><button class="fcpc-btn" data-act="add-driver">Ajouter un chauffeur</button><button class="fcpc-btn pri" data-act="save-drivers">Enregistrer</button></div>' : '') + '</div>';
     if (!(CAN.manage || CAN.drivers)) {
       h += '<table class="fcpc-table"><thead><tr><th>Nom</th><th>Téléphone</th><th>Véhicule</th><th>Immatriculation</th></tr></thead><tbody>' +
         (list.length ? list.filter(function (d) { return d.active; }).map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.phone) + '</td><td>' + esc(d.vehicle) + '</td><td>' + esc(d.plate) + '</td></tr>'; }).join('') : '<tr><td colspan="4">Aucun chauffeur enregistré.</td></tr>') + '</tbody></table>';
       main().innerHTML = h; return;
     }
-    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone · e-mail</th><th>Véhicule</th><th>Immatriculation</th><th>Langue</th><th>Dossier</th><th>Actif</th><th title="Check-list avant départ dans l’application">Check-list</th><th title="Score qualité visible dans l’application du chauffeur">Score visible</th><th></th></tr></thead><tbody id="fcpc-drv">';
+    h += '<table class="fcpc-table fcpc-drv"><thead><tr><th>Nom</th><th>Téléphone · e-mail</th><th>Véhicule</th><th>Immatriculation</th><th>Flotte</th><th>Langue</th><th>Dossier</th><th>Actif</th><th title="Check-list avant départ dans l’application">Check-list</th><th title="Score qualité visible dans l’application du chauffeur">Score visible</th><th></th></tr></thead><tbody id="fcpc-drv">';
     list.forEach(function (d, i) { h += drvRow(d, i); });
     if (!list.length) h += drvRow({ id: '', name: '', phone: '', vehicle: '', plate: '', active: true }, 0);
     main().innerHTML = h + '</tbody></table><p class="fcpc-note">Les coordonnées restent internes : seul le prénom et le véhicule pourront plus tard apparaître au client.</p>';
@@ -1403,6 +1462,8 @@
       '<input type="text" inputmode="numeric" maxlength="4" data-f="year" value="' + (d.year ? d.year : '') + '" placeholder="Année (carte grise)" title="Année de première immatriculation : fixe la part du chauffeur (tarif plein à partir de 2024) et les gammes acceptées" style="margin-top:4px' + (d.id && !d.year ? ';border-color:#C6A15B' : '') + '">' +
       '<select data-f="energy" title="Énergie du véhicule : sert au calcul du CO₂ de chaque course" style="margin-top:4px">' + [['', 'Énergie : d’après le modèle'], ['diesel', 'Diesel'], ['petrol', 'Essence'], ['hybrid', 'Hybride'], ['phev', 'Hybride rechargeable'], ['electric', 'Électrique']].map(function (o) { return '<option value="' + o[0] + '"' + ((d.energy || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
       '<td><input type="text" data-f="plate" value="' + esc(d.plate) + '" placeholder="AB-123-CD"></td>' +
+      '<td><select data-f="fleet" title="Gestionnaire de flotte du chauffeur"><option value="">Indépendant</option>' + (S.fleets || []).map(function (f) { return '<option value="' + esc(f.id) + '"' + (d.fleet === f.id ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('') +
+        (d.fleet && !(S.fleets || []).some(function (f) { return f.id === d.fleet; }) ? '<option value="' + esc(d.fleet) + '" selected>' + (S.fleets ? 'Flotte retirée' : 'Chargement…') + '</option>' : '') + '</select></td>' +
       '<td><select data-f="lang">' + [['fr', 'Français'], ['en', 'Anglais'], ['pt', 'Portugais'], ['es', 'Espagnol'], ['ar', 'Arabe'], ['it', 'Italien'], ['de', 'Allemand']].map(function (l) { return '<option value="' + l[0] + '"' + ((d.lang || 'fr') === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></td>' +
       '<td>' + (d.id ? '<button class="fcpc-btn sm" data-dossier="' + esc(d.id) + '">' + dossierPill(d) + '</button>' : '<small>Après enregistrement</small>') + '</td>' +
       '<td><input type="checkbox" data-f="active"' + (d.active !== false ? ' checked' : '') + '></td>' +
@@ -2700,6 +2761,7 @@
     if (t.hasAttribute('data-dq-open')) { DQ.on = true; return dqLoad(); }
     if (vkClick(t)) return;
     if (dqClick(t)) return;
+    if (S.tab === 'drivers' && fleetClick(t)) return;
     if ((a = t.getAttribute('data-tab'))) return go(a);
     if ((a = t.getAttribute('data-tab-go'))) return go(a);
     if ((a = t.getAttribute('data-filter'))) { S.filter = a; return renderList(); }

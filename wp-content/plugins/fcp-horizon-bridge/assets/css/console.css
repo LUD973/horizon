@@ -29,7 +29,7 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-btn.gold{background:var(--gold);border-color:var(--gold);color:var(--navy)}
 .fcpc-btn.sm{padding:5px 9px;font-size:12px}
 .fcpc-btn[disabled]{opacity:.45;cursor:default}
-.fcpc input[type=date],.fcpc input[type=search],.fcpc input[type=text],.fcpc input[type=tel],.fcpc select{border:1px solid var(--line);background:#fff;border-radius:2px;padding:7px 10px;font:13px Jost;color:var(--ink);min-height:34px}
+.fcpc input[type=date],.fcpc input[type=search],.fcpc input[type=text],.fcpc input[type=tel],.fcpc input[type=email],.fcpc select{border:1px solid var(--line);background:#fff;border-radius:2px;padding:7px 10px;font:13px Jost;color:var(--ink);min-height:34px}
 .fcpc-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 22px}
 .fcpc-kpi{background:#fff;border:1px solid var(--line);padding:14px 16px}
 .fcpc-kpi b{display:block;font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;color:var(--navy);line-height:1}

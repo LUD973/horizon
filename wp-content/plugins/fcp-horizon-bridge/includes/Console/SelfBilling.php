@@ -64,6 +64,12 @@ final class SelfBilling
         }
         usort($lines, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
         $dossier = $driver['dossier'] ?? DriverDossier::clean([]);
+        // Chauffeur d'une flotte : le relevé est établi au nom de la société du gestionnaire.
+        $fleet = \FCP\Horizon\Domain\Fleets::find((string) ($driver['fleet'] ?? ''));
+        if ($fleet !== null) {
+            $dossier = array_merge($dossier, ['status' => 'flotte', 'company' => $fleet['name'], 'siret' => $fleet['siret'] ?: $dossier['siret'],
+                'address' => $fleet['address'] ?: $dossier['address'], 'vat' => $fleet['vat'] ?: $dossier['vat'], 'vat_no' => $fleet['vat_no'] ?: $dossier['vat_no']]);
+        }
         $ht = round(array_sum(array_map(static fn ($l) => (float) $l['amount'], $lines)), 2);
         $vat = $dossier['vat'] === 'assujetti' ? round($ht * 0.10, 2) : 0.0;
         $issued = self::find($driver['id'], $week);
