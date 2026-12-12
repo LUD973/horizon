@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.27] — Pages servies par le plugin : réponse 200
+
+- /carnet-exemple/, /flotte/ et la console répondaient avec un statut HTTP 404 (contenu affiché, mais vu comme une erreur par les outils et les moteurs) : statut 200 forcé.
+
 ## [plugin 0.66.26] — Carnet de voyage en démonstration pour les partenaires
 
 - Page publique /carnet-exemple/ (servie par le plugin, non indexée, données fictives) : le carnet de voyage digital, en trois versions, au choix ou par lien (?vue=maison|agence|conciergerie).

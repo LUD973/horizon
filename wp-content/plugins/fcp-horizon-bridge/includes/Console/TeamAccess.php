@@ -115,6 +115,7 @@ final class TeamAccess
             define('DONOTCACHEPAGE', true);
         }
         nocache_headers();
+        status_header(200); // adresse hors WordPress : sans cela, la réponse partirait en « 404 »
         header('X-Robots-Tag: noindex, nofollow');
 
         // 1. Lien de connexion reçu par e-mail.

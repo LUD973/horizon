@@ -31,6 +31,7 @@ final class DemoPages
         }
         $base = plugins_url('assets/demo/carnet/', FCP_HORIZON_FILE);
         $html = preg_replace('/<head>/', '<head><base href="' . esc_url($base) . '">', $html, 1) ?? $html;
+        status_header(200); // adresse hors WordPress : sans cela, la réponse partirait en « 404 »
         header('X-Robots-Tag: noindex, nofollow');
         header('Content-Type: text/html; charset=utf-8');
         echo $html; // fichier du plugin, statique et fictif

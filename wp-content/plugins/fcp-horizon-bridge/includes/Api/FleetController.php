@@ -62,6 +62,7 @@ final class FleetController
         if (!defined('DONOTCACHEPAGE')) {
             define('DONOTCACHEPAGE', true);
         }
+        status_header(200); // adresse hors WordPress : sans cela, la réponse partirait en « 404 »
         nocache_headers();
         header('X-Robots-Tag: noindex, nofollow');
         header('Referrer-Policy: no-referrer');
