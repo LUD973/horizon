@@ -3,15 +3,15 @@
   "url": "/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1745,
-  "kb": 2005,
-  "requests": 67,
+  "loadMs": 2479,
+  "kb": 2618,
+  "requests": 68,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91h1",
-   "116 Ko · https://www.googletagmanager.com/gtm.js?id=GTM-W2S6SKG4"
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
   ],
   "errors": [],
   "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
@@ -246,27 +246,28 @@
     "alt": "Google star 1"
    }
   ],
-  "lcp": 1012,
-  "cls": 0.134,
+  "lcp": 1264,
+  "cls": 0.24,
   "height": 3974
  },
  {
   "url": "/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1084,
-  "kb": 2146,
-  "requests": 66,
+  "loadMs": 1373,
+  "kb": 2398,
+  "requests": 65,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91",
+   "116 Ko · https://www.googletagmanager.com/gtm.js?id=GTM-W2S6SKG4"
   ],
   "errors": [],
   "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
   "nav": [
+   "Mon espace",
    "WHATSAPP"
   ],
   "ctas": [
@@ -491,23 +492,23 @@
     "alt": "Nicole PRIVAT profile picture"
    }
   ],
-  "lcp": 568,
-  "cls": 0.008,
+  "lcp": 884,
+  "cls": 0.009,
   "height": 844
  },
  {
   "url": "/en/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1095,
-  "kb": 1946,
+  "loadMs": 1443,
+  "kb": 1945,
   "requests": 56,
   "heaviest": [
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91h1",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91h1"
   ],
   "errors": [],
   "title": "Private chauffeur Paris & concierge | French Class Prestige",
@@ -604,7 +605,7 @@
     "alt": ""
    }
   ],
-  "lcp": 980,
+  "lcp": 1376,
   "cls": 0.142,
   "height": 4006
  },
@@ -612,15 +613,15 @@
   "url": "/en/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1090,
-  "kb": 1821,
-  "requests": 54,
+  "loadMs": 1434,
+  "kb": 1640,
+  "requests": 53,
   "heaviest": [
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91",
+   "116 Ko · https://www.googletagmanager.com/gtm.js?id=GTM-W2S6SKG4"
   ],
   "errors": [],
   "title": "Private chauffeur Paris & concierge | French Class Prestige",
@@ -700,7 +701,7 @@
     "alt": "French Class Prestige"
    }
   ],
-  "lcp": 924,
+  "lcp": 1316,
   "cls": 0.018,
   "height": 844
  },
@@ -708,14 +709,14 @@
   "url": "/corporate/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1192,
-  "kb": 1890,
+  "loadMs": 1445,
+  "kb": 2324,
   "requests": 56,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
    "160 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png"
   ],
   "errors": [],
@@ -799,7 +800,7 @@
     "alt": ""
    }
   ],
-  "lcp": 964,
+  "lcp": 1328,
   "cls": 0.158,
   "height": 4866
  },
@@ -807,15 +808,15 @@
   "url": "/corporate/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1073,
-  "kb": 1895,
-  "requests": 60,
+  "loadMs": 1571,
+  "kb": 2077,
+  "requests": 56,
   "heaviest": [
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
-   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882524",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79"
   ],
   "errors": [],
   "title": "Chauffeur privé entreprises à Paris | French Class Prestige",
@@ -904,7 +905,7 @@
     "alt": ""
    }
   ],
-  "lcp": 904,
+  "lcp": 1428,
   "cls": 0.379,
   "height": 4534
  },
@@ -912,14 +913,14 @@
   "url": "/private/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1724,
-  "kb": 2231,
-  "requests": 55,
+  "loadMs": 1562,
+  "kb": 2664,
+  "requests": 56,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "284 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-famille-van-aeroport.jpg",
    "277 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-tour-eiffel.jpg",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79"
   ],
   "errors": [],
@@ -1007,23 +1008,23 @@
     "alt": ""
    }
   ],
-  "lcp": 968,
-  "cls": 0.169,
+  "lcp": 1616,
+  "cls": 0.185,
   "height": 4062
  },
  {
   "url": "/private/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1695,
-  "kb": 2468,
-  "requests": 57,
+  "loadMs": 1717,
+  "kb": 2902,
+  "requests": 56,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "284 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-famille-van-aeroport.jpg",
    "277 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-tour-eiffel.jpg",
-   "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
-   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882524"
+   "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png"
   ],
   "errors": [],
   "title": "Séjour à Paris avec chauffeur privé | French Class Prestige",
@@ -1110,7 +1111,7 @@
     "alt": ""
    }
   ],
-  "lcp": 1036,
+  "lcp": 1716,
   "cls": 0.22,
   "height": 3727
  },
@@ -1118,15 +1119,15 @@
   "url": "/partenaires/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1433,
-  "kb": 2039,
-  "requests": 61,
+  "loadMs": 1547,
+  "kb": 2652,
+  "requests": 56,
   "heaviest": [
+   "626 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882524",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "346 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-delegation-hotel.jpg",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png"
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79"
   ],
   "errors": [],
   "title": "Chauffeur pour hôtels et agences | French Class Prestige",
@@ -1213,7 +1214,7 @@
     "alt": ""
    }
   ],
-  "lcp": 896,
+  "lcp": 1416,
   "cls": 0.153,
   "height": 3982
  },
@@ -1221,15 +1222,15 @@
   "url": "/partenaires/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1050,
-  "kb": 2106,
-  "requests": 55,
+  "loadMs": 1566,
+  "kb": 2710,
+  "requests": 57,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "346 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-delegation-hotel.jpg",
    "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79"
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91"
   ],
   "errors": [],
   "title": "Chauffeur pour hôtels et agences | French Class Prestige",
@@ -1316,7 +1317,7 @@
     "alt": ""
    }
   ],
-  "lcp": 980,
+  "lcp": 1432,
   "cls": 0.197,
   "height": 3627
  },
@@ -1324,11 +1325,11 @@
   "url": "/chauffeur-aeroport-cdg/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1415,
-  "kb": 2757,
+  "loadMs": 1600,
+  "kb": 2760,
   "requests": 59,
   "heaviest": [
-   "627 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525",
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
    "398 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-roissy-cdg.jpg",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "195 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-greeter-famille-v2.jpg",
@@ -1432,21 +1433,21 @@
     "alt": ""
    }
   ],
-  "lcp": 1040,
-  "cls": 0.333,
+  "lcp": 1652,
+  "cls": 0.332,
   "height": 4768
  },
  {
   "url": "/chauffeur-aeroport-cdg/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1204,
-  "kb": 2300,
-  "requests": 58,
+  "loadMs": 1754,
+  "kb": 2734,
+  "requests": 57,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
    "398 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-roissy-cdg.jpg",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882509",
    "195 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-greeter-famille-v2.jpg",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91"
   ],
@@ -1535,7 +1536,7 @@
     "alt": ""
    }
   ],
-  "lcp": 840,
+  "lcp": 1296,
   "cls": 0.24,
   "height": 5822
  },
@@ -1543,14 +1544,14 @@
   "url": "/reservation/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1798,
-  "kb": 2203,
-  "requests": 74,
+  "loadMs": 2367,
+  "kb": 2639,
+  "requests": 76,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
    "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
   ],
   "errors": [],
@@ -1787,23 +1788,23 @@
     "alt": "Google star 2"
    }
   ],
-  "lcp": 1256,
-  "cls": 0.132,
+  "lcp": 1824,
+  "cls": 0.137,
   "height": 3974
  },
  {
   "url": "/reservation/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1719,
-  "kb": 2166,
-  "requests": 72,
+  "loadMs": 2266,
+  "kb": 1987,
+  "requests": 71,
   "heaviest": [
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882524",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6ca0h2",
+   "116 Ko · https://www.googletagmanager.com/gtm.js?id=GTM-W2S6SKG4"
   ],
   "errors": [],
   "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
@@ -2033,7 +2034,7 @@
     "alt": "Nicole PRIVAT profile picture"
    }
   ],
-  "lcp": 1164,
+  "lcp": 1788,
   "cls": 0.008,
   "height": 844
  },
@@ -2041,15 +2042,15 @@
   "url": "/contact/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1730,
-  "kb": 2186,
+  "loadMs": 2021,
+  "kb": 2438,
   "requests": 69,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6ca0h2",
+   "116 Ko · https://www.googletagmanager.com/gtm.js?id=GTM-W2S6SKG4"
   ],
   "errors": [],
   "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
@@ -2284,7 +2285,7 @@
     "alt": "Google star 1"
    }
   ],
-  "lcp": 1204,
+  "lcp": 1596,
   "cls": 0.134,
   "height": 3974
  },
@@ -2292,19 +2293,20 @@
   "url": "/contact/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1759,
-  "kb": 2078,
-  "requests": 62,
+  "loadMs": 2008,
+  "kb": 1966,
+  "requests": 66,
   "heaviest": [
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91",
+   "116 Ko · https://www.googletagmanager.com/gtm.js?id=GTM-W2S6SKG4"
   ],
   "errors": [],
   "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
   "nav": [
+   "Mon espace",
    "WHATSAPP"
   ],
   "ctas": [
@@ -2529,7 +2531,7 @@
     "alt": "Nicole PRIVAT profile picture"
    }
   ],
-  "lcp": 1276,
+  "lcp": 1568,
   "cls": 0.008,
   "height": 844
  },
@@ -2537,14 +2539,14 @@
   "url": "/la-maison/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1730,
-  "kb": 2248,
+  "loadMs": 1425,
+  "kb": 2568,
   "requests": 55,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "259 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-vendome.jpg",
    "205 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-portiere.jpg",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79"
   ],
   "errors": [],
@@ -2632,7 +2634,7 @@
     "alt": ""
    }
   ],
-  "lcp": 1700,
+  "lcp": 1472,
   "cls": 0.149,
   "height": 4056
  },
@@ -2640,15 +2642,15 @@
   "url": "/la-maison/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1137,
-  "kb": 2192,
+  "loadMs": 1524,
+  "kb": 2626,
   "requests": 55,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "259 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-vendome.jpg",
    "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
-   "205 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-portiere.jpg",
-   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525"
+   "205 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-portiere.jpg"
   ],
   "errors": [],
   "title": "La Maison, mobilité et conciergerie | French Class Prestige",
@@ -2735,7 +2737,7 @@
     "alt": ""
    }
   ],
-  "lcp": 1084,
+  "lcp": 1564,
   "cls": 0.196,
   "height": 3659
  },
@@ -2743,15 +2745,15 @@
   "url": "/mon-espace/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1052,
-  "kb": 1670,
-  "requests": 52,
+  "loadMs": 1530,
+  "kb": 1850,
+  "requests": 53,
   "heaviest": [
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882509",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "160 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
-   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6ca0h2"
+   "160 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png"
   ],
   "errors": [],
   "title": "Mon espace | French Class Prestige",
@@ -2805,7 +2807,7 @@
     "alt": ""
    }
   ],
-  "lcp": 1736,
+  "lcp": 2164,
   "cls": 0.17,
   "height": 900
  },
@@ -2813,15 +2815,15 @@
   "url": "/mon-espace/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1014,
-  "kb": 1908,
-  "requests": 53,
+  "loadMs": 2238,
+  "kb": 2262,
+  "requests": 52,
   "heaviest": [
+   "630 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
    "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
-   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
    "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
-   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91"
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
   ],
   "errors": [],
   "title": "Mon espace | French Class Prestige",
@@ -2875,7 +2877,7 @@
     "alt": ""
    }
   ],
-  "lcp": 1652,
+  "lcp": 2876,
   "cls": 0.209,
   "height": 844
  },
@@ -2883,7 +2885,7 @@
   "url": "/carnet-exemple/",
   "view": "ordinateur",
   "status": 200,
-  "loadMs": 1271,
+  "loadMs": 1747,
   "kb": 283,
   "requests": 6,
   "heaviest": [
@@ -2932,7 +2934,7 @@
     "alt": "French Class Prestige"
    }
   ],
-  "lcp": 1292,
+  "lcp": 1760,
   "cls": 0.001,
   "height": 3151
  },
@@ -2940,7 +2942,7 @@
   "url": "/carnet-exemple/",
   "view": "telephone",
   "status": 200,
-  "loadMs": 1353,
+  "loadMs": 1790,
   "kb": 283,
   "requests": 6,
   "heaviest": [
@@ -2989,7 +2991,7 @@
     "alt": "French Class Prestige"
    }
   ],
-  "lcp": 1360,
+  "lcp": 1800,
   "cls": 0.002,
   "height": 3608
  }
