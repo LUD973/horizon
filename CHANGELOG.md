@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.21] — Offres de bienvenue (surclassements) et Ambassadeurs de la Maison
+
+- **Offres de bienvenue** (Console › Clients › Invitations, gérant) : catalogue de surclassements (gamme réservée → gamme envoyée, nombre de courses librement réglable, trajets aéroports CDG/Orly ↔ Paris ou tous, validité). Texte composé seul : « Offre de bienvenue · Avec les compliments de … : votre première course aéroport surclassée, du Confort à la Business ». Jamais de prix ni de code. Catalogue de départ : Touriste (Confort → Business, 1 course), Famille (Business → Van), Dirigeant (Confort → Business, 3 courses).
+- **Réservation** : l'invité réserve et paie la gamme de départ ; la course est enregistrée dans la gamme d'arrivée (dispatch, rémunération du chauffeur) avec la mention de l'offre. Nouveaux clients seulement ; journal des surclassements utilisés (course, apporteur, qui finance).
+- **Ambassadeurs et apporteurs** : offres attachées au lien d'un client (Ambassadeur), d'un partenaire, d'une entreprise ou d'une campagne ; plafond mensuel facultatif (0 = illimité) ; suspension, retrait. Suivi : invités ayant rejoint, deuxième course, réglé sur 12 mois, surclassements offerts.
+- **Mon espace › Ambassadeur de la Maison** : l'Ambassadeur prépare lui-même ses invitations nominatives (prénom, nom, langue), avec ses offres attachées d'office, et les transmet.
+- Remplace le geste « Business au prix du Confort » (0.66.17). Aucune migration.
+
 ## [plugin 0.66.20] — Invitations : ce que la Maison réserve à l'invité
 
 - Console › Clients › Invitations : statut à l'arrivée (Client habitué, VIP ; Silver, Gold, Signature par le gérant), attentions offertes (Greeter, attente prolongée, chauffeur préféré, attention à bord…), date de fin facultative et mot d'accueil personnel.

@@ -104,14 +104,16 @@ final class Invitations
      * (avec une date de fin facultative) et un mot d'accueil personnel qu'il lit sur son invitation.
      *
      * @param array<string,mixed> $in
-     * @return array{tier:string,options:array<int,string>,until:string,welcome:string}
+     * @return array{offers:array<int,string>,tier:string,options:array<int,string>,until:string,welcome:string}
      */
     public static function reserved(array $in): array
     {
         $tier = (string) ($in['tier'] ?? '');
         $opts = array_values(array_intersect(array_map('strval', is_array($in['options'] ?? null) ? $in['options'] : []), array_keys(\FCP\Horizon\Domain\ClientProfile::OPTIONS)));
         $until = (string) ($in['until'] ?? '');
+        $offers = array_values(array_filter(array_map('strval', is_array($in['offers'] ?? null) ? $in['offers'] : []), static fn ($x) => \FCP\Horizon\Domain\WelcomeOffers::offer($x) !== null));
         return [
+            'offers'  => $offers,
             'tier'    => isset(\FCP\Horizon\Domain\ClientTier::TIERS[$tier]) && $tier !== 'standard' ? $tier : '',
             'options' => $opts,
             'until'   => preg_match('/^\d{4}-\d{2}-\d{2}$/', $until) ? $until : '',

@@ -7,7 +7,7 @@ use FCP\Horizon\Application\Invitations;
 use FCP\Horizon\Application\Recommendation;
 use FCP\Horizon\Data\PortalRepository;
 use FCP\Horizon\Data\SupabaseClient;
-use FCP\Horizon\Domain\Perks;
+use FCP\Horizon\Domain\WelcomeOffers;
 use FCP\Horizon\Support\Config;
 use FCP\Horizon\Support\Logger;
 use WP_REST_Request;
@@ -32,7 +32,8 @@ final class InvitationDesk
             $mgr = static fn (): bool => current_user_can(Roles::MANAGE);
             register_rest_route(self::NS, '/console/invitations', ['methods' => 'GET', 'callback' => [$this, 'list'], 'permission_callback' => $can]);
             register_rest_route(self::NS, '/console/invitations', ['methods' => 'POST', 'callback' => [$this, 'act'], 'permission_callback' => $can]);
-            register_rest_route(self::NS, '/console/partner-perks', ['methods' => 'POST', 'callback' => [$this, 'perks'], 'permission_callback' => $mgr]);
+            register_rest_route(self::NS, '/console/welcome-offers', ['methods' => 'POST', 'callback' => [$this, 'saveOffers'], 'permission_callback' => $mgr]);
+            register_rest_route(self::NS, '/console/offer-links', ['methods' => 'POST', 'callback' => [$this, 'saveLink'], 'permission_callback' => $mgr]);
         });
     }
 
@@ -64,15 +65,17 @@ final class InvitationDesk
                 $companies[] = ['id' => (string) $o['id'], 'name' => (string) $o['name']];
             }
             foreach ($db->select('organizations', ['kind' => 'eq.partner', 'select' => 'id,name', 'order' => 'name.asc', 'limit' => '300']) as $o) {
-                $partners[] = ['id' => (string) $o['id'], 'name' => (string) $o['name'], 'perk' => Perks::config((string) $o['id']), 'month' => Perks::grantedThisMonth((string) $o['id'])];
+                $partners[] = ['id' => (string) $o['id'], 'name' => (string) $o['name']];
             }
         } catch (\Throwable $e) {
             Logger::error('Partenaires illisibles (invitations)', ['error' => $e->getMessage()]);
         }
-        return $this->out(['ok' => true, 'invites' => $items, 'partners' => $partners, 'companies' => $companies, 'payers' => Perks::PAYERS,
-            'log' => array_slice(Perks::log(), 0, 50), 'manager' => current_user_can(Roles::MANAGE), 'ttl' => Invitations::TTL_DAYS,
+        return $this->out(['ok' => true, 'invites' => $items, 'partners' => $partners, 'companies' => $companies, 'payers' => WelcomeOffers::PAYERS,
+            'offers' => array_map(static fn (array $o): array => $o + ['text' => WelcomeOffers::text($o)], WelcomeOffers::catalog()), 'scopes' => WelcomeOffers::SCOPES, 'tierNames' => array_map(static fn ($t) => $t[0], WelcomeOffers::TIERS),
+            'links' => $this->linkStats(), 'log' => array_slice(WelcomeOffers::log(), 0, 60),
+            'manager' => current_user_can(Roles::MANAGE), 'ttl' => Invitations::TTL_DAYS,
             'tiers' => array_map(static fn (string $k, array $t): array => ['id' => $k, 'label' => $t[0], 'manager' => $t[2]], array_keys(\FCP\Horizon\Domain\ClientTier::TIERS), \FCP\Horizon\Domain\ClientTier::TIERS),
-            'options' => \FCP\Horizon\Domain\ClientProfile::OPTIONS], 200);
+            'attentions' => \FCP\Horizon\Domain\ClientProfile::OPTIONS], 200);
     }
 
     public function act(WP_REST_Request $r): WP_REST_Response
@@ -92,7 +95,7 @@ final class InvitationDesk
             }
             $inv = Invitations::create([
                 'first' => $r->get_param('first'), 'last' => $r->get_param('last'), 'lang' => $r->get_param('lang'), 'note' => $r->get_param('note'),
-                'tier' => $tier, 'options' => $r->get_param('options'), 'until' => $r->get_param('until'), 'welcome' => $r->get_param('welcome'),
+                'tier' => $tier, 'options' => $r->get_param('options'), 'until' => $r->get_param('until'), 'welcome' => $r->get_param('welcome'), 'offers' => $r->get_param('offers'),
                 'author' => $u->display_name ?? '',
             ], $who);
             if (is_string($inv)) {
@@ -144,11 +147,80 @@ final class InvitationDesk
         return null;
     }
 
-    public function perks(WP_REST_Request $r): WP_REST_Response
+    public function saveOffers(WP_REST_Request $r): WP_REST_Response
     {
-        $org = (string) $r->get_param('org');
-        $c = Perks::saveConfig($org, ['on' => (bool) $r->get_param('on'), 'payer' => (string) $r->get_param('payer'), 'cap' => (int) $r->get_param('cap')]);
-        return $this->out(['ok' => true, 'perk' => $c], 200);
+        $list = $r->get_param('offers');
+        if (!is_array($list)) {
+            return $this->out(['ok' => false, 'message' => 'Liste invalide.'], 422);
+        }
+        WelcomeOffers::saveCatalog($list);
+        return $this->list();
+    }
+
+    /** Ambassadeur ou apporteur : offres attachées à son lien, plafond mensuel (0 = illimité), qui finance. */
+    public function saveLink(WP_REST_Request $r): WP_REST_Response
+    {
+        $code = strtolower((string) $r->get_param('code'));
+        if ((string) $r->get_param('action') === 'remove' && preg_match('/^[a-z2-9]{8}$/', $code)) {
+            WelcomeOffers::removeLink($code);
+            return $this->list();
+        }
+        if (!preg_match('/^[a-z2-9]{8}$/', $code)) {
+            $who = $this->referrer((string) $r->get_param('by'));
+            if ($who === null) {
+                return $this->out(['ok' => false, 'message' => 'Choisissez la personne, le partenaire ou l’entreprise.'], 422);
+            }
+            $code = $who['code'];
+            $base = ['label' => $who['label'], 'by' => (string) $r->get_param('by'), 'contact' => $who['contact'], 'org' => $who['org']];
+        } else {
+            $old = WelcomeOffers::links()[$code] ?? null;
+            if ($old === null) {
+                return $this->out(['ok' => false, 'message' => 'Apporteur introuvable.'], 404);
+            }
+            $base = ['label' => $old['label'], 'by' => $old['by'], 'contact' => $old['contact'], 'org' => $old['org']];
+        }
+        $kind = (string) $r->get_param('kind') === 'ambassador' && $base['org'] === '' ? 'ambassador' : 'apporteur';
+        WelcomeOffers::saveLink($code, $base + ['kind' => $kind, 'offers' => $r->get_param('offers'), 'cap' => (int) $r->get_param('cap'),
+            'payer' => (string) $r->get_param('payer'), 'active' => $r->get_param('active') === null ? true : (bool) $r->get_param('active')]);
+        Logger::info($kind === 'ambassador' ? 'Ambassadeur de la Maison enregistré' : 'Apporteur enregistré', ['code' => $code]);
+        return $this->list();
+    }
+
+    /**
+     * Suivi par apporteur : invités arrivés par son lien, deuxième course (au moins 2 courses sur 12 mois),
+     * chiffre d'affaires réglé de ses invités sur 12 mois, surclassements offerts.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    private function linkStats(): array
+    {
+        $ins = [];
+        try {
+            $ins = (new ClientInsights($this->config))->all()['c'] ?? [];
+        } catch (\Throwable $e) {
+            Logger::error('Suivi apporteurs : chiffres indisponibles', ['error' => $e->getMessage()]);
+        }
+        $log = WelcomeOffers::log();
+        $money = current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE);
+        $out = [];
+        foreach (WelcomeOffers::links() as $code => $l) {
+            $guests = Recommendation::guests($code);
+            $joined = count($guests);
+            $second = 0;
+            $rev = 0;
+            foreach ($guests as $g) {
+                $st = $ins[(string) $g['id']] ?? null;
+                if ($st !== null && (int) $st['rides'] >= 2) {
+                    $second++;
+                }
+                $rev += (int) ($st['revenue'] ?? 0);
+            }
+            $out[] = $l + ['code' => $code, 'joined' => $joined, 'second' => $second, 'revenue' => $money ? $rev : null,
+                'upgrades' => count(array_filter($log, static fn (array $x): bool => $x['code'] === $code)), 'month' => WelcomeOffers::monthCount($code),
+                'invites' => count(Invitations::forCode($code))];
+        }
+        usort($out, static fn ($a, $b) => [$b['kind'] === 'ambassador', $b['joined']] <=> [$a['kind'] === 'ambassador', $a['joined']]);
+        return $out;
     }
 
     private function out(array $data, int $code): WP_REST_Response

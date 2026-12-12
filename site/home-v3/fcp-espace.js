@@ -975,8 +975,19 @@
       '<p class="es-note" style="margin:0">' + (en ? 'Your name accompanies every invitation. Those you introduce are welcomed on your behalf, as guests of the Maison, and we thank you personally.' : 'Votre nom accompagne chaque invitation. Les personnes que vous nous présentez sont accueillies de votre part, comme des invités de la Maison, et nous vous en remercions personnellement.') + '</p>' +
       '<button type="button" class="es-main-btn" data-act="reco-share"' + (R.url ? '' : ' disabled') + '>' + (en ? 'Share my invitation' : 'Partager mon invitation') + '</button>' +
       (S.recoMsg ? '<span class="es-note" role="status" style="margin:0;font-size:12px;color:var(--gold-t)">' + esc(S.recoMsg) + '</span>' : '') + '</div>';
+    if (R.ambassador) {
+      var AF = S.ambF || {}, A = R.ambassador;
+      h += '<span class="es-k8">' + (en ? 'Ambassador of the Maison' : 'Ambassadeur de la Maison') + '</span><div class="es-card" style="gap:12px">' +
+        '<span class="es-serif" style="font-size:21px">' + (en ? 'Invite someone close to you, in their name.' : 'Invitez un proche, à son nom.') + '</span>' +
+        '<p class="es-note" style="margin:0">' + (en ? 'Their first and last name are enough: they receive an invitation in their name, on your behalf.' : 'Son prénom et son nom suffisent : il reçoit une invitation à son nom, de votre part.') + (A.offer ? ' ' + esc(A.offer) : '') + '</p>' +
+        '<form data-form="amb" class="es-form" novalidate><label>' + (en ? 'First name' : 'Prénom') + '<input name="first" value="' + esc(AF.first || '') + '" autocomplete="off"></label><label>' + (en ? 'Last name' : 'Nom') + '<input name="last" value="' + esc(AF.last || '') + '" autocomplete="off"></label>' +
+        '<label class="full">' + (en ? 'Language of the invitation' : 'Langue de l’invitation') + '<select name="lang"><option value="fr">Français</option><option value="en"' + ((AF.lang || (en ? 'en' : 'fr')) === 'en' ? ' selected' : '') + '>English</option></select></label>' +
+        (AF.err ? '<p class="es-err full" role="alert" style="margin:0">' + esc(AF.err) + '</p>' : '') +
+        '<button type="submit" class="es-main-btn full"' + (AF.busy ? ' disabled' : '') + '>' + (AF.busy ? '…' : (en ? 'Prepare and send the invitation' : 'Préparer et envoyer l’invitation')) + '</button></form>' +
+        (A.left !== null && A.left !== undefined ? '<span class="es-note" style="margin:0;font-size:12px">' + (en ? A.left + ' invitation(s) left this month' : A.left + ' invitation' + (A.left > 1 ? 's' : '') + ' encore ce mois-ci') + '</span>' : '') + '</div>';
+    }
     var IV = (R.invites || []).filter(function (i) { return i.url || i.status === 'joined'; });
-    if (IV.length) h += '<span class="es-k8">' + (en ? 'Invitations prepared by the Maison' : 'Invitations préparées par la Maison') + '</span><div class="es-list">' + IV.map(function (i, k) {
+    if (IV.length) h += '<span class="es-k8">' + (en ? 'Invitations to pass on' : 'Invitations à transmettre') + '</span><div class="es-list">' + IV.map(function (i, k) {
       var nm = esc(i.first + (i.last ? ' ' + i.last.charAt(0) + '.' : ''));
       var st = i.status === 'joined' ? (en ? 'Joined the Maison' : 'A rejoint la Maison') : i.status === 'opened' ? (en ? 'Opened' : 'Ouverte') : (en ? 'To pass on' : 'À transmettre');
       return '<div class="es-li"><span style="display:flex;flex-direction:column;gap:2px"><span>' + nm + '</span><span class="es-note" style="margin:0;font-size:12px">' + st + '</span></span>' +
@@ -2745,6 +2756,21 @@
     if (!f) return;
     e.preventDefault();
     if (f.dataset.form === 'book') { checkBk(); return; }
+    if (f.dataset.form === 'amb') {
+      var fd = new FormData(f), AF = { first: String(fd.get('first') || '').trim(), last: String(fd.get('last') || '').trim(), lang: String(fd.get('lang') || 'fr') };
+      if (AF.first.length < 2) { AF.err = CL.en ? 'Enter their first name.' : 'Indiquez son prénom.'; S.ambF = AF; render(); return; }
+      AF.busy = true; S.ambF = AF; render();
+      api('invite', { method: 'POST', body: { first: AF.first, last: AF.last, lang: AF.lang } }).then(function (j) {
+        if (!j.ok) { S.ambF = Object.assign(AF, { busy: false, err: j.message || (CL.en ? 'The invitation could not be prepared.' : 'L’invitation n’a pas pu être préparée.') }); render(); return; }
+        S.ambF = {}; var R1 = S.reco || {};
+        var txt = CL.en ? j.first + ', French Class Prestige has prepared an invitation in your name, on behalf of ' + (R1.name || '') + '. It opens directly to your space.' : j.first + ', French Class Prestige a préparé une invitation à votre nom, de la part de ' + (R1.name || '') + '. Elle ouvre directement votre espace.';
+        S.reco = null; render();
+        if (navigator.share) navigator.share({ title: CL.en ? 'Your invitation' : 'Votre invitation', text: txt, url: j.url }).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(txt + ' ' + j.url).then(function () { set({ recoMsg: CL.en ? 'Invitation copied. Paste it in a message.' : 'Invitation copiée. Collez-la dans un message.' }); });
+        else window.prompt('', j.url);
+      }).catch(function () { S.ambF = Object.assign(AF, { busy: false, err: CL.en ? 'Connection interrupted.' : 'Connexion interrompue.' }); render(); });
+      return;
+    }
     if (f.dataset.form === 'addco') { submitAddCo(f); return; }
     if (f.dataset.form === 'ci') { submitCi(f); return; }
     if (f.dataset.form === 'project') {

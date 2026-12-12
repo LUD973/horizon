@@ -2553,6 +2553,55 @@
   // ---------- Clients › Invitations nominatives et partenaires privilégiés ----------
   var INV_ST = { prepared: ['Préparée', ''], sent: ['Confiée', ''], opened: ['Ouverte par l’invité', 'warn'], joined: ['A rejoint la Maison', 'ok'], expired: ['Expirée', 'bad'], cancelled: ['Annulée', 'bad'] };
   function invLoad() { api('invitations').then(function (r) { S.inv = r.ok ? r : { err: r.message || 'Invitations indisponibles.' }; renderInvites(); }); }
+  // Offres de bienvenue (surclassements), Ambassadeurs et apporteurs, suivi : réservé au gérant.
+  function offersHtml(J) {
+    var row = function (o) { return offerRow(J, o); };
+    return offersHead(J) + (J.offers || []).map(row).join('') + offersFoot();
+  }
+  function offerRow(J, o) {
+    var TN = J.tierNames || {}, ord = ['c', 'e', 'v', 's'];
+    var tsel = function (k, v) { return '<select data-of="' + k + '">' + ord.map(function (t) { return '<option value="' + t + '"' + (v === t ? ' selected' : '') + '>' + esc(TN[t] || t) + '</option>'; }).join('') + '</select>'; };
+    return '<tr data-offer="' + esc(o.id || '') + '"><td><input type="text" data-of="name" value="' + esc(o.name || '') + '" placeholder="Touriste, Famille…"></td><td>' + tsel('from', o.from || 'c') + '</td><td>' + tsel('to', o.to || 'e') + '</td>' +
+        '<td><input type="text" inputmode="numeric" data-of="rides" value="' + (o.rides || 1) + '" style="width:60px"></td>' +
+        '<td><select data-of="scope">' + Object.keys(J.scopes || {}).map(function (k) { return '<option value="' + k + '"' + ((o.scope || 'airport') === k ? ' selected' : '') + '>' + esc(J.scopes[k]) + '</option>'; }).join('') + '</select></td>' +
+        '<td><input type="text" inputmode="numeric" data-of="days" value="' + (o.days || 60) + '" style="width:60px"></td><td><input type="checkbox" data-of="active"' + (o.active !== false ? ' checked' : '') + '></td>' +
+        '<td class="fcpc-note" style="margin:0">' + esc(o.text ? 'Offre de bienvenue · ' + o.text : '') + '</td><td><button class="fcpc-btn sm" data-act="of-del">Retirer</button></td></tr>';
+  }
+  function offersHead(J) {
+    return '<h3 style="margin:28px 0 6px">Offres de bienvenue</h3><p class="fcpc-note" style="margin:0 0 10px">Des surclassements, jamais un prix ni un code. L’invité réserve et paie la gamme de départ ; la Maison envoie la gamme d’arrivée, et la course est enregistrée dans cette gamme (dispatch et rémunération du chauffeur). Pour les nouveaux clients seulement. Le texte se compose seul.</p>' +
+      '<table class="fcpc-table"><thead><tr><th>Nom interne</th><th>Réservé en</th><th>Surclassé en</th><th>Courses</th><th>Trajets</th><th>Validité (jours)</th><th>Active</th><th>Ce que lit l’invité</th><th></th></tr></thead><tbody id="inv-offers">';
+  }
+  function offersFoot() {
+    return '</tbody></table><div class="fcpc-atbar"><button class="fcpc-btn" data-act="of-add">Ajouter une offre</button><button class="fcpc-btn gold" data-act="of-save">Enregistrer les offres</button></div>';
+  }
+  function linksHtml(J) {
+    var A = S.apDraft || {}, PAY = J.payers || {};
+    var people = S.clients || [], q = (A.q || '').toLowerCase();
+    var opts = (J.partners || []).map(function (o) { return ['o:' + o.id, o.name + ' · partenaire']; }).concat((J.companies || []).map(function (o) { return ['o:' + o.id, o.name + ' · entreprise']; }))
+      .concat(people.map(function (c) { return ['c:' + c.id, (((c.first || '') + ' ' + (c.last || '')).trim() || c.email || '—') + (c.email ? ' · ' + c.email : '')]; }))
+      .filter(function (o) { return !q || o[1].toLowerCase().indexOf(q) >= 0; }).slice(0, 200);
+    if (q && opts.length && !opts.some(function (o) { return o[0] === A.by; })) A.by = opts[0][0];
+    var offCk = function (sel, attr) { return (J.offers || []).filter(function (o) { return o.active; }).map(function (o) { return '<label class="fcpc-ck"><input type="checkbox" ' + attr + '="' + o.id + '"' + ((sel || []).indexOf(o.id) >= 0 ? ' checked' : '') + '> ' + esc(o.name || o.text) + '</label>'; }).join(' '); };
+    var h = '<h3 style="margin:28px 0 6px">Ambassadeurs et apporteurs</h3><p class="fcpc-note" style="margin:0 0 10px">Chaque personne arrivée par leur lien reçoit leurs offres de bienvenue, « avec les compliments de » leur nom. Un Ambassadeur de la Maison prépare aussi lui-même ses invitations nominatives depuis Mon espace. Plafond : nouvelles invitations ou nouveaux invités par mois (0 = illimité).</p>' +
+      '<div class="fcpc-atnew" style="margin-bottom:12px"><div class="fcpc-grid"><label class="fcpc-f"><span>Rechercher</span><input type="search" id="ap-q" value="' + esc(A.q || '') + '" placeholder="Client, partenaire, entreprise"></label>' +
+      '<label class="fcpc-f"><span>Personne ou société</span><select id="ap-by"><option value="">' + (q && !opts.length ? 'Aucun résultat' : 'Choisir…') + '</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (A.by === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="fcpc-grid"><label class="fcpc-f"><span>Rôle</span><select id="ap-kind"><option value="ambassador"' + (A.kind !== 'apporteur' ? ' selected' : '') + '>Ambassadeur de la Maison (client)</option><option value="apporteur"' + (A.kind === 'apporteur' ? ' selected' : '') + '>Apporteur (partenaire, entreprise, campagne)</option></select></label>' +
+      '<label class="fcpc-f"><span>Plafond par mois (0 = illimité)</span><input type="text" inputmode="numeric" id="ap-cap" value="' + (A.cap || 0) + '"></label>' +
+      '<label class="fcpc-f"><span>Qui finance les surclassements</span><select id="ap-payer">' + Object.keys(PAY).map(function (k) { return '<option value="' + k + '">' + esc(PAY[k]) + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="fcpc-f"><span>Offres de bienvenue attachées</span><div style="margin-top:4px">' + offCk(A.offers || ['o1'], 'data-apoffer') + '</div></div>' +
+      '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="ap-save">Enregistrer</button></div></div>';
+    var L = J.links || [];
+    h += L.length ? '<table class="fcpc-table"><thead><tr><th>Nom</th><th>Rôle</th><th>Offres</th><th>Plafond · ce mois</th><th class="num">Ont rejoint</th><th class="num">2ᵉ course</th>' + (L[0].revenue !== null ? '<th class="num">Réglé · 12 mois</th>' : '') + '<th class="num">Surclassements</th><th></th></tr></thead><tbody>' + L.map(function (l) {
+      var names = (l.offers || []).map(function (o) { var x = (J.offers || []).filter(function (y) { return y.id === o; })[0]; return x ? (x.name || x.text) : ''; }).filter(Boolean).join(', ');
+      return '<tr data-link="' + esc(l.code) + '"><td><b>' + esc(l.label) + '</b>' + (l.active ? '' : ' <span class="fcpc-tag bad">suspendu</span>') + '</td><td>' + (l.kind === 'ambassador' ? '<span class="fcpc-tag gold">Ambassadeur</span>' : 'Apporteur') + '</td>' +
+        '<td>' + esc(names || '—') + '</td><td><input type="text" inputmode="numeric" data-lk="cap" value="' + l.cap + '" style="width:56px"> · ' + l.month + '</td>' +
+        '<td class="num">' + l.joined + '</td><td class="num">' + l.second + (l.joined ? ' <span class="fcpc-note" style="margin:0">(' + Math.round(100 * l.second / l.joined) + ' %)</span>' : '') + '</td>' + (l.revenue !== null ? '<td class="num">' + euro0(l.revenue) + '</td>' : '') + '<td class="num">' + l.upgrades + '</td>' +
+        '<td style="white-space:nowrap"><button class="fcpc-btn sm" data-act="ap-cap">Plafond</button> <button class="fcpc-btn sm" data-act="ap-toggle">' + (l.active ? 'Suspendre' : 'Réactiver') + '</button> <button class="fcpc-btn sm" data-act="ap-del">Retirer</button></td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="fcpc-empty">Aucun Ambassadeur ni apporteur pour l’instant.</div>';
+    if ((J.log || []).length) h += '<h3 style="margin:22px 0 6px">Surclassements utilisés</h3><table class="fcpc-table"><thead><tr><th>Date</th><th>Course</th><th>Surclassement</th><th>Avec les compliments de</th><th>Financé par</th></tr></thead><tbody>' +
+      J.log.map(function (x) { var TN = J.tierNames || {}; return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.ref) + '</td><td>' + esc((TN[x.from] || x.from) + ' → ' + (TN[x.to] || x.to)) + '</td><td>' + esc(x.by || '—') + '</td><td>' + esc(PAY[x.payer] || x.payer) + '</td></tr>'; }).join('') + '</tbody></table>';
+    return h;
+  }
   function renderInvites() {
     var J = S.inv;
     var h = '<div class="fcpc-head"><div><h2>Invitations</h2><div class="fcpc-sub">Préparez l’invitation d’un proche dont vous ne connaissez que le nom, et confiez-la à la personne qui le recommande. Le proche ouvre une invitation à son nom, ajoute ses coordonnées, et son compte se rattache seul. Validité : ' + ((J && J.ttl) || 60) + ' jours, un seul compte par invitation.</div></div>' +
@@ -2563,7 +2612,7 @@
     // Toute personne inscrite peut recommander, y compris un membre d’un compte entreprise (en son nom propre).
     var people = S.clients || [];
     var q = (D.q || '').toLowerCase();
-    var opts = (J.partners || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · partenaire' + (o.perk.on ? ' privilégié' : '')]; })
+    var opts = (J.partners || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · partenaire']; })
       .concat((J.companies || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · entreprise']; }))
       .concat(people.map(function (c) { return [c, ((c.first || '') + ' ' + (c.last || '')).trim() || c.email || '—']; }).filter(function (x) { return !q || (x[1] + ' ' + (x[0].email || '') + ' ' + (x[0].phone || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (x) { return ['c:' + x[0].id, x[1] + (x[0].email ? ' · ' + x[0].email : '')]; }));
     // Une recherche dont le choix précédent a disparu : le premier résultat est retenu.
@@ -2578,29 +2627,20 @@
       '<div style="border-top:1px solid var(--line);margin:14px 0 4px;padding-top:12px"><b>Ce que la Maison réserve à l’invité</b><p class="fcpc-note" style="margin:2px 0 8px">Affiché sur son invitation, et appliqué à son compte dès son inscription.</p></div>' +
       '<div class="fcpc-grid"><label class="fcpc-f"><span>Statut à l’arrivée</span><select id="inv-tier"><option value="">Client</option>' + (J.tiers || []).filter(function (x) { return x.id !== 'standard' && (!x.manager || J.manager); }).map(function (x) { return '<option value="' + x.id + '"' + (D.tier === x.id ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('') + '</select></label>' +
       '<label class="fcpc-f"><span>Attentions jusqu’au (facultatif)</span><input type="date" id="inv-until" value="' + esc(D.until || '') + '"></label></div>' +
-      '<div class="fcpc-f"><span>Attentions offertes</span><div style="display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:4px">' + Object.keys(J.options || {}).map(function (k) { return '<label class="fcpc-ck"><input type="checkbox" data-invopt="' + k + '"' + ((D.options || []).indexOf(k) >= 0 ? ' checked' : '') + '> ' + esc(J.options[k]) + '</label>'; }).join('') + '</div></div>' +
+      '<div class="fcpc-f"><span>Attentions offertes</span><div style="display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:4px">' + Object.keys(J.attentions || {}).map(function (k) { return '<label class="fcpc-ck"><input type="checkbox" data-invopt="' + k + '"' + ((D.options || []).indexOf(k) >= 0 ? ' checked' : '') + '> ' + esc(J.attentions[k]) + '</label>'; }).join('') + '</div></div>' +
+      ((J.offers || []).some(function (o) { return o.active; }) ? '<div class="fcpc-f"><span>Offres de bienvenue (surclassements)</span><div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">' + J.offers.filter(function (o) { return o.active; }).map(function (o) { return '<label class="fcpc-ck"><input type="checkbox" data-invoffer="' + o.id + '"' + ((D.offers || []).indexOf(o.id) >= 0 ? ' checked' : '') + '> <b>' + esc(o.name || 'Offre') + '</b> · ' + esc(o.text) + '</label>'; }).join('') + '</div></div>' : '') +
       '<label class="fcpc-f"><span>Mot d’accueil personnel (lu par l’invité, facultatif)</span><textarea id="inv-welcome" rows="2" maxlength="280" placeholder="Romaric nous a beaucoup parlé de vous. Nous serons heureux de vous accueillir à Paris.">' + esc(D.welcome || '') + '</textarea></label>' +
       '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="inv-create">Préparer l’invitation</button></div></div>';
     var L = J.invites || [];
     h += L.length ? '<table class="fcpc-table"><thead><tr><th>Invité</th><th>Recommandé par</th><th>État</th><th>Valable jusqu’au</th><th></th></tr></thead><tbody>' + L.map(function (i) {
       var st = INV_ST[i.status] || ['', ''], live = ['prepared', 'sent', 'opened'].indexOf(i.status) >= 0;
-      var res = [i.tier ? (((J.tiers || []).filter(function (x) { return x.id === i.tier; })[0] || {}).label || i.tier) : ''].concat((i.options || []).map(function (o) { return (J.options || {})[o] || o; })).filter(Boolean);
+      var res = [i.tier ? (((J.tiers || []).filter(function (x) { return x.id === i.tier; })[0] || {}).label || i.tier) : ''].concat((i.options || []).map(function (o) { return (J.attentions || {})[o] || o; }).concat((i.offers || []).map(function (o) { var x = (J.offers || []).filter(function (y) { return y.id === o; })[0]; return x ? 'Offre : ' + x.text : ''; }))).filter(Boolean);
       return '<tr><td><b>' + esc(i.first + ' ' + i.last) + '</b>' + (res.length ? '<br><span class="fcpc-note" style="margin:0;color:var(--gold2)">' + esc(res.join(' · ')) + (i.until ? ' · jusqu’au ' + esc(i.until) : '') + '</span>' : '') + (i.note ? '<br><span class="fcpc-note" style="margin:0">' + esc(i.note) + '</span>' : '') + '</td><td>' + esc(i.by) + '</td>' +
         '<td><span class="fcpc-tag ' + st[1] + '">' + st[0] + '</span>' + (i.joined ? '<br><span class="fcpc-note" style="margin:0">le ' + esc(i.joined) + '</span>' : '') + '</td><td>' + (live ? esc(i.expires) : '—') + '</td>' +
         '<td style="white-space:nowrap">' + (live ? '<button class="fcpc-btn sm gold" data-inv-wa="' + esc(i.id) + '">Confier à ' + esc(i.by_first || 'la personne') + '</button> <button class="fcpc-btn sm" data-copy="' + esc(i.link) + '">Copier le lien</button> <button class="fcpc-btn sm" data-inv-do="cancel" data-id="' + esc(i.id) + '">Annuler</button>' : '') +
         (i.status === 'expired' || i.status === 'cancelled' ? '<button class="fcpc-btn sm" data-inv-do="renew" data-id="' + esc(i.id) + '">Renouveler</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>' : '<div class="fcpc-empty">Aucune invitation pour l’instant.</div>';
-    // Partenaires privilégiés : le geste de bienvenue, réglé partenaire par partenaire (gérant).
-    if (J.manager) {
-      h += '<h3 style="margin:28px 0 6px">Partenaires privilégiés</h3><p class="fcpc-note" style="margin:0 0 10px">Les proches recommandés par un partenaire privilégié lisent : « Avec les compliments de [partenaire] : votre première course en Business au prix du Confort. » Une seule fois, pour un nouveau client, sur son compte personnel, dans les 60 jours. Le geste ne s’applique jamais en dessous du prix Confort du même trajet.</p>' +
-        ((J.partners || []).length ? '<table class="fcpc-table"><thead><tr><th>Partenaire</th><th>Privilégié</th><th>Qui finance le geste</th><th>Nouveaux invités par mois</th><th>Ce mois-ci</th><th></th></tr></thead><tbody>' + J.partners.map(function (o) {
-          return '<tr data-perk="' + esc(o.id) + '"><td><b>' + esc(o.name) + '</b></td><td><input type="checkbox" data-pf="on"' + (o.perk.on ? ' checked' : '') + '></td>' +
-            '<td><select data-pf="payer">' + Object.keys(J.payers).map(function (k) { return '<option value="' + k + '"' + (o.perk.payer === k ? ' selected' : '') + '>' + esc(J.payers[k]) + '</option>'; }).join('') + '</select></td>' +
-            '<td><input type="text" inputmode="numeric" data-pf="cap" value="' + o.perk.cap + '" style="width:70px"></td><td>' + o.month + '</td><td><button class="fcpc-btn sm" data-act="perk-save">Enregistrer</button></td></tr>';
-        }).join('') + '</tbody></table>' : '<p class="fcpc-note">Aucun compte partenaire. Créez-le dans l’onglet Partenaires.</p>') +
-        ((J.log || []).length ? '<h3 style="margin:22px 0 6px">Gestes utilisés</h3><table class="fcpc-table"><thead><tr><th>Date</th><th>Course</th><th>Partenaire</th><th class="num">Coût du geste</th><th>Financé par</th></tr></thead><tbody>' +
-          J.log.map(function (x) { return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.ref) + '</td><td>' + esc(x.name) + '</td><td class="num">' + euro0(x.cost) + '</td><td>' + esc(J.payers[x.payer] || x.payer) + '</td></tr>'; }).join('') + '</tbody></table>' : '');
-    }
+    if (J.manager) h += offersHtml(J) + linksHtml(J);
     main().innerHTML = h;
   }
   function invClick(t) {
@@ -2610,7 +2650,8 @@
     if (a === 'inv-back') { S.invOn = false; renderClients(); return true; }
     if (a === 'inv-create') {
       var b = { action: 'create', first: val('first'), last: val('last'), lang: val('lang'), by: val('by'), note: val('note'), tier: val('tier'), until: val('until'), welcome: val('welcome'),
-        options: Array.prototype.map.call(document.querySelectorAll('[data-invopt]:checked'), function (x) { return x.getAttribute('data-invopt'); }) };
+        options: Array.prototype.map.call(document.querySelectorAll('[data-invopt]:checked'), function (x) { return x.getAttribute('data-invopt'); }),
+        offers: Array.prototype.map.call(document.querySelectorAll('[data-invoffer]:checked'), function (x) { return x.getAttribute('data-invoffer'); }) };
       S.invDraft = Object.assign({}, S.invDraft, b);
       if (b.first.length < 2) { toast('Indiquez le prénom de l’invité.'); return true; }
       if (!b.by) { toast('Choisissez la personne qui recommande.'); return true; }
@@ -2632,10 +2673,33 @@
       api('invitations', { action: 'sent', id: id }).then(function (r) { if (r.ok) { S.inv = r; renderInvites(); } });
       return true;
     }
-    if (a === 'perk-save') {
-      var tr = t.closest('tr'), g = function (k) { return tr.querySelector('[data-pf="' + k + '"]'); };
+    if (a === 'of-add') { document.getElementById('inv-offers').insertAdjacentHTML('beforeend', offerRow(S.inv, { from: 'c', to: 'e', rides: 1, scope: 'airport', days: 60, active: true })); return true; }
+    if (a === 'of-del') { t.closest('tr').remove(); return true; }
+    if (a === 'of-save') {
+      var list = Array.prototype.map.call(document.querySelectorAll('#inv-offers tr'), function (tr) {
+        var g = function (k) { return tr.querySelector('[data-of="' + k + '"]'); };
+        return { id: tr.getAttribute('data-offer') || '', name: g('name').value, from: g('from').value, to: g('to').value, rides: +g('rides').value || 1, scope: g('scope').value, days: +g('days').value || 60, active: g('active').checked };
+      });
+      if (list.some(function (o) { return ['c', 'e', 'v', 's'].indexOf(o.to) <= ['c', 'e', 'v', 's'].indexOf(o.from); })) { toast('Un surclassement monte toujours vers une gamme supérieure.'); return true; }
       t.disabled = true;
-      api('partner-perks', { org: tr.getAttribute('data-perk'), on: g('on').checked, payer: g('payer').value, cap: +g('cap').value || 10 }).then(function (r) { t.disabled = false; toast(r.ok ? 'Geste du partenaire enregistré.' : (r.message || 'Enregistrement impossible.')); if (r.ok) invLoad(); });
+      api('welcome-offers', { offers: list }).then(function (r) { t.disabled = false; if (r.ok) { S.inv = r; renderInvites(); toast('Offres enregistrées.'); } else toast(r.message || 'Enregistrement impossible.'); });
+      return true;
+    }
+    if (a === 'ap-save') {
+      var gv = function (k) { var el = document.getElementById('ap-' + k); return el ? el.value : ''; };
+      var bd = { by: gv('by'), kind: gv('kind'), cap: +gv('cap') || 0, payer: gv('payer'), offers: Array.prototype.map.call(document.querySelectorAll('[data-apoffer]:checked'), function (x) { return x.getAttribute('data-apoffer'); }) };
+      if (!bd.by) { toast('Choisissez la personne ou la société.'); return true; }
+      if (bd.kind === 'ambassador' && bd.by.indexOf('c:') !== 0) { toast('Un Ambassadeur est une personne. Pour une société, choisissez « Apporteur ».'); return true; }
+      t.disabled = true;
+      api('offer-links', bd).then(function (r) { t.disabled = false; if (r.ok) { S.inv = r; S.apDraft = {}; renderInvites(); toast(bd.kind === 'ambassador' ? 'Ambassadeur enregistré.' : 'Apporteur enregistré.'); } else toast(r.message || 'Enregistrement impossible.'); });
+      return true;
+    }
+    if (a === 'ap-cap' || a === 'ap-toggle' || a === 'ap-del') {
+      var tr2 = t.closest('tr'), code = tr2.getAttribute('data-link'), l = ((S.inv && S.inv.links) || []).filter(function (x) { return x.code === code; })[0];
+      if (!l) return true;
+      if (a === 'ap-del' && !window.confirm('Retirer « ' + l.label + ' » ? Les offres déjà reçues par ses invités restent valables.')) return true;
+      var body = a === 'ap-del' ? { action: 'remove', code: code } : { code: code, kind: l.kind, offers: l.offers, payer: l.payer, cap: a === 'ap-cap' ? (+tr2.querySelector('[data-lk="cap"]').value || 0) : l.cap, active: a === 'ap-toggle' ? !l.active : l.active };
+      api('offer-links', body).then(function (r) { if (r.ok) { S.inv = r; renderInvites(); } else toast(r.message || 'Action impossible.'); });
       return true;
     }
     return false;
@@ -3016,10 +3080,16 @@
     if (t.id === 'nc-for') document.getElementById('nc-other').hidden = !t.checked;
   });
   root.addEventListener('input', function (e) {
+    if (e.target.id === 'ap-q') {
+      var g2 = function (k) { return (document.getElementById('ap-' + k) || {}).value; };
+      S.apDraft = { q: e.target.value, kind: g2('kind'), cap: g2('cap'), offers: Array.prototype.map.call(document.querySelectorAll('[data-apoffer]:checked'), function (x) { return x.getAttribute('data-apoffer'); }) };
+      clearTimeout(S.apT); S.apT = setTimeout(function () { renderInvites(); var q = document.getElementById('ap-q'); if (q) { q.focus(); var n = q.value.length; try { q.setSelectionRange(n, n); } catch (x) {} } }, 200); return;
+    }
     if (e.target.id === 'inv-q') {
       var gv = function (k) { return (document.getElementById('inv-' + k) || {}).value; };
       var keep = { first: gv('first'), last: gv('last'), lang: gv('lang'), note: gv('note'), tier: gv('tier'), until: gv('until'), welcome: gv('welcome'), by: '',
-        options: Array.prototype.map.call(document.querySelectorAll('[data-invopt]:checked'), function (x) { return x.getAttribute('data-invopt'); }) };
+        options: Array.prototype.map.call(document.querySelectorAll('[data-invopt]:checked'), function (x) { return x.getAttribute('data-invopt'); }),
+        offers: Array.prototype.map.call(document.querySelectorAll('[data-invoffer]:checked'), function (x) { return x.getAttribute('data-invoffer'); }) };
       S.invDraft = Object.assign({}, S.invDraft, keep, { q: e.target.value }); clearTimeout(S.invT);
       S.invT = setTimeout(function () { renderInvites(); var q = document.getElementById('inv-q'); if (q) { q.focus(); var n = q.value.length; try { q.setSelectionRange(n, n); } catch (x) {} } }, 200); return;
     }

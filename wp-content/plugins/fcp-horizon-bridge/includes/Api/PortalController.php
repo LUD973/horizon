@@ -119,6 +119,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/recommend', ['methods' => 'GET', 'callback' => [$this, 'recommend'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/referrer', ['methods' => 'GET', 'callback' => [$this, 'referrer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/invitation', ['methods' => 'GET', 'callback' => [$this, 'invitation'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/invite', ['methods' => 'POST', 'callback' => [$this, 'ambassadorInvite'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/contact-info', ['methods' => 'POST', 'callback' => [$this, 'contactInfo'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/company-profile', ['methods' => 'POST', 'callback' => [$this, 'companyProfile'], 'permission_callback' => $open]);
     }
@@ -237,6 +238,7 @@ final class PortalController
                 $inv = \FCP\Horizon\Application\Invitations::usable((string) $request->get_param('inv'));
                 if ($inv !== null && $who !== null && $inv['code'] === strtolower($deCode)) {
                     \FCP\Horizon\Application\Invitations::join($inv['id'], $id);
+                    \FCP\Horizon\Domain\WelcomeOffers::grant($id, (array) ($inv['offers'] ?? []), \FCP\Horizon\Application\Recommendation::display((string) ($who['person'] ?? ''), (string) ($who['company'] ?? ''), $locale === 'en'), $inv['code']);
                     Logger::info('Invitation nominative utilisée', ['invitation' => $inv['id']]);
                     $this->applyReserved($id, $inv);
                 }
@@ -341,13 +343,63 @@ final class PortalController
                 'first' => $i['first'], 'last' => $i['last'], 'status' => $i['status'], 'expires' => $i['expires'],
                 'url' => in_array($i['status'], ['prepared', 'sent', 'opened'], true) ? \FCP\Horizon\Application\Invitations::link($i) : '',
             ], array_slice(array_reverse(\FCP\Horizon\Application\Invitations::forCode($code)), 0, 20));
-            return new WP_REST_Response(['ok' => true, 'url' => home_url(($en ? '/en/my-space/' : '/mon-espace/') . '?de=' . $code), 'guests' => $guests, 'invites' => $invites,
+            // Ambassadeur de la Maison : il prépare lui-même ses invitations nominatives, avec ses offres de bienvenue.
+            $amb = $org === '' ? \FCP\Horizon\Domain\WelcomeOffers::ambassador($code) : null;
+            $ambassador = $amb === null ? null : [
+                'offer' => \FCP\Horizon\Domain\WelcomeOffers::sentence($amb['offers'], '', $en),
+                'left'  => $amb['cap'] === 0 ? null : max(0, $amb['cap'] - self::invitesThisMonth($code)),
+            ];
+            return new WP_REST_Response(['ok' => true, 'url' => home_url(($en ? '/en/my-space/' : '/mon-espace/') . '?de=' . $code), 'guests' => $guests, 'invites' => $invites, 'ambassador' => $ambassador,
                 'name' => \FCP\Horizon\Application\Recommendation::fullName($me ?? []), 'company' => $company,
                 'first' => \FCP\Horizon\Support\PersonName::first((string) ($me['first_name'] ?? ''))], 200);
         } catch (\Throwable $e) {
             Logger::error('Recommandation indisponible', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false], 503);
         }
+    }
+
+    private static function invitesThisMonth(string $code): int
+    {
+        $m = wp_date('Y-m');
+        return count(array_filter(\FCP\Horizon\Application\Invitations::forCode($code), static fn (array $i): bool => str_starts_with((string) $i['created'], $m)));
+    }
+
+    /**
+     * Un Ambassadeur prépare l'invitation nominative d'un proche depuis Mon espace (sans passer par la console),
+     * dans la limite du plafond que la Maison lui a fixé. Ses offres de bienvenue y sont attachées d'office.
+     */
+    public function ambassadorInvite(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return new WP_REST_Response(['ok' => false], 401);
+        }
+        if (!(new RateLimiter(10))->allow('portal_amb_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        $code = \FCP\Horizon\Application\Recommendation::codeFor($contactId);
+        $amb = \FCP\Horizon\Domain\WelcomeOffers::ambassador($code);
+        if ($amb === null) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Cette fonction est réservée aux Ambassadeurs de la Maison.'], 403);
+        }
+        if ($amb['cap'] > 0 && self::invitesThisMonth($code) >= $amb['cap']) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Vous avez préparé toutes vos invitations de ce mois. Écrivez à la Maison pour en ajouter.'], 429);
+        }
+        try {
+            $me = $this->repo()->findContact($contactId);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Réessayez dans un instant.'], 503);
+        }
+        $inv = \FCP\Horizon\Application\Invitations::create([
+            'first' => $request->get_param('first'), 'last' => $request->get_param('last'), 'lang' => $request->get_param('lang'),
+            'offers' => $amb['offers'], 'author' => 'Ambassadeur (Mon espace)',
+        ], ['code' => $code, 'label' => \FCP\Horizon\Application\Recommendation::fullName($me ?? []), 'contact' => $contactId, 'org' => '']);
+        if (is_string($inv)) {
+            return new WP_REST_Response(['ok' => false, 'message' => $inv], 422);
+        }
+        \FCP\Horizon\Application\Invitations::markSent($inv['id']);
+        Logger::info('Invitation préparée par un Ambassadeur', ['invitation' => $inv['id']]);
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'url' => \FCP\Horizon\Application\Invitations::link($inv), 'first' => $inv['first']], 200));
     }
 
     /**
@@ -368,7 +420,7 @@ final class PortalController
             return new WP_REST_Response(['ok' => false], 200);
         }
         $en = (string) $request->get_param('locale') === 'en';
-        return new WP_REST_Response(['ok' => true, 'name' => $w['person'], 'company' => $w['company'], 'perk' => self::perkOffer($w, $en)], 200);
+        return new WP_REST_Response(['ok' => true, 'name' => $w['person'], 'company' => $w['company'], 'perk' => self::perkOffer((string) $request->get_param('de'), $w, $en)], 200);
     }
 
     /**
@@ -402,15 +454,12 @@ final class PortalController
         }
     }
 
-    /** Geste du partenaire privilégié annoncé au proche (avant son inscription). @param array<string,mixed> $w */
-    private static function perkOffer(array $w, bool $en): string
+    /** Offres de bienvenue annoncées au proche par le lien de l'apporteur (avant son inscription). @param array<string,mixed> $w */
+    private static function perkOffer(string $code, array $w, bool $en, array $extra = []): string
     {
-        $org = (string) ($w['org'] ?? '');
-        if ($org === '') {
-            return '';
-        }
-        $c = \FCP\Horizon\Domain\Perks::config($org);
-        return $c['on'] && \FCP\Horizon\Domain\Perks::grantedThisMonth($org) < $c['cap'] ? \FCP\Horizon\Domain\Perks::text((string) $w['company'], $en) : '';
+        $link = \FCP\Horizon\Domain\WelcomeOffers::open($code) ? \FCP\Horizon\Domain\WelcomeOffers::link($code) : null;
+        $ids = array_values(array_unique(array_merge($extra, $link['offers'] ?? [])));
+        return \FCP\Horizon\Domain\WelcomeOffers::sentence($ids, \FCP\Horizon\Application\Recommendation::display((string) ($w['person'] ?? ''), (string) ($w['company'] ?? ''), $en), $en);
     }
 
     /**
@@ -440,7 +489,7 @@ final class PortalController
         $label = $tier !== '' ? (string) (\FCP\Horizon\Domain\ClientTier::TIERS[$tier][0] ?? '') : '';
         $perks = \FCP\Horizon\Domain\ClientProfile::clientPerks(['options' => array_fill_keys((array) ($inv['options'] ?? []), true)], $en);
         return $this->noStore(new WP_REST_Response(['ok' => true, 'first' => $inv['first'], 'last' => $inv['last'], 'lang' => $inv['lang'],
-            'name' => $w['person'], 'company' => $w['company'], 'perk' => self::perkOffer($w, $en),
+            'name' => $w['person'], 'company' => $w['company'], 'perk' => self::perkOffer($inv['code'], $w, $en, (array) ($inv['offers'] ?? [])),
             'status' => $label !== '' && $en ? str_replace(['Membre ', 'Black', 'Client habitué'], ['', 'Signature', 'Regular guest'], $label) . (str_starts_with($label, 'Membre') ? ' member' : '') : $label,
             'perks' => $perks, 'until' => (string) ($inv['until'] ?? '') !== '' ? \FCP\Horizon\Domain\ClientProfile::frDate((string) $inv['until']) : '',
             'welcome' => (string) ($inv['welcome'] ?? '')], 200));
@@ -495,7 +544,7 @@ final class PortalController
             $prof = \FCP\Horizon\Console\ClientDesk::read('c', $contactId);
             $rows = (new \FCP\Horizon\Data\SupabaseClient($this->config))->select('contacts', ['id' => 'eq.' . $contactId, 'select' => 'client_tier', 'limit' => '1']);
             $tier = \FCP\Horizon\Domain\ClientTier::tier($rows[0]['client_tier'] ?? null);
-            $perks = \FCP\Horizon\Domain\ClientProfile::clientPerks($prof, $en);
+            $perks = array_merge(\FCP\Horizon\Domain\ClientProfile::clientPerks($prof, $en), \FCP\Horizon\Domain\WelcomeOffers::pending($contactId, $en));
             $neg = \FCP\Horizon\Domain\Pricing\Negotiated::get('c:' . $contactId);
             $pct = $neg['on'] ? (float) $neg['pct'] : 0.0;
             if ($pct > 0) {
@@ -1470,6 +1519,16 @@ final class PortalController
             'pax_email'          => $other ? sanitize_email($p('pax_email')) : '',
             'pricing'            => $mode === 'hourly' && is_array($pricing) ? $pricing : null,
         ];
+        // Offre de bienvenue : le client réserve (et paie) la gamme de départ, la Maison envoie la gamme d'arrivée.
+        $upgrade = null;
+        if ($org === '' && $mode === 'transfer') {
+            $upgrade = \FCP\Horizon\Domain\WelcomeOffers::match($contactId, $params['range'], \FCP\Horizon\Console\Finance::route(\FCP\Horizon\Console\Finance::place($params['origin']), \FCP\Horizon\Console\Finance::place($params['destination'])));
+            if ($upgrade !== null) {
+                $T = \FCP\Horizon\Domain\WelcomeOffers::TIERS;
+                $params['range'] = (string) $upgrade['to'];
+                $params['message'] = mb_substr('[Offre de bienvenue · surclassement ' . $T[$upgrade['from']][0] . ' → ' . $T[$upgrade['to']][0] . ($upgrade['by'] !== '' ? ', avec les compliments de ' . $upgrade['by'] : '') . '] ' . $params['message'], 0, 1900);
+            }
+        }
         $result = (new EnquiryValidator())->validate($params);
         $mod = PriceModifiers::for($params['service_date'], $params['service_time'], null, $params['locale'] === 'en');
         if ($mod['refused']) {
@@ -1496,10 +1555,6 @@ final class PortalController
         $invoice = $neg !== null && $neg['billing'] === 'invoice';
         if ($pricing !== null && !$invoice && $this->payOn($request, $stripe)) {
             $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org !== '' ? $org : 'c:' . $contactId, $org !== '' ? $this->volume($org) : -1), $mod);
-            // Geste d'un partenaire privilégié : première course en Business au prix du Confort (compte personnel).
-            if ($quote !== null && $org === '' && !\FCP\Horizon\Domain\Pricing\Negotiated::get('c:' . $contactId)['on'] && \FCP\Horizon\Domain\Perks::active($contactId) !== null) {
-                $quote = \FCP\Horizon\Domain\Perks::apply($quote, PriceModifiers::apply($this->calc()->quote(['tier' => 'c'] + $pricing, $params['origin'], $params['destination']), $mod)) ?? $quote;
-            }
             $expected = (int) ($request->get_param('expected_total') ?? 0);
             if ($quote !== null && $expected > 0 && $expected !== $quote['amount']) {
                 $fmt = number_format($quote['amount'], 0, ',', "\u{202F}") . "\u{00A0}€";
@@ -1515,6 +1570,9 @@ final class PortalController
         } catch (\Throwable $e) {
             Logger::error('Portal booking failed', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false, 'message' => 'Votre réservation n’a pas pu être enregistrée. Réessayez, ou écrivez-nous sur WhatsApp.'], 503);
+        }
+        if ($upgrade !== null) {
+            \FCP\Horizon\Domain\WelcomeOffers::consume($contactId, $upgrade, (string) $outcome['reference']);
         }
         if ($org !== '') {
             try {
@@ -1540,9 +1598,6 @@ final class PortalController
                     'return_url' => home_url($params['locale'] === 'en' ? '/en/my-space/' : '/mon-espace/'),
                 ]);
                 $out['amount'] = $quote['amount'];
-                if (!empty($quote['perk'])) {
-                    \FCP\Horizon\Domain\Perks::use($contactId, (string) $outcome['reference'], (int) $quote['perk']['cost']);
-                }
             } catch (\Throwable $e) {
                 Logger::error('Paiement Mon espace impossible', ['error' => $e->getMessage()]);
                 $out['payment_error'] = true;
@@ -1586,26 +1641,29 @@ final class PortalController
         $neg = \FCP\Horizon\Domain\Pricing\Negotiated::get($pkey);
         $vol = $org !== '' && $neg['on'] && $neg['volume'] ? $this->volume($org) : -1;
         $mod = PriceModifiers::for((string) $request->get_param('date'), (string) $request->get_param('time'));
-        // Geste d'un partenaire privilégié : seulement sur le compte personnel, sans tarif négocié.
-        $perk = $org === '' && !$neg['on'] ? \FCP\Horizon\Domain\Perks::active($contactId) : null;
+        // Offre de bienvenue (surclassement) : compte personnel, transfert à forfait sur un trajet éligible.
         $perkLine = '';
+        $upTier = '';
+        if ($org === '' && ($pricing['mode'] ?? '') === 'transfer') {
+            $route = \FCP\Horizon\Console\Finance::route(\FCP\Horizon\Console\Finance::place($origin), \FCP\Horizon\Console\Finance::place($dest));
+            $en = (string) $request->get_param('locale') === 'en';
+            foreach (array_keys(\FCP\Horizon\Domain\WelcomeOffers::TIERS) as $ft) {
+                $m = \FCP\Horizon\Domain\WelcomeOffers::match($contactId, $ft, $route);
+                if ($m !== null) {
+                    $T = \FCP\Horizon\Domain\WelcomeOffers::TIERS;
+                    $upTier = $ft;
+                    $perkLine = $en ? 'Welcome offer: book in ' . $T[$ft][1] . ', the Maison sends you a ' . $T[$m['to']][1] . ($m['by'] !== '' ? ', with the compliments of ' . $m['by'] : '') . '.'
+                        : 'Offre de bienvenue : réservez en ' . $T[$ft][0] . ', la Maison vous envoie ' . \FCP\Horizon\Domain\WelcomeOffers::UN[$m['to']] . ($m['by'] !== '' ? ', avec les compliments de ' . $m['by'] : '') . '.';
+                    break;
+                }
+            }
+        }
         foreach (array_keys(PriceCalculator::TIERS) as $t) {
             // Prix de la gamme seule (comme sur la page d'accueil) et total avec retour et Greeter, ajustements compris.
             $raw = $calc->quote(['tier' => $t] + $pricing, $origin, $dest);
             $base = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($calc->quote(['tier' => $t, 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $pkey, $vol), $mod);
             $full = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($raw, $pkey, $vol), $mod);
             $pub = PriceModifiers::apply($raw, $mod);
-            if ($t === 'e' && $perk !== null) {
-                // Geste du partenaire : la Business au prix du Confort, pour la première course.
-                $cb = \FCP\Horizon\Domain\Perks::apply($base, PriceModifiers::apply($calc->quote(['tier' => 'c', 'ret' => false, 'greeter' => false] + $pricing, $origin, $dest), $mod));
-                $cf = \FCP\Horizon\Domain\Perks::apply($full, PriceModifiers::apply($calc->quote(['tier' => 'c'] + $pricing, $origin, $dest), $mod));
-                if ($cb !== null && $cf !== null) {
-                    $pub = $full;
-                    $base = $cb;
-                    $full = array_merge($cf, ['negotiated' => true]);
-                    $perkLine = \FCP\Horizon\Domain\Perks::text((string) $perk['name'], (string) $request->get_param('locale') === 'en');
-                }
-            }
             $tiers[$t] = $base !== null && $base['tier'] === $t ? $base['amount'] : null;
             $totals[$t] = $full !== null && $full['tier'] === $t ? $full['amount'] : null;
             $public[$t] = $pub !== null && $pub['tier'] === $t && $full !== null && !empty($full['negotiated']) ? $pub['amount'] : null;
@@ -1613,7 +1671,7 @@ final class PortalController
                 $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
             }
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => $org !== '' && $neg['billing'] === 'invoice', 'label' => $label, 'perk' => $perkLine, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => $org !== '' && $neg['billing'] === 'invoice', 'label' => $label, 'perk' => $perkLine, 'upgrade' => $upTier, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
     }
 
     /** Courses du compte pour le palier de volume (-1 si le palier ne s'applique pas). */

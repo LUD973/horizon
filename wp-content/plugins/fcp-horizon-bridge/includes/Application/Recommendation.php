@@ -157,9 +157,11 @@ final class Recommendation
         }
         update_option(WelcomeEmail::referrerKey($guestId), mb_substr($name, 0, 120), false);
         update_option('fcp_refby_' . md5($guestId), ['c' => (string) ($who['contact'] ?? ''), 'o' => (string) ($who['org'] ?? ''), 'd' => (string) ($who['driver'] ?? '')], false);
-        // Partenaire privilégié : son geste de bienvenue est réservé au nouveau client (dans la limite de son plafond).
-        if ((string) ($who['org'] ?? '') !== '') {
-            \FCP\Horizon\Domain\Perks::grant($guestId, (string) $who['org'], (string) ($who['company'] ?? ''));
+        // Apporteur (Ambassadeur, partenaire, entreprise, campagne) : ses offres de bienvenue sont réservées au nouveau client.
+        $link = \FCP\Horizon\Domain\WelcomeOffers::link($code);
+        if ($link !== null && $link['offers'] !== [] && \FCP\Horizon\Domain\WelcomeOffers::open($code)
+            && \FCP\Horizon\Domain\WelcomeOffers::grant($guestId, $link['offers'], $name, $code) > 0) {
+            \FCP\Horizon\Domain\WelcomeOffers::count($code);
         }
         $k = 'fcp_refs_' . strtolower($code);
         $list = get_option($k, []);

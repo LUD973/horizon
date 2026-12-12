@@ -85,7 +85,7 @@ final class Finance
     }
 
     /** Lieu d'une adresse pour la grille : cdg, orly, lbg, bva, disney, paris (dont gares), banl (petite couronne) ou null. */
-    private static function place(string $x): ?string
+    public static function place(string $x): ?string
     {
         $P = \FCP\Horizon\Domain\Pricing\PriceCalculator::class;
         $k = $P::kindOf($x);
