@@ -1226,7 +1226,7 @@
     if (adrOn()) h += adressesBlock();
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
-    var side = perksCard() + coCard() + selCard() + todo() + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
+    var side = perksCard() + coCard() + selCard() + todo() + (adrOn() ? '' : '<button type="button" class="es-link" data-sec="pdemo" style="align-self:flex-start;font-size:13px;color:var(--gold-t);margin:0 8px">' + (CL.en ? 'Own an establishment? Discover the Maison’s partner space ›' : 'Vous êtes un établissement ? Découvrez l’espace partenaire de la Maison ›') + '</button>') + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
     return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
   }
 
@@ -2373,7 +2373,7 @@
         var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
-        if (!adrOn() && (S.sec === 'adr' || S.sec === 'pdemo')) S.sec = 'home';
+        if (!adrOn() && S.sec === 'adr' && !S.adrFromDemo) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
         if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
         else if (S.sec === 'trips') body = secTrips();
@@ -2622,7 +2622,7 @@
   function onClick(e) {
     var t = e.target.closest('[data-adr],[data-tbformula],[data-tbdate],[data-tbsvc],[data-tbtime],[data-tbocc],[data-tbpick],[data-tbstep],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
-    if (t && t.dataset.adr) { S.adrId = t.dataset.adr; S.tb = null; S.sec = 'adr'; render(); window.scrollTo(0, 0); return; }
+    if (t && t.dataset.adr) { S.adrFromDemo = S.sec === 'pdemo' || S.adrFromDemo; S.adrId = t.dataset.adr; S.tb = null; S.sec = 'adr'; render(); window.scrollTo(0, 0); return; }
     if (S.sec === 'adr' && S.tb) { var aT = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aT && tbClick(t, aT)) return; }
     readPj(); readNote(); readBk(); readVc();
     if (t.dataset.again) {
@@ -2649,7 +2649,7 @@
     if (t.dataset.teamwho != null && t.hasAttribute('data-teamwho')) { S.teamWho = t.dataset.teamwho; render(); return; }
     if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; if (homeAddr() && S.bk.mode !== 'tour') { S.bk.origin = homeAddr(); setTimeout(function () { geocode('origin'); }, 0); } }
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); loadProgs(); return; }
-    if (t.dataset.sec) { if (t.dataset.sec !== 'book' || t.dataset.newbk) S.bkVoice = null; if (t.dataset.sec !== 'projects') S.pjVoice = ''; S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
+    if (t.dataset.sec) { if (t.dataset.sec !== 'adr' && t.dataset.sec !== 'pdemo') S.adrFromDemo = false; if (t.dataset.sec !== 'book' || t.dataset.newbk) S.bkVoice = null; if (t.dataset.sec !== 'projects') S.pjVoice = ''; S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
     if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }
     if (t.dataset.pref) { var k = t.dataset.pref, v = t.dataset.val; S.prefs = S.prefs || {}; S.prefs[k] = S.prefs[k] === v ? '' : v; set({ prefsDirty: true, prefsMsg: '' }); return; }
@@ -2740,6 +2740,7 @@
     if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
     if (act === 'alltiers') { readBk(); S.bk.allTiers = true; render(); return; }
+    if (act === 'tbopen' && !adrOn()) { alert(CL.en ? 'Demo: on a partner’s page, your clients book a table here, with the chauffeur included.' : 'Démonstration : sur la fiche d’un partenaire, vos clients réservent ici leur table, chauffeur compris.'); return; }
     if (act === 'tbopen') { var aO = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aO) tbOpen(aO, t.dataset.v, !!t.dataset.trip); return; }
     if (act === 'tbclose') { S.tb = null; render(); window.scrollTo(0, 0); return; }
     if (act === 'tbsend') { var aS = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aS) tbSend(aS); return; }
