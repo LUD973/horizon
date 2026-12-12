@@ -88,7 +88,7 @@ final class Invitations
             }
         }
         $inv = [
-            'id' => $id, 'first' => $first, 'last' => $last, 'lang' => ($in['lang'] ?? '') === 'en' ? 'en' : 'fr', 'note' => $t('note', 300),
+            'id' => $id, 'civ' => \FCP\Horizon\Domain\FounderLetter::civ($in['civ'] ?? ''), 'first' => $first, 'last' => $last, 'lang' => ($in['lang'] ?? '') === 'en' ? 'en' : 'fr', 'note' => $t('note', 300),
             'code' => (string) $who['code'], 'by' => mb_substr((string) $who['label'], 0, 120), 'by_contact' => (string) ($who['contact'] ?? ''), 'by_org' => (string) ($who['org'] ?? ''),
             'created' => wp_date('Y-m-d'), 'expires' => wp_date('Y-m-d', time() + self::TTL_DAYS * DAY_IN_SECONDS),
             'sent' => '', 'opened' => '', 'contact' => '', 'joined' => '', 'cancelled' => '', 'author' => mb_substr((string) ($in['author'] ?? ''), 0, 60),

@@ -172,7 +172,7 @@ final class ClientDesk
             return $this->out(['ok' => false, 'message' => 'Fiche introuvable.'], 404);
         }
         $in = (array) $req->get_json_params();
-        $in = array_intersect_key($in, array_flip(['tags', 'options', 'note', 'birthday', 'until', 'tier']));
+        $in = array_intersect_key($in, array_flip(['tags', 'options', 'note', 'birthday', 'until', 'tier', 'civ']));
         if ($kind === 'c') {
             unset($in['tier']); // le statut d'un particulier reste dans sa fiche (contacts.client_tier)
         } elseif (array_key_exists('tier', $in) && !current_user_can(Roles::MANAGE)) {

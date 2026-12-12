@@ -499,7 +499,7 @@
     'Rien reçu ? Regardez dans les indésirables, ou écrivez-nous sur WhatsApp.': 'Nothing received? Check your spam folder, or write to us on WhatsApp.', 'Saisissez les 6 chiffres reçus par e-mail.': 'Enter the 6 digits received by e-mail.', 'Indiquez une adresse e-mail valide.': 'Please enter a valid e-mail address.',
     'Vous pouvez aussi toucher le bouton de l’e-mail. Sur iPhone, pour installer l’application, préférez le code : il vous garde dans Safari.': 'You can also tap the button in the e-mail. On iPhone, to install the app, use the code: it keeps you in Safari.',
     'Quelques informations, et votre espace est prêt : réservations, suivi de votre chauffeur, reçus et préférences à bord. Sans mot de passe : vous vous connectez avec un code reçu par e-mail.': 'A few details and your space is ready: bookings, chauffeur tracking, receipts and on-board preferences. No password: you sign in with a code received by e-mail.',
-    'Prénom': 'First name', 'Nom': 'Last name', 'Téléphone (WhatsApp de préférence)': 'Phone (WhatsApp preferred)', 'J’accepte les': 'I accept the', 'conditions de réservation': 'booking terms', 'et la politique de confidentialité de la Maison.': 'and the Maison’s privacy policy.', 'politique de confidentialité': 'privacy policy',
+    'Civilité · facultatif': 'Title · optional', 'Madame': 'Mrs', 'Monsieur': 'Mr',     'Prénom': 'First name', 'Nom': 'Last name', 'Téléphone (WhatsApp de préférence)': 'Phone (WhatsApp preferred)', 'J’accepte les': 'I accept the', 'conditions de réservation': 'booking terms', 'et la politique de confidentialité de la Maison.': 'and the Maison’s privacy policy.', 'politique de confidentialité': 'privacy policy',
     'Recevoir, de temps en temps, les nouvelles de la Maison (facultatif).': 'Receive news from the Maison from time to time (optional).', 'en une minute. Votre espace s’ouvre aussi dès votre première demande.': 'in one minute. Your space also opens with your first request.', '. Entreprises : votre accès peut aussi être créé par la Maison.': '. Companies: your access can also be created by the Maison.',
     'J’accepte que French Class Prestige utilise ces informations pour préparer ma proposition, conformément à la': 'I agree that French Class Prestige uses this information to prepare my proposal, in accordance with the',
     'Vos trajets,': 'Your journeys,', 'en un seul endroit.': 'in one place.', 'Où vous emmène-t-on ?': 'Where shall we take you?', 'Connexion impossible pour le moment. Réessayez.': 'Sign-in unavailable for now. Please try again.', 'Connexion impossible pour le moment.': 'Sign-in unavailable for now.', 'Connexion…': 'Signing in…', 'Un instant.': 'One moment.',
@@ -710,6 +710,7 @@
         '<p style="margin:0">' + (co ? 'Ouvrez l’espace de votre entreprise : réservations pour vos collaborateurs, suivi des chauffeurs, reçus et relevés. Les comptes entreprise bénéficient d’une réponse prioritaire de la Maison.' : 'Quelques informations, et votre espace est prêt : réservations, suivi de votre chauffeur, reçus et préférences à bord.') + ' Sans mot de passe : vous vous connectez avec un code reçu par e-mail.</p>' +
         (co ? fld('company', 'Société', 'text', 'organization') + fld('job_title', 'Votre fonction · facultatif', 'text', 'organization-title') +
           '<label>Département concerné par les déplacements<select name="department"' + (fe.department ? ' aria-invalid="true"' : '') + '><option value="">Choisir…</option>' + DEP.map(function (d) { return '<option value="' + d[0] + '"' + (SU.department === d[0] ? ' selected' : '') + '>' + d[1] + '</option>'; }).join('') + '</select>' + (fe.department ? '<span class="es-err">' + esc(fe.department) + '</span>' : '') + '</label>' : '') +
+        '<label>Civilité · facultatif<select name="civ" autocomplete="honorific-prefix"><option value="">—</option><option value="mme"' + (SU.civ === 'mme' ? ' selected' : '') + '>Madame</option><option value="m"' + (SU.civ === 'm' ? ' selected' : '') + '>Monsieur</option></select></label>' +
         '<div class="es-row" style="gap:12px;align-items:flex-start">' + '<div style="flex:1">' + fld('first_name', 'Prénom', 'text', 'given-name') + '</div><div style="flex:1">' + fld('last_name', 'Nom', 'text', 'family-name') + '</div></div>' +
         fld('email', 'Adresse e-mail', 'email', 'email', 'vous@exemple.com') +
         fld('phone', 'Téléphone (WhatsApp de préférence)', 'tel', 'tel', '+33 6 12 34 56 78') +
@@ -980,7 +981,7 @@
       h += '<span class="es-k8">' + (en ? 'Ambassador of the Maison' : 'Ambassadeur de la Maison') + '</span><div class="es-card" style="gap:12px">' +
         '<span class="es-serif" style="font-size:21px">' + (en ? 'Invite someone close to you, in their name.' : 'Invitez un proche, à son nom.') + '</span>' +
         '<p class="es-note" style="margin:0">' + (en ? 'Their first and last name are enough: they receive an invitation in their name, on your behalf.' : 'Son prénom et son nom suffisent : il reçoit une invitation à son nom, de votre part.') + (A.offer ? ' ' + esc(A.offer) : '') + '</p>' +
-        '<form data-form="amb" class="es-form" novalidate><label>' + (en ? 'First name' : 'Prénom') + '<input name="first" value="' + esc(AF.first || '') + '" autocomplete="off"></label><label>' + (en ? 'Last name' : 'Nom') + '<input name="last" value="' + esc(AF.last || '') + '" autocomplete="off"></label>' +
+        '<form data-form="amb" class="es-form" novalidate><label>' + (en ? 'Title · optional' : 'Civilité · facultatif') + '<select name="civ"><option value="">—</option><option value="mme"' + (AF.civ === 'mme' ? ' selected' : '') + '>' + (en ? 'Mrs' : 'Madame') + '</option><option value="m"' + (AF.civ === 'm' ? ' selected' : '') + '>' + (en ? 'Mr' : 'Monsieur') + '</option></select></label><label>' + (en ? 'First name' : 'Prénom') + '<input name="first" value="' + esc(AF.first || '') + '" autocomplete="off"></label><label>' + (en ? 'Last name' : 'Nom') + '<input name="last" value="' + esc(AF.last || '') + '" autocomplete="off"></label>' +
         '<label class="full">' + (en ? 'Language of the invitation' : 'Langue de l’invitation') + '<select name="lang"><option value="fr">Français</option><option value="en"' + ((AF.lang || (en ? 'en' : 'fr')) === 'en' ? ' selected' : '') + '>English</option></select></label>' +
         (AF.err ? '<p class="es-err full" role="alert" style="margin:0">' + esc(AF.err) + '</p>' : '') +
         '<button type="submit" class="es-main-btn full"' + (AF.busy ? ' disabled' : '') + '>' + (AF.busy ? '…' : (en ? 'Prepare and send the invitation' : 'Préparer et envoyer l’invitation')) + '</button></form>' +
@@ -1156,7 +1157,7 @@
   /* Champs du formulaire d'inscription (le type de compte est gardé quand on bascule Particulier / Entreprise). */
   function readSu(f) {
     var su = { type: (S.su && S.su.type) || 'perso' }, g = function (n) { var el = f.querySelector('[name="' + n + '"]'); return el ? (el.value || '').trim() : ''; };
-    ['first_name', 'last_name', 'email', 'phone', 'website', 'company', 'job_title', 'department'].forEach(function (n) { su[n] = g(n); });
+    ['civ', 'first_name', 'last_name', 'email', 'phone', 'website', 'company', 'job_title', 'department'].forEach(function (n) { su[n] = g(n); });
     su.terms = f.querySelector('[name="terms"]').checked; su.news = f.querySelector('[name="news"]').checked;
     return su;
   }
@@ -2388,6 +2389,7 @@
           '<button type="button" class="es-dout" data-act="logout" aria-label="Se déconnecter" title="Se déconnecter"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/></svg></button></span></nav>';
       }
       body = '<div class="es-app">' + body + '</div>';
+      if (S.me && S.me.letter && !S.letterDone) body += letterHtml(S.me.letter);
     } else if (S.view === 'loading' || S.view === 'verify') {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>' + (S.view === 'verify' ? 'Connexion…' : 'Un instant.') + '</h1></div>';
       body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>' : '';
@@ -2469,6 +2471,28 @@
     }).catch(function () {});
   }
   /* Lien d'invitation ouvert alors qu'on est déjà connecté (souvent : la personne qui recommande teste son lien). */
+  /* Lettre du fondateur : une seule fois, à la toute première connexion. Texte composé par le serveur (FounderLetter). */
+  var SIG_FONT = 'https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap';
+  function letterHtml(L) {
+    if (!document.getElementById('fcp-sigfont')) { var lk = document.createElement('link'); lk.id = 'fcp-sigfont'; lk.rel = 'stylesheet'; lk.href = SIG_FONT; document.head.appendChild(lk); }
+    var serif = 'font-family:"Cormorant Garamond",Georgia,serif;', sans = 'font-family:Jost,Helvetica,Arial,sans-serif;';
+    return '<div class="es-letter" role="dialog" aria-modal="true" aria-label="' + esc(L.kicker) + '" style="position:fixed;inset:0;z-index:2147483000;overflow-y:auto;background:radial-gradient(120% 70% at 80% 0%,#1d3459 0%,#0B1F3A 45%,#06142a 100%);color:#F6F1E7;-webkit-overflow-scrolling:touch">' +
+      '<div style="min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:36px 24px 48px">' +
+      '<img src="' + LOGO + '" alt="French Class Prestige" style="width:170px;max-width:60%;margin-bottom:14px">' +
+      '<span style="' + sans + 'font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#C6A15B;margin-bottom:22px;text-align:center">' + esc(L.kicker) + '</span>' +
+      '<div style="width:100%;max-width:560px;border-top:1px solid rgba(198,161,91,.45);border-bottom:1px solid rgba(198,161,91,.45);padding:30px 4px 26px">' +
+      '<p style="' + serif + 'font-size:26px;line-height:1.35;margin:0 0 20px;color:#F6F1E7">' + esc(L.hello) + '</p>' +
+      L.paras.map(function (t) { return '<p style="' + serif + 'font-size:20px;line-height:1.55;margin:0 0 16px;color:#EFE7D6">' + esc(t) + '</p>'; }).join('') +
+      '<p style="' + serif + 'font-size:20px;line-height:1.55;margin:0 0 16px;font-style:italic;color:#D9BE85">' + esc(L.welcome) + '</p>' +
+      '<div style="margin-top:22px"><div style="' + serif + 'font-size:19px;font-style:italic;color:#EFE7D6">' + esc(L.close) + '</div>' +
+      '<div style="font-family:\'Pinyon Script\',\'Snell Roundhand\',\'Apple Chancery\',cursive;font-size:46px;color:#C6A15B;line-height:1.15;margin:6px 0 2px">' + esc(L.sign) + '</div>' +
+      '<div style="' + sans + 'font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(246,241,231,.65)">' + esc(L.role) + '</div></div></div>' +
+      ((L.offers || []).length ? '<div style="width:100%;max-width:560px;margin-top:24px;border:1px solid rgba(198,161,91,.55);border-radius:8px;padding:16px 18px;box-sizing:border-box;background:rgba(198,161,91,.06)">' +
+        '<span style="display:block;' + sans + 'font-size:10.5px;letter-spacing:3px;text-transform:uppercase;color:#C6A15B;margin-bottom:6px">✦ ' + esc(L.offerTitle) + '</span>' +
+        L.offers.map(function (o) { return '<span style="display:block;' + serif + 'font-size:19px;line-height:1.4;color:#F6F1E7;margin-top:4px">' + esc(o) + '</span>'; }).join('') + '</div>' : '') +
+      '<button type="button" data-act="letter-ok" style="margin-top:30px;' + sans + 'font-size:12px;letter-spacing:3px;text-transform:uppercase;background:#C6A15B;color:#0B1F3A;border:0;padding:17px 34px;border-radius:2px;cursor:pointer">' + esc(L.button) + '</button>' +
+      '</div></div>';
+  }
   function invOwnNotice() {
     if (!REF || !REF.fresh || !REF.inv || S.invOwnHide) return '';
     var en = CL.en;
@@ -2484,7 +2508,7 @@
         if (REF && !REF.name && REF.inv) api('invitation?inv=' + REF.inv).then(function (r) {
           if (r.ok && r.name) {
             REF.name = r.name; REF.company = r.company || ''; REF.perk = r.perk || ''; REF.guest = { first: r.first, last: r.last, status: r.status || '', perks: r.perks || [], until: r.until || '', welcome: r.welcome || '' };
-            if (S.view === 'signup' || REF.fresh) { S.view = 'signup'; S.su = Object.assign({ first_name: r.first, last_name: r.last }, S.su || {}); }
+            if (S.view === 'signup' || REF.fresh) { S.view = 'signup'; S.su = Object.assign({ civ: r.civ || '', first_name: r.first, last_name: r.last }, S.su || {}); }
             render();
           } else { REF.inv = ''; api('referrer?de=' + REF.code + '&locale=' + (CL.en ? 'en' : 'fr')).then(function (k) { if (k.ok && k.name) { REF.name = k.name; REF.company = k.company || ''; REF.perk = k.perk || ''; render(); } }); }
         });
@@ -2732,6 +2756,7 @@
       }).catch(function () { set({ busy: false, delErr: 'Connexion interrompue. Réessayez.' }); });
       return;
     }
+    if (act === 'letter-ok') { S.letterDone = true; api('letter', { method: 'POST', body: {} }); render(); window.scrollTo(0, 0); return; }
     if (act === 'inv-own-hide') { S.invOwnHide = true; render(); return; }
     if (act === 'inv-own-out') { var u = location.pathname + '?de=' + REF.code + '&inv=' + REF.inv; api('logout', { method: 'POST', body: {} }).then(function () { location.href = u; }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
@@ -2767,10 +2792,10 @@
     e.preventDefault();
     if (f.dataset.form === 'book') { checkBk(); return; }
     if (f.dataset.form === 'amb') {
-      var fd = new FormData(f), AF = { first: String(fd.get('first') || '').trim(), last: String(fd.get('last') || '').trim(), lang: String(fd.get('lang') || 'fr') };
+      var fd = new FormData(f), AF = { civ: String(fd.get('civ') || ''), first: String(fd.get('first') || '').trim(), last: String(fd.get('last') || '').trim(), lang: String(fd.get('lang') || 'fr') };
       if (AF.first.length < 2) { AF.err = CL.en ? 'Enter their first name.' : 'Indiquez son prénom.'; S.ambF = AF; render(); return; }
       AF.busy = true; S.ambF = AF; render();
-      api('invite', { method: 'POST', body: { first: AF.first, last: AF.last, lang: AF.lang } }).then(function (j) {
+      api('invite', { method: 'POST', body: { civ: AF.civ, first: AF.first, last: AF.last, lang: AF.lang } }).then(function (j) {
         if (!j.ok) { S.ambF = Object.assign(AF, { busy: false, err: j.message || (CL.en ? 'The invitation could not be prepared.' : 'L’invitation n’a pas pu être préparée.') }); render(); return; }
         S.ambF = {}; var R1 = S.reco || {};
         var txt = CL.en ? j.first + ', French Class Prestige has prepared an invitation in your name, on behalf of ' + (R1.name || '') + '. It opens directly to your space.' : j.first + ', French Class Prestige a préparé une invitation à votre nom, de la part de ' + (R1.name || '') + '. Elle ouvre directement votre espace.';

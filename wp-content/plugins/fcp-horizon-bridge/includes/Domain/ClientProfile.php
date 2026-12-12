@@ -49,7 +49,7 @@ final class ClientProfile
     /** @return array{tags:array<int,string>,options:array<string,bool>,note:string,birthday:string,until:string,tier:string,history:array<int,array{at:string,by:string,txt:string}>} */
     public static function empty(): array
     {
-        return ['tags' => [], 'options' => [], 'note' => '', 'birthday' => '', 'until' => '', 'tier' => '', 'seen' => '', 'history' => []];
+        return ['tags' => [], 'options' => [], 'note' => '', 'birthday' => '', 'until' => '', 'tier' => '', 'seen' => '', 'civ' => '', 'history' => []];
     }
 
     /**
@@ -77,6 +77,7 @@ final class ClientProfile
         $p['tier'] = isset(self::ORG_TIERS[$t]) ? $t : '';
         $seen = is_string($raw['seen'] ?? null) ? $raw['seen'] : '';
         $p['seen'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $seen) ? $seen : '';
+        $p['civ'] = FounderLetter::civ($raw['civ'] ?? '');
         foreach (is_array($raw['history'] ?? null) ? $raw['history'] : [] as $h) {
             if (is_array($h) && is_string($h['txt'] ?? null) && $h['txt'] !== '') {
                 $p['history'][] = ['at' => (string) ($h['at'] ?? ''), 'by' => self::text($h['by'] ?? '', 60), 'txt' => self::text($h['txt'], 200)];
@@ -163,6 +164,13 @@ final class ClientProfile
             if ($b !== $p['birthday']) {
                 $lines[] = $b !== '' ? 'Anniversaire : ' . self::dayMonth($b) : 'Anniversaire retiré';
                 $p['birthday'] = $b;
+            }
+        }
+        if (array_key_exists('civ', $in)) {
+            $c = FounderLetter::civ($in['civ']);
+            if ($c !== $p['civ']) {
+                $lines[] = $c !== '' ? 'Civilité : ' . FounderLetter::CIVS[$c][0] : 'Civilité retirée';
+                $p['civ'] = $c;
             }
         }
         if (array_key_exists('until', $in)) {

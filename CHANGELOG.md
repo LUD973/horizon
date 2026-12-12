@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.24] — Lettre du fondateur et civilité
+
+- Lettre du fondateur, signée Ludovic Simonnet, affichée une seule fois à la toute première connexion à Mon espace (FR et EN). En-tête nominatif : civilité, prénom et nom saisis (« Chère Madame Carine Sinaï, ») ; civilité inconnue : « Carine Sinaï, ».
+- Deux versions : invité avec une offre de bienvenue (offre exclusive annoncée, offre exacte affichée sous la lettre) ; version générique pour toute autre première connexion.
+- Civilité facultative (Madame / Monsieur) : inscription, invitation préparée par la Maison, invitation d'un Ambassadeur, fiche client de la console (historisée).
+- Route POST /portal/letter (lettre lue). Clients déjà venus : pas de lettre.
+- Contrôles d'écran : scénario « lettre du fondateur ».
+
 ## [plugin 0.66.23] — Ambassadeurs : modifier une ligne
 
 - Console › Invitations › Ambassadeurs et apporteurs : bouton « Modifier » sur chaque ligne. Rôle, offres de bienvenue attachées, plafond mensuel et financeur se changent sur place, sans ressaisir la personne. Une société reste Apporteur.

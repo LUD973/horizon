@@ -119,6 +119,7 @@ final class PortalController
         register_rest_route(self::NS, '/portal/recommend', ['methods' => 'GET', 'callback' => [$this, 'recommend'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/referrer', ['methods' => 'GET', 'callback' => [$this, 'referrer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/invitation', ['methods' => 'GET', 'callback' => [$this, 'invitation'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/letter', ['methods' => 'POST', 'callback' => [$this, 'letterRead'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/invite', ['methods' => 'POST', 'callback' => [$this, 'ambassadorInvite'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/contact-info', ['methods' => 'POST', 'callback' => [$this, 'contactInfo'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/company-profile', ['methods' => 'POST', 'callback' => [$this, 'companyProfile'], 'permission_callback' => $open]);
@@ -242,12 +243,15 @@ final class PortalController
                     Logger::info('Invitation nominative utilisée', ['invitation' => $inv['id']]);
                     $this->applyReserved($id, $inv);
                 }
+                // Civilité choisie à l'inscription : elle prime sur celle de l'invitation.
+                $this->saveCiv($id, (string) $request->get_param('civ'), false);
                 // Venu de lui-même : la lettre de bienvenue part après sa première connexion (adresse prouvée).
                 update_option('fcp_welcome_' . md5($id), ['lang' => $locale, 'company' => $company], false);
             }
             else {
                 // Compte déjà préparé par la Maison : la recommandation s'y rattache s'il n'a jamais été ouvert.
                 $this->attachReferral((string) $contact['id'], (string) $request->get_param('de'), $locale);
+                $this->saveCiv((string) $contact['id'], (string) $request->get_param('civ'), true);
             }
             $hash = $this->sendCode($contact, $email);
             if ($isCompany) {
@@ -391,7 +395,7 @@ final class PortalController
             return new WP_REST_Response(['ok' => false, 'message' => 'Réessayez dans un instant.'], 503);
         }
         $inv = \FCP\Horizon\Application\Invitations::create([
-            'first' => $request->get_param('first'), 'last' => $request->get_param('last'), 'lang' => $request->get_param('lang'),
+            'civ' => $request->get_param('civ'), 'first' => $request->get_param('first'), 'last' => $request->get_param('last'), 'lang' => $request->get_param('lang'),
             'offers' => $amb['offers'], 'author' => 'Ambassadeur (Mon espace)',
         ], ['code' => $code, 'label' => \FCP\Horizon\Application\Recommendation::fullName($me ?? []), 'contact' => $contactId, 'org' => '']);
         if (is_string($inv)) {
@@ -443,6 +447,9 @@ final class PortalController
             if ((string) ($inv['until'] ?? '') !== '') {
                 $prof['until'] = (string) $inv['until'];
             }
+            if (\FCP\Horizon\Domain\FounderLetter::civ($inv['civ'] ?? '') !== '') {
+                $prof['civ'] = \FCP\Horizon\Domain\FounderLetter::civ($inv['civ']);
+            }
             $lines = array_filter([
                 'Invitation préparée par la Maison, de la part de ' . $inv['by'],
                 $tier !== '' ? 'Statut à l’arrivée : ' . (\FCP\Horizon\Domain\ClientTier::TIERS[$tier][0] ?? $tier) : '',
@@ -490,7 +497,7 @@ final class PortalController
         $tier = (string) ($inv['tier'] ?? '');
         $label = $tier !== '' ? (string) (\FCP\Horizon\Domain\ClientTier::TIERS[$tier][0] ?? '') : '';
         $perks = \FCP\Horizon\Domain\ClientProfile::clientPerks(['options' => array_fill_keys((array) ($inv['options'] ?? []), true)], $en);
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'first' => $inv['first'], 'last' => $inv['last'], 'lang' => $inv['lang'],
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'civ' => (string) ($inv['civ'] ?? ''), 'first' => $inv['first'], 'last' => $inv['last'], 'lang' => $inv['lang'],
             'name' => $w['person'], 'company' => $w['company'], 'perk' => self::perkOffer($inv['code'], $w, $en, (array) ($inv['offers'] ?? [])),
             'status' => $label !== '' && $en ? str_replace(['Membre ', 'Black', 'Client habitué'], ['', 'Signature', 'Regular guest'], $label) . (str_starts_with($label, 'Membre') ? ' member' : '') : $label,
             'perks' => $perks, 'until' => (string) ($inv['until'] ?? '') !== '' ? \FCP\Horizon\Domain\ClientProfile::frDate((string) $inv['until']) : '',
@@ -568,6 +575,52 @@ final class PortalController
         }
     }
 
+    /** Civilité du client (fiche Maison). $keep : ne remplace pas une civilité déjà connue. */
+    private function saveCiv(string $contactId, string $civ, bool $keep): void
+    {
+        $civ = \FCP\Horizon\Domain\FounderLetter::civ($civ);
+        if ($contactId === '' || $civ === '') {
+            return;
+        }
+        try {
+            $prof = \FCP\Horizon\Console\ClientDesk::read('c', $contactId);
+            if ($keep && $prof['civ'] !== '') {
+                return;
+            }
+            $prof['civ'] = $civ;
+            update_option(\FCP\Horizon\Domain\ClientProfile::key('c', $contactId), $prof, false);
+        } catch (\Throwable $e) {
+            Logger::error('Civilité non enregistrée', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /** Lettre du fondateur à l'écran (une seule fois). @param array<string,mixed> $contact */
+    private function founderLetter(string $contactId, array $contact): ?array
+    {
+        if (!\FCP\Horizon\Domain\FounderLetter::pending($contactId)) {
+            return null;
+        }
+        $en = (string) ($contact['preferred_language'] ?? '') === 'en';
+        try {
+            $civ = \FCP\Horizon\Console\ClientDesk::read('c', $contactId)['civ'] ?? '';
+            $offers = \FCP\Horizon\Domain\WelcomeOffers::pending($contactId, $en);
+        } catch (\Throwable $e) {
+            $civ = '';
+            $offers = [];
+        }
+        return \FCP\Horizon\Domain\FounderLetter::compose((string) ($contact['first_name'] ?? ''), (string) ($contact['last_name'] ?? ''), (string) $civ, $en, $offers);
+    }
+
+    public function letterRead(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        \FCP\Horizon\Domain\FounderLetter::markRead($contactId);
+        return $this->noStore(new WP_REST_Response(['ok' => true], 200));
+    }
+
     /** Première connexion à Mon espace : notée sur la fiche (et ferme la porte aux rattachements tardifs). */
     private function markSeen(string $contactId): void
     {
@@ -575,6 +628,7 @@ final class PortalController
         if ($prof['seen'] !== '') {
             return;
         }
+        \FCP\Horizon\Domain\FounderLetter::queue($contactId);
         $prof['seen'] = wp_date('Y-m-d');
         $prof = \FCP\Horizon\Domain\ClientProfile::log($prof, 'Première connexion à Mon espace', 'Mon espace', $prof['seen']);
         $prof['seen'] = wp_date('Y-m-d');
@@ -831,6 +885,7 @@ final class PortalController
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== '', 'phone' => (string) ($contact['phone'] ?? '')],
             'accounts' => $accounts,
             'welcome'  => $this->preparedFor($contactId, (string) ($contact['preferred_language'] ?? '') === 'en'),
+            'letter'   => $this->founderLetter($contactId, $contact),
             'catalog'  => \FCP\Horizon\Domain\Pricing\PriceCalculator::catalog(),
             'company_options' => CompanyProfile::options(),
             'lang'     => in_array((string) ($contact['preferred_language'] ?? ''), ['fr', 'en'], true) ? (string) $contact['preferred_language'] : '',

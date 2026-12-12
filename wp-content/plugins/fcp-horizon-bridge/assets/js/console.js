@@ -2628,6 +2628,7 @@
     // Une recherche dont le choix précédent a disparu : le premier résultat est retenu.
     if (q && opts.length && !opts.some(function (o) { return o[0] === D.by; })) D.by = opts[0][0];
     h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
+      '<label class="fcpc-f" style="max-width:160px"><span>Civilité</span><select id="inv-civ"><option value="">—</option><option value="mme"' + (D.civ === 'mme' ? ' selected' : '') + '>Madame</option><option value="m"' + (D.civ === 'm' ? ' selected' : '') + '>Monsieur</option></select></label>' +
       '<label class="fcpc-f"><span>Prénom de l’invité</span><input type="text" id="inv-first" value="' + esc(D.first || '') + '"></label>' +
       '<label class="fcpc-f"><span>Nom</span><input type="text" id="inv-last" value="' + esc(D.last || '') + '"></label>' +
       '<label class="fcpc-f"><span>Langue</span><select id="inv-lang"><option value="fr">Français</option><option value="en"' + (D.lang === 'en' ? ' selected' : '') + '>English</option></select></label></div>' +
@@ -2659,7 +2660,7 @@
     if (a === 'inv-open') { S.invOn = true; S.inv = null; renderInvites(); if (!S.clients) loadClients(); invLoad(); return true; }
     if (a === 'inv-back') { S.invOn = false; renderClients(); return true; }
     if (a === 'inv-create') {
-      var b = { action: 'create', first: val('first'), last: val('last'), lang: val('lang'), by: val('by'), note: val('note'), tier: val('tier'), until: val('until'), welcome: val('welcome'),
+      var b = { action: 'create', civ: val('civ'), first: val('first'), last: val('last'), lang: val('lang'), by: val('by'), note: val('note'), tier: val('tier'), until: val('until'), welcome: val('welcome'),
         options: Array.prototype.map.call(document.querySelectorAll('[data-invopt]:checked'), function (x) { return x.getAttribute('data-invopt'); }),
         offers: Array.prototype.map.call(document.querySelectorAll('[data-invoffer]:checked'), function (x) { return x.getAttribute('data-invoffer'); }) };
       S.invDraft = Object.assign({}, S.invDraft, b);
@@ -2800,6 +2801,7 @@
       h += '<p class="fcpc-note">Tarifs négociés et règlement de la société : <button class="fcpc-btn sm" data-clview="acc">Comptes entreprise</button></p>';
     }
     if (kind === 'c') {
+      h += '<label class="fcpc-f" style="max-width:220px"><span>Civilité</span><select data-pciv' + (canEdit ? '' : ' disabled') + '><option value="">Non renseignée</option><option value="mme"' + (p.civ === 'mme' ? ' selected' : '') + '>Madame</option><option value="m"' + (p.civ === 'm' ? ' selected' : '') + '>Monsieur</option></select></label>';
       h += '<h3>Dates à retenir</h3>' + (P.dates || []).map(function (d) { return '<div class="fcpc-note" style="margin:0 0 4px">' + esc(d.label) + ' · ' + esc(d.date.split('-').reverse().join('/')) + ' <small>(renseigné par le client)</small></div>'; }).join('') +
         '<label class="fcpc-f" style="max-width:220px"><span>Anniversaire (jour et mois)</span><input data-pbday placeholder="JJ/MM" value="' + esc(p.birthday ? p.birthday.split('-').reverse().join('/') : '') + '"' + (canEdit ? '' : ' disabled') + '></label>';
     }
@@ -2859,6 +2861,7 @@
     if (!box) return false;
     if ((a = t.getAttribute('data-popt'))) { var o = {}; o[a] = t.checked; deskSave(box, { options: o }, t.checked ? 'Attention activée.' : 'Attention retirée.'); return true; }
     if (t.hasAttribute('data-ptagadd')) { var v = t.value.trim(); if (v) deskSave(box, { tags: (S.deskP.profile.tags || []).concat([v]) }, 'Étiquette ajoutée.'); return true; }
+    if (t.hasAttribute('data-pciv')) { deskSave(box, { civ: t.value }, 'Civilité enregistrée.'); return true; }
     if (t.hasAttribute('data-puntil')) { deskSave(box, { until: t.value }, 'Échéance enregistrée.'); return true; }
     if (t.hasAttribute('data-pbday')) { var m = t.value.trim().match(/^(\d{1,2})[\/.\- ](\d{1,2})$/); if (t.value.trim() && !m) { toast('Indiquez le jour et le mois, par exemple 14/03.'); return true; } deskSave(box, { birthday: m ? ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '' }, 'Anniversaire enregistré.'); return true; }
     return false;

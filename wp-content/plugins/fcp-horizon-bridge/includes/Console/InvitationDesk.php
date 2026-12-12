@@ -94,7 +94,7 @@ final class InvitationDesk
                 $tier = '';
             }
             $inv = Invitations::create([
-                'first' => $r->get_param('first'), 'last' => $r->get_param('last'), 'lang' => $r->get_param('lang'), 'note' => $r->get_param('note'),
+                'civ' => $r->get_param('civ'), 'first' => $r->get_param('first'), 'last' => $r->get_param('last'), 'lang' => $r->get_param('lang'), 'note' => $r->get_param('note'),
                 'tier' => $tier, 'options' => $r->get_param('options'), 'until' => $r->get_param('until'), 'welcome' => $r->get_param('welcome'), 'offers' => $r->get_param('offers'),
                 'author' => $u->display_name ?? '',
             ], $who);

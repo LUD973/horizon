@@ -19,6 +19,7 @@ const SCENARIOS = [
   { name: 'Mon espace · Ambassadeur', file: 'espace-ambassadeur.html', widths: ALL, ...ESPACE },
   { name: 'Mon espace · lien ouvert en étant connecté', file: 'espace-lien-connecte.html', widths: ALL, ...ESPACE },
   { name: 'Mon espace · VIP, lien ouvert en étant connecté', file: 'espace-vip-lien.html', widths: ALL, ...ESPACE },
+  { name: 'Mon espace · lettre du fondateur', file: 'espace-lettre.html', widths: ALL, root: '.es-letter', minText: 200 },
   { name: 'Console · Aujourd’hui', file: 'console.html', widths: [WIDTHS.portable, WIDTHS.large], root: '#fcp-console' },
   { name: 'Console · Invitations', file: 'console.html', widths: [WIDTHS.portable, WIDTHS.large], root: '#fcp-console',
     steps: ['.fcpc-tabs button[data-tab="clients"]', '[data-act="inv-open"]'] },
