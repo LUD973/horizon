@@ -1,0 +1,2996 @@
+[
+ {
+  "url": "/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1745,
+  "kb": 2005,
+  "requests": 67,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91h1",
+   "116 Ko · https://www.googletagmanager.com/gtm.js?id=GTM-W2S6SKG4"
+  ],
+  "errors": [],
+  "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
+  "nav": [
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "CONCIERGERIE",
+   "NOTRE MAISON",
+   "Mon espace",
+   "ORGANISER MON PROJET"
+  ],
+  "ctas": [
+   "FR",
+   "EN",
+   "Trajet A → B",
+   "Aéroport",
+   "Gare",
+   "Mise à disposition",
+   "RÉSERVER",
+   "PONCTUALITÉ",
+   "DISCRÉTION",
+   "EXCELLENCE",
+   "SUR-MESURE",
+   "INTERNATIONAL",
+   "France",
+   "Europe",
+   "Brésil",
+   "Guyane",
+   "Antilles",
+   "un séjour",
+   "Cannes",
+   "pour deux",
+   "en avril",
+   "CONFIER À LA MAISON →",
+   "WHATSAPP",
+   "+33 6 56 89 86 11",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Chauffeur privé à Paris, conciergerie et voyages sur mesure",
+   "H1 Votre projet. Parfaitement orchestré.",
+   "H2 Choisissez votre expérience.",
+   "H2 Où allons-nous ?",
+   "H2 Et si nous commencions votre projet ?"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/hero.webp",
+    "nat": "1800x1829",
+    "shown": "1440px",
+    "alt": "Arrivée d'une cliente devant un palace parisien"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "124px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/corporate.webp",
+    "nat": "1200x1028",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/private.webp",
+    "nat": "1200x855",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/partners.webp",
+    "nat": "1200x656",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "168px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=7f9e9b52a34f915c&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLr15vIAA09V7m",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "marie-octavie reivax profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=fec2e94105405d97&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjVpH1tst2uNuv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "William Anderson profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=0dbe492ec5da1cc2&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocI8IH5OUhhnChm",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Sèrjin ELIVIC profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=a71ed9fa6d453eef&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLlbpP8BrDTgYv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "reivax thas profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   }
+  ],
+  "lcp": 1012,
+  "cls": 0.134,
+  "height": 3974
+ },
+ {
+  "url": "/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1084,
+  "kb": 2146,
+  "requests": 66,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
+  "nav": [
+   "WHATSAPP"
+  ],
+  "ctas": [
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies",
+   "EN",
+   "Réserver à Paris TRANSFERT · MISE À DISPOSITION",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNERS",
+   "PONCTUALITÉ",
+   "DISCRÉTION",
+   "EXCELLENCE",
+   "SUR-MESURE",
+   "INTERNATIONAL",
+   "LE MONDE",
+   "DEPUIS PARIS",
+   "CITY TOURS",
+   "Londres",
+   "Genève",
+   "Fortaleza",
+   "Belém",
+   "Rio de Janeiro",
+   "São Paulo",
+   "Guyane française",
+   "Martinique et Guadeloupe",
+   "Paris",
+   "France",
+   "Europe",
+   "Brésil",
+   "Guyane"
+  ],
+  "headings": [
+   "H1 Chauffeur privé à Paris, conciergerie et voyages sur mesure",
+   "H1 Votre projet. Parfaitement orchestré.",
+   "H2 Choisissez votre expérience.",
+   "H2 Où allons-nous ?",
+   "H2 Et si nous commencions votre projet ?"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=9cbe2da20df58437&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLr15vIAA09V7m",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "marie-octavie reivax profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=85a230c0323259d8&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjVpH1tst2uNuv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "William Anderson profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=46cb342e75654859&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocI8IH5OUhhnChm",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Sèrjin ELIVIC profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=b98073e58db9be27&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLlbpP8BrDTgYv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "reivax thas profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=f3de1ecd9cf5414c&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjU4rVmjyz-K-p",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Nicole PRIVAT profile picture"
+   }
+  ],
+  "lcp": 568,
+  "cls": 0.008,
+  "height": 844
+ },
+ {
+  "url": "/en/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1095,
+  "kb": 1946,
+  "requests": 56,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Private chauffeur Paris & concierge | French Class Prestige",
+  "nav": [
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "CONCIERGE",
+   "OUR MAISON",
+   "My account",
+   "PLAN MY PROJECT"
+  ],
+  "ctas": [
+   "FR",
+   "EN",
+   "A → B journey",
+   "Airport",
+   "Station",
+   "Chauffeur by the hour",
+   "BOOK",
+   "PUNCTUALITY",
+   "DISCRETION",
+   "EXCELLENCE",
+   "BESPOKE",
+   "INTERNATIONAL",
+   "France",
+   "Europe",
+   "Brazil",
+   "French Guiana",
+   "French West Indies",
+   "a stay",
+   "Cannes",
+   "for two",
+   "in April",
+   "ENTRUST IT TO THE MAISON →",
+   "WHATSAPP",
+   "+33 6 56 89 86 11",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Private chauffeur in Paris, concierge and bespoke travel",
+   "H1 Your project. Perfectly orchestrated.",
+   "H2 Choose your experience.",
+   "H2 Where are we going?",
+   "H2 Shall we begin your project ?"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/hero.webp",
+    "nat": "1800x1829",
+    "shown": "1440px",
+    "alt": "A guest arriving at a Parisian palace hotel"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "124px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/corporate.webp",
+    "nat": "1200x1028",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/private.webp",
+    "nat": "1200x855",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/partners.webp",
+    "nat": "1200x656",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "168px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=1270&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.frenc",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 980,
+  "cls": 0.142,
+  "height": 4006
+ },
+ {
+  "url": "/en/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1090,
+  "kb": 1821,
+  "requests": 54,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Private chauffeur Paris & concierge | French Class Prestige",
+  "nav": [
+   "My account",
+   "WHATSAPP"
+  ],
+  "ctas": [
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies",
+   "FR",
+   "Book in Paris TRANSFER · BY THE HOUR",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNERS",
+   "PUNCTUALITY",
+   "DISCRETION",
+   "EXCELLENCE",
+   "BESPOKE",
+   "INTERNATIONAL",
+   "THE WORLD",
+   "FROM PARIS",
+   "CITY TOURS",
+   "London",
+   "Geneva",
+   "Fortaleza",
+   "Belém",
+   "Rio de Janeiro",
+   "São Paulo",
+   "French Guiana",
+   "Martinique and Guadeloupe",
+   "Paris",
+   "France",
+   "Europe",
+   "Brazil",
+   "French West Indies"
+  ],
+  "headings": [
+   "H1 Private chauffeur in Paris, concierge and bespoke travel",
+   "H1 Your project. Perfectly orchestrated.",
+   "H2 Choose your experience.",
+   "H2 Where are we going?",
+   "H2 Shall we begin your project ?"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=1270&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.frenc",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/hero-m.webp",
+    "nat": "1080x1097",
+    "shown": "390px",
+    "alt": "A guest arriving at a Parisian palace hotel at blue hour"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "112px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/corporate.webp",
+    "nat": "1200x1028",
+    "shown": "342px",
+    "alt": "An executive welcomed outside a Haussmann building"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "190px",
+    "alt": "French Class Prestige"
+   }
+  ],
+  "lcp": 924,
+  "cls": 0.018,
+  "height": 844
+ },
+ {
+  "url": "/corporate/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1192,
+  "kb": 1890,
+  "requests": 56,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png"
+  ],
+  "errors": [],
+  "title": "Chauffeur privé entreprises à Paris | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation",
+   "Accueil",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "EXPÉRIENCES",
+   "LA MAISON",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réservation",
+   "ORGANISER MON PROJET",
+   "Menu",
+   "CALENDRIER 2027",
+   "ÉCRIRE SUR WHATSAPP",
+   "Organiser mon projet",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Corporate · Mobilité des dirigeants et événements",
+   "H1 La mobilité de vos dirigeants, confiée à une Maison.",
+   "H2 Chaque déplacement, pensé autour de votre agenda.",
+   "H2 Les prochains salons, déjà dans notre agenda.",
+   "H2 Ce qui se dit à bord reste à bord.",
+   "H2 Un compte entreprise, en quatre temps.",
+   "H2 Tout savoir sur nos services aux entreprises."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "112px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/corporate.webp",
+    "nat": "1200x1028",
+    "shown": "1440px",
+    "alt": "Un dirigeant accueilli par son chauffeur devant un immeuble haussmannien"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "1440px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=922&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 964,
+  "cls": 0.158,
+  "height": 4866
+ },
+ {
+  "url": "/corporate/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1073,
+  "kb": 1895,
+  "requests": 60,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882524",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Chauffeur privé entreprises à Paris | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation",
+   "Accueil",
+   "Corporate",
+   "Private",
+   "Partner Hub",
+   "Destinations",
+   "Expériences",
+   "La Maison",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réservation",
+   "Organiser mon projet",
+   "Menu",
+   "CALENDRIER 2027",
+   "ORGANISER MON PROJET",
+   "ÉCRIRE SUR WHATSAPP",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Corporate · Mobilité des dirigeants et événements",
+   "H1 La mobilité de vos dirigeants, confiée à une Maison.",
+   "H2 Chaque déplacement, pensé autour de votre agenda.",
+   "H2 Les prochains salons, déjà dans notre agenda.",
+   "H2 Ce qui se dit à bord reste à bord.",
+   "H2 Un compte entreprise, en quatre temps.",
+   "H2 Tout savoir sur nos services aux entreprises."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "82px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/corporate.webp",
+    "nat": "1200x1028",
+    "shown": "390px",
+    "alt": "Un dirigeant accueilli par son chauffeur devant un immeuble haussmannien"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-dirigeant-ordinateur.jpg",
+    "nat": "1600x1067",
+    "shown": "350px",
+    "alt": "Un dirigeant travaille sur son ordinateur à l’arrière de sa voiture"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "390px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=922&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 904,
+  "cls": 0.379,
+  "height": 4534
+ },
+ {
+  "url": "/private/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1724,
+  "kb": 2231,
+  "requests": 55,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "284 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-famille-van-aeroport.jpg",
+   "277 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-tour-eiffel.jpg",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79"
+  ],
+  "errors": [],
+  "title": "Séjour à Paris avec chauffeur privé | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation",
+   "Accueil",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "EXPÉRIENCES",
+   "LA MAISON",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réservation",
+   "CONFIER MON SÉJOUR",
+   "Menu",
+   "ÉCRIRE SUR WHATSAPP",
+   "Confier mon séjour",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Private · Voyages, conciergerie et expériences",
+   "H1 Votre séjour à Paris, sans rien avoir à organiser.",
+   "H2 Tout ce qui fait un séjour réussi.",
+   "H2 Un séjour pensé autour de vous.",
+   "H2 De votre demande à votre retour.",
+   "H2 Tout savoir sur votre séjour avec la Maison."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "112px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-tour-eiffel.jpg",
+    "nat": "2059x764",
+    "shown": "1440px",
+    "alt": "Un chauffeur ouvre la portière à sa cliente, la tour Eiffel au loin"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-famille-van-aeroport.jpg",
+    "nat": "1254x1254",
+    "shown": "508px",
+    "alt": "Un chauffeur accueille une famille devant son van à l’aéroport"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "1440px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=923&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 968,
+  "cls": 0.169,
+  "height": 4062
+ },
+ {
+  "url": "/private/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1695,
+  "kb": 2468,
+  "requests": 57,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "284 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-famille-van-aeroport.jpg",
+   "277 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-tour-eiffel.jpg",
+   "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882524"
+  ],
+  "errors": [],
+  "title": "Séjour à Paris avec chauffeur privé | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation",
+   "Accueil",
+   "Corporate",
+   "Private",
+   "Partner Hub",
+   "Destinations",
+   "Expériences",
+   "La Maison",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réservation",
+   "Confier mon séjour",
+   "Menu",
+   "CONFIER MON SÉJOUR",
+   "ÉCRIRE SUR WHATSAPP",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Private · Voyages, conciergerie et expériences",
+   "H1 Votre séjour à Paris, sans rien avoir à organiser.",
+   "H2 Tout ce qui fait un séjour réussi.",
+   "H2 Un séjour pensé autour de vous.",
+   "H2 De votre demande à votre retour.",
+   "H2 Tout savoir sur votre séjour avec la Maison."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "82px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-tour-eiffel.jpg",
+    "nat": "2059x764",
+    "shown": "390px",
+    "alt": "Un chauffeur ouvre la portière à sa cliente, la tour Eiffel au loin"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-famille-van-aeroport.jpg",
+    "nat": "1254x1254",
+    "shown": "350px",
+    "alt": "Un chauffeur accueille une famille devant son van à l’aéroport"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "390px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=923&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 1036,
+  "cls": 0.22,
+  "height": 3727
+ },
+ {
+  "url": "/partenaires/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1433,
+  "kb": 2039,
+  "requests": 61,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "346 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-delegation-hotel.jpg",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png"
+  ],
+  "errors": [],
+  "title": "Chauffeur pour hôtels et agences | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation",
+   "Accueil",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "EXPÉRIENCES",
+   "LA MAISON",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réservation",
+   "DEVENIR PARTENAIRE",
+   "Menu",
+   "ÉCRIRE SUR WHATSAPP",
+   "Devenir partenaire",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Partenaires · Hôtels, agences et conciergeries",
+   "H1 Offrez à vos clients le standard d’une Maison.",
+   "H2 Un partenaire pour chaque métier du voyage.",
+   "H2 Votre réputation, entre de bonnes mains.",
+   "H2 Rejoindre le réseau, en quatre temps.",
+   "H2 Tout savoir sur le partenariat."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "112px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/partners.webp",
+    "nat": "1200x656",
+    "shown": "1440px",
+    "alt": "Échange entre une cliente et un concierge à la réception d’un hôtel"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-delegation-hotel.jpg",
+    "nat": "1254x1254",
+    "shown": "508px",
+    "alt": "Une délégation monte à bord de minibus et d’autocar devant un hôtel parisien"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "1440px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=924&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 896,
+  "cls": 0.153,
+  "height": 3982
+ },
+ {
+  "url": "/partenaires/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1050,
+  "kb": 2106,
+  "requests": 55,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "346 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-delegation-hotel.jpg",
+   "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79"
+  ],
+  "errors": [],
+  "title": "Chauffeur pour hôtels et agences | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation",
+   "Accueil",
+   "Corporate",
+   "Private",
+   "Partner Hub",
+   "Destinations",
+   "Expériences",
+   "La Maison",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réservation",
+   "Devenir partenaire",
+   "Menu",
+   "DEVENIR PARTENAIRE",
+   "ÉCRIRE SUR WHATSAPP",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Partenaires · Hôtels, agences et conciergeries",
+   "H1 Offrez à vos clients le standard d’une Maison.",
+   "H2 Un partenaire pour chaque métier du voyage.",
+   "H2 Votre réputation, entre de bonnes mains.",
+   "H2 Rejoindre le réseau, en quatre temps.",
+   "H2 Tout savoir sur le partenariat."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "82px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/partners.webp",
+    "nat": "1200x656",
+    "shown": "390px",
+    "alt": "Échange entre une cliente et un concierge à la réception d’un hôtel"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-delegation-hotel.jpg",
+    "nat": "1254x1254",
+    "shown": "350px",
+    "alt": "Une délégation monte à bord de minibus et d’autocar devant un hôtel parisien"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "390px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=924&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 980,
+  "cls": 0.197,
+  "height": 3627
+ },
+ {
+  "url": "/chauffeur-aeroport-cdg/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1415,
+  "kb": 2757,
+  "requests": 59,
+  "heaviest": [
+   "627 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525",
+   "398 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-roissy-cdg.jpg",
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "195 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-greeter-famille-v2.jpg",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Chauffeur aéroport CDG dès 110 € | French Class Prestige",
+  "nav": [
+   "Accueil",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "EXPÉRIENCES",
+   "LA MAISON",
+   "Mon espace"
+  ],
+  "ctas": [
+   "RÉSERVER",
+   "Menu",
+   "J’atterris à CDG",
+   "Je m’envole de CDG",
+   "Confort 110",
+   "Business 135",
+   "First 220",
+   "Van 150",
+   "RÉSERVER · 135 €",
+   "AJOUTER LE GREETER",
+   "RÉSERVER MON TRANSFERT",
+   "ÉCRIRE SUR WHATSAPP",
+   "Réserver · 135 €",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Chauffeur privé aéroport Paris-Charles de Gaulle (CDG)",
+   "H1 Votre chauffeur à Roissy-Charles de Gaulle.",
+   "H2 De la passerelle à votre porte, nous nous occupons de tout.",
+   "H2 Un prix fixe, annoncé avant le départ.",
+   "H2 Accueilli dès la porte de l’avion.",
+   "H2 Tout savoir sur votre transfert CDG.",
+   "H2 La Maison vous attend aussi ailleurs."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "112px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-roissy-cdg.jpg",
+    "nat": "2400x1855",
+    "shown": "1440px",
+    "alt": "Le terminal 2 de l’aéroport Paris-Charles de Gaulle, à Roissy"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-confort.webp",
+    "nat": "360x240",
+    "shown": "248px",
+    "alt": "Tesla ou Mercedes Classe C"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-business.webp",
+    "nat": "360x240",
+    "shown": "248px",
+    "alt": "Mercedes Classe E"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-signature.webp",
+    "nat": "360x240",
+    "shown": "248px",
+    "alt": "Mercedes Classe S récente"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-van.webp",
+    "nat": "360x240",
+    "shown": "248px",
+    "alt": "Mercedes Classe V"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-greeter-famille-v2.jpg",
+    "nat": "1284x856",
+    "shown": "537px",
+    "alt": "Un agent d’accueil reçoit une famille dans le hall des arrivées"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "1440px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=764&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 1040,
+  "cls": 0.333,
+  "height": 4768
+ },
+ {
+  "url": "/chauffeur-aeroport-cdg/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1204,
+  "kb": 2300,
+  "requests": 58,
+  "heaviest": [
+   "398 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-roissy-cdg.jpg",
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882509",
+   "195 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-greeter-famille-v2.jpg",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Chauffeur aéroport CDG dès 110 € | French Class Prestige",
+  "nav": [
+   "Accueil",
+   "Corporate",
+   "Private",
+   "Partner Hub",
+   "Destinations",
+   "Expériences",
+   "La Maison",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réserver",
+   "Menu",
+   "J’atterris à CDG",
+   "Je m’envole de CDG",
+   "Confort 110",
+   "Business 135",
+   "First 220",
+   "Van 150",
+   "RÉSERVER · 135 €",
+   "AJOUTER LE GREETER",
+   "RÉSERVER MON TRANSFERT",
+   "ÉCRIRE SUR WHATSAPP",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Chauffeur privé aéroport Paris-Charles de Gaulle (CDG)",
+   "H1 Votre chauffeur à Roissy-Charles de Gaulle.",
+   "H2 De la passerelle à votre porte, nous nous occupons de tout.",
+   "H2 Un prix fixe, annoncé avant le départ.",
+   "H2 Accueilli dès la porte de l’avion.",
+   "H2 Tout savoir sur votre transfert CDG.",
+   "H2 La Maison vous attend aussi ailleurs."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "82px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-roissy-cdg.jpg",
+    "nat": "2400x1855",
+    "shown": "390px",
+    "alt": "Le terminal 2 de l’aéroport Paris-Charles de Gaulle, à Roissy"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-confort.webp",
+    "nat": "360x240",
+    "shown": "120px",
+    "alt": "Tesla ou Mercedes Classe C"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/c-business.webp",
+    "nat": "360x240",
+    "shown": "120px",
+    "alt": "Mercedes Classe E"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-greeter-famille-v2.jpg",
+    "nat": "1284x856",
+    "shown": "350px",
+    "alt": "Un agent d’accueil reçoit une famille dans le hall des arrivées"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "390px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=764&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 840,
+  "cls": 0.24,
+  "height": 5822
+ },
+ {
+  "url": "/reservation/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1798,
+  "kb": 2203,
+  "requests": 74,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
+  "nav": [
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "CONCIERGERIE",
+   "NOTRE MAISON",
+   "ORGANISER MON PROJET"
+  ],
+  "ctas": [
+   "FR",
+   "EN",
+   "Trajet A → B",
+   "Aéroport",
+   "Gare",
+   "Mise à disposition",
+   "RÉSERVER",
+   "PONCTUALITÉ",
+   "DISCRÉTION",
+   "EXCELLENCE",
+   "SUR-MESURE",
+   "INTERNATIONAL",
+   "France",
+   "Europe",
+   "Brésil",
+   "Guyane",
+   "Antilles",
+   "un séjour",
+   "Cannes",
+   "pour deux",
+   "en avril",
+   "CONFIER À LA MAISON →",
+   "WHATSAPP",
+   "+33 6 56 89 86 11",
+   "WhatsApp",
+   "Fermer",
+   "TRANSFERT",
+   "MISE À DISPOSITION",
+   "CITY TOUR",
+   "EXCURSION"
+  ],
+  "headings": [
+   "H1 Chauffeur privé à Paris, conciergerie et voyages sur mesure",
+   "H1 Votre projet. Parfaitement orchestré.",
+   "H2 Choisissez votre expérience.",
+   "H2 Où allons-nous ?",
+   "H2 Et si nous commencions votre projet ?",
+   "H2 Réserver votre chauffeur"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/hero.webp",
+    "nat": "1800x1829",
+    "shown": "1440px",
+    "alt": "Arrivée d'une cliente devant un palace parisien"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "124px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/corporate.webp",
+    "nat": "1200x1028",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/private.webp",
+    "nat": "1200x855",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/partners.webp",
+    "nat": "1200x656",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "168px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-confort.webp",
+    "nat": "192x128",
+    "shown": "66px",
+    "alt": "Tesla ou Mercedes Classe C"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-business.webp",
+    "nat": "192x128",
+    "shown": "66px",
+    "alt": "Mercedes Classe E"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-signature.webp",
+    "nat": "192x128",
+    "shown": "66px",
+    "alt": "Mercedes Classe S récente"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-van.webp",
+    "nat": "192x128",
+    "shown": "66px",
+    "alt": "Mercedes Classe V"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-van.webp",
+    "nat": "192x128",
+    "shown": "66px",
+    "alt": "Mercedes Classe V aménagée VIP"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/t-groupe.webp",
+    "nat": "192x128",
+    "shown": "66px",
+    "alt": "Sprinter, minibus ou autocar"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=7f9e9b52a34f915c&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLr15vIAA09V7m",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "marie-octavie reivax profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=fec2e94105405d97&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjVpH1tst2uNuv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "William Anderson profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=0dbe492ec5da1cc2&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocI8IH5OUhhnChm",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Sèrjin ELIVIC profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   }
+  ],
+  "lcp": 1256,
+  "cls": 0.132,
+  "height": 3974
+ },
+ {
+  "url": "/reservation/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1719,
+  "kb": 2166,
+  "requests": 72,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612090101/show_ads_impl.js?bust=122882524",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
+  "nav": [
+   "WHATSAPP"
+  ],
+  "ctas": [
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies",
+   "EN",
+   "Réserver à Paris TRANSFERT · MISE À DISPOSITION",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNERS",
+   "PONCTUALITÉ",
+   "DISCRÉTION",
+   "EXCELLENCE",
+   "SUR-MESURE",
+   "INTERNATIONAL",
+   "LE MONDE",
+   "DEPUIS PARIS",
+   "CITY TOURS",
+   "Londres",
+   "Genève",
+   "Fortaleza",
+   "Belém",
+   "Rio de Janeiro",
+   "São Paulo",
+   "Guyane française",
+   "Martinique et Guadeloupe",
+   "Paris",
+   "France",
+   "Europe",
+   "Brésil",
+   "Guyane"
+  ],
+  "headings": [
+   "H1 Chauffeur privé à Paris, conciergerie et voyages sur mesure",
+   "H1 Votre projet. Parfaitement orchestré.",
+   "H2 Choisissez votre expérience.",
+   "H2 Où allons-nous ?",
+   "H2 Et si nous commencions votre projet ?",
+   "H2 Réserver votre chauffeur"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=9cbe2da20df58437&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLr15vIAA09V7m",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "marie-octavie reivax profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=85a230c0323259d8&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjVpH1tst2uNuv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "William Anderson profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=46cb342e75654859&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocI8IH5OUhhnChm",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Sèrjin ELIVIC profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=b98073e58db9be27&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLlbpP8BrDTgYv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "reivax thas profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=f3de1ecd9cf5414c&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjU4rVmjyz-K-p",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Nicole PRIVAT profile picture"
+   }
+  ],
+  "lcp": 1164,
+  "cls": 0.008,
+  "height": 844
+ },
+ {
+  "url": "/contact/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1730,
+  "kb": 2186,
+  "requests": 69,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
+  "nav": [
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "CONCIERGERIE",
+   "NOTRE MAISON",
+   "Mon espace",
+   "ORGANISER MON PROJET"
+  ],
+  "ctas": [
+   "FR",
+   "EN",
+   "Trajet A → B",
+   "Aéroport",
+   "Gare",
+   "Mise à disposition",
+   "RÉSERVER",
+   "PONCTUALITÉ",
+   "DISCRÉTION",
+   "EXCELLENCE",
+   "SUR-MESURE",
+   "INTERNATIONAL",
+   "France",
+   "Europe",
+   "Brésil",
+   "Guyane",
+   "Antilles",
+   "un séjour",
+   "Cannes",
+   "pour deux",
+   "en avril",
+   "CONFIER À LA MAISON →",
+   "WHATSAPP",
+   "+33 6 56 89 86 11",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Chauffeur privé à Paris, conciergerie et voyages sur mesure",
+   "H1 Votre projet. Parfaitement orchestré.",
+   "H2 Choisissez votre expérience.",
+   "H2 Où allons-nous ?",
+   "H2 Et si nous commencions votre projet ?"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/hero.webp",
+    "nat": "1800x1829",
+    "shown": "1440px",
+    "alt": "Arrivée d'une cliente devant un palace parisien"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "124px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/corporate.webp",
+    "nat": "1200x1028",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/private.webp",
+    "nat": "1200x855",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/partners.webp",
+    "nat": "1200x656",
+    "shown": "424px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "168px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=7f9e9b52a34f915c&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLr15vIAA09V7m",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "marie-octavie reivax profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=fec2e94105405d97&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjVpH1tst2uNuv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "William Anderson profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=0dbe492ec5da1cc2&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocI8IH5OUhhnChm",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Sèrjin ELIVIC profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=a71ed9fa6d453eef&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLlbpP8BrDTgYv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "reivax thas profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   }
+  ],
+  "lcp": 1204,
+  "cls": 0.134,
+  "height": 3974
+ },
+ {
+  "url": "/contact/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1759,
+  "kb": 2078,
+  "requests": 62,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js?bust=122882508",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Chauffeur privé Paris & conciergerie | French Class Prestige",
+  "nav": [
+   "WHATSAPP"
+  ],
+  "ctas": [
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies",
+   "EN",
+   "Réserver à Paris TRANSFERT · MISE À DISPOSITION",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNERS",
+   "PONCTUALITÉ",
+   "DISCRÉTION",
+   "EXCELLENCE",
+   "SUR-MESURE",
+   "INTERNATIONAL",
+   "LE MONDE",
+   "DEPUIS PARIS",
+   "CITY TOURS",
+   "Londres",
+   "Genève",
+   "Fortaleza",
+   "Belém",
+   "Rio de Janeiro",
+   "São Paulo",
+   "Guyane française",
+   "Martinique et Guadeloupe",
+   "Paris",
+   "France",
+   "Europe",
+   "Brésil",
+   "Guyane"
+  ],
+  "headings": [
+   "H1 Chauffeur privé à Paris, conciergerie et voyages sur mesure",
+   "H1 Votre projet. Parfaitement orchestré.",
+   "H2 Choisissez votre expérience.",
+   "H2 Où allons-nous ?",
+   "H2 Et si nous commencions votre projet ?"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=9cbe2da20df58437&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLr15vIAA09V7m",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "marie-octavie reivax profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=85a230c0323259d8&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjVpH1tst2uNuv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "William Anderson profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=46cb342e75654859&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocI8IH5OUhhnChm",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Sèrjin ELIVIC profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=b98073e58db9be27&trustindex-asset=lh3.googleusercontent.com/a/ACg8ocLlbpP8BrDTgYv",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "reivax thas profile picture"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 1"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 2"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 3"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 4"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/star/f.svg",
+    "nat": "160x150",
+    "shown": "0px",
+    "alt": "Google star 5"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?trustindex-asset=cdn.trustindex.io/assets/platform/Google/icon.svg",
+    "nat": "147x150",
+    "shown": "0px",
+    "alt": "Google"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/?s=f3de1ecd9cf5414c&trustindex-asset=lh3.googleusercontent.com/a-/ALV-UjU4rVmjyz-K-p",
+    "nat": "40x40",
+    "shown": "0px",
+    "alt": "Nicole PRIVAT profile picture"
+   }
+  ],
+  "lcp": 1276,
+  "cls": 0.008,
+  "height": 844
+ },
+ {
+  "url": "/la-maison/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1730,
+  "kb": 2248,
+  "requests": 55,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "259 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-vendome.jpg",
+   "205 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-portiere.jpg",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79"
+  ],
+  "errors": [],
+  "title": "La Maison, mobilité et conciergerie | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation",
+   "Accueil",
+   "CORPORATE",
+   "PRIVATE",
+   "PARTNER HUB",
+   "DESTINATIONS",
+   "EXPÉRIENCES",
+   "LA MAISON",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réservation",
+   "ORGANISER MON PROJET",
+   "Menu",
+   "ÉCRIRE SUR WHATSAPP",
+   "Organiser mon projet",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 La Maison · French Class Prestige",
+   "H1 L’art d’accompagner.",
+   "H2 Une Maison, pas une plateforme.",
+   "H2 Une clientèle exigeante, jamais citée.",
+   "H2 Une demande, nous nous occupons du reste.",
+   "H2 Tout savoir sur la Maison."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "112px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-vendome.jpg",
+    "nat": "2027x776",
+    "shown": "1440px",
+    "alt": "Un chauffeur ouvre la portière à sa cliente place Vendôme, au coucher du soleil"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-portiere.jpg",
+    "nat": "1600x1067",
+    "shown": "508px",
+    "alt": "Un chauffeur ouvre la portière à sa cliente"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "1440px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=974&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 1700,
+  "cls": 0.149,
+  "height": 4056
+ },
+ {
+  "url": "/la-maison/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1137,
+  "kb": 2192,
+  "requests": 55,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "259 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-vendome.jpg",
+   "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+   "205 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-portiere.jpg",
+   "196 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612100101/show_ads_impl.js?bust=122882525"
+  ],
+  "errors": [],
+  "title": "La Maison, mobilité et conciergerie | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation",
+   "Accueil",
+   "Corporate",
+   "Private",
+   "Partner Hub",
+   "Destinations",
+   "Expériences",
+   "La Maison",
+   "Mon espace"
+  ],
+  "ctas": [
+   "Réservation",
+   "Organiser mon projet",
+   "Menu",
+   "ORGANISER MON PROJET",
+   "ÉCRIRE SUR WHATSAPP",
+   "WhatsApp",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 La Maison · French Class Prestige",
+   "H1 L’art d’accompagner.",
+   "H2 Une Maison, pas une plateforme.",
+   "H2 Une clientèle exigeante, jamais citée.",
+   "H2 Une demande, nous nous occupons du reste.",
+   "H2 Tout savoir sur la Maison."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "82px",
+    "alt": "French Class Prestige · Transport & Conciergerie"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-vendome.jpg",
+    "nat": "2027x776",
+    "shown": "390px",
+    "alt": "Un chauffeur ouvre la portière à sa cliente place Vendôme, au coucher du soleil"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/12/fcp-chauffeur-portiere.jpg",
+    "nat": "1600x1067",
+    "shown": "350px",
+    "alt": "Un chauffeur ouvre la portière à sa cliente"
+   },
+   {
+    "src": "https://cdn.jsdelivr.net/gh/LUD973/horizon@2f423eab6aa645b9bfe0c5cd3bfda661927ae074/site/home-v3/img/cta.webp",
+    "nat": "1600x467",
+    "shown": "390px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=974&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.french",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 1084,
+  "cls": 0.196,
+  "height": 3659
+ },
+ {
+  "url": "/mon-espace/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1052,
+  "kb": 1670,
+  "requests": 52,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "160 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+   "160 Ko · https://www.googletagmanager.com/gtag/js?id=AW-16840095417&cx=c&gtm=4e6ca0h2"
+  ],
+  "errors": [],
+  "title": "Mon espace | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation"
+  ],
+  "ctas": [
+   "Réservation",
+   "RECEVOIR MON CODE",
+   "Créer mon compte",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Mon espace",
+   "H1 Vos trajets, en un seul endroit."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "150px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820.png",
+    "nat": "1000x1000",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=1231&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.frenc",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 1736,
+  "cls": 0.17,
+  "height": 900
+ },
+ {
+  "url": "/mon-espace/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1014,
+  "kb": 1908,
+  "requests": 53,
+  "heaviest": [
+   "361 Ko · https://www.frenchclassprestige.com/wp-content/themes/Divi/js/scripts.min.js?ver=4.27.9",
+   "218 Ko · https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+   "197 Ko · https://pagead2.googlesyndication.com/pagead/managed/js/adsense/m202612080101/show_ads_impl.js",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79",
+   "180 Ko · https://www.googletagmanager.com/gtag/js?id=GT-NM2FTP79&cx=c&gtm=4e6c91"
+  ],
+  "errors": [],
+  "title": "Mon espace | French Class Prestige",
+  "nav": [
+   "Chauffeur Privé Paris | French Class Prestige",
+   "Nos Services",
+   "Salons Défense & Aérospatiale",
+   "A Propos",
+   "Notre Flotte",
+   "FAQ",
+   "Contact",
+   "Réservation"
+  ],
+  "ctas": [
+   "Réservation",
+   "RECEVOIR MON CODE",
+   "Créer mon compte",
+   "Accepter",
+   "Refuser",
+   "Politique de confidentialité",
+   "Gérer mes cookies"
+  ],
+  "headings": [
+   "H1 Mon espace",
+   "H1 Vos trajets, en un seul endroit."
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png",
+    "nat": "260x172",
+    "shown": "118px",
+    "alt": "French Class Prestige"
+   },
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/uploads/2025/01/010820-980x980.png",
+    "nat": "479x479",
+    "shown": "0px",
+    "alt": ""
+   },
+   {
+    "src": "https://pixel.wp.com/g.gif?v=ext&blog=255449799&post=1231&tz=1&srv=www.frenchclassprestige.com&j=1%3A16.4&host=www.frenc",
+    "nat": "6x5",
+    "shown": "0px",
+    "alt": ""
+   }
+  ],
+  "lcp": 1652,
+  "cls": 0.209,
+  "height": 844
+ },
+ {
+  "url": "/carnet-exemple/",
+  "view": "ordinateur",
+  "status": 200,
+  "loadMs": 1271,
+  "kb": 283,
+  "requests": 6,
+  "heaviest": [
+   "118 Ko · https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/demo/carnet/hero.jpg",
+   "47 Ko · https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+   "41 Ko · https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/demo/carnet/logo.jpg",
+   "37 Ko · https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2",
+   "27 Ko · https://www.frenchclassprestige.com/carnet-exemple/"
+  ],
+  "errors": [],
+  "title": "Carnet de voyage digital",
+  "nav": [],
+  "ctas": [
+   "Client de la Maison",
+   "Client d’une agence",
+   "Client d’une conciergerie",
+   "Appeler",
+   "WhatsApp",
+   "ven. 22 Paris",
+   "sam. 23 Paris",
+   "dim. 24 Paris",
+   "lun. 25 Bordeaux",
+   "mar. 26 Saint-Émilion",
+   "mer. 27 Courchevel",
+   "jeu. 28 Courchevel",
+   "ven. 29 Courchevel",
+   "sam. 30 Courchevel",
+   "dim. 31 Genève",
+   "lun. 1 Genève",
+   "mar. 2 Retour",
+   "Écrire sur WhatsApp"
+  ],
+  "headings": [
+   "H1 Votre voyage de noces en France",
+   "H2 10 h 00 · Votre chauffeur est à disposition",
+   "H2 Paris à votre rythme",
+   "H2 Inclus ce jour",
+   "H2 Vos maisons du séjour"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/demo/carnet/logo.jpg",
+    "nat": "500x343",
+    "shown": "64px",
+    "alt": "French Class Prestige"
+   }
+  ],
+  "lcp": 1292,
+  "cls": 0.001,
+  "height": 3151
+ },
+ {
+  "url": "/carnet-exemple/",
+  "view": "telephone",
+  "status": 200,
+  "loadMs": 1353,
+  "kb": 283,
+  "requests": 6,
+  "heaviest": [
+   "118 Ko · https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/demo/carnet/hero.jpg",
+   "47 Ko · https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2",
+   "41 Ko · https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/demo/carnet/logo.jpg",
+   "37 Ko · https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2",
+   "27 Ko · https://www.frenchclassprestige.com/carnet-exemple/"
+  ],
+  "errors": [],
+  "title": "Carnet de voyage digital",
+  "nav": [],
+  "ctas": [
+   "Client de la Maison",
+   "Client d’une agence",
+   "Client d’une conciergerie",
+   "Appeler",
+   "WhatsApp",
+   "ven. 22 Paris",
+   "sam. 23 Paris",
+   "dim. 24 Paris",
+   "lun. 25 Bordeaux",
+   "mar. 26 Saint-Émilion",
+   "mer. 27 Courchevel",
+   "jeu. 28 Courchevel",
+   "ven. 29 Courchevel",
+   "sam. 30 Courchevel",
+   "dim. 31 Genève",
+   "lun. 1 Genève",
+   "mar. 2 Retour",
+   "Écrire sur WhatsApp"
+  ],
+  "headings": [
+   "H1 Votre voyage de noces en France",
+   "H2 10 h 00 · Votre chauffeur est à disposition",
+   "H2 Paris à votre rythme",
+   "H2 Inclus ce jour",
+   "H2 Vos maisons du séjour"
+  ],
+  "overflow": 0,
+  "imgs": [
+   {
+    "src": "https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/demo/carnet/logo.jpg",
+    "nat": "500x343",
+    "shown": "64px",
+    "alt": "French Class Prestige"
+   }
+  ],
+  "lcp": 1360,
+  "cls": 0.002,
+  "height": 3608
+ }
+]
