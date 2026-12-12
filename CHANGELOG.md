@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.17] — Invitations nominatives et partenaires privilégiés
+
+- **Console › Clients › Invitations** : la Maison prépare l'invitation d'un proche (prénom, nom, langue, recommandé par un client ou un partenaire, note interne) sans e-mail ni téléphone, puis la confie à la personne qui recommande (WhatsApp ou e-mail). États : préparée, confiée, ouverte, a rejoint la Maison, expirée, annulée. Validité 60 jours, un seul compte par invitation, renouvellement possible.
+- **Mon espace** : le proche ouvre une invitation à son nom (prénom et nom déjà remplis), ajoute e-mail et téléphone ; son compte se rattache à la personne qui l'a recommandé. Dans « Recommander la Maison », la personne qui recommande voit les invitations préparées pour elle et les transmet d'un geste.
+- **Partenaires privilégiés** (gérant) : geste « Avec les compliments de <partenaire> : votre première course en Business au prix du Confort ». Une seule fois, nouveau client, compte personnel, 60 jours, jamais sous le prix Confort du trajet, plafond de nouveaux invités par mois. Qui finance (partenaire sur sa commission, Maison, moitié-moitié) et coût de chaque geste dans le journal des gestes.
+- Inclut 0.66.16 (gestionnaires de flotte). Aucune migration.
+
 ## [plugin 0.66.16] — Gestionnaires de flotte
 
 - **Console › Chauffeurs › Flottes** : fiche de chaque gestionnaire (raison sociale, contact, SIRET, adresse, TVA), lien personnel envoyé par WhatsApp, nouveau lien, retrait. Chaque chauffeur se rattache à sa flotte (colonne Flotte).

@@ -45,6 +45,9 @@ if (!function_exists('wp_create_nonce')) {
 if (!function_exists('esc_attr')) {
     function esc_attr($text) { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
 }
+if (!defined('DAY_IN_SECONDS')) {
+    define('DAY_IN_SECONDS', 86400);
+}
 if (!function_exists('wp_date')) {
     function wp_date($f, $ts = null) { return date($f, $ts ?? time()); }
 }

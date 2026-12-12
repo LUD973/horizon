@@ -646,13 +646,13 @@
   /* ---------- Connexion ---------- */
   /* « Recommander la Maison » : ?de=<code> dans le lien partagé par un client. */
   var REF = (function () {
-    var m = /[?&]de=([a-z2-9]{8})\b/i.exec(location.search), now = Date.now(), v = null;
+    var m = /[?&]de=([a-z2-9]{8})\b/i.exec(location.search), iv = /[?&]inv=([a-z2-9]{12})\b/i.exec(location.search), now = Date.now(), v = null;
     try {
-      if (m) { localStorage.setItem('fcp_de', JSON.stringify({ c: m[1].toLowerCase(), t: now })); history.replaceState(null, '', location.pathname + location.hash); }
+      if (m) { localStorage.setItem('fcp_de', JSON.stringify({ c: m[1].toLowerCase(), t: now, i: iv ? iv[1].toLowerCase() : '' })); history.replaceState(null, '', location.pathname + location.hash); }
       v = JSON.parse(localStorage.getItem('fcp_de') || 'null');
       if (v && now - v.t > 30 * 864e5) { localStorage.removeItem('fcp_de'); v = null; }
-    } catch (e) { v = m ? { c: m[1].toLowerCase(), t: now } : null; }
-    return v ? { code: v.c, fresh: !!m, name: '' } : null;
+    } catch (e) { v = m ? { c: m[1].toLowerCase(), t: now, i: iv ? iv[1].toLowerCase() : '' } : null; }
+    return v ? { code: v.c, inv: v.i || '', fresh: !!m, name: '', perk: '', guest: null } : null;
   })();
   /* Carton d'invitation nominatif (arrivée par un lien, et aperçu pour celui qui recommande). */
   function inviteCard(name, company) {
@@ -668,6 +668,14 @@
   function refBanner() {
     if (!REF || !REF.name) return '';
     var who = REF.company ? REF.name + (CL.en ? ' of ' : ', de ') + REF.company : REF.name;
+    var perk = REF.perk ? '<p style="margin:0;text-align:center;font-family:Georgia,serif;font-size:17px;color:var(--gold-t)">' + esc(REF.perk) + '</p>' : '';
+    if (REF.guest) {
+      var g = REF.guest.first;
+      return '<div class="es-card" style="gap:14px">' + inviteCard(REF.name, REF.company) +
+        '<span class="es-serif" style="text-align:center">' + (CL.en ? 'Welcome, ' + esc(g) + '.' : 'Bienvenue, ' + esc(g) + '.') + '</span>' +
+        '<p class="es-note" style="margin:0;text-align:center">' + (CL.en ? esc(who) + ' has asked the Maison to welcome you. Your invitation is ready in your name: add your e-mail and phone, and your space opens.' : esc(who) + ' a demandé à la Maison de vous accueillir. Votre invitation est prête à votre nom : ajoutez votre e-mail et votre téléphone, et votre espace s’ouvre.') + '</p>' + perk + '</div>';
+    }
+    if (perk) return '<div class="es-card" style="gap:14px">' + inviteCard(REF.name, REF.company) + perk + '</div>';
     return '<div class="es-card" style="gap:14px">' + inviteCard(REF.name, REF.company) +
       '<span class="es-serif" style="text-align:center">' + (CL.en ? 'Welcome to the Maison.' : 'Bienvenue à la Maison.') + '</span>' +
       '<p class="es-note" style="margin:0;text-align:center">' + (CL.en ? esc(who) + ' wished to introduce you to French Class Prestige. You will be welcomed on their behalf, with the same care.' : esc(who) + ' a souhaité vous faire découvrir French Class Prestige. Vous serez accueilli de sa part, avec la même attention.') + '</p></div>';
@@ -963,6 +971,13 @@
       '<p class="es-note" style="margin:0">' + (en ? 'Your name accompanies every invitation. Those you introduce are welcomed on your behalf, as guests of the Maison, and we thank you personally.' : 'Votre nom accompagne chaque invitation. Les personnes que vous nous présentez sont accueillies de votre part, comme des invités de la Maison, et nous vous en remercions personnellement.') + '</p>' +
       '<button type="button" class="es-main-btn" data-act="reco-share"' + (R.url ? '' : ' disabled') + '>' + (en ? 'Share my invitation' : 'Partager mon invitation') + '</button>' +
       (S.recoMsg ? '<span class="es-note" role="status" style="margin:0;font-size:12px;color:var(--gold-t)">' + esc(S.recoMsg) + '</span>' : '') + '</div>';
+    var IV = (R.invites || []).filter(function (i) { return i.url || i.status === 'joined'; });
+    if (IV.length) h += '<span class="es-k8">' + (en ? 'Invitations prepared by the Maison' : 'Invitations préparées par la Maison') + '</span><div class="es-list">' + IV.map(function (i, k) {
+      var nm = esc(i.first + (i.last ? ' ' + i.last.charAt(0) + '.' : ''));
+      var st = i.status === 'joined' ? (en ? 'Joined the Maison' : 'A rejoint la Maison') : i.status === 'opened' ? (en ? 'Opened' : 'Ouverte') : (en ? 'To pass on' : 'À transmettre');
+      return '<div class="es-li"><span style="display:flex;flex-direction:column;gap:2px"><span>' + nm + '</span><span class="es-note" style="margin:0;font-size:12px">' + st + '</span></span>' +
+        (i.url ? '<button type="button" class="es-btn ghost" data-act="inv-share" data-v="' + k + '" style="height:38px">' + (en ? 'Pass on to ' : 'Transmettre à ') + esc(i.first) + '</button>' : '<span class="v">✓</span>') + '</div>';
+    }).join('') + '</div>';
     if (R.guests && R.guests.length) h += '<span class="es-k8">' + (en ? 'They joined on your behalf' : 'Ils nous ont rejoints de votre part') + '</span><div class="es-list">' + R.guests.map(function (g) { return '<div class="es-li"><span>' + esc(g.name) + '</span><span class="v">' + (en ? 'Joined the Maison' : 'A rejoint la Maison') + '</span></div>'; }).join('') + '</div>' +
       '<span class="es-note" style="margin:0 8px;font-size:12px">' + (en ? 'Thank you, ' + esc(R.first || '') + ', for your trust.' : 'Merci, ' + esc(R.first || '') + ', pour votre confiance.') + '</span>';
     return h + '</div>';
@@ -1827,13 +1842,13 @@
     var B = S.bk; if (!B) return;
     clearTimeout(qTimer);
     qTimer = setTimeout(function () {
-      var d = bkDerived(B), body = { pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination, date: B.date || '', time: B.time || '', account: S.account !== 'perso' ? S.account : '' };
+      var d = bkDerived(B), body = { pricing: pricingOf(B, d), origin: B.origin, destination: B.mode === 'dispo' ? '' : B.destination, date: B.date || '', time: B.time || '', account: S.account !== 'perso' ? S.account : '', locale: CL.en ? 'en' : 'fr' };
       if (d.big || (B.mode === 'tour' && !excOf(B)) || (B.mode === 'transfer' && (B.origin.trim().length < 3 || B.destination.trim().length < 3))) { S.bkQ = { tiers: {}, totals: {}, label: '' }; render(); return; }
       var key = JSON.stringify(body); if (S.bkQ && S.bkQ.key === key) return;
       S.bkQ = { key: key, tiers: (S.bkQ && S.bkQ.tiers) || {}, totals: (S.bkQ && S.bkQ.totals) || {}, loading: true }; render();
       api('quote', { method: 'POST', body: body }).then(function (j) {
         if (!S.bkQ || S.bkQ.key !== key) return;
-        S.bkQ = j.ok ? { key: key, tiers: j.tiers || {}, totals: j.totals || j.tiers || {}, pub: j.public || {}, nego: !!j.negotiated, vol: j.volume || null, invoice: !!j.invoice, label: j.label || '', surcharge: j.surcharge || [], tooLate: j.tooLate || '' } : { key: key, tiers: {}, totals: {} }; render();
+        S.bkQ = j.ok ? { key: key, tiers: j.tiers || {}, totals: j.totals || j.tiers || {}, pub: j.public || {}, nego: !!j.negotiated, vol: j.volume || null, invoice: !!j.invoice, label: j.label || '', perk: j.perk || '', surcharge: j.surcharge || [], tooLate: j.tooLate || '' } : { key: key, tiers: {}, totals: {} }; render();
       }).catch(function () { if (S.bkQ && S.bkQ.key === key) { S.bkQ = { key: key, tiers: {} }; render(); } });
     }, 350);
   }
@@ -2112,7 +2127,7 @@
       var price = ['w', 'p'].indexOf(t[0]) >= 0 ? 'Sur mesure' : Q[t[0]] ? fmtE(Q[t[0]]) + (PUB[t[0]] && PUB[t[0]] > ((S.bkQ.totals || {})[t[0]] || 0) ? '<s style="display:block;font-size:11px;opacity:.55">' + fmtE(PUB[t[0]]) + '</s>' : '') : (loading ? '…' : '—');
       return '<button type="button" class="es-tier" data-bk="tier" data-v="' + t[0] + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' + (t[3] ? '<img src="' + IMG + t[3] + '" alt="" loading="lazy" width="66" height="44">' : '<span class="ph"></span>') +
         '<span class="tx"><span class="n">' + t[1] + '</span><span class="sub">' + t[2] + '</span></span><span class="p">' + price + '</span></button>';
-    }).join('') + '</div>' + (only ? '<button type="button" class="es-link" data-act="alltiers" style="align-self:flex-start;color:var(--gold-t);font-size:13px">Voir les autres gammes ›</button>' : '') +
+    }).join('') + '</div>' + (S.bkQ && S.bkQ.perk ? '<span class="es-note" style="font-size:13px;margin:4px 0 0;color:var(--gold-t);font-family:Georgia,serif">' + esc(S.bkQ.perk) + '</span>' : '') + (only ? '<button type="button" class="es-link" data-act="alltiers" style="align-self:flex-start;color:var(--gold-t);font-size:13px">Voir les autres gammes ›</button>' : '') +
       (tr && !Q.e && !loading && B.origin && B.destination ? '<span class="es-note" style="font-size:12px">Tarif fixe dès que l’adresse est reconnue. Sinon, la Maison vous adresse un tarif sur mesure.</span>' : '');
     }
     h += '</div>';
@@ -2443,7 +2458,14 @@
       if (!j.ok) {
         if (REF && REF.fresh) { S.view = 'signup'; S.su = S.su || {}; } else S.view = 'login';
         render();
-        if (REF && !REF.name) api('referrer?de=' + REF.code).then(function (r) { if (r.ok && r.name) { REF.name = r.name; REF.company = r.company || ''; render(); } });
+        if (REF && !REF.name && REF.inv) api('invitation?inv=' + REF.inv).then(function (r) {
+          if (r.ok && r.name) {
+            REF.name = r.name; REF.company = r.company || ''; REF.perk = r.perk || ''; REF.guest = { first: r.first, last: r.last };
+            if (S.view === 'signup' || REF.fresh) { S.view = 'signup'; S.su = Object.assign({ first_name: r.first, last_name: r.last }, S.su || {}); }
+            render();
+          } else { REF.inv = ''; api('referrer?de=' + REF.code + '&locale=' + (CL.en ? 'en' : 'fr')).then(function (k) { if (k.ok && k.name) { REF.name = k.name; REF.company = k.company || ''; REF.perk = k.perk || ''; render(); } }); }
+        });
+        else if (REF && !REF.name) api('referrer?de=' + REF.code + '&locale=' + (CL.en ? 'en' : 'fr')).then(function (r) { if (r.ok && r.name) { REF.name = r.name; REF.company = r.company || ''; REF.perk = r.perk || ''; render(); } });
         return;
       }
       var saved = '';
@@ -2652,6 +2674,16 @@
     if (act === 'cplater') { try { localStorage.setItem(cpLaterKey(), '1'); } catch (x) {} set({ sec: 'home', cpErr: '' }); return; }
     if (act === 'again') { set({ view: 'login', err: '', welcome: false }); return; }
     if (act === 'reco-share') { recoShare(); return; }
+    if (act === 'inv-share') {
+      var R0 = S.reco || {}, IV0 = (R0.invites || []).filter(function (i) { return i.url || i.status === 'joined'; }), it = IV0[+t.dataset.v];
+      if (!it || !it.url) return;
+      var who0 = R0.company ? R0.name + (CL.en ? ' of ' : ', de ') + R0.company : R0.name;
+      var txt = CL.en ? it.first + ', French Class Prestige has prepared an invitation in your name, on behalf of ' + who0 + '. It opens directly to your space.' : it.first + ', French Class Prestige a préparé une invitation à votre nom, de la part de ' + who0 + '. Elle ouvre directement votre espace.';
+      if (navigator.share) { navigator.share({ title: (CL.en ? 'Your invitation' : 'Votre invitation'), text: txt, url: it.url }).catch(function () {}); return; }
+      if (navigator.clipboard) navigator.clipboard.writeText(txt + ' ' + it.url).then(function () { set({ recoMsg: CL.en ? 'Invitation copied. Paste it in a message.' : 'Invitation copiée. Collez-la dans un message.' }); }, function () { window.prompt('', it.url); });
+      else window.prompt('', it.url);
+      return;
+    }
     if (act === 'addco-open') { S.addCo = {}; render(); return; }
     if (act === 'addco-cancel') { S.addCo = null; render(); return; }
     if (act === 'signup') { set({ view: 'signup', err: '', suErr: {}, su: { email: S.email } }); return; }
@@ -2765,7 +2797,7 @@
       set({ su: su, suErr: {}, busy: true, err: '', email: su.email });
       su.locale = CL.lang;
       if (su.type === 'company') su.account_type = 'company';
-      if (REF) su.de = REF.code;
+      if (REF) { su.de = REF.code; if (REF.inv) su.inv = REF.inv; }
       api('signup', { method: 'POST', body: su }).then(function (j) {
         if (j.ok) { try { localStorage.removeItem('fcp_de'); } catch (x) {} set({ busy: false, view: 'sent', welcome: true }); }
         else set({ busy: false, suErr: j.errors || {}, err: j.errors ? '' : (j.message || 'La création n’a pas abouti. Réessayez.') });

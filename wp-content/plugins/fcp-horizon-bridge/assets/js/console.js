@@ -628,6 +628,7 @@
   }
   function clientsClick(t) {
     if (accountsClick(t)) return true;
+    if (invClick(t)) return true;
     var a, act = t.getAttribute('data-act');
     if (act === 'cl-new') { S.clNew = true; S.clDraft = {}; renderClients(); var x = document.getElementById('cl-first'); if (x) x.focus(); return true; }
     if (act === 'cl-cancel') { S.clNew = false; renderClients(); return true; }
@@ -2549,7 +2550,87 @@
     if (key) rows.sort(function (a, b) { var x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; });
     return rows;
   }
+  // ---------- Clients › Invitations nominatives et partenaires privilégiés ----------
+  var INV_ST = { prepared: ['Préparée', ''], sent: ['Confiée', ''], opened: ['Ouverte par l’invité', 'warn'], joined: ['A rejoint la Maison', 'ok'], expired: ['Expirée', 'bad'], cancelled: ['Annulée', 'bad'] };
+  function invLoad() { api('invitations').then(function (r) { S.inv = r.ok ? r : { err: r.message || 'Invitations indisponibles.' }; renderInvites(); }); }
+  function renderInvites() {
+    var J = S.inv;
+    var h = '<div class="fcpc-head"><div><h2>Invitations</h2><div class="fcpc-sub">Préparez l’invitation d’un proche dont vous ne connaissez que le nom, et confiez-la à la personne qui le recommande. Le proche ouvre une invitation à son nom, ajoute ses coordonnées, et son compte se rattache seul. Validité : ' + ((J && J.ttl) || 60) + ' jours, un seul compte par invitation.</div></div>' +
+      '<div class="fcpc-nav"><button class="fcpc-btn" data-act="inv-back">‹ Clients</button></div></div>';
+    if (!J) { main().innerHTML = h + '<p class="fcpc-note">Chargement…</p>'; return; }
+    if (J.err) { main().innerHTML = h + '<p class="fcpc-note">' + esc(J.err) + '</p>'; return; }
+    var D = S.invDraft || {};
+    var people = (S.clients || []).filter(function (c) { return c.type !== 'company'; });
+    var q = (D.q || '').toLowerCase();
+    var opts = (J.partners || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · partenaire' + (o.perk.on ? ' privilégié' : '')]; })
+      .concat(people.filter(function (c) { return !q || (c.name + ' ' + (c.email || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (c) { return ['c:' + c.id, c.name + (c.email ? ' · ' + c.email : '')]; }));
+    h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
+      '<label class="fcpc-f"><span>Prénom de l’invité</span><input type="text" id="inv-first" value="' + esc(D.first || '') + '"></label>' +
+      '<label class="fcpc-f"><span>Nom</span><input type="text" id="inv-last" value="' + esc(D.last || '') + '"></label>' +
+      '<label class="fcpc-f"><span>Langue</span><select id="inv-lang"><option value="fr">Français</option><option value="en"' + (D.lang === 'en' ? ' selected' : '') + '>English</option></select></label></div>' +
+      '<div class="fcpc-grid"><label class="fcpc-f"><span>Recommandé par · rechercher</span><input type="search" id="inv-q" value="' + esc(D.q || '') + '" placeholder="Nom, e-mail, partenaire"></label>' +
+      '<label class="fcpc-f"><span>Recommandé par</span><select id="inv-by"><option value="">Choisir…</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (D.by === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="fcpc-f"><span>Note pour l’équipe (facultatif, jamais vue par l’invité)</span><input type="text" id="inv-note" value="' + esc(D.note || '') + '" placeholder="Ami proche de M. Lambert, accueil soigné"></label>' +
+      '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="inv-create">Préparer l’invitation</button></div></div>';
+    var L = J.invites || [];
+    h += L.length ? '<table class="fcpc-table"><thead><tr><th>Invité</th><th>Recommandé par</th><th>État</th><th>Valable jusqu’au</th><th></th></tr></thead><tbody>' + L.map(function (i) {
+      var st = INV_ST[i.status] || ['', ''], live = ['prepared', 'sent', 'opened'].indexOf(i.status) >= 0;
+      return '<tr><td><b>' + esc(i.first + ' ' + i.last) + '</b>' + (i.note ? '<br><span class="fcpc-note" style="margin:0">' + esc(i.note) + '</span>' : '') + '</td><td>' + esc(i.by) + '</td>' +
+        '<td><span class="fcpc-tag ' + st[1] + '">' + st[0] + '</span>' + (i.joined ? '<br><span class="fcpc-note" style="margin:0">le ' + esc(i.joined) + '</span>' : '') + '</td><td>' + (live ? esc(i.expires) : '—') + '</td>' +
+        '<td style="white-space:nowrap">' + (live ? '<button class="fcpc-btn sm gold" data-inv-wa="' + esc(i.id) + '">Confier à ' + esc(i.by_first || 'la personne') + '</button> <button class="fcpc-btn sm" data-copy="' + esc(i.link) + '">Copier le lien</button> <button class="fcpc-btn sm" data-inv-do="cancel" data-id="' + esc(i.id) + '">Annuler</button>' : '') +
+        (i.status === 'expired' || i.status === 'cancelled' ? '<button class="fcpc-btn sm" data-inv-do="renew" data-id="' + esc(i.id) + '">Renouveler</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="fcpc-empty">Aucune invitation pour l’instant.</div>';
+    // Partenaires privilégiés : le geste de bienvenue, réglé partenaire par partenaire (gérant).
+    if (J.manager) {
+      h += '<h3 style="margin:28px 0 6px">Partenaires privilégiés</h3><p class="fcpc-note" style="margin:0 0 10px">Les proches recommandés par un partenaire privilégié lisent : « Avec les compliments de [partenaire] : votre première course en Business au prix du Confort. » Une seule fois, pour un nouveau client, sur son compte personnel, dans les 60 jours. Le geste ne s’applique jamais en dessous du prix Confort du même trajet.</p>' +
+        ((J.partners || []).length ? '<table class="fcpc-table"><thead><tr><th>Partenaire</th><th>Privilégié</th><th>Qui finance le geste</th><th>Nouveaux invités par mois</th><th>Ce mois-ci</th><th></th></tr></thead><tbody>' + J.partners.map(function (o) {
+          return '<tr data-perk="' + esc(o.id) + '"><td><b>' + esc(o.name) + '</b></td><td><input type="checkbox" data-pf="on"' + (o.perk.on ? ' checked' : '') + '></td>' +
+            '<td><select data-pf="payer">' + Object.keys(J.payers).map(function (k) { return '<option value="' + k + '"' + (o.perk.payer === k ? ' selected' : '') + '>' + esc(J.payers[k]) + '</option>'; }).join('') + '</select></td>' +
+            '<td><input type="text" inputmode="numeric" data-pf="cap" value="' + o.perk.cap + '" style="width:70px"></td><td>' + o.month + '</td><td><button class="fcpc-btn sm" data-act="perk-save">Enregistrer</button></td></tr>';
+        }).join('') + '</tbody></table>' : '<p class="fcpc-note">Aucun compte partenaire. Créez-le dans l’onglet Partenaires.</p>') +
+        ((J.log || []).length ? '<h3 style="margin:22px 0 6px">Gestes utilisés</h3><table class="fcpc-table"><thead><tr><th>Date</th><th>Course</th><th>Partenaire</th><th class="num">Coût du geste</th><th>Financé par</th></tr></thead><tbody>' +
+          J.log.map(function (x) { return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.ref) + '</td><td>' + esc(x.name) + '</td><td class="num">' + euro0(x.cost) + '</td><td>' + esc(J.payers[x.payer] || x.payer) + '</td></tr>'; }).join('') + '</tbody></table>' : '');
+    }
+    main().innerHTML = h;
+  }
+  function invClick(t) {
+    var a = t.getAttribute('data-act'), id;
+    var val = function (k) { var el = document.getElementById('inv-' + k); return el ? el.value.trim() : ''; };
+    if (a === 'inv-open') { S.invOn = true; S.inv = null; renderInvites(); if (!S.clients) loadClients(); invLoad(); return true; }
+    if (a === 'inv-back') { S.invOn = false; renderClients(); return true; }
+    if (a === 'inv-create') {
+      var b = { action: 'create', first: val('first'), last: val('last'), lang: val('lang'), by: val('by'), note: val('note') };
+      S.invDraft = Object.assign({}, S.invDraft, b);
+      if (b.first.length < 2) { toast('Indiquez le prénom de l’invité.'); return true; }
+      if (!b.by) { toast('Choisissez la personne qui recommande.'); return true; }
+      t.disabled = true;
+      api('invitations', b).then(function (r) { t.disabled = false; if (r.ok) { S.inv = r; S.invDraft = {}; renderInvites(); toast('Invitation préparée. Confiez-la maintenant à la personne qui recommande.'); } else toast(r.message || 'Préparation impossible.'); });
+      return true;
+    }
+    if ((id = t.getAttribute('data-inv-do'))) {
+      if (id === 'cancel' && !window.confirm('Annuler cette invitation ? Le lien cessera de fonctionner.')) return true;
+      api('invitations', { action: id, id: t.getAttribute('data-id') }).then(function (r) { if (r.ok) { S.inv = r; renderInvites(); } else toast(r.message || 'Action impossible.'); });
+      return true;
+    }
+    if ((id = t.getAttribute('data-inv-wa'))) {
+      var i = ((S.inv && S.inv.invites) || []).filter(function (x) { return x.id === id; })[0]; if (!i) return true;
+      var en = i.lang === 'en';
+      var msg = 'Bonjour ' + (i.by_first || '') + ', comme convenu, voici l’invitation personnelle de la Maison pour ' + i.first + ' ' + i.last + '. Il vous suffit de la lui transmettre : ' + (en ? 'elle est en anglais et ' : '') + 'elle s’ouvre à son nom, de votre part. ' + i.link;
+      var ph = String(i.by_phone || '').replace(/\D/g, '').replace(/^0/, '33');
+      window.open(ph ? 'https://wa.me/' + ph + '?text=' + encodeURIComponent(msg) : 'mailto:' + encodeURIComponent(i.by_email || '') + '?subject=' + encodeURIComponent('Invitation pour ' + i.first + ' ' + i.last) + '&body=' + encodeURIComponent(msg), '_blank', 'noopener');
+      api('invitations', { action: 'sent', id: id }).then(function (r) { if (r.ok) { S.inv = r; renderInvites(); } });
+      return true;
+    }
+    if (a === 'perk-save') {
+      var tr = t.closest('tr'), g = function (k) { return tr.querySelector('[data-pf="' + k + '"]'); };
+      t.disabled = true;
+      api('partner-perks', { org: tr.getAttribute('data-perk'), on: g('on').checked, payer: g('payer').value, cap: +g('cap').value || 10 }).then(function (r) { t.disabled = false; toast(r.ok ? 'Geste du partenaire enregistré.' : (r.message || 'Enregistrement impossible.')); if (r.ok) invLoad(); });
+      return true;
+    }
+    return false;
+  }
   function renderClients() {
+    if (S.invOn) return renderInvites();
     var canCreate = CAN.manage || CAN.create, f = clf(), money = S.clMoney;
     var all = S.clients || [], orgs = S.clOrgs || [];
     var nInd = all.filter(function (c) { return c.type !== 'company'; }).length;
@@ -2557,7 +2638,7 @@
     var tierOpts = [['', 'Statut : tous']].concat((S.clTiers || []).filter(function (x) { return x.id !== 'standard'; }).map(function (x) { return [x.id, x.label.replace(/^Membre /, '')]; }), Object.keys(S.clOrgTiers || {}).filter(Boolean).map(function (k) { return [k, S.clOrgTiers[k] + ' (société)']; }));
     var sel = function (k, opts) { return '<select data-clf="' + k + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (f[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
     var h = clViewSwitch() + '<div class="fcpc-head"><div><h2>Clients</h2><div class="fcpc-sub">Classez vos clients et vos sociétés, ouvrez une fiche pour régler son statut, ses attentions et sa note interne.</div></div>' +
-      '<div class="fcpc-nav"><input type="search" id="fcpc-cq" placeholder="Nom, e-mail, téléphone, étiquette" value="' + esc(S.cq || '') + '" style="min-width:240px">' + (canCreate ? '<button class="fcpc-btn gold" data-act="cl-new">+ Nouveau client</button>' : '') + '</div></div>';
+      '<div class="fcpc-nav"><input type="search" id="fcpc-cq" placeholder="Nom, e-mail, téléphone, étiquette" value="' + esc(S.cq || '') + '" style="min-width:240px">' + (canCreate ? '<button class="fcpc-btn" data-act="inv-open">Invitations</button><button class="fcpc-btn gold" data-act="cl-new">+ Nouveau client</button>' : '') + '</div></div>';
     if (S.clNew && canCreate) {
       var D = S.clDraft || {};
       var fl = function (k, l, type, ph) { return '<label class="fcpc-f"><span>' + l + '</span><input id="cl-' + k + '" type="' + (type || 'text') + '" value="' + esc(D[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
@@ -2924,6 +3005,11 @@
     if (t.id === 'nc-for') document.getElementById('nc-other').hidden = !t.checked;
   });
   root.addEventListener('input', function (e) {
+    if (e.target.id === 'inv-q') {
+      var keep = { first: (document.getElementById('inv-first') || {}).value, last: (document.getElementById('inv-last') || {}).value, lang: (document.getElementById('inv-lang') || {}).value, note: (document.getElementById('inv-note') || {}).value };
+      S.invDraft = Object.assign({}, S.invDraft, keep, { q: e.target.value }); clearTimeout(S.invT);
+      S.invT = setTimeout(function () { renderInvites(); var q = document.getElementById('inv-q'); if (q) { q.focus(); var n = q.value.length; try { q.setSelectionRange(n, n); } catch (x) {} } }, 200); return;
+    }
     if (e.target.id === 'fcpc-cq') { S.cq = e.target.value; clearTimeout(S.cqT); S.cqT = setTimeout(function () { var pos = e.target.selectionStart; renderClients(); var q = document.getElementById('fcpc-cq'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } }, 200); return; }
     if (e.target.id === 'fcpc-gq') { clearTimeout(S.gqT); var gv = e.target.value; S.gqT = setTimeout(function () { gsRun(gv); }, 220); return; }
     if (e.target.id === 'fcpc-q') { S.q = e.target.value; var pos = e.target.selectionStart; renderList(); var q = document.getElementById('fcpc-q'); q.focus(); q.setSelectionRange(pos, pos); } });
