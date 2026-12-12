@@ -2560,7 +2560,8 @@
     if (!J) { main().innerHTML = h + '<p class="fcpc-note">Chargement…</p>'; return; }
     if (J.err) { main().innerHTML = h + '<p class="fcpc-note">' + esc(J.err) + '</p>'; return; }
     var D = S.invDraft || {};
-    var people = (S.clients || []).filter(function (c) { return c.type !== 'company'; });
+    // Toute personne inscrite peut recommander, y compris un membre d’un compte entreprise (en son nom propre).
+    var people = S.clients || [];
     var q = (D.q || '').toLowerCase();
     var opts = (J.partners || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · partenaire' + (o.perk.on ? ' privilégié' : '')]; })
       .concat((J.companies || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · entreprise']; }))

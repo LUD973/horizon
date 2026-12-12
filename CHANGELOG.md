@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.19] — Invitations : les membres des comptes entreprise peuvent recommander
+
+- Correctif : la recherche « Recommandé par » écartait les personnes enregistrées comme membres d'un compte entreprise (ex. client VIP rattaché à sa société). Toute personne inscrite peut désormais recommander, en son nom propre.
+
 ## [plugin 0.66.18] — Invitations : recherche de la personne qui recommande
 
 - Correctif : la recherche « Recommandé par » ne trouvait aucun client (nom lu dans un champ absent). Elle cherche désormais dans le prénom, le nom, l'e-mail et le téléphone, et retient d'elle-même le premier résultat ; « Aucun résultat » s'affiche si rien ne correspond.
