@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.26] — Carnet de voyage en démonstration pour les partenaires
+
+- Page publique /carnet-exemple/ (servie par le plugin, non indexée, données fictives) : le carnet de voyage digital, en trois versions, au choix ou par lien (?vue=maison|agence|conciergerie).
+- Noms harmonisés avec l'espace partenaire : Atelier Voyages Monceau (agence), Conciergerie Saint-Germain.
+- Mon espace › espace partenaire : carnet présenté dans les secteurs Agence de voyages et Conciergerie, avec « Ouvrir le carnet complet ».
+- Carnet : bouton « Écrire sur WhatsApp » qui ne déborde plus sur téléphone.
+
 ## [plugin 0.66.25] — Adresses de la Maison : masquées, compte de démonstration
 
 - Les adresses de la Maison (et l'aperçu « Vous êtes un établissement ? ») sont masquées pour les clients tant qu'il n'y a pas de partenaires.

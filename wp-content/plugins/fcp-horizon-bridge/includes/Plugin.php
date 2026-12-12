@@ -153,6 +153,7 @@ final class Plugin
         (new \FCP\Horizon\Console\VaultDesk($this->config))->register();
         (new \FCP\Horizon\Api\DriverNetwork($this->config))->register();
         (new \FCP\Horizon\Api\FleetController($this->config))->register();
+        (new \FCP\Horizon\Api\DemoPages())->register();
         (new \FCP\Horizon\Api\DriverEngagement($this->config))->register();
         (new \FCP\Horizon\Console\PartnerHub($this->config))->register();
         (new \FCP\Horizon\Console\InvitationDesk($this->config))->register();

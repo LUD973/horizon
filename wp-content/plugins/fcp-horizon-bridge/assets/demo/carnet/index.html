@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnet de voyage digital</title>
+<meta name="claude:search" content="Démonstration d'un carnet de voyage digital de French Class Prestige : un voyage de noces de douze jours en France et en Suisse, présenté jour par jour sur téléphone. Le voyageur y retrouve ses horaires, ses chauffeurs, ses réservations et leurs conditions d'annulation, ses hôtels, et contacte la conciergerie. Une bascule montre la version à la marque de la Maison et la version pour une agence partenaire.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#0B1F3A;--gold:#C6A15B;--bg:light-dark(#F6F1E7,#0A1628);--card:light-dark(#FFFFFF,#11233F);--ink:light-dark(#0B1F3A,#F3EEE3);--mut:light-dark(#5B6472,#A9B3C2);--line:light-dark(#E4DCCB,#22385A);--gt:light-dark(#8C6D33,#D9B877)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.demo{background:#06142A;color:#F6F1E7;font-size:13px}
+.demo .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.seg{display:flex;border:1px solid rgba(198,161,91,.5);border-radius:40px;padding:3px}
+.seg button{background:none;border:0;color:#F6F1E7;padding:8px 14px;border-radius:40px;min-height:36px;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#0B1F3A}
+.hero{position:relative;background:var(--navy) url(hero.jpg) center 35%/cover;color:#F6F1E7;min-height:62vh;display:flex;align-items:flex-end}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,31,58,.55) 0%,rgba(11,31,58,.15) 35%,rgba(11,31,58,.92) 100%)}
+.hero .wrap{position:relative;width:100%;padding-top:24px;padding-bottom:28px}
+.brand{position:absolute;top:18px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:1}
+.brand img{height:44px;width:auto;border-radius:3px}
+.brand .ag{font-family:"Cormorant Garamond",serif;font-size:26px;line-height:1.15;max-width:60%}
+.brand small{display:block;font:12px Inter,sans-serif;opacity:.8;text-align:right}
+.hero .for{font-size:14px;opacity:.85;margin:0 0 8px}
+.hero h1{font-size:clamp(38px,9vw,54px)}
+.route{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;padding:0;list-style:none;font-size:14px}
+.route li{display:flex;align-items:center;gap:14px}.route li+li::before{content:"";width:18px;height:1px;background:var(--gold)}
+.dates{margin:10px 0 0;font-size:14px;opacity:.85}
+</style>
+<div class="demo"><div class="wrap"><span>Démonstration · voyageurs et contacts fictifs</span>
+<div class="seg" role="group" aria-label="Marque affichée"><button id="vMaison" aria-pressed="true">Client de la Maison</button><button id="vAgence" aria-pressed="false">Client d’une agence</button><button id="vConc" aria-pressed="false">Client d’une conciergerie</button></div></div></div>
+
+<header class="hero">
+<div class="brand" id="brand"><img src="logo.jpg" alt="French Class Prestige"><small>Votre conciergerie<br>disponible 24 h / 24</small></div>
+<div class="wrap">
+<p class="for">Pour Clara &amp; Thomas Whitfield</p>
+<h1>Votre voyage de noces en France</h1>
+<ul class="route"><li>Paris</li><li>Bordeaux</li><li>Courchevel</li><li>Genève</li></ul>
+<p class="dates">12 jours · du vendredi 22 janvier au mardi 2 février 2027</p>
+</div>
+</header>
+
+<style>
+.next{margin-top:-1px;background:var(--navy);color:#F6F1E7;padding:0 0 22px}
+.nc{background:#13294B;border:1px solid rgba(198,161,91,.45);border-radius:14px;padding:16px 16px 14px;display:grid;gap:10px}
+.nc .lab{font-size:13px;color:var(--gold)}
+.nc h2{font-size:28px}
+.nc .meta{font-size:14px;opacity:.85}
+.pers{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(246,241,231,.15);padding-top:10px;flex-wrap:wrap}
+.pers b{font-weight:500}.pers span{display:block;font-size:13px;opacity:.75}
+.acts{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:40px;border:1px solid var(--gold);background:var(--gold);color:#0B1F3A;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
+.btn.o{background:transparent;color:inherit;border-color:currentColor}
+</style>
+<section class="next" aria-label="Prochaine étape"><div class="wrap"><div class="nc" id="next"></div></div></section>
+
+<style>
+.days{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 18px;max-width:760px;margin:0 auto;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{scroll-snap-align:start;flex:none;width:76px;min-height:72px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 4px;display:grid;gap:2px;text-align:center}
+.strip button .d{font-size:12px;color:var(--mut)}.strip button b{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:500;line-height:1}.strip button .c{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip button[aria-current=true]{background:var(--navy);border-color:var(--navy);color:#F6F1E7}.strip button[aria-current=true] .d,.strip button[aria-current=true] .c{color:var(--gold)}
+</style>
+<nav class="days" aria-label="Jours du voyage"><div class="strip" id="strip"></div></nav>
+
+<style>
+.day{padding:26px 0 8px}
+.day .k{font-size:14px;color:var(--gt);margin:0 0 6px}
+.day h2{font-size:clamp(32px,7vw,42px)}
+.day .intro{color:var(--mut);margin:10px 0 0}
+.stay{margin:18px 0 6px;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stay svg{flex:none}
+.stay b{font-weight:500;display:block}.stay span{font-size:13px;color:var(--mut)}
+.tl{list-style:none;margin:16px 0 0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:58px;top:8px;bottom:8px;width:1px;background:var(--line)}
+.ev{display:grid;grid-template-columns:50px 18px minmax(0,1fr);gap:0 0;padding:0 0 18px}
+.ev .t{font-size:14px;font-weight:500;padding-top:2px;white-space:nowrap}
+.ev .dot{width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--gold);margin:6px 0 0 3px;position:relative;z-index:1}
+.ev.past .dot{background:var(--gold)}
+.ev .body{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.ev .ty{font-size:12px;color:var(--gt)}
+.ev h3{font-size:22px}
+.ev p{margin:0;font-size:15px;color:var(--mut)}
+.ev .who{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.ev .who b{font-weight:500}.ev .who small{display:block;color:var(--mut);font-size:12px}
+.mini{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:40px;border:1px solid var(--line);font-size:13px;text-decoration:none;background:transparent;color:var(--ink)}
+.mini.g{border-color:var(--gold);background:var(--gold);color:#0B1F3A}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:3px 10px;border-radius:20px;background:light-dark(#EEF3EC,#173A2A);color:light-dark(#2F5D3A,#9FD3AE)}
+.tag.p{background:light-dark(#FBF1DC,#3A2E14);color:light-dark(#8A5A12,#E7C47C)}
+details{font-size:14px;color:var(--mut)}details summary{cursor:pointer;color:var(--ink);min-height:32px;display:flex;align-items:center}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<main class="wrap"><section class="day" id="day" aria-live="polite"></section></main>
+
+<style>
+.inc{padding:18px 0 8px}
+.inc h2{font-size:30px;margin-bottom:12px}
+.inc ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.inc li{display:flex;gap:10px;align-items:baseline;font-size:15px}.inc li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--gold);transform:translateY(-2px)}
+</style>
+<section class="wrap inc" id="inc"></section>
+
+<style>
+.hotels{background:var(--navy);color:#F6F1E7;margin-top:28px;padding:30px 0}
+.hotels h2{font-size:34px;margin-bottom:6px}
+.hotels p{margin:0 0 18px;opacity:.8}
+.hl{display:grid;gap:10px}
+.hc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid rgba(198,161,91,.35);border-radius:12px;padding:14px}
+.hc .n{font-family:"Cormorant Garamond",serif;font-size:30px;color:var(--gold);width:34px;text-align:center}
+.hc b{font-weight:500;display:block}.hc span{font-size:13px;opacity:.8}
+.hc .nights{font-size:13px;text-align:right;opacity:.85}
+.foot{padding:28px 0 10px;font-size:13px;color:var(--mut);text-align:center}
+.foot b{color:var(--ink);font-weight:500}
+</style>
+<section class="hotels"><div class="wrap"><h2>Vos maisons du séjour</h2><p>Petit-déjeuner inclus partout. Arrivées préparées et préférences transmises à chaque hôtel.</p><div class="hl" id="hotels"></div></div></section>
+<footer class="wrap foot" id="foot"></footer>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 0 max(10px,env(safe-area-inset-bottom))}
+.bar .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.bar .who{font-size:13px;color:var(--mut);line-height:1.3}.bar .who b{display:block;color:var(--ink);font-weight:500;font-size:15px}
+.bar .who{flex:1 1 auto}.bar .btn{flex:0 0 auto;white-space:nowrap}
+</style>
+<div class="bar"><div class="wrap"><div class="who" id="conc"></div><a class="btn" id="wa" href="https://wa.me/33600000000">Écrire sur WhatsApp</a></div></div>
+
+<script>
+{
+const START = new Date(2027, 0, 22);
+const NOW = { day: 1, time: '09:30' }; // démo : nous sommes le samedi 23 janvier au matin
+const H = {
+  plaza: ['Hôtel Plaza Athénée', 'Paris 8e · Chambre Deluxe', 3, 'Paris'],
+  bdx: ['InterContinental Le Grand Hôtel', 'Bordeaux · Suite Wine Bar', 2, 'Bordeaux'],
+  apo: ['L’Apogée Courchevel', 'Courchevel 1850 · Junior Suite Deluxe', 4, 'Courchevel'],
+  res: ['La Réserve Genève', 'Genève · Suite Léman', 2, 'Genève']
+};
+const P = { // contacts fictifs
+  greet: ['Hélène', 'Accueil VIP · aéroport CDG', '+33 6 00 00 00 11'],
+  d1: ['Julien', 'Votre chauffeur · Paris', '+33 6 00 00 00 12'],
+  guide: ['Camille', 'Votre guide', '+33 6 00 00 00 13'],
+  bak: ['Bernard', 'Maître boulanger', '+33 6 00 00 00 14'],
+  d2: ['Antoine', 'Votre chauffeur · Bordeaux', '+33 6 00 00 00 15'],
+  d3: ['Marc', 'Votre chauffeur · Genève', '+41 79 000 00 16']
+};
+// k : vol, accueil, voiture, table, visite, libre
+const D = [
+  { city: 'Paris', title: 'Bienvenue à Paris', stay: 'plaza', intro: 'Accueil à la porte de l’avion, puis Paris en majesté pour votre premier après-midi.', ev: [
+    ['10:55', 'accueil', 'Accueil à la porte de l’avion', 'Aéroport Paris-Charles de Gaulle · vol DL 8698', 'Hélène vous accompagne par le circuit diplomatique, s’occupe de vos bagages et vous confie à votre chauffeur.', 'greet', 0, 1],
+    ['12:00', 'voiture', 'Transfert vers le Plaza Athénée', 'Classe V · environ 50 minutes', '', 'd1', 0, 1],
+    ['14:00', 'visite', 'Les grands sites de Paris', 'Départ du hall de l’hôtel', 'Tour Eiffel, Invalides, cour du Louvre, les bords de Seine, puis Montmartre.', 'guide', 0, 1],
+    ['19:15', 'voiture', 'Départ pour le dîner', 'Classe E · votre chauffeur reste à disposition jusqu’à 22 h', '', 'd1', 0, 1],
+    ['19:30', 'table', 'Dîner à L’Oiseau Blanc', 'The Peninsula Paris · 19 avenue Kléber, Paris 16e', '', 0, 'Annulation au plus tard 48 h avant. Au-delà ou en cas d’absence : 300 € par personne.', 0]
+  ]},
+  { city: 'Paris', title: 'Paris à votre rythme', stay: 'plaza', intro: 'Une matinée libre, puis Saint-Germain-des-Prés et la rue de la Paix.', ev: [
+    ['10:00', 'voiture', 'Votre chauffeur est à disposition', 'Classe E · de 10 h à 22 h', 'Dites-lui simplement où vous souhaitez aller.', 'd1', 0, 1],
+    ['12:30', 'table', 'Déjeuner à la Brasserie Lipp', '151 boulevard Saint-Germain, Paris 6e', 'Après le déjeuner, flânerie à Saint-Germain-des-Prés.', 0, 'Annulation par e-mail au plus tard 24 h avant. Le jour même ou en cas d’absence : 50 € par personne.', 0],
+    ['16:00', 'visite', 'Rendez-vous personal shopping', 'Jacques Marie Mage · 6 rue de la Paix, Paris 2e', '', 0, 0, 0],
+    ['18:45', 'voiture', 'Départ pour le dîner', 'Environ 12 minutes', '', 'd1', 0, 1],
+    ['19:00', 'table', 'Dîner au Grand Café', '1 place Clemenceau, Paris 8e', '', 0, 'Annulation au plus tard 24 h avant. Au-delà ou en cas d’absence : 50 € par personne.', 0]
+  ]},
+  { city: 'Paris', title: 'L’art du pain français', stay: 'plaza', intro: 'Baguette et croissant faits de vos mains, avec un maître boulanger.', ev: [
+    ['09:45', 'voiture', 'Départ pour votre cours', 'Classe E · 8 rue Oberkampf, Paris 11e', '', 'd1', 0, 1],
+    ['10:30', 'visite', 'Cours privé de boulangerie', '1 h 30 dans les coulisses d’une boulangerie traditionnelle', '', 'bak', 0, 1],
+    ['12:30', 'table', 'Déjeuner au Petit Lutetia', '107 rue de Sèvres, Paris 6e', '', 0, 'Le week-end, annulation avant 10 h le jour même. Au-delà : 50 € par personne.', 0],
+    ['18:45', 'voiture', 'Départ pour le dîner', 'Environ 12 minutes', '', 'd1', 0, 1],
+    ['19:00', 'table', 'Dîner à La Suite Girafe', 'Tenue chic et élégante', 'Table garantie 15 minutes.', 0, 'Annulation par e-mail au plus tard 24 h avant. Le jour même ou en cas d’absence : 100 € par personne.', 0]
+  ]},
+  { city: 'Bordeaux', title: 'Cap sur Bordeaux', stay: 'bdx', intro: 'Vol privé depuis Le Bourget, déjeuner dès l’arrivée.', ev: [
+    ['10:50', 'voiture', 'Transfert vers Le Bourget', 'Classe V · environ 45 minutes', '', 'd1', 0, 1],
+    ['12:00', 'vol', 'Vol privé vers Bordeaux-Mérignac', 'Aéroport du Bourget · vol JSD101', '', 0, 0, 0],
+    ['13:10', 'voiture', 'Accueil à Bordeaux-Mérignac', 'Classe V · vers le restaurant', '', 'd2', 0, 1],
+    ['14:00', 'table', 'Déjeuner chez Luna', '15 rue Albert Pitres, Bordeaux', 'Votre chauffeur vous dépose ensuite à l’hôtel.', 0, 'Annulation au plus tard 24 h avant. Au-delà : 50 € par personne.', 0],
+    ['19:30', 'table', 'Dîner au Chicoula', '22 rue de Cursol, Bordeaux', 'Votre chauffeur vous attend et vous raccompagne.', 'd2', 'Annulation au plus tard 24 h avant. Au-delà : 50 € par personne.', 0]
+  ]},
+  { city: 'Saint-Émilion', title: 'La rive droite', stay: 'bdx', intro: 'Trois grands domaines de Saint-Émilion, en privé.', ev: [
+    ['09:00', 'voiture', 'Départ pour Saint-Émilion', 'Classe E · à disposition toute la journée', '', 'd2', 0, 1],
+    ['10:00', 'visite', 'Château Pavie', 'Visite privée des chais et dégustation commentée', '', 0, 0, 1],
+    ['11:30', 'visite', 'Château de Ferrand', 'Vignes, chai et dégustation de millésimes', '', 0, 0, 1],
+    ['13:00', 'table', 'Déjeuner au Bistrot Le Tertre', 'Saint-Émilion', '', 0, 'Annulation au plus tard 24 h avant. Au-delà : 50 € par personne.', 0],
+    ['15:00', 'visite', 'Château Troplong Mondot', 'Les vignes en Land Rover de collection, puis dégustation et bouchées du chef', '', 0, 0, 1],
+    ['19:30', 'table', 'Dîner chez Influences', '36 rue Saint-Sernin, Bordeaux', '', 'd2', 'Annulation au plus tard 24 h avant. Au-delà : 100 € par personne.', 0]
+  ]},
+  { city: 'Courchevel', title: 'Envol vers les Alpes', stay: 'apo', intro: 'Vol privé jusqu’à Chambéry, puis hélicoptère jusqu’à l’altiport.', ev: [
+    ['08:00', 'voiture', 'Transfert vers l’aéroport', 'Classe V · environ 30 minutes', '', 'd2', 0, 1],
+    ['09:00', 'vol', 'Vol privé vers Chambéry', 'Vol JSD101', '', 0, 0, 0],
+    ['10:10', 'vol', 'Hélicoptère vers Courchevel', 'Environ 30 minutes de vol', '', 0, 0, 0],
+    ['11:00', 'voiture', 'Arrivée à l’altiport', 'Transfert organisé par l’hôtel', '', 0, 0, 0],
+    ['19:30', 'table', 'Dîner au Beefbar Courchevel', 'À votre hôtel', '', 0, 0, 0]
+  ]},
+  { city: 'Courchevel', title: 'Journée de ski', stay: 'apo', intro: 'Les pistes à votre rythme.', ev: [
+    ['14:30', 'table', 'Déjeuner à La Folie Douce', 'Sur les pistes', '', 0, 'Annulation au plus tard 24 h avant. Au-delà : 90 € par personne.', 0],
+    ['19:30', 'table', 'Dîner chez Kinugawa', 'Courchevel 1850', '', 0, 'Moins de 24 h avant ou absence : de 100 à 250 € par personne.', 0]
+  ]},
+  { city: 'Courchevel', title: 'Motoneige et fondue', stay: 'apo', intro: 'Une journée libre, puis la montagne au coucher du soleil.', ev: [
+    ['13:30', 'table', 'Déjeuner chez Baïes', '540 rue du Jardin Alpin, Courchevel', '', 0, 0, 0],
+    ['17:10', 'visite', 'Motoneige, bulle et fondue', 'Rendez-vous dans le hall de l’hôtel', '45 minutes de motoneige, apéritif et fondue dans une bulle panoramique, retour en buggy.', 0, 'Prépayé, non remboursable.', 1]
+  ]},
+  { city: 'Courchevel', title: 'Courchevel en liberté', stay: 'apo', intro: 'Une journée pour vous.', ev: [
+    ['12:00', 'table', 'Déjeuner chez Bagatelle', 'Courchevel 1850', 'Vous êtes en liste d’attente pour le second service.', 0, 0, 0],
+    ['19:15', 'table', 'Dîner au Coin Savoyard', 'Les Airelles · rue du Jardin Alpin', '', 0, 'Moins de 24 h avant ou absence : 150 € par personne. Table garantie 15 minutes.', 0]
+  ]},
+  { city: 'Genève', title: 'Cap sur Genève', stay: 'res', intro: 'Hélicoptère jusqu’à Archamps, puis la grande horlogerie.', ev: [
+    ['10:00', 'vol', 'Hélicoptère vers Archamps', 'Environ 38 minutes de vol', '', 0, 0, 0],
+    ['10:38', 'voiture', 'Accueil à l’héliport', 'Classe V · vers La Réserve', '', 'd3', 0, 1],
+    ['12:30', 'table', 'Déjeuner à l’Auberge du Lion d’Or', 'Place Pierre-Gautier 5, Cologny', '', 'd3', 'Annulation au plus tard 24 h avant. Au-delà : 50 € par personne.', 0],
+    ['14:30', 'visite', 'Musée Patek Philippe', 'Visite privée · environ 1 h 30', '', 0, 0, 1],
+    ['19:30', 'table', 'Dîner chez Tosca', 'Rue de la Mairie 8, Genève', 'Votre chauffeur vous raccompagne.', 'd3', 'Annulation au plus tard 24 h avant. Au-delà : 50 € par personne.', 0]
+  ]},
+  { city: 'Genève', title: 'Le spa et le lac', stay: 'res', intro: 'Une journée de détente avant le retour.', ev: [
+    ['12:25', 'voiture', 'Départ pour le déjeuner', 'Classe E · à disposition jusqu’à 22 h', '', 'd3', 0, 1],
+    ['13:00', 'table', 'Déjeuner aux Armures', 'Rue du Puits-Saint-Pierre 1, Genève', '', 0, 'Annulation au plus tard 24 h avant. Au-delà : 50 € par personne.', 0],
+    ['19:30', 'table', 'Dîner au Windows', 'Quai du Mont-Blanc 17, Genève', '', 'd3', 'Annulation au plus tard 24 h avant. Au-delà : 100 € par personne.', 0]
+  ]},
+  { city: 'Retour', title: 'Au revoir', stay: 0, intro: 'Bon retour, et à très bientôt.', ev: [
+    ['10:00', 'voiture', 'Transfert vers l’aéroport de Genève', 'Classe V · environ 10 minutes', '', 'd3', 0, 1],
+    ['12:05', 'vol', 'Vol DL 8603 vers Paris-CDG', 'Correspondance à 15 h 55 · vol DL 8547 vers Miami', '', 0, 0, 0]
+  ]}
+];
+const KIND = { vol: 'Vol', accueil: 'Accueil', voiture: 'Votre chauffeur', table: 'Réservation', visite: 'Expérience', libre: 'Temps libre' };
+const BRAND = {
+  maison: { head: '<img src="logo.jpg" alt="French Class Prestige"><small>Votre conciergerie<br>disponible 24 h / 24</small>', conc: '<b>Sophie, votre concierge</b>French Class Prestige', foot: '<b>French Class Prestige</b> · Maison de services premium · Paris<br>Ce carnet se met à jour à chaque changement. Inutile de l’imprimer.' },
+  agence: { head: '<span class="ag">Atelier Voyages Monceau</span><small>Orchestré par<br>French Class Prestige</small>', conc: '<b>Votre conseillère Atelier Voyages Monceau</b>Sur place : la conciergerie de la Maison', foot: '<b>Atelier Voyages Monceau</b> · agence fictive, pour la démonstration<br>Orchestré sur place par French Class Prestige. Ce carnet se met à jour à chaque changement.' },
+  conciergerie: { head: '<span class="ag">Conciergerie Saint-Germain</span><small>Orchestré par<br>French Class Prestige</small>', conc: '<b>Votre conciergerie Saint-Germain</b>Sur place : les chauffeurs et la conciergerie de la Maison', foot: '<b>Conciergerie Saint-Germain</b> · conciergerie fictive, pour la démonstration<br>Orchestré sur place par French Class Prestige. Ce carnet se met à jour à chaque changement.' }
+};
+let view = 'maison', cur = NOW.day;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dateOf = i => { const d = new Date(START); d.setDate(d.getDate() + i); return d; };
+const fmt = (d, o) => d.toLocaleDateString('fr-FR', o);
+const tel = p => p.replace(/\s/g, '');
+const wa = p => 'https://wa.me/' + tel(p).replace('+', '');
+const maps = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const hm = t => t.replace(':', ' h ');
+
+function person(k) {
+  const p = P[k];
+  return '<div class="who"><div><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + ' · ' + esc(p[2]) + '</small></div><div class="links"><a class="mini" href="tel:' + tel(p[2]) + '">Appeler</a><a class="mini g" href="' + wa(p[2]) + '">WhatsApp</a></div></div>';
+}
+function evHtml(e, i, past) {
+  const [t, k, title, place, note, who, policy, inc] = e;
+  const mapQ = k === 'table' || k === 'visite' ? place : '';
+  return '<li class="ev' + (past ? ' past' : '') + '"><span class="t">' + t.replace(':', ' h ').replace(' h 00', ' h') + '</span><span class="dot"></span><div class="body">' +
+    '<span class="ty">' + KIND[k] + '</span><h3>' + esc(title) + '</h3><p>' + esc(place) + '</p>' + (note ? '<p>' + esc(note) + '</p>' : '') +
+    ((inc || policy || mapQ) ? '<div class="tags">' + (inc ? '<span class="tag">Inclus</span>' : '') + (policy && policy.indexOf('Prépayé') === 0 ? '<span class="tag p">Prépayé</span>' : (k === 'table' ? '<span class="tag">Réservation confirmée</span>' : '')) + '</div>' : '') +
+    (mapQ ? '<div class="links"><a class="mini" href="' + maps(mapQ) + '">Itinéraire</a></div>' : '') +
+    (policy ? '<details><summary>Conditions d’annulation</summary>' + esc(policy) + '</details>' : '') +
+    (who ? person(who) : '') + '</div></li>';
+}
+function renderDay() {
+  const d = D[cur], dt = dateOf(cur), h = d.stay ? H[d.stay] : null;
+  document.getElementById('day').innerHTML = '<p class="k">Jour ' + (cur + 1) + ' · ' + fmt(dt, { weekday: 'long', day: 'numeric', month: 'long' }) + '</p><h2>' + esc(d.title) + '</h2><p class="intro">' + esc(d.intro) + '</p>' +
+    (h ? '<div class="stay"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C6A15B" stroke-width="1.6" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11"/><path d="M9 20v-6h6v6"/></svg><div><b>Cette nuit : ' + esc(h[0]) + '</b><span>' + esc(h[1]) + '</span></div></div>' : '') +
+    '<ol class="tl">' + d.ev.map((e, i) => evHtml(e, i, cur < NOW.day || (cur === NOW.day && e[0] < NOW.time))).join('') + '</ol>';
+  const inc = d.ev.filter(e => e[7]).map(e => e[2]);
+  document.getElementById('inc').innerHTML = inc.length ? '<h2>Inclus ce jour</h2><ul>' + inc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+  document.querySelectorAll('#strip button').forEach((b, i) => b.setAttribute('aria-current', i === cur));
+}
+function renderStrip() {
+  document.getElementById('strip').innerHTML = D.map((d, i) => { const dt = dateOf(i); return '<button type="button" data-i="' + i + '" aria-label="Jour ' + (i + 1) + ', ' + fmt(dt, { weekday: 'long', day: 'numeric', month: 'long' }) + '"><span class="d">' + fmt(dt, { weekday: 'short' }) + '</span><b>' + dt.getDate() + '</b><span class="c">' + esc(d.city) + '</span></button>'; }).join('');
+}
+function renderNext() {
+  const d = D[NOW.day], e = d.ev.find(x => x[0] >= NOW.time) || d.ev[0];
+  const p = e[5] ? P[e[5]] : null;
+  document.getElementById('next').innerHTML = '<span class="lab">Aujourd’hui, ' + fmt(dateOf(NOW.day), { weekday: 'long', day: 'numeric', month: 'long' }) + ' · prochaine étape</span><h2>' + hm(e[0]) + ' · ' + esc(e[2]) + '</h2><span class="meta">' + esc(e[3]) + '</span>' +
+    (p ? '<div class="pers"><div><b>' + esc(p[0]) + ', ' + esc(p[1].toLowerCase()) + '</b><span>Mercedes Classe E noire · GT-482-FC · ' + esc(p[2]) + '</span></div><div class="acts"><a class="btn o" href="tel:' + tel(p[2]) + '">Appeler</a><a class="btn" href="' + wa(p[2]) + '">WhatsApp</a></div></div>' : '');
+}
+function renderHotels() {
+  let n = 0;
+  document.getElementById('hotels').innerHTML = Object.values(H).map(h => { n++; return '<div class="hc"><span class="n">' + n + '</span><div><b>' + esc(h[0]) + '</b><span>' + esc(h[1]) + '</span></div><span class="nights">' + h[2] + ' nuits</span></div>'; }).join('');
+}
+function setView(v) {
+  view = v;
+  document.getElementById('vMaison').setAttribute('aria-pressed', v === 'maison');
+  document.getElementById('vAgence').setAttribute('aria-pressed', v === 'agence');
+  document.getElementById('vConc').setAttribute('aria-pressed', v === 'conciergerie');
+  document.getElementById('brand').innerHTML = BRAND[v].head;
+  document.getElementById('conc').innerHTML = BRAND[v].conc;
+  document.getElementById('foot').innerHTML = BRAND[v].foot;
+}
+
+renderStrip(); renderNext(); renderHotels(); renderDay(); { const q = new URLSearchParams(location.search).get('vue'); setView(BRAND[q] ? q : 'maison'); }
+document.getElementById('strip').addEventListener('click', ev => { const b = ev.target.closest('button[data-i]'); if (!b) return; cur = +b.dataset.i; renderDay(); document.getElementById('day').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+document.getElementById('strip').addEventListener('keydown', ev => { if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return; cur = Math.max(0, Math.min(D.length - 1, cur + (ev.key === 'ArrowRight' ? 1 : -1))); renderDay(); document.querySelectorAll('#strip button')[cur].focus(); document.querySelectorAll('#strip button')[cur].scrollIntoView({ inline: 'nearest', block: 'nearest' }); });
+document.getElementById('vMaison').addEventListener('click', () => setView('maison'));
+document.getElementById('vAgence').addEventListener('click', () => setView('agence'));
+document.getElementById('vConc').addEventListener('click', () => setView('conciergerie'));
+{ const st = document.getElementById('strip'), b = st.querySelectorAll('button')[cur]; st.scrollLeft = b.offsetLeft - st.clientWidth / 2 + b.clientWidth / 2; }
+}
+</script>
+</body>
+</html>

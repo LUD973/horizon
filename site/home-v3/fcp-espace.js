@@ -1571,6 +1571,15 @@
       gives: [['Votre adresse présentée', 'Vos photos, votre esprit et votre attention, sous les yeux des clients de la Maison.'], ['Des convives choisis', 'Une clientèle internationale exigeante, accueillie avec soin.'], ['Le trajet compris', 'La Maison dépose et ramène vos convives : aucune contrainte de stationnement.'], ['Des demandes complètes', 'Occasion, allergies, préférences : tout est transmis avant leur venue.']],
       wa: 'Bonjour, je représente un établissement (table, spa, domaine) et je souhaite devenir partenaire de French Class Prestige.' }
   ];
+  /* Carnet de voyage digital en démonstration (page publique /carnet-exemple/, données fictives), à la marque du partenaire. */
+  function carnetCard(vue, brand, title, text) {
+    return '<span class="es-k8" style="margin:0 0 8px">' + esc(title) + '</span><div class="es-card" style="gap:8px;background:radial-gradient(120% 90% at 85% 0%,#1d3459 0%,#0B1F3A 60%);color:#F6F1E7;border-color:#C6A15B">' +
+      '<span class="es-k" style="color:#C6A15B">' + esc(brand) + ' · Clara et Thomas Whitfield</span><span style="font-family:\'Cormorant Garamond\',serif;font-size:24px;line-height:1.15">Voyage de noces en France · 12 jours</span>' +
+      '<span style="font-size:13px;color:rgba(246,241,231,.75)">Paris · Bordeaux · Courchevel · Genève</span>' +
+      [['Jour 1', 'Bienvenue à Paris · accueil à la porte de l’avion'], ['Jour 4', 'Cap sur Bordeaux · vol privé depuis Le Bourget'], ['Jour 6', 'Envol vers les Alpes · hélicoptère jusqu’à Courchevel']].map(function (d) { return '<span style="font-size:14px;line-height:1.45"><b style="color:#C6A15B;font-weight:500">' + esc(d[0]) + '</b> · ' + esc(d[1]) + '</span>'; }).join('') +
+      '<span style="font-size:13px;line-height:1.5;color:rgba(246,241,231,.82)">' + esc(text) + '</span>' +
+      '<a class="es-btn" style="align-self:flex-start;background:#C6A15B;color:#0B1F3A;border-color:#C6A15B" target="_blank" rel="noopener" href="/carnet-exemple/?vue=' + vue + '">Ouvrir le carnet complet</a></div>';
+  }
   function pdExtra(k) {
     var li = function (x) { return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span>' + esc(x[0]) + '</span><span class="es-meta" style="font-size:12px">' + esc(x[1]) + '</span></span></div>'; };
     if (k === 'hotel') return '<span class="es-k8" style="margin:0 0 8px">Votre attention, telle que nos clients la voient</span>' + adrCard(ADDR[1], true);
@@ -1578,10 +1587,9 @@
       [['Vos photos', '3 à 6 images, le lieu et l’ambiance plutôt que la façade'], ['Votre présentation', 'Trois ou quatre lignes sur l’esprit du lieu'], ['L’attention offerte', 'Ce que vous réservez aux clients de la Maison'], ['Les formules', 'Composées avec la Maison : votre lieu, notre chauffeur']].map(li).join('') + '</div>' +
       '<button type="button" class="es-link" data-adr="table" style="align-self:flex-start;color:var(--gold-t)">Voir la fiche modèle : Le Belvédère ›</button></div>';
     if (k === 'concierge') return '<span class="es-k8" style="margin:0 0 8px">Le message reçu par votre voyageur</span><div class="es-card" style="gap:6px;border-left:3px solid var(--gold)"><span class="es-meta" style="font-size:12px">WhatsApp · de la part de Conciergerie Saint-Germain</span>' +
-      '<span style="font-size:14px;line-height:1.55">Bonjour M. Weber, bienvenue à Paris. Karim, votre chauffeur, vous attendra à la sortie du vol avec un panneau à votre nom, puis vous conduira au 12 rue de Turenne. Vos clés vous attendent à 15 h. Bon séjour.</span></div>';
-    if (k === 'agency') return '<span class="es-k8" style="margin:0 0 8px">Le carnet de voyage de vos clients</span><div class="es-card" style="gap:8px;background:radial-gradient(120% 90% at 85% 0%,#1d3459 0%,#0B1F3A 60%);color:#F6F1E7;border-color:#C6A15B">' +
-      '<span class="es-k" style="color:#C6A15B">Atelier Voyages Monceau · M. et Mme Martin</span><span style="font-family:\'Cormorant Garamond\',serif;font-size:22px">Paris, du 12 au 16 mars</span>' +
-      [['Jour 1', 'Arrivée à CDG, accueil nominatif · dîner au Belvédère'], ['Jour 2', 'Versailles en privé · chauffeur toute la journée'], ['Jour 3', 'Champagne · déjeuner au domaine']].map(function (d) { return '<span style="font-size:14px;line-height:1.45"><b style="color:#C6A15B;font-weight:500">' + esc(d[0]) + '</b> · ' + esc(d[1]) + '</span>'; }).join('') + '</div>';
+      '<span style="font-size:14px;line-height:1.55">Bonjour M. Weber, bienvenue à Paris. Karim, votre chauffeur, vous attendra à la sortie du vol avec un panneau à votre nom, puis vous conduira au 12 rue de Turenne. Vos clés vous attendent à 15 h. Bon séjour.</span></div>' +
+      '<div style="height:18px"></div>' + carnetCard('conciergerie', 'Conciergerie Saint-Germain', 'Le carnet de séjour de vos voyageurs', 'Chaque voyageur reçoit son séjour à votre nom : arrivée, chauffeur, adresses, réservations et remise des clés, sur son téléphone.');
+    if (k === 'agency' || k === 'concierge2') return carnetCard('agence', 'Atelier Voyages Monceau', 'Le carnet de voyage de vos clients', 'Vos clients le reçoivent à vos couleurs : programme jour par jour, chauffeurs, réservations et conditions, hôtels. Il se met à jour à chaque changement.');
     if (k === 'event') return '<span class="es-k8" style="margin:0 0 8px">Ce que voit votre régie</span><div class="es-pd-kpis"><div><b>6</b><span>véhicules sur place</span></div><div><b>2</b><span>en approche</span></div><div><b>38/46</b><span>invités arrivés</span></div></div>';
     return '';
   }
