@@ -2801,6 +2801,7 @@
       h += '<p class="fcpc-note">Tarifs négociés et règlement de la société : <button class="fcpc-btn sm" data-clview="acc">Comptes entreprise</button></p>';
     }
     if (kind === 'c') {
+      if (CAN.manage) h += '<label class="fcpc-ck" style="margin:0 0 12px;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-pdemo' + (p.demo ? ' checked' : '') + '> <span><b>Compte de démonstration</b><br><span class="fcpc-note" style="margin:0">Montre les adresses de la Maison et l’espace partenaire, masqués pour les clients tant qu’il n’y a pas de partenaires. Pour présenter l’idée aux partenaires.</span></span></label>';
       h += '<label class="fcpc-f" style="max-width:220px"><span>Civilité</span><select data-pciv' + (canEdit ? '' : ' disabled') + '><option value="">Non renseignée</option><option value="mme"' + (p.civ === 'mme' ? ' selected' : '') + '>Madame</option><option value="m"' + (p.civ === 'm' ? ' selected' : '') + '>Monsieur</option></select></label>';
       h += '<h3>Dates à retenir</h3>' + (P.dates || []).map(function (d) { return '<div class="fcpc-note" style="margin:0 0 4px">' + esc(d.label) + ' · ' + esc(d.date.split('-').reverse().join('/')) + ' <small>(renseigné par le client)</small></div>'; }).join('') +
         '<label class="fcpc-f" style="max-width:220px"><span>Anniversaire (jour et mois)</span><input data-pbday placeholder="JJ/MM" value="' + esc(p.birthday ? p.birthday.split('-').reverse().join('/') : '') + '"' + (canEdit ? '' : ' disabled') + '></label>';
@@ -2861,6 +2862,7 @@
     if (!box) return false;
     if ((a = t.getAttribute('data-popt'))) { var o = {}; o[a] = t.checked; deskSave(box, { options: o }, t.checked ? 'Attention activée.' : 'Attention retirée.'); return true; }
     if (t.hasAttribute('data-ptagadd')) { var v = t.value.trim(); if (v) deskSave(box, { tags: (S.deskP.profile.tags || []).concat([v]) }, 'Étiquette ajoutée.'); return true; }
+    if (t.hasAttribute('data-pdemo')) { deskSave(box, { demo: t.checked }, t.checked ? 'Compte de démonstration activé.' : 'Compte de démonstration retiré.'); return true; }
     if (t.hasAttribute('data-pciv')) { deskSave(box, { civ: t.value }, 'Civilité enregistrée.'); return true; }
     if (t.hasAttribute('data-puntil')) { deskSave(box, { until: t.value }, 'Échéance enregistrée.'); return true; }
     if (t.hasAttribute('data-pbday')) { var m = t.value.trim().match(/^(\d{1,2})[\/.\- ](\d{1,2})$/); if (t.value.trim() && !m) { toast('Indiquez le jour et le mois, par exemple 14/03.'); return true; } deskSave(box, { birthday: m ? ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '' }, 'Anniversaire enregistré.'); return true; }

@@ -554,6 +554,7 @@
     'Envies et séjours': 'Wishes and stays', 'Activées': 'On', 'Désactivées': 'Off', 'Gastronomie': 'Fine dining', 'Culture et musées': 'Culture and museums', 'Bien-être': 'Wellness', 'Vie nocturne': 'Nightlife', 'Nature et châteaux': 'Nature and châteaux',
     'En famille': 'With family', 'Sport': 'Sport', 'Week-ends en France': 'Weekends in France', 'Séjours à l’étranger': 'Stays abroad', 'Voyages sur mesure': 'Tailor-made journeys', 'Croisières': 'Cruises', 'Soirée': 'Evening', 'Journée': 'Day', 'Week-end': 'Weekend',
     'Des propositions choisies pour vous : tables, expériences, séjours. Vous pouvez les couper à tout moment.': 'Hand-picked ideas for you: tables, experiences, stays. You can turn them off at any time.',
+    'Où serez-vous prochainement ? La Maison prépare votre arrivée et vos déplacements sur place.': 'Where will you be next? The Maison prepares your arrival and your journeys there.',
     'Où serez-vous prochainement ? Même sans réservation chez nous, la Maison vous propose ses adresses sur place.': 'Where will you be next? Even without a booking with us, the Maison shares its addresses there.',
     'À l’ouverture de votre espace, la ville où vous vous trouvez oriente la sélection. Approximative, jamais enregistrée.': 'When you open your space, the city you are in guides the selection. Approximate, never stored.',
     'Enregistré. La Maison prépare votre sélection.': 'Saved. The Maison is preparing your selection.', 'Indiquez la destination et la date d’arrivée.': 'Enter the destination and arrival date.', 'Chargement de vos envies…': 'Loading your wishes…'
@@ -1222,7 +1223,7 @@
     }
     if (canBook()) h += voiceCard();
     if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
-    h += adressesBlock();
+    if (adrOn()) h += adressesBlock();
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
     var side = perksCard() + coCard() + selCard() + todo() + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
@@ -1333,6 +1334,9 @@
       (demo ? '' : a.fiche ? '<button type="button" class="es-link" data-adr="' + esc(a.id) + '" style="color:var(--gold-t);font-size:13px;align-self:flex-start">Découvrir l’adresse ›</button>' : '<a class="es-link" style="color:var(--gold-t);font-size:13px" target="_blank" rel="noopener" href="' + wa('Bonjour, je souhaite profiter de l’adresse « ' + a.name + ' »' + (a.ex ? ' (exemple vu dans mon espace)' : '') + '. Pouvez-vous m’en dire plus ?') + '">Demander à la Maison ›</a>') +
       '</div></div>';
   }
+  /* Les adresses de la Maison restent masquées tant qu'il n'y a pas de partenaires, sauf sur un compte de démonstration
+     (réglage serveur : features.addresses). */
+  function adrOn() { return !!(S.me && S.me.features && S.me.features.addresses); }
   function adressesBlock() {
     // Première visite de l'accueil : destination choisie d'après le séjour ou, si le client l'a autorisé, sa position.
     // Tant que le client n'a pas choisi lui-même, la destination suit son séjour (les préférences arrivent après le premier affichage).
@@ -2325,7 +2329,7 @@
       h += '<div class="es-card"><span class="es-k">Vos moments</span>' + envChips('moments') +
         '<span style="font-size:14px;margin-top:6px">Budget indicatif</span><div class="es-chips">' + Object.keys(bo).map(function (v) { return '<button type="button" class="es-chip" data-pref="budget" data-val="' + esc(v) + '" aria-pressed="' + (P.budget === v) + '">' + esc(bo[v]) + '</button>'; }).join('') + '</div></div>';
       var tl = myTrips();
-      h += '<div class="es-card"><span class="es-k">Mes voyages</span><p class="es-note">Où serez-vous prochainement ? Même sans réservation chez nous, la Maison vous propose ses adresses sur place.</p>' +
+      h += '<div class="es-card"><span class="es-k">Mes voyages</span><p class="es-note">' + (adrOn() ? 'Où serez-vous prochainement ? Même sans réservation chez nous, la Maison vous propose ses adresses sur place.' : 'Où serez-vous prochainement ? La Maison prépare votre arrivée et vos déplacements sur place.') + '</p>' +
         tl.map(function (t) { var i = (P.trips || []).indexOf(t); return '<div class="es-date"><span><b style="font-weight:500">' + esc(t.place) + '</b> · ' + fmtDay(t.from) + (t.to && t.to !== t.from ? ' – ' + fmtDay(t.to) : '') + '</span><button type="button" class="es-x" data-deltrip="' + i + '" aria-label="Retirer ' + esc(t.place) + '">×</button></div>'; }).join('') +
         (tl.length < 6 ? '<div class="es-adddate"><label>Destination<input name="tplace" maxlength="60" placeholder="Ex. Lisbonne, Courchevel, Dubaï"></label><label>Du<input type="date" name="tfrom" min="' + today + '"></label><label>Au<input type="date" name="tto" min="' + today + '"></label><button type="button" class="es-btn ghost" data-act="addtrip" style="height:46px">Ajouter</button></div>' : '') + '</div>';
       h += '<div class="es-card">' + envSwitch('here', P.here === 'on', 'Autour de moi', 'À l’ouverture de votre espace, la ville où vous vous trouvez oriente la sélection. Approximative, jamais enregistrée.') + '</div>';
@@ -2369,6 +2373,7 @@
         var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
+        if (!adrOn() && (S.sec === 'adr' || S.sec === 'pdemo')) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
         if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
         else if (S.sec === 'trips') body = secTrips();

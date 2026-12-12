@@ -15,6 +15,7 @@ const ESPACE = { root: '#fcp-espace', containers: ['#fcp-espace .es-body', '#fcp
 const ALL = Object.values(WIDTHS);
 const SCENARIOS = [
   { name: 'Mon espace · client connecté', file: 'espace-client.html', widths: ALL, ...ESPACE },
+  { name: 'Mon espace · compte de démonstration (adresses)', file: 'espace-demo.html', widths: ALL, ...ESPACE },
   { name: 'Mon espace · invité qui arrive', file: 'espace-invite.html', widths: ALL, ...ESPACE },
   { name: 'Mon espace · Ambassadeur', file: 'espace-ambassadeur.html', widths: ALL, ...ESPACE },
   { name: 'Mon espace · lien ouvert en étant connecté', file: 'espace-lien-connecte.html', widths: ALL, ...ESPACE },

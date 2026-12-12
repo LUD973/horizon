@@ -172,11 +172,14 @@ final class ClientDesk
             return $this->out(['ok' => false, 'message' => 'Fiche introuvable.'], 404);
         }
         $in = (array) $req->get_json_params();
-        $in = array_intersect_key($in, array_flip(['tags', 'options', 'note', 'birthday', 'until', 'tier', 'civ']));
+        $in = array_intersect_key($in, array_flip(['tags', 'options', 'note', 'birthday', 'until', 'tier', 'civ', 'demo']));
         if ($kind === 'c') {
             unset($in['tier']); // le statut d'un particulier reste dans sa fiche (contacts.client_tier)
         } elseif (array_key_exists('tier', $in) && !current_user_can(Roles::MANAGE)) {
             return $this->out(['ok' => false, 'message' => 'Le statut d’une société est attribué par le gérant.'], 403);
+        }
+        if (array_key_exists('demo', $in) && ($kind !== 'c' || !current_user_can(Roles::MANAGE))) {
+            unset($in['demo']); // compte de démonstration : réservé au gérant
         }
         if (array_key_exists('until', $in) && !current_user_can(Roles::MANAGE)) {
             return $this->out(['ok' => false, 'message' => 'L’échéance d’un statut est fixée par le gérant.'], 403);

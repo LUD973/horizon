@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.25] — Adresses de la Maison : masquées, compte de démonstration
+
+- Les adresses de la Maison (et l'aperçu « Vous êtes un établissement ? ») sont masquées pour les clients tant qu'il n'y a pas de partenaires.
+- Fiche client (gérant) : case « Compte de démonstration », qui les rend visibles sur ce compte pour les présenter aux partenaires.
+- Interrupteur général prévu : option fcp_addresses_live (le jour où les partenaires arrivent, visibles par tous).
+
 ## [plugin 0.66.24] — Lettre du fondateur et civilité
 
 - Lettre du fondateur, signée Ludovic Simonnet, affichée une seule fois à la toute première connexion à Mon espace (FR et EN). En-tête nominatif : civilité, prénom et nom saisis (« Chère Madame Carine Sinaï, ») ; civilité inconnue : « Carine Sinaï, ».

@@ -36,4 +36,12 @@ final class FounderLetterTest extends TestCase
         self::assertSame('Civilité : Madame', $p['history'][0]['txt']);
         self::assertSame('', ClientProfile::normalize(['civ' => 'dr'])['civ']);
     }
+
+    public function testDemoAccountFlagIsTracked(): void
+    {
+        $p = ClientProfile::apply(ClientProfile::empty(), ['demo' => true], 'Ludovic', '2026-12-12');
+        self::assertTrue($p['demo']);
+        self::assertStringContainsString('Compte de démonstration activé', $p['history'][0]['txt']);
+        self::assertFalse(ClientProfile::normalize([])['demo']);
+    }
 }

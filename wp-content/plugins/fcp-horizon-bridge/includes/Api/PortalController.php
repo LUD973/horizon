@@ -575,6 +575,22 @@ final class PortalController
         }
     }
 
+    /**
+     * Les adresses de la Maison : masquées tant qu'il n'y a pas de partenaires (option fcp_addresses_live),
+     * visibles sur un compte de démonstration (fiche client, réglage du gérant) pour les présenter aux partenaires.
+     */
+    private function addressesOn(string $contactId): bool
+    {
+        if ((bool) get_option('fcp_addresses_live', false)) {
+            return true;
+        }
+        try {
+            return !empty(\FCP\Horizon\Console\ClientDesk::read('c', $contactId)['demo']);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     /** Civilité du client (fiche Maison). $keep : ne remplace pas une civilité déjà connue. */
     private function saveCiv(string $contactId, string $civ, bool $keep): void
     {
@@ -881,7 +897,7 @@ final class PortalController
         }
         return $this->noStore(new WP_REST_Response([
             'ok'       => true,
-            'features' => ['book' => true, 'chat' => true, 'pay' => $this->payLive()],
+            'features' => ['book' => true, 'chat' => true, 'pay' => $this->payLive(), 'addresses' => $this->addressesOn($contactId)],
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== '', 'phone' => (string) ($contact['phone'] ?? '')],
             'accounts' => $accounts,
             'welcome'  => $this->preparedFor($contactId, (string) ($contact['preferred_language'] ?? '') === 'en'),
