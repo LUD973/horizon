@@ -1208,7 +1208,7 @@
 
   function secHome() {
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
-    var up = upcoming(), n = up[0], h = '';
+    var up = upcoming(), n = up[0], h = invOwnNotice();
     if (n) {
       h += '<div class="es-next"><div class="es-row"><span class="es-k">Votre prochain trajet</span>' + (n.chauffeur ? '' : '<span class="es-chipst n">' + esc(n.statusLabel) + '</span>') + '</div>' +
         '<span class="es-when2">' + esc(fmtDate(n.date, n.time)) + '</span>' + itin(n) +
@@ -2369,7 +2369,7 @@
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
-        if (S.sec === 'home') body = headHome() + '<div class="es-body">' + invOwnNotice() + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
+        if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
         else if (S.sec === 'trips') body = secTrips();
         else if (S.sec === 'msg') body = secMsg();
         else if (S.sec === 'bill') body = secBill();
