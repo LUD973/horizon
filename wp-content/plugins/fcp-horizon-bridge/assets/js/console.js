@@ -2574,6 +2574,15 @@
   function offersFoot() {
     return '</tbody></table><div class="fcpc-atbar"><button class="fcpc-btn" data-act="of-add">Ajouter une offre</button><button class="fcpc-btn gold" data-act="of-save">Enregistrer les offres</button></div>';
   }
+  function apEditRow(J, l, offCk, PAY) {
+    var n = 8 + ((J.links || [])[0] && J.links[0].revenue !== null ? 1 : 0), org = !!l.org;
+    return '<tr class="fcpc-apedit" data-link="' + esc(l.code) + '"><td colspan="' + n + '" style="background:var(--bg2,rgba(200,169,106,.06))"><div class="fcpc-grid">' +
+      '<label class="fcpc-f"><span>Rôle</span><select data-le="kind"' + (org ? ' disabled' : '') + '><option value="ambassador"' + (l.kind === 'ambassador' ? ' selected' : '') + '>Ambassadeur de la Maison</option><option value="apporteur"' + (l.kind !== 'ambassador' ? ' selected' : '') + '>Apporteur</option></select>' + (org ? '<em class="fcpc-note" style="margin:2px 0 0">Une société reste Apporteur.</em>' : '') + '</label>' +
+      '<label class="fcpc-f"><span>Plafond par mois (0 = illimité)</span><input type="text" inputmode="numeric" data-le="cap" value="' + l.cap + '"></label>' +
+      '<label class="fcpc-f"><span>Qui finance les surclassements</span><select data-le="payer">' + Object.keys(PAY).map(function (k) { return '<option value="' + k + '"' + (l.payer === k ? ' selected' : '') + '>' + esc(PAY[k]) + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="fcpc-f"><span>Offres de bienvenue attachées</span><div style="margin-top:4px">' + offCk(l.offers, 'data-leoffer') + '</div><em class="fcpc-note" style="margin:4px 0 0">S’applique aux prochains invités. Les offres déjà reçues restent valables.</em></div>' +
+      '<div class="fcpc-atbar"><button class="fcpc-btn" data-act="ap-edit">Annuler</button><button class="fcpc-btn gold" data-act="ap-upd">Enregistrer les changements</button></div></td></tr>';
+  }
   function linksHtml(J) {
     var A = S.apDraft || {}, PAY = J.payers || {};
     var people = S.clients || [], q = (A.q || '').toLowerCase();
@@ -2594,9 +2603,10 @@
     h += L.length ? '<table class="fcpc-table"><thead><tr><th>Nom</th><th>Rôle</th><th>Offres</th><th>Plafond · ce mois</th><th class="num">Ont rejoint</th><th class="num">2ᵉ course</th>' + (L[0].revenue !== null ? '<th class="num">Réglé · 12 mois</th>' : '') + '<th class="num">Surclassements</th><th></th></tr></thead><tbody>' + L.map(function (l) {
       var names = (l.offers || []).map(function (o) { var x = (J.offers || []).filter(function (y) { return y.id === o; })[0]; return x ? (x.name || x.text) : ''; }).filter(Boolean).join(', ');
       return '<tr data-link="' + esc(l.code) + '"><td><b>' + esc(l.label) + '</b>' + (l.active ? '' : ' <span class="fcpc-tag bad">suspendu</span>') + '</td><td>' + (l.kind === 'ambassador' ? '<span class="fcpc-tag gold">Ambassadeur</span>' : 'Apporteur') + '</td>' +
-        '<td>' + esc(names || '—') + '</td><td><input type="text" inputmode="numeric" data-lk="cap" value="' + l.cap + '" style="width:56px"> · ' + l.month + '</td>' +
+        '<td>' + esc(names || '—') + '</td><td style="white-space:nowrap">' + (l.cap ? l.cap : 'illimité') + ' · ' + l.month + ' ce mois</td>' +
         '<td class="num">' + l.joined + '</td><td class="num">' + l.second + (l.joined ? ' <span class="fcpc-note" style="margin:0">(' + Math.round(100 * l.second / l.joined) + ' %)</span>' : '') + '</td>' + (l.revenue !== null ? '<td class="num">' + euro0(l.revenue) + '</td>' : '') + '<td class="num">' + l.upgrades + '</td>' +
-        '<td style="white-space:nowrap"><button class="fcpc-btn sm" data-act="ap-cap">Plafond</button> <button class="fcpc-btn sm" data-act="ap-toggle">' + (l.active ? 'Suspendre' : 'Réactiver') + '</button> <button class="fcpc-btn sm" data-act="ap-del">Retirer</button></td></tr>';
+        '<td style="white-space:nowrap"><button class="fcpc-btn sm' + (S.apEdit === l.code ? ' gold' : '') + '" data-act="ap-edit">' + (S.apEdit === l.code ? 'Fermer' : 'Modifier') + '</button> <button class="fcpc-btn sm" data-act="ap-toggle">' + (l.active ? 'Suspendre' : 'Réactiver') + '</button> <button class="fcpc-btn sm" data-act="ap-del">Retirer</button></td></tr>' +
+        (S.apEdit === l.code ? apEditRow(J, l, offCk, PAY) : '');
     }).join('') + '</tbody></table>' : '<div class="fcpc-empty">Aucun Ambassadeur ni apporteur pour l’instant.</div>';
     if ((J.log || []).length) h += '<h3 style="margin:22px 0 6px">Surclassements utilisés</h3><table class="fcpc-table"><thead><tr><th>Date</th><th>Course</th><th>Surclassement</th><th>Avec les compliments de</th><th>Financé par</th></tr></thead><tbody>' +
       J.log.map(function (x) { var TN = J.tierNames || {}; return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.ref) + '</td><td>' + esc((TN[x.from] || x.from) + ' → ' + (TN[x.to] || x.to)) + '</td><td>' + esc(x.by || '—') + '</td><td>' + esc(PAY[x.payer] || x.payer) + '</td></tr>'; }).join('') + '</tbody></table>';
@@ -2694,11 +2704,24 @@
       api('offer-links', bd).then(function (r) { t.disabled = false; if (r.ok) { S.inv = r; S.apDraft = {}; renderInvites(); toast(bd.kind === 'ambassador' ? 'Ambassadeur enregistré.' : 'Apporteur enregistré.'); } else toast(r.message || 'Enregistrement impossible.'); });
       return true;
     }
-    if (a === 'ap-cap' || a === 'ap-toggle' || a === 'ap-del') {
+    if (a === 'ap-edit') { var c0 = t.closest('tr').getAttribute('data-link'); S.apEdit = S.apEdit === c0 ? '' : c0; renderInvites(); return true; }
+    if (a === 'ap-upd') {
+      var tr3 = t.closest('tr'), c3 = tr3.getAttribute('data-link'), l3 = ((S.inv && S.inv.links) || []).filter(function (x) { return x.code === c3; })[0];
+      if (!l3) return true;
+      var ge = function (k) { return tr3.querySelector('[data-le="' + k + '"]'); };
+      var offs = Array.prototype.map.call(tr3.querySelectorAll('[data-leoffer]:checked'), function (x) { return x.getAttribute('data-leoffer'); });
+      if (!offs.length && !window.confirm('Aucune offre cochée : ses prochains invités n’auront pas de surclassement. Continuer ?')) return true;
+      var cap = parseInt(ge('cap').value, 10);
+      t.disabled = true;
+      api('offer-links', { code: c3, kind: ge('kind').disabled ? l3.kind : ge('kind').value, offers: offs, payer: ge('payer').value, cap: isNaN(cap) ? l3.cap : Math.max(0, cap), active: l3.active })
+        .then(function (r) { t.disabled = false; if (r.ok) { S.inv = r; S.apEdit = ''; renderInvites(); toast('« ' + l3.label + ' » mis à jour.'); } else toast(r.message || 'Enregistrement impossible.'); });
+      return true;
+    }
+    if (a === 'ap-toggle' || a === 'ap-del') {
       var tr2 = t.closest('tr'), code = tr2.getAttribute('data-link'), l = ((S.inv && S.inv.links) || []).filter(function (x) { return x.code === code; })[0];
       if (!l) return true;
       if (a === 'ap-del' && !window.confirm('Retirer « ' + l.label + ' » ? Les offres déjà reçues par ses invités restent valables.')) return true;
-      var body = a === 'ap-del' ? { action: 'remove', code: code } : { code: code, kind: l.kind, offers: l.offers, payer: l.payer, cap: a === 'ap-cap' ? (+tr2.querySelector('[data-lk="cap"]').value || 0) : l.cap, active: a === 'ap-toggle' ? !l.active : l.active };
+      var body = a === 'ap-del' ? { action: 'remove', code: code } : { code: code, kind: l.kind, offers: l.offers, payer: l.payer, cap: l.cap, active: a === 'ap-toggle' ? !l.active : l.active };
       api('offer-links', body).then(function (r) { if (r.ok) { S.inv = r; renderInvites(); } else toast(r.message || 'Action impossible.'); });
       return true;
     }

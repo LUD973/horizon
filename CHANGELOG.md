@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.23] — Ambassadeurs : modifier une ligne
+
+- Console › Invitations › Ambassadeurs et apporteurs : bouton « Modifier » sur chaque ligne. Rôle, offres de bienvenue attachées, plafond mensuel et financeur se changent sur place, sans ressaisir la personne. Une société reste Apporteur.
+- Les changements d'offres valent pour les prochains invités ; les offres déjà reçues restent valables.
+- Colonne « Plafond · ce mois » lisible (« illimité · 1 ce mois »).
+- Libellé du bouton de copie d'une invitation : « Lien d'invitation copié ».
+
 ## [plugin 0.66.22] — Recommandations : être prévenu
 
 - La Maison reçoit un e-mail quand un Ambassadeur envoie une invitation, et quand un proche recommandé rejoint la Maison (quel que soit le lien : client, Ambassadeur, partenaire, entreprise).
