@@ -127,7 +127,7 @@
   function shell() {
     var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['classeur', 'Classeur'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
-    if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['atelier', 'Atelier']); }
+    if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['dest', 'Destinations']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
       '<nav class="fcpc-tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[0] === 'today' ? '<span class="n" id="fcpc-todo" hidden></span>' : '') + '</button>'; }).join('') + '</nav>' +
       (CAN.create ? '<button class="fcpc-btn gold" data-act="new">+ Nouvelle course</button>' : '') +
@@ -166,7 +166,7 @@
   function liveRefresh() { if (document.hidden) return; if (S.tab === 'today' || S.tab === 'week') loadBoard(true); else if (S.tab === 'map') { S.mapSilent = true; loadMap(); } else if (S.tab === 'concierge') loadConcierge(true); }
   document.addEventListener('visibilitychange', liveRefresh);
   rtConnect(C.live, liveRefresh);
-  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay'].indexOf(tab) < 0; }
+  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier' || tab === 'dest') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay'].indexOf(tab) < 0; }
   function go(tab) {
     if (!allowed(tab)) { main().innerHTML = '<div class="fcpc-empty">Cet onglet ne vous est pas ouvert. Demandez au gérant s’il vous est utile.</div>'; return; }
     S.tab = tab;
@@ -186,6 +186,7 @@
     else if (tab === 'selfbill') loadRecaps(); // l'onglet garde son identifiant : les droits d'équipe déjà donnés restent valables
     else if (tab === 'team') loadTeam();
     else if (tab === 'atelier') loadAtelier();
+    else if (tab === 'dest') loadDest();
     else if (tab === 'clients') loadClients();
     else if (tab === 'partners') loadPartners();
     else if (tab === 'classeur') loadClasseur();
@@ -662,6 +663,70 @@
   var ST_CLASS = { new: '', progress: 'g', review: 'warn', done: 'ok', dropped: '' };
   function loadAtelier() {
     api('atelier').then(function (r) { if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">Atelier indisponible.</div>'; return; } S.at = r; renderAtelier(); });
+  }
+  /* ---------- Destinations de Mon espace : À voir, À vivre, Agenda, tenus par la Maison ---------- */
+  function loadDest() {
+    main().innerHTML = '<div class="fcpc-loading">Chargement…</div>';
+    api('console/destinations').then(function (r) { if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">Destinations indisponibles.</div>'; return; } S.ds = r; if (!S.dsId || !dsCur()) S.dsId = (r.list[0] || {}).id; renderDest(); });
+  }
+  function dsCur() { return ((S.ds && S.ds.list) || []).filter(function (d) { return d.id === S.dsId; })[0]; }
+  function renderDest() {
+    var J = S.ds, d = dsCur();
+    var h = '<div class="fcpc-head"><div><h2>Destinations</h2><div class="fcpc-sub">Le contenu des destinations dans Mon espace : ce qu’il faut voir, ce que la Maison organise, l’agenda. Ajoutez, retirez ou remplacez une ligne quand vous le souhaitez ; les clients voient le changement à leur prochaine visite.</div></div>' +
+      '<div class="fcpc-nav">' + (J.custom ? '<button class="fcpc-btn" data-act="ds-reset">Rétablir le contenu de départ</button>' : '') + '</div></div>';
+    h += '<div class="fcpc-seg" style="flex-wrap:wrap;margin:0 0 14px">' + J.list.map(function (x) { return '<button data-ds="' + esc(x.id) + '" class="' + (x.id === S.dsId ? 'on' : '') + '">' + esc(x.name) + (x.hidden ? ' · masquée' : '') + ' <span class="fcpc-note" style="margin:0">' + x.items.length + '</span></button>'; }).join('') + '<button data-act="ds-new">+ Destination</button></div>';
+    if (!d) { main().innerHTML = h + '<div class="fcpc-empty">Choisissez une destination.</div>'; return; }
+    var fam = '<select data-dsf="fam">' + Object.keys(J.families).map(function (k) { return '<option value="' + k + '"' + (d.fam === k ? ' selected' : '') + '>' + esc(J.families[k]) + '</option>'; }).join('') + '</select>';
+    h += '<div class="fcpc-grid">' +
+      '<label class="fcpc-f"><span>Nom</span><input type="text" data-dsf="name" maxlength="60" value="' + esc(d.name) + '"></label>' +
+      '<label class="fcpc-f"><span>Sous-titre</span><input type="text" data-dsf="sub" maxlength="90" value="' + esc(d.sub) + '"></label>' +
+      '<label class="fcpc-f"><span>Famille</span>' + fam + '</label>' +
+      '<label class="fcpc-f"><span>Photo (adresse https de la médiathèque)</span><input type="text" data-dsf="img" value="' + esc(d.img) + '" placeholder="https://www.frenchclassprestige.com/wp-content/uploads/…"></label></div>' +
+      '<label class="fcpc-ck" style="margin:6px 0 14px"><input type="checkbox" data-dsf="hidden"' + (d.hidden ? ' checked' : '') + '> Masquer cette destination dans Mon espace</label>';
+    var kinds = '<option value="voir">À voir</option><option value="vivre">À vivre</option><option value="agenda">Agenda</option>';
+    h += '<div class="fcpc-tablewrap"><table class="fcpc-table"><thead><tr><th>Rubrique</th><th>Titre</th><th>Détail</th><th>Quand (agenda, conseil)</th><th></th></tr></thead><tbody>' +
+      d.items.map(function (x, i) {
+        return '<tr data-dsi="' + i + '"><td><select data-dsk>' + kinds.replace('value="' + x.k + '"', 'value="' + x.k + '" selected') + '</select></td>' +
+          '<td><input type="text" data-dst maxlength="80" value="' + esc(x.t) + '" style="min-width:200px"></td>' +
+          '<td><input type="text" data-dsd maxlength="160" value="' + esc(x.d) + '" style="min-width:240px"></td>' +
+          '<td><input type="text" data-dsw maxlength="40" value="' + esc(x.w) + '" placeholder="Facultatif" style="width:150px"></td>' +
+          '<td style="white-space:nowrap"><button class="fcpc-btn sm" data-act="ds-up" data-i="' + i + '" aria-label="Monter">↑</button> <button class="fcpc-btn sm" data-act="ds-del" data-i="' + i + '">Retirer</button></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="fcpc-atbar" style="justify-content:space-between"><button class="fcpc-btn" data-act="ds-add">+ Ajouter une ligne</button><button class="fcpc-btn gold" data-act="ds-save">Enregistrer</button></div>' +
+      '<p class="fcpc-note">« À voir » : les lieux incontournables. « À vivre » : ce que la Maison organise, sur demande. « Agenda » : un événement, avec sa date dans « Quand ». Les dates d’un événement se vérifient à la source avant d’être publiées.</p>';
+    main().innerHTML = h;
+  }
+  function dsCollect() {
+    var d = dsCur(); if (!d) return;
+    var q = function (k) { return main().querySelector('[data-dsf="' + k + '"]'); };
+    d.name = q('name').value; d.sub = q('sub').value; d.fam = q('fam').value; d.img = q('img').value.trim(); d.hidden = q('hidden').checked;
+    d.items = Array.prototype.map.call(main().querySelectorAll('tr[data-dsi]'), function (tr) {
+      var old = d.items[+tr.getAttribute('data-dsi')] || {};
+      return { id: old.id || '', k: tr.querySelector('[data-dsk]').value, t: tr.querySelector('[data-dst]').value, d: tr.querySelector('[data-dsd]').value, w: tr.querySelector('[data-dsw]').value };
+    });
+  }
+  function destClick(t) {
+    var a = t.getAttribute('data-act'), d = dsCur();
+    if (t.hasAttribute('data-ds')) { dsCollect(); S.dsId = t.getAttribute('data-ds'); renderDest(); return true; }
+    if (a === 'ds-add') { dsCollect(); d.items.push({ id: '', k: 'voir', t: '', d: '', w: '' }); renderDest(); var ins = main().querySelectorAll('[data-dst]'); if (ins.length) ins[ins.length - 1].focus(); return true; }
+    if (a === 'ds-del') { dsCollect(); d.items.splice(+t.getAttribute('data-i'), 1); renderDest(); return true; }
+    if (a === 'ds-up') { dsCollect(); var i = +t.getAttribute('data-i'); if (i > 0) { var m = d.items.splice(i, 1)[0]; d.items.splice(i - 1, 0, m); } renderDest(); return true; }
+    if (a === 'ds-new') {
+      dsCollect(); var name = window.prompt('Nom de la nouvelle destination'); if (!name) return true;
+      var id = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || ('dest-' + Date.now());
+      S.ds.list.push({ id: id, fam: 'france', name: name, sub: '', img: '', hidden: true, items: [] }); S.dsId = id; renderDest(); toast('Destination créée, masquée tant qu’elle est vide.'); return true;
+    }
+    if (a === 'ds-save') {
+      dsCollect(); t.disabled = true;
+      api('console/destinations', { list: S.ds.list }).then(function (r) { t.disabled = false; if (r.ok) { S.ds = r; if (!dsCur()) S.dsId = (r.list[0] || {}).id; renderDest(); toast('Destinations enregistrées.'); } else toast(r.message || 'Enregistrement impossible.'); });
+      return true;
+    }
+    if (a === 'ds-reset') {
+      if (!window.confirm('Rétablir le contenu de départ ? Vos ajouts et modifications seront remplacés.')) return true;
+      api('console/destinations', { action: 'reset' }).then(function (r) { if (r.ok) { S.ds = r; S.dsId = (r.list[0] || {}).id; renderDest(); toast('Contenu de départ rétabli.'); } });
+      return true;
+    }
+    return false;
   }
   function renderAtelier() {
     var r = S.at, f = S.atFilter || 'open';
@@ -3010,6 +3075,7 @@
     if (findClick(t)) return;
     if (S.tab === 'team' && teamClick(t)) return;
     if (S.tab === 'atelier' && atelierClick(t)) return;
+    if (S.tab === 'dest' && destClick(t)) return;
     if ((a = t.getAttribute('data-team-link'))) { t.disabled = true; return api('team/link', { id: +a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Nouveau lien d’accès envoyé.' : (r.message || 'Envoi impossible.')); }); }
     if ((a = t.getAttribute('data-team-del'))) { if (!confirm('Retirer ' + t.getAttribute('data-name') + ' de l’équipe ? Son accès à la Console est coupé immédiatement.')) return; return api('team/remove', { id: +a }).then(function (r) { if (r.ok) { S.team = r; renderTeam(); toast('Accès retiré.'); } else toast(r.message || 'Impossible.'); }); }
     if ((a = t.getAttribute('data-wa-client'))) return waClient(a);

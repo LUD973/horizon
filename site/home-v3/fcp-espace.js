@@ -245,7 +245,7 @@
     '#fcp-espace .es-head .es-badge{font-size:11px;padding:7px 14px;border-radius:16px}',
     '#fcp-espace .es-body{position:relative;z-index:2;width:100%;max-width:1280px;margin:0 auto;padding:0 48px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:40px;align-items:start}',
     '#fcp-espace .es-main,#fcp-espace .es-side{display:flex;flex-direction:column;gap:32px;min-width:0}',
-    '#fcp-espace .es-main{margin-top:-84px}',
+    '#fcp-espace .es-main{margin-top:-84px;margin-left:0;margin-right:0;width:auto}',
     '#fcp-espace .es-side{padding-top:40px}',
     '#fcp-espace .es-main>.es-next,#fcp-espace .es-main>.es-vc{margin-top:0}',
     '#fcp-espace .es-next{padding:32px 36px;gap:18px;border-radius:6px}',
@@ -359,6 +359,36 @@
     '#fcp-espace .es-adr-gift{display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.45;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}',
     '#fcp-espace .es-adr-gift b{font-weight:500;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-t)}',
     '#fcp-espace .es-demo{background:#F6F1E7;border:1px dashed #C6A15B;color:#7A5C2B;font-size:12px;padding:8px 12px;border-radius:6px;margin:6px 0 14px}',
+    '#fcp-espace .es-drail{max-width:100%;min-width:0;display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
+    '#fcp-espace .es-drail::-webkit-scrollbar{display:none}',
+    '#fcp-espace .es-dcard{flex:0 0 156px;display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;font:inherit;color:inherit;cursor:pointer}',
+    '#fcp-espace .es-dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:10px;margin-bottom:14px}',
+    '#fcp-espace .es-dgrid .es-dcard{flex:none}',
+    '#fcp-espace .es-dimg{background:#1d3459 center/cover no-repeat;width:100%}',
+    '#fcp-espace .es-dimg0{display:flex;align-items:flex-end;padding:10px;box-sizing:border-box;background:linear-gradient(135deg,#13294B,#0B1F3A)}',
+    '#fcp-espace .es-dimg0 span{font-family:"Cormorant Garamond",serif;color:#C6A15B;font-size:18px}',
+    '#fcp-espace .es-dcb{display:flex;flex-direction:column;gap:3px;padding:9px 11px 11px}',
+    '#fcp-espace .es-dtag{align-self:flex-start;font-size:10px;letter-spacing:1px;text-transform:uppercase;background:#F3E6C9;color:#0B1F3A;padding:2px 7px;border-radius:9px}',
+    '#fcp-espace .es-dhero{position:relative;color:#F6F1E7}',
+    '#fcp-espace .es-dhero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,31,58,.4),rgba(11,31,58,0) 40%,rgba(11,31,58,.9));pointer-events:none}',
+    '#fcp-espace .es-dback{position:absolute;top:14px;left:14px;z-index:2;border:0;background:rgba(5,14,31,.55);color:#F6F1E7;font:inherit;font-size:13px;padding:9px 13px;border-radius:18px;cursor:pointer}',
+    '#fcp-espace .es-dht{position:absolute;left:20px;right:20px;bottom:16px;z-index:2;display:flex;flex-direction:column;gap:4px}',
+    '#fcp-espace .es-dht h1{margin:0;font-family:"Cormorant Garamond",serif;font-weight:400;font-size:36px;line-height:1;color:#F6F1E7}',
+    '#fcp-espace .es-dht>span:last-child{font-size:13px;color:rgba(246,241,231,.85)}',
+    '#fcp-espace .es-dtabs{display:flex;gap:6px}',
+    '#fcp-espace .es-dtabs button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:22px;background:#fff;font:inherit;font-size:13px;color:inherit;cursor:pointer}',
+    '#fcp-espace .es-dtabs button[aria-selected="true"]{background:#0B1F3A;border-color:#0B1F3A;color:#F6F1E7}',
+    '#fcp-espace .es-dlist{display:flex;flex-direction:column;gap:10px;padding-bottom:140px}',
+    '#fcp-espace .es-ditem{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}',
+    '#fcp-espace .es-ditem.on{border-color:#C6A15B}',
+    '#fcp-espace .es-dwhen{flex:0 0 74px;font-size:12px;line-height:1.3;color:var(--gold-t);border-right:1px solid var(--line);padding-right:10px}',
+    '#fcp-espace .es-dtx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}',
+    '#fcp-espace .es-dplus{flex:0 0 44px;width:44px;height:44px;border-radius:22px;border:1px solid #C6A15B;background:#fff;color:#7A5C2B;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+    '#fcp-espace .es-dplus[aria-pressed="true"]{background:#C6A15B;color:#0B1F3A;border-color:#C6A15B}',
+    '#fcp-espace .es-dbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:12px;justify-content:space-between;background:#0B1F3A;color:#F6F1E7;padding:12px 18px}',
+    '#fcp-espace .es-dbar>span{display:flex;flex-direction:column;gap:2px;font-size:14px}',
+    '#fcp-espace .es-dbar button{border:0;background:#C6A15B;color:#0B1F3A;font:inherit;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;padding:13px 16px;border-radius:2px;cursor:pointer}',
+    '@media (min-width:900px){#fcp-espace .es-dbar{left:auto;right:24px;bottom:24px;border-radius:8px;max-width:520px}}',
     '#fcp-espace .es-pd-secs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
     '#fcp-espace .es-pd-secs::-webkit-scrollbar{display:none}',
     '#fcp-espace .es-pd-secs button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:92px;padding:12px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:12px;line-height:1.2;color:inherit;cursor:pointer;text-align:center}',
@@ -1231,6 +1261,7 @@
     }
     if (canBook()) h += voiceCard();
     if (canBook()) h += '<div style="display:flex;flex-direction:column;gap:10px"><span class="es-k8">' + (n ? 'Réserver' : 'Réserver votre prochain trajet') + '</span>' + bookTiles() + againChips() + '</div>';
+    h += inspiRail();
     if (adrOn()) h += adressesBlock();
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
@@ -1341,6 +1372,58 @@
       '<span class="es-adr-gift"><b>✦ Votre attention</b>' + esc(a.gift) + '</span><span class="es-meta" style="font-size:12px">' + esc(a.how) + '</span>' +
       (demo ? '' : a.fiche ? '<button type="button" class="es-link" data-adr="' + esc(a.id) + '" style="color:var(--gold-t);font-size:13px;align-self:flex-start">Découvrir l’adresse ›</button>' : '<a class="es-link" style="color:var(--gold-t);font-size:13px" target="_blank" rel="noopener" href="' + wa('Bonjour, je souhaite profiter de l’adresse « ' + a.name + ' »' + (a.ex ? ' (exemple vu dans mon espace)' : '') + '. Pouvez-vous m’en dire plus ?') + '">Demander à la Maison ›</a>') +
       '</div></div>';
+  }
+  /* ---------- Destinations et expériences : À voir · À vivre · Agenda, contenu tenu par la Maison dans la console ---------- */
+  var DFAM = { france: 'Paris et France', europe: 'Europe', bresil: 'Brésil', guyane: 'Guyane', antilles: 'Antilles' };
+  var DKIND = { voir: 'À voir', vivre: 'À vivre', agenda: 'Agenda' };
+  function dests() { return (S.me && S.me.destinations) || []; }
+  function destOf(id) { return dests().filter(function (d) { return d.id === id; })[0] || null; }
+  function dselKey() { var c = (S.me && S.me.contact) || {}; return 'fcp_envies_' + (c.id || c.email || 'moi'); }
+  function dsel() { if (!S.dsel) { try { S.dsel = JSON.parse(localStorage.getItem(dselKey()) || '{}') || {}; } catch (e) { S.dsel = {}; } } return S.dsel; }
+  function dselSave() { try { localStorage.setItem(dselKey(), JSON.stringify(S.dsel || {})); } catch (e) {} }
+  function dimg(d, h) { return d.img ? '<div class="es-dimg" style="height:' + h + 'px;background-image:url(' + esc(d.img) + ')"></div>' : '<div class="es-dimg es-dimg0" style="height:' + h + 'px"><span>' + esc(d.name) + '</span></div>'; }
+  function dcard(d, wide) {
+    var n = (dsel()[d.id] || []).length;
+    return '<button type="button" class="es-dcard' + (wide ? ' w' : '') + '" data-dest="' + esc(d.id) + '">' + dimg(d, wide ? 120 : 96) +
+      '<span class="es-dcb">' + (n ? '<span class="es-dtag">' + n + ' envie' + (n > 1 ? 's' : '') + '</span>' : '') + '<span class="es-serif" style="font-size:19px;line-height:1.1">' + esc(d.name) + '</span><span class="es-meta" style="font-size:11.5px">' + esc(d.sub || '') + '</span></span></button>';
+  }
+  function inspiRail() {
+    var L = dests(); if (!L.length) return '';
+    var withSel = L.filter(function (d) { return (dsel()[d.id] || []).length; }), rest = L.filter(function (d) { return !(dsel()[d.id] || []).length; });
+    return '<div style="display:flex;flex-direction:column;gap:10px"><div class="es-row" style="align-items:baseline"><span class="es-k8">Inspirations</span><button type="button" class="es-link" data-sec="dest" style="font-size:12px">Toutes les destinations ›</button></div>' +
+      '<div class="es-drail">' + withSel.concat(rest).slice(0, 8).map(function (d) { return dcard(d, false); }).join('') + '</div></div>';
+  }
+  function secDest() {
+    var L = dests(), h = '<div class="es-pg"><button type="button" class="es-back" data-sec="home">‹ Mon voyage</button><span class="es-k8" style="margin:0">Destinations et expériences</span><h1 style="margin:4px 0 4px">Où allons-nous ?</h1><p class="es-note" style="margin:0 0 16px">Choisissez ce qui vous fait envie : la Maison compose le reste, chauffeur compris.</p>';
+    if (!L.length) return h + '<p class="es-note">Les destinations arrivent bientôt.</p></div>';
+    Object.keys(DFAM).forEach(function (f) {
+      var g = L.filter(function (d) { return d.fam === f; }); if (!g.length) return;
+      h += '<span class="es-k8" style="margin:6px 0 8px">' + DFAM[f] + '</span><div class="es-dgrid">' + g.map(function (d) { return dcard(d, false); }).join('') + '</div>';
+    });
+    return h + '</div>';
+  }
+  function secDestD() {
+    var d = destOf(S.destId); if (!d) { S.sec = 'dest'; return secDest(); }
+    var tab = S.destTab || 'voir', mine = dsel()[d.id] || [];
+    var kinds = ['voir', 'vivre', 'agenda'].filter(function (k) { return d.items.some(function (x) { return x.k === k; }); });
+    if (kinds.indexOf(tab) < 0) tab = kinds[0] || 'voir';
+    var items = d.items.filter(function (x) { return x.k === tab; });
+    var h = '<div class="es-dhero">' + dimg(d, 260) + '<button type="button" class="es-dback" data-sec="dest">‹ Destinations</button><div class="es-dht"><span class="es-k" style="color:#C6A15B">' + esc(DFAM[d.fam] || '') + '</span><h1>' + esc(d.name) + '</h1><span>' + esc(d.sub || '') + '</span></div></div>' +
+      '<div class="es-pg" style="padding-top:14px"><div class="es-dtabs" role="tablist">' + kinds.map(function (k) { return '<button type="button" role="tab" data-act="dtab" data-v="' + k + '" aria-selected="' + (k === tab) + '">' + DKIND[k] + '</button>'; }).join('') + '</div>' +
+      '<p class="es-note" style="margin:12px 0 10px;font-size:13px">' + (tab === 'voir' ? 'Les incontournables. Ajoutez ce qui vous plaît : la Maison prévoit le trajet, les billets et le meilleur moment.' : tab === 'vivre' ? 'Ce que la Maison organise pour vous, sur demande.' : 'Les rendez-vous de la destination, tenus à jour par la Maison.') + '</p>' +
+      '<div class="es-dlist">' + items.map(function (x) {
+        var on = mine.indexOf(x.id) >= 0;
+        return '<div class="es-ditem' + (on ? ' on' : '') + '">' + (x.k === 'agenda' && x.w ? '<span class="es-dwhen">' + esc(x.w) + '</span>' : '') +
+          '<span class="es-dtx"><span class="es-serif" style="font-size:19px;line-height:1.15">' + esc(x.t) + '</span>' + (x.d ? '<span class="es-meta" style="font-size:12.5px">' + esc(x.d) + '</span>' : '') + (x.k !== 'agenda' && x.w ? '<span class="es-meta" style="font-size:12px;color:var(--gold-t)">' + esc(x.w) + '</span>' : '') + '</span>' +
+          '<button type="button" class="es-dplus" data-act="dpick" data-v="' + esc(x.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Retirer de ma sélection' : 'Ajouter à ma sélection') + '">' + (on ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>') + '</button></div>';
+      }).join('') + '</div></div>';
+    if (mine.length) h += '<div class="es-dbar"><span><span class="es-k" style="color:#C6A15B">Ma sélection</span><span>' + mine.length + ' envie' + (mine.length > 1 ? 's' : '') + ' · ' + esc(d.name) + '</span></span><button type="button" data-act="dsend">Confier à la Maison</button></div>';
+    return h;
+  }
+  function destSend() {
+    var d = destOf(S.destId); if (!d) return;
+    var mine = dsel()[d.id] || [], lines = d.items.filter(function (x) { return mine.indexOf(x.id) >= 0; }).map(function (x) { return '· ' + DKIND[x.k] + ' : ' + x.t + (x.w ? ' (' + x.w + ')' : ''); });
+    vcProject({ kind: 'voyage', destination: d.name, date_start: '', date_end: '', travellers: '2', wishes: 'Mes envies pour ' + d.name + ' :\n' + lines.join('\n') }, 'Votre sélection pour ' + d.name + ' est prête : indiquez vos dates, puis envoyez-la à la Maison.');
   }
   /* Les adresses de la Maison restent masquées tant qu'il n'y a pas de partenaires, sauf sur un compte de démonstration
      (réglage serveur : features.addresses). */
@@ -2464,7 +2547,7 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home' };
+        var tabOf = { dest: 'home', destd: 'home', home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         if (!adrOn() && S.sec === 'adr' && !S.adrFromDemo) S.sec = 'home';
@@ -2476,6 +2559,8 @@
         else if (S.sec === 'team') body = secTeam();
         else if (S.sec === 'prog') body = '<div class="es-pg" style="padding-bottom:0">' + back('team', 'Équipe') + '</div>' + secProg();
         else if (S.sec === 'profile') body = secProfile();
+        else if (S.sec === 'dest') body = secDest();
+        else if (S.sec === 'destd') body = secDestD();
         else if (S.sec === 'pdemo') body = secPdemo();
         else if (S.sec === 'adr') body = secAdr();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
@@ -2717,7 +2802,7 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-adr],[data-tbformula],[data-tbdate],[data-tbsvc],[data-tbtime],[data-tbocc],[data-tbpick],[data-tbstep],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-dest],[data-adr],[data-tbformula],[data-tbdate],[data-tbsvc],[data-tbtime],[data-tbocc],[data-tbpick],[data-tbstep],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
     if (t && t.dataset.adr) { S.adrFromDemo = S.sec === 'pdemo' || S.adrFromDemo; S.adrId = t.dataset.adr; S.tb = null; S.sec = 'adr'; render(); window.scrollTo(0, 0); return; }
     if (S.sec === 'adr' && S.tb) { var aT = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aT && tbClick(t, aT)) return; }
@@ -2746,6 +2831,7 @@
     if (t.dataset.teamwho != null && t.hasAttribute('data-teamwho')) { S.teamWho = t.dataset.teamwho; render(); return; }
     if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; if (homeAddr() && S.bk.mode !== 'tour') { S.bk.origin = homeAddr(); setTimeout(function () { geocode('origin'); }, 0); } }
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); loadProgs(); return; }
+    if (t.dataset.dest) { S.destId = t.dataset.dest; S.destTab = 'voir'; S.sec = 'destd'; render(); try { window.scrollTo(0, 0); } catch (x) {} return; }
     if (t.dataset.sec && PREVIEW && S.view !== 'dash') { S.sec = t.dataset.sec === 'adr' ? 'adr' : 'pdemo'; render(); try { window.scrollTo(0, 0); } catch (x) {} return; }
     if (t.dataset.sec) { if (t.dataset.sec !== 'adr' && t.dataset.sec !== 'pdemo') S.adrFromDemo = false; if (t.dataset.sec !== 'book' || t.dataset.newbk) S.bkVoice = null; if (t.dataset.sec !== 'projects') S.pjVoice = ''; S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
@@ -2844,6 +2930,9 @@
     if (act === 'tbsend') { var aS = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aS) tbSend(aS); return; }
     if (act === 'adrgeo') { S.adrManual = false; askGeo(false); return; }
     if (act === 'adrdest') { S.adrDest = t.dataset.v || ''; S.geoMsg = ''; S.adrManual = true; S.adrNear = false; render(); var r0 = document.querySelector('#fcp-espace .es-adrs'); if (r0) r0.scrollLeft = 0; return; }
+    if (act === 'dtab') { S.destTab = t.dataset.v; render(); return; }
+    if (act === 'dpick') { var dd = dsel(), cur = dd[S.destId] || [], ix = cur.indexOf(t.dataset.v); if (ix >= 0) cur.splice(ix, 1); else cur.push(t.dataset.v); dd[S.destId] = cur; if (!cur.length) delete dd[S.destId]; dselSave(); render(); return; }
+    if (act === 'dsend') { destSend(); return; }
     if (act === 'pdsec') { S.pdSec = t.dataset.v; render(); return; }
     if (act === 'pdemo-book') { alert(CL.en ? 'Demo: as a partner, your concierge books here for your guests.' : 'Démonstration : en tant que partenaire, vous lancez ici chaque demande pour vos clients, en quelques secondes.'); return; }
     if (act === 'ci-email') { S.ci = { mode: 'email', val: '' }; render(); return; }

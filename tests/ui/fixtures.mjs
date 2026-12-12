@@ -25,6 +25,9 @@ const SCENARIOS = [
   { name: 'Console · Aujourd’hui', file: 'console.html', widths: [WIDTHS.portable, WIDTHS.large], root: '#fcp-console' },
   { name: 'Console · Invitations', file: 'console.html', widths: [WIDTHS.portable, WIDTHS.large], root: '#fcp-console',
     steps: ['.fcpc-tabs button[data-tab="clients"]', '[data-act="inv-open"]'] },
+  { name: 'Console · Destinations', file: 'console.html', widths: [WIDTHS.portable, WIDTHS.large], root: '#fcp-console',
+    steps: ['.fcpc-tabs button[data-tab="dest"]', '[data-ds="rio"]'] },
+  { name: 'Mon espace · destinations', file: 'espace-destinations.html', widths: ALL, ...ESPACE },
   { name: 'Espace flotte', file: 'flotte.html', widths: ALL, root: 'body' },
 ];
 

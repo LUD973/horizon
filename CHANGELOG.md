@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.29] — Destinations et expériences dans Mon espace
+
+- Nouveau contenu « Destinations » servi à Mon espace : 13 destinations du site (France, Europe, Brésil, Guyane, Antilles), chacune en trois rubriques À voir, À vivre, Agenda.
+- Console, onglet « Destinations » (gérant) : modifier nom, sous-titre, famille, photo ; masquer une destination ; ajouter, retirer, remonter ou remplacer une ligne (un lieu par une activité ou un événement) ; rétablir le contenu de départ.
+- Côté client : rail « Inspirations » sur l'accueil, fiche destination à onglets, sélection libre d'envies envoyée à la Maison comme demande de projet. Aucune réservation ni paiement déclenché.
+- Correctif d'affichage bureau : la colonne principale de Mon espace ne peut plus déborder sous la colonne de droite.
+
 ## [plugin 0.66.28] — Pas de publicité sur le site de la Maison
 
 - Code AdSense de Site Kit bloqué (filtre prévu par Site Kit) : 630 Ko de moins par page, plus d'emplacement publicitaire vide. Réautorisable par l'option fcp_adsense_allowed.

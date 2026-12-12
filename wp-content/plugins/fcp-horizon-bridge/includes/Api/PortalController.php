@@ -902,6 +902,7 @@ final class PortalController
             'accounts' => $accounts,
             'welcome'  => $this->preparedFor($contactId, (string) ($contact['preferred_language'] ?? '') === 'en'),
             'letter'   => $this->founderLetter($contactId, $contact),
+            'destinations' => \FCP\Horizon\Domain\Destinations::all(true),
             'catalog'  => \FCP\Horizon\Domain\Pricing\PriceCalculator::catalog(),
             'company_options' => CompanyProfile::options(),
             'lang'     => in_array((string) ($contact['preferred_language'] ?? ''), ['fr', 'en'], true) ? (string) $contact['preferred_language'] : '',
