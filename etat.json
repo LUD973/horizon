@@ -1,12 +1,26 @@
 {
-  "at": "2026-12-12T16:27:30.304Z",
-  "ok": true,
+  "at": "2026-12-12T19:16:47.280Z",
+  "ok": false,
   "versions": {
-    "fr": "54ac59f19f1fb2e0cae9c517b633846dfd989eba",
-    "en": "54ac59f19f1fb2e0cae9c517b633846dfd989eba"
+    "fr": "6f9083b090775f2fe3ab16f37de761e19b96a48f",
+    "en": "6f9083b090775f2fe3ab16f37de761e19b96a48f"
   },
-  "anomalies": [],
+  "anomalies": [
+    {
+      "key": "Corporate · ordinateur | Console : Framing 'https://www.google.com/' violates the following report-only Content Security Policy directive: \"frame-ancestors 'self'\". The violation has been logged, but no further action has been taken.\n",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Framing 'https://www.google.com/' violates the following report-only Content Security Policy directive: \"frame-ancestors 'self'\". The violation has been logged, but no further action has been taken.\n",
+      "shot": "captures/corporate-ordinateur.png"
+    }
+  ],
   "alerte": [],
-  "nouvelles": [],
+  "nouvelles": [
+    {
+      "key": "Corporate · ordinateur | Console : Framing 'https://www.google.com/' violates the following report-only Content Security Policy directive: \"frame-ancestors 'self'\". The violation has been logged, but no further action has been taken.\n",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Framing 'https://www.google.com/' violates the following report-only Content Security Policy directive: \"frame-ancestors 'self'\". The violation has been logged, but no further action has been taken.\n",
+      "shot": "captures/corporate-ordinateur.png"
+    }
+  ],
   "resolues": []
 }
