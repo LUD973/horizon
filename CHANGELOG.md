@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.30] — Correctif de l'onglet Destinations
+
+- L'onglet « Destinations » de la console appelait une adresse erronée et restait vide ; il lit et enregistre désormais le contenu.
+
 ## [plugin 0.66.29] — Destinations et expériences dans Mon espace
 
 - Nouveau contenu « Destinations » servi à Mon espace : 13 destinations du site (France, Europe, Brésil, Guyane, Antilles), chacune en trois rubriques À voir, À vivre, Agenda.

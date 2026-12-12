@@ -667,7 +667,7 @@
   /* ---------- Destinations de Mon espace : À voir, À vivre, Agenda, tenus par la Maison ---------- */
   function loadDest() {
     main().innerHTML = '<div class="fcpc-loading">Chargement…</div>';
-    api('console/destinations').then(function (r) { if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">Destinations indisponibles.</div>'; return; } S.ds = r; if (!S.dsId || !dsCur()) S.dsId = (r.list[0] || {}).id; renderDest(); });
+    api('destinations').then(function (r) { if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">Destinations indisponibles.</div>'; return; } S.ds = r; if (!S.dsId || !dsCur()) S.dsId = (r.list[0] || {}).id; renderDest(); });
   }
   function dsCur() { return ((S.ds && S.ds.list) || []).filter(function (d) { return d.id === S.dsId; })[0]; }
   function renderDest() {
@@ -718,12 +718,12 @@
     }
     if (a === 'ds-save') {
       dsCollect(); t.disabled = true;
-      api('console/destinations', { list: S.ds.list }).then(function (r) { t.disabled = false; if (r.ok) { S.ds = r; if (!dsCur()) S.dsId = (r.list[0] || {}).id; renderDest(); toast('Destinations enregistrées.'); } else toast(r.message || 'Enregistrement impossible.'); });
+      api('destinations', { list: S.ds.list }).then(function (r) { t.disabled = false; if (r.ok) { S.ds = r; if (!dsCur()) S.dsId = (r.list[0] || {}).id; renderDest(); toast('Destinations enregistrées.'); } else toast(r.message || 'Enregistrement impossible.'); });
       return true;
     }
     if (a === 'ds-reset') {
       if (!window.confirm('Rétablir le contenu de départ ? Vos ajouts et modifications seront remplacés.')) return true;
-      api('console/destinations', { action: 'reset' }).then(function (r) { if (r.ok) { S.ds = r; S.dsId = (r.list[0] || {}).id; renderDest(); toast('Contenu de départ rétabli.'); } });
+      api('destinations', { action: 'reset' }).then(function (r) { if (r.ok) { S.ds = r; S.dsId = (r.list[0] || {}).id; renderDest(); toast('Contenu de départ rétabli.'); } });
       return true;
     }
     return false;
