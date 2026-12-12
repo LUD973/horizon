@@ -5,6 +5,7 @@ Toutes les évolutions notables du plugin et du socle Horizon.
 ## [plugin 0.66.30] — Correctif de l'onglet Destinations
 
 - L'onglet « Destinations » de la console appelait une adresse erronée et restait vide ; il lit et enregistre désormais le contenu.
+- Brésil : cinq destinations ajoutées, celles de la page Brésil du site (São Paulo, Fortaleza, Jericoacoara, Cumbuco, Belém), chacune avec À voir, À vivre et Agenda. Photo de Belém (Ver-o-Peso) ; les autres affichent un fond marine en attendant leurs photos.
 
 ## [plugin 0.66.29] — Destinations et expériences dans Mon espace
 

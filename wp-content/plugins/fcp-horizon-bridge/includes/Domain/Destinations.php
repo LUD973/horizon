@@ -137,6 +137,31 @@ final class Destinations
                 $x('Rio vue du ciel', 'Un survol en hélicoptère, sur demande'), $x('Petrópolis, la cité impériale', 'Une journée avec chauffeur'),
                 $a('Carnaval de Rio · défilés du Grupo Especial', 'Sambódromo da Marquês de Sapucaí', '7 – 9 févr. 2027'),
                 $a('Défilé des Champions', 'Sambódromo · les six meilleures écoles', '13 févr. 2027'), $a('Réveillon de Copacabana', 'Feux d’artifice sur la plage', 'Chaque 31 décembre')]],
+            ['id' => 'sao-paulo', 'fam' => 'bresil', 'name' => 'São Paulo', 'sub' => 'Affaires, gastronomie, art', 'img' => '', 'items' => [
+                $v('L’avenue Paulista', 'Le cœur de la ville, piéton le dimanche'), $v('Le MASP', 'Le musée d’art, suspendu au-dessus de Paulista'),
+                $v('Le parc Ibirapuera', 'Le poumon vert dessiné par Niemeyer'), $v('Le Mercado Municipal', 'Ses vitraux et son sandwich à la mortadelle'),
+                $x('Une table d’exception', 'Réservation dans les grandes maisons de la ville, sur demande'), $x('Journée affaires avec chauffeur', 'Rendez-vous enchaînés, un seul véhicule à disposition'),
+                $a('Grand Prix du Brésil de Formule 1', 'Circuit d’Interlagos', 'Novembre')]],
+            ['id' => 'fortaleza', 'fam' => 'bresil', 'name' => 'Fortaleza', 'sub' => 'Le Ceará, ses plages et ses dunes', 'img' => '', 'items' => [
+                $v('La plage d’Iracema et sa promenade', 'Le front de mer au coucher du soleil'), $v('Le centre culturel Dragão do Mar', 'Musées, cinéma et terrasses'),
+                $v('Le marché central', 'L’artisanat du Ceará, dentelles et hamacs'), $v('La plage du Futuro', 'Ses barracas, les pieds dans le sable'),
+                $x('Canoa Quebrada', 'Falaises rouges et dunes, une journée avec chauffeur'), $x('Les plages de l’est', 'Morro Branco et ses sables colorés'),
+                $a('Fortal', 'Le carnaval hors saison de Fortaleza', 'Juillet'), $a('Réveillon à Fortaleza', 'Feux d’artifice sur le front de mer', 'Chaque 31 décembre')]],
+            ['id' => 'jericoacoara', 'fam' => 'bresil', 'name' => 'Jericoacoara', 'sub' => 'Le village entre dunes et lagunes', 'img' => '', 'items' => [
+                $v('La dune du coucher de soleil', 'Le rendez-vous de tout le village, chaque soir'), $v('La Pedra Furada', 'L’arche de roche, à marée basse'),
+                $v('La lagune du Paraíso', 'Eau turquoise et hamacs dans l’eau'), $v('La lagune Azul', 'Sa voisine, plus secrète'),
+                $x('Transfert privé depuis Fortaleza', 'La route et les dunes en 4x4, sans attente'), $x('Les lagunes en buggy', 'Une journée avec guide, sur demande'),
+                $a('La saison du vent', 'Kitesurf et windsurf dans les meilleures conditions', 'Juillet – janvier')]],
+            ['id' => 'cumbuco', 'fam' => 'bresil', 'name' => 'Cumbuco', 'sub' => 'Le kitesurf aux portes de Fortaleza', 'img' => '', 'items' => [
+                $v('Les dunes de Cumbuco', 'En buggy, au-dessus de l’océan'), $v('La lagune du Cauípe', 'Le spot des kitesurfeurs, eau plate et calme'),
+                $v('Les jangadas', 'Les voiliers des pêcheurs, au retour sur la plage'),
+                $x('Cours de kitesurf', 'Avec un moniteur partenaire, tous niveaux'), $x('Promenade en jangada', 'Une sortie en mer à la voile traditionnelle'),
+                $a('La saison du vent', 'Les meilleures conditions de kitesurf', 'Juillet – janvier')]],
+            ['id' => 'belem', 'fam' => 'bresil', 'name' => 'Belém', 'sub' => 'La porte de l’Amazonie', 'img' => $i . 'fcp-belem-ver-o-peso.jpg', 'items' => [
+                $v('Le marché Ver-o-Peso', 'Le grand marché sur la baie, fruits et poissons d’Amazonie'), $v('L’Estação das Docas', 'Les anciens docks devenus promenade et restaurants'),
+                $v('Le Theatro da Paz', 'L’opéra de l’âge d’or du caoutchouc'), $v('Le parc Mangal das Garças', 'Oiseaux et jardins au bord du fleuve'),
+                $x('Les îles du fleuve en bateau', 'Une sortie privée sur les bras de l’Amazone'), $x('La cuisine du Pará', 'Tacacá, açaí et maniçoba, avec un guide gourmand'),
+                $a('Círio de Nazaré', 'La grande procession de Belém', 'Deuxième dimanche d’octobre')]],
             ['id' => 'guyane', 'fam' => 'guyane', 'name' => 'Guyane', 'sub' => 'Cayenne, Kourou, les îles du Salut', 'img' => $i . 'fcp-cayenne-place-des-palmistes.jpg', 'items' => [
                 $v('Le Centre spatial guyanais', 'À Kourou, la base de lancement de l’Europe'), $v('Les îles du Salut', 'L’île Royale et l’ancien bagne'),
                 $v('La place des Palmistes', 'Le cœur de Cayenne'), $v('Le marais de Kaw', 'Caïmans et oiseaux, en pirogue'),
