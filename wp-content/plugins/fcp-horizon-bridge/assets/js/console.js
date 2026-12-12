@@ -2564,13 +2564,15 @@
     var q = (D.q || '').toLowerCase();
     var opts = (J.partners || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · partenaire' + (o.perk.on ? ' privilégié' : '')]; })
       .concat((J.companies || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · entreprise']; }))
-      .concat(people.filter(function (c) { return !q || (c.name + ' ' + (c.email || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (c) { return ['c:' + c.id, c.name + (c.email ? ' · ' + c.email : '')]; }));
+      .concat(people.map(function (c) { return [c, ((c.first || '') + ' ' + (c.last || '')).trim() || c.email || '—']; }).filter(function (x) { return !q || (x[1] + ' ' + (x[0].email || '') + ' ' + (x[0].phone || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (x) { return ['c:' + x[0].id, x[1] + (x[0].email ? ' · ' + x[0].email : '')]; }));
+    // Une recherche dont le choix précédent a disparu : le premier résultat est retenu.
+    if (q && opts.length && !opts.some(function (o) { return o[0] === D.by; })) D.by = opts[0][0];
     h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
       '<label class="fcpc-f"><span>Prénom de l’invité</span><input type="text" id="inv-first" value="' + esc(D.first || '') + '"></label>' +
       '<label class="fcpc-f"><span>Nom</span><input type="text" id="inv-last" value="' + esc(D.last || '') + '"></label>' +
       '<label class="fcpc-f"><span>Langue</span><select id="inv-lang"><option value="fr">Français</option><option value="en"' + (D.lang === 'en' ? ' selected' : '') + '>English</option></select></label></div>' +
       '<div class="fcpc-grid"><label class="fcpc-f"><span>Recommandé par · rechercher</span><input type="search" id="inv-q" value="' + esc(D.q || '') + '" placeholder="Nom, e-mail, partenaire"></label>' +
-      '<label class="fcpc-f"><span>Recommandé par</span><select id="inv-by"><option value="">Choisir…</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (D.by === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="fcpc-f"><span>Recommandé par</span><select id="inv-by"><option value="">' + (q && !opts.length ? 'Aucun résultat pour « ' + esc(D.q) + ' »' : 'Choisir…') + '</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (D.by === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label></div>' +
       '<label class="fcpc-f"><span>Note pour l’équipe (facultatif, jamais vue par l’invité)</span><input type="text" id="inv-note" value="' + esc(D.note || '') + '" placeholder="Ami proche de M. Lambert, accueil soigné"></label>' +
       '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="inv-create">Préparer l’invitation</button></div></div>';
     var L = J.invites || [];
@@ -3007,7 +3009,7 @@
   });
   root.addEventListener('input', function (e) {
     if (e.target.id === 'inv-q') {
-      var keep = { first: (document.getElementById('inv-first') || {}).value, last: (document.getElementById('inv-last') || {}).value, lang: (document.getElementById('inv-lang') || {}).value, note: (document.getElementById('inv-note') || {}).value };
+      var keep = { first: (document.getElementById('inv-first') || {}).value, last: (document.getElementById('inv-last') || {}).value, lang: (document.getElementById('inv-lang') || {}).value, note: (document.getElementById('inv-note') || {}).value, by: '' };
       S.invDraft = Object.assign({}, S.invDraft, keep, { q: e.target.value }); clearTimeout(S.invT);
       S.invT = setTimeout(function () { renderInvites(); var q = document.getElementById('inv-q'); if (q) { q.focus(); var n = q.value.length; try { q.setSelectionRange(n, n); } catch (x) {} } }, 200); return;
     }

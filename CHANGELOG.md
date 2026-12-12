@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.18] — Invitations : recherche de la personne qui recommande
+
+- Correctif : la recherche « Recommandé par » ne trouvait aucun client (nom lu dans un champ absent). Elle cherche désormais dans le prénom, le nom, l'e-mail et le téléphone, et retient d'elle-même le premier résultat ; « Aucun résultat » s'affiche si rien ne correspond.
+- Les entreprises clientes peuvent aussi recommander (au nom de la société).
+
 ## [plugin 0.66.17] — Invitations nominatives et partenaires privilégiés
 
 - **Console › Clients › Invitations** : la Maison prépare l'invitation d'un proche (prénom, nom, langue, recommandé par un client ou un partenaire, note interne) sans e-mail ni téléphone, puis la confie à la personne qui recommande (WhatsApp ou e-mail). États : préparée, confiée, ouverte, a rejoint la Maison, expirée, annulée. Validité 60 jours, un seul compte par invitation, renouvellement possible.
