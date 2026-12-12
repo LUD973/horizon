@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0"><div id="fcp-espace"></div>
+<script>history.replaceState(null,'','?de=abcdefgh&inv=abcdefghjkmn');
+var R={me:{ok:true,features:{book:true},contact:{first_name:'Ludovic',last_name:'Simonnet',email:'ludovic@exemple.fr',has_phone:true,phone:'+33612345678'},accounts:[{id:'perso',kind:'personal',name:''}],catalog:{},company_options:{},lang:'fr',live:null},
+ trips:{ok:true,items:[]},preferences:{ok:true,prefs:{trips:[{place:'Fortaleza',from:'2027-01-12',to:'2027-01-20'}]},choices:{},dates:[]},team:{ok:true},programs:{ok:true}};
+window.__calls=[];
+window.fetch=function(u,o){var k=u.split('/portal/')[1].split('?')[0];var b=R[k]||{ok:true};
+ if(k==='venue-request'){var j=JSON.parse(o.body);window.__vr=j;b={ok:true,reference:'FCP-26-1402',summary:['Date : Samedi 12 décembre 2026 · Dîner à 20 h 00','Convives : 2 adultes, 1 enfant (2 ans)','Formule : Dîner avec vue','Chaise haute souhaitée','Occasion : Anniversaire','Chauffeur : prise en charge 10 avenue Montaigne, retour compris']};}
+ if(k==='contact-info'){var j=JSON.parse(o.body);__calls.push(j);
+  if(j.action==='phone')b={ok:true,phone:j.phone};
+  if(j.action==='email-start')b=j.email.indexOf('@')<0?{ok:false,message:'Indiquez une adresse e-mail valide.'}:{ok:true,sent:j.email};
+  if(j.action==='email-confirm')b=j.code==='123456'?{ok:true,email:'nouvelle@exemple.fr'}:{ok:false,message:'Code incorrect.'};}
+ return Promise.resolve({status:200,json:function(){return Promise.resolve(JSON.parse(JSON.stringify(b)))}});};
+</script><script src="../../../site/home-v3/fcp-espace.js"></script></body></html>

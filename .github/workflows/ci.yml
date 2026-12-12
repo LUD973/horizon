@@ -64,3 +64,24 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
+
+  ui:
+    name: Écrans — débordements, chevauchements, erreurs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Navigateur de test
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Contrôle des écrans (maquettes, 4 largeurs)
+        run: node tests/ui/fixtures.mjs
+      - name: Captures des anomalies
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-ecrans
+          path: tests/ui/out/

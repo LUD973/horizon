@@ -1,0 +1,54 @@
+// Tests d'écran avant mise en ligne : chaque écran du dépôt est ouvert avec des données fictives,
+// dans plusieurs largeurs, et contrôlé (débordement, chevauchements, erreurs de script, écran vide).
+// Usage : node tests/ui/fixtures.mjs   (code de sortie 1 en cas d'anomalie)
+import { chromium } from 'playwright';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
+import { watchErrors, layout, WIDTHS } from './checks.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const shots = path.join(here, 'out');
+fs.mkdirSync(shots, { recursive: true });
+
+const ESPACE = { root: '#fcp-espace', containers: ['#fcp-espace .es-body', '#fcp-espace .es-main', '#fcp-espace .es-side'], leftOf: ['#fcp-espace .es-main', '#fcp-espace .es-side'] };
+const ALL = Object.values(WIDTHS);
+const SCENARIOS = [
+  { name: 'Mon espace · client connecté', file: 'espace-client.html', widths: ALL, ...ESPACE },
+  { name: 'Mon espace · invité qui arrive', file: 'espace-invite.html', widths: ALL, ...ESPACE },
+  { name: 'Mon espace · Ambassadeur', file: 'espace-ambassadeur.html', widths: ALL, ...ESPACE },
+  { name: 'Mon espace · lien ouvert en étant connecté', file: 'espace-lien-connecte.html', widths: ALL, ...ESPACE },
+  { name: 'Mon espace · VIP, lien ouvert en étant connecté', file: 'espace-vip-lien.html', widths: ALL, ...ESPACE },
+  { name: 'Console · Aujourd’hui', file: 'console.html', widths: [WIDTHS.portable, WIDTHS.large], root: '#fcp-console' },
+  { name: 'Console · Invitations', file: 'console.html', widths: [WIDTHS.portable, WIDTHS.large], root: '#fcp-console',
+    steps: ['.fcpc-tabs button[data-tab="clients"]', '[data-act="inv-open"]'] },
+  { name: 'Espace flotte', file: 'flotte.html', widths: ALL, root: 'body' },
+];
+
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const problems = [];
+let n = 0;
+for (const s of SCENARIOS) {
+  for (const w of s.widths) {
+    const page = await browser.newPage({ viewport: { width: w, height: 900 } });
+    await page.route(/^https?:\/\//, (r) => r.abort());  // aucune sortie réseau : maquettes seulement
+    const errs = watchErrors(page);
+    await page.goto(pathToFileURL(path.join(here, 'fixtures', s.file)).href);
+    await page.waitForTimeout(900);
+    for (const st of s.steps || []) { await page.click(st, { timeout: 5000 }).catch((e) => errs.push('Étape impossible : ' + st)); await page.waitForTimeout(500); }
+    const found = errs.concat(await layout(page, s));
+    n++;
+    if (found.length) {
+      const shot = path.join(shots, (s.name + ' ' + w).replace(/[^a-z0-9]+/gi, '-') + '.png');
+      await page.screenshot({ path: shot, fullPage: true });
+      problems.push({ scenario: s.name, width: w, found, shot: path.relative(process.cwd(), shot) });
+    }
+    await page.close();
+  }
+}
+await browser.close();
+
+if (!problems.length) { console.log('Écrans : ' + n + ' contrôles, aucune anomalie.'); process.exit(0); }
+console.log('Écrans : ' + problems.length + ' anomalie(s) sur ' + n + ' contrôles.');
+for (const p of problems) console.log('\n✗ ' + p.scenario + ' · ' + p.width + ' px\n  - ' + p.found.join('\n  - ') + '\n  capture : ' + p.shot);
+process.exit(1);
