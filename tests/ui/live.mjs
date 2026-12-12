@@ -22,6 +22,7 @@ const PAGES = [
   { name: 'Corporate', url: '/corporate/' },
   { name: 'Chauffeur CDG', url: '/chauffeur-aeroport-cdg/' },
   { name: 'Conditions de réservation', url: '/conditions-de-reservation/' },
+  { name: 'Carnet de voyage (démonstration)', url: '/carnet-exemple/', root: 'body', minText: 200 },
 ];
 // Messages de tiers sans effet pour le client (extensions, mesures d'audience).
 const IGNORE = [/googletagmanager|gtag|analytics|facebook|hotjar|cookie/i, /ResizeObserver loop/i];

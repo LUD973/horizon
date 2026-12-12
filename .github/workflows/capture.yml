@@ -1,0 +1,42 @@
+name: Photographie du site
+
+# À la demande : captures ordinateur et téléphone des pages clés, mesures de vitesse et de poids.
+# Résultat publié sur la branche « audit » (dossier daté). Sert aux analyses du site.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/capture.yml'
+      - 'tests/ui/capture.mjs'
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Navigateur
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --no-package-lock playwright@1.63.0
+      - name: Photographier le site
+        env:
+          CHANNEL: chrome
+        run: node tests/ui/capture.mjs shots
+      - name: Publier
+        run: |
+          D=$(date -u +%Y-%m-%d-%H%M)
+          git fetch origin audit:audit 2>/dev/null && git worktree add data audit || {
+            git worktree add --detach data && cd data && git checkout --orphan audit && git rm -rfq . && cd ..; }
+          mkdir -p data/$D && cp -r shots/* data/$D/
+          cd data
+          git config user.name "FCP Veilleur"
+          git config user.email "veilleur@users.noreply.github.com"
+          git add -A && git commit -qm "Photographie du site $D" && git push -q origin HEAD:audit
