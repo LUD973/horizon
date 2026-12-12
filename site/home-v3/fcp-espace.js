@@ -359,6 +359,12 @@
     '#fcp-espace .es-adr-gift{display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.45;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}',
     '#fcp-espace .es-adr-gift b{font-weight:500;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-t)}',
     '#fcp-espace .es-demo{background:#F6F1E7;border:1px dashed #C6A15B;color:#7A5C2B;font-size:12px;padding:8px 12px;border-radius:6px;margin:6px 0 14px}',
+    '#fcp-espace .es-pd-secs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
+    '#fcp-espace .es-pd-secs::-webkit-scrollbar{display:none}',
+    '#fcp-espace .es-pd-secs button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:92px;padding:12px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:12px;line-height:1.2;color:inherit;cursor:pointer;text-align:center}',
+    '#fcp-espace .es-pd-secs button svg{color:var(--gold-t)}',
+    '#fcp-espace .es-pd-secs button[aria-selected="true"]{background:#0B1F3A;border-color:#0B1F3A;color:#F6F1E7}',
+    '#fcp-espace .es-pd-secs button[aria-selected="true"] svg{color:#C6A15B}',
     '#fcp-espace .es-pd-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}',
     '#fcp-espace .es-pd-kpis div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:2px}',
     '#fcp-espace .es-pd-kpis b{font-family:"Cormorant Garamond",serif;font-size:28px;font-weight:400;line-height:1}',
@@ -1489,39 +1495,117 @@
     return h;
   }
   /* Espace partenaire · démonstration (données fictives) : ce que verra un hôtel, une table ou une agence partenaire. */
+  /* Espace partenaire en démonstration, par secteur d'activité : chaque établissement se projette dans son propre usage.
+     Données fictives, aucun envoi réel. */
+  var PD = [
+    { id: 'hotel', label: 'Hôtel', ico: 'M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3',
+      name: 'Hôtel des Lumières', sub: 'Exemple de l’espace d’un hôtel partenaire de la Maison.',
+      kpis: [['12', 'trajets ce mois-ci'], ['9', 'clients accueillis'], ['1', 'relevé mensuel unique']],
+      cta: 'Réserver pour un client', ctaNote: 'Votre conciergerie réserve en quelques secondes au nom de votre client : transfert, mise à disposition, excursion.',
+      list: 'Les trajets de vos clients', rows: [
+        ['Aujourd’hui · 18:30', 'Aéroport CDG T2E → Hôtel des Lumières', 'M. et Mme Laurent · vol AF 023', 'Chauffeur en route', 'n'],
+        ['Demain · 09:00', 'Hôtel des Lumières → Gare de Lyon', 'Mme Chen · 3 bagages', 'Confirmée', ''],
+        ['Demain · 20:15', 'Hôtel des Lumières → Le Belvédère', 'M. Okafor · aller-retour', 'Confirmée', ''],
+        ['Hier · 22:10', 'Opéra Garnier → Hôtel des Lumières', 'Mme Duval', 'Terminée', 'n']],
+      note: 'Votre réception suit chaque arrivée en direct : chauffeur en route, sur place, client à bord.', extra: 'hotel',
+      gives: [['Vos clients accueillis à votre image', 'Chauffeurs en tenue, accueil nominatif, véhicules haut de gamme.'], ['Un suivi en temps réel', 'Chaque arrivée suivie par votre réception, du vol à la porte.'], ['Une seule facture', 'Un relevé mensuel détaillé par client, sans gestion au quotidien.'], ['Votre établissement présenté', 'Votre attention mise en avant auprès des clients de la Maison.']],
+      wa: 'Bonjour, je représente un hôtel et je souhaite devenir partenaire de French Class Prestige.' },
+    { id: 'concierge', label: 'Conciergerie', ico: 'M14.5 9.5a4 4 0 1 0-1.4 3L19 18.5V21h-2.5v-2h-2v-2h-2l-1.4-1.4M7.5 9.5h.01',
+      name: 'Conciergerie Saint-Germain', sub: 'Exemple de l’espace d’une conciergerie de locations (Airbnb, résidences, appartements).',
+      kpis: [['28', 'arrivées ce mois-ci'], ['14', 'logements suivis'], ['4,9', 'note moyenne des voyageurs']],
+      cta: 'Prévoir l’arrivée d’un voyageur', ctaNote: 'Un vol, un logement : la Maison accueille votre voyageur et le dépose à la porte, à l’heure de la remise des clés.',
+      list: 'Les arrivées de vos voyageurs', rows: [
+        ['Aujourd’hui · 14:05', 'Orly → 12 rue de Turenne, Paris 3e', 'M. Weber · 2 voyageurs · clés à 15:00', 'Accueil confirmé', ''],
+        ['Aujourd’hui · 21:40', 'Gare du Nord → 8 quai de Béthune, Paris 4e', 'Famille Rossi · 4 voyageurs · boîte à clés', 'Chauffeur en route', 'n'],
+        ['Demain · 11:00', '27 avenue Rapp → Aéroport CDG', 'Mme Tanaka · départ', 'Confirmée', ''],
+        ['Samedi · 09:30', 'Aéroport CDG → Chalet des Arcs', 'Groupe Lindqvist · 6 voyageurs · Van', 'Confirmée', '']],
+      note: 'Vous voyez chaque voyageur arriver : plus d’attente devant la porte, plus d’appels de dernière minute.', extra: 'concierge',
+      gives: [['Des arrivées sans accroc', 'Le chauffeur suit le vol et s’adapte au moindre retard.'], ['Une meilleure note', 'Un accueil soigné dès l’aéroport, que vos voyageurs racontent dans leurs avis.'], ['Un service de plus à proposer', 'Transferts, excursions et tables, rémunérés sur commission.'], ['Une seule facture', 'Un relevé mensuel par logement ou par voyageur.']],
+      wa: 'Bonjour, je gère une conciergerie de locations et je souhaite devenir partenaire de French Class Prestige.' },
+    { id: 'agency', label: 'Agence de voyages', ico: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9',
+      name: 'Atelier Voyages Monceau', sub: 'Exemple de l’espace d’une agence de voyages partenaire.',
+      kpis: [['6', 'voyages en cours'], ['31', 'prestations ce mois-ci'], ['100 %', 'carnets digitaux livrés']],
+      cta: 'Composer un voyage', ctaNote: 'Vous vendez le voyage à vos conditions ; la Maison prend en charge chaque trajet et chaque attention sur place.',
+      list: 'Les voyages de vos clients', rows: [
+        ['12 – 16 mars', 'Paris · voyage de noces', 'M. et Mme Martin · 9 prestations', 'Carnet envoyé', ''],
+        ['20 – 22 mars', 'Paris, Champagne', 'Famille Al-Mansour · 5 voyageurs · Van', 'En préparation', 'n'],
+        ['2 – 9 avril', 'Paris, Loire, Normandie', 'Mme Svensson · circuit privé', 'Confirmé', ''],
+        ['Hier', 'Versailles en privé', 'M. Kim · journée avec chauffeur', 'Terminé', 'n']],
+      note: 'Chaque client reçoit son carnet de voyage digital, jour par jour : horaires, chauffeur, adresses et attentions.', extra: 'agency',
+      gives: [['Votre client reste le vôtre', 'Vous vendez et facturez ; la Maison opère sous votre signature.'], ['Le carnet de voyage digital', 'Programme jour par jour, toujours à jour, sur le téléphone de vos clients.'], ['Des prestations sur mesure', 'Transferts, excursions, tables, expériences privées à Paris et au-delà.'], ['Un interlocuteur dédié', 'La Maison répond à votre équipe, jour et nuit.']],
+      wa: 'Bonjour, je représente une agence de voyages et je souhaite devenir partenaire de French Class Prestige.' },
+    { id: 'event', label: 'Événementiel', ico: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M12 12.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z',
+      name: 'Maison Arcane Événements', sub: 'Exemple de l’espace d’une agence événementielle.',
+      kpis: [['46', 'invités ce soir'], ['8', 'véhicules engagés'], ['3', 'points d’accueil']],
+      cta: 'Préparer un plan de transport', ctaNote: 'Délégations, soirées, salons, roadshows : un plan de transport complet, suivi en direct par votre équipe.',
+      list: 'Le plan de transport de ce soir', rows: [
+        ['18:00 – 19:00', 'Hôtels → Pavillon Ledoyen', '6 berlines · 2 Vans · 46 invités', 'En cours', 'n'],
+        ['19:15', 'Arrivée des invités d’honneur', 'Invités d’honneur · accueil protocolaire', 'Sur place', ''],
+        ['23:30 – 01:00', 'Pavillon Ledoyen → hôtels', 'Retours à la demande · 8 véhicules', 'Planifié', ''],
+        ['Demain · 08:00', 'Hôtels → Paris Expo, Porte de Versailles', 'Navettes délégation · toutes les 20 min', 'Planifié', '']],
+      note: 'Votre régie voit chaque véhicule et chaque invité en temps réel, sans un seul appel.', extra: 'event',
+      gives: [['Un plan de transport complet', 'Des arrivées aux retours, invité par invité.'], ['Un suivi en direct', 'Chaque véhicule visible par votre régie, minute par minute.'], ['Un accueil protocolaire', 'Panneaux nominatifs, chauffeurs briefés, discrétion absolue.'], ['Une seule facture', 'Un relevé par événement, détaillé par prestation.']],
+      wa: 'Bonjour, je représente une agence événementielle et je souhaite devenir partenaire de French Class Prestige.' },
+    { id: 'tour', label: 'Tour-opérateur', ico: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+      name: 'Horizons Prestige Tours', sub: 'Exemple de l’espace d’un tour-opérateur.',
+      kpis: [['4', 'circuits ce mois-ci'], ['38', 'voyageurs'], ['7', 'excursions privées']],
+      cta: 'Programmer un circuit', ctaNote: 'Circuits, excursions, groupes : la Maison assure chaque étape avec chauffeur, à Paris et dans toute la France.',
+      list: 'Les circuits de vos voyageurs', rows: [
+        ['14 – 15 mars', 'Châteaux de la Loire', 'Groupe Okada · 7 voyageurs · Van', 'Confirmé', ''],
+        ['18 mars', 'Plages du Débarquement', 'M. et Mme Harris · guide francophone', 'Confirmé', ''],
+        ['22 – 28 mars', 'Paris, Champagne, Bourgogne', '12 voyageurs · 2 Vans', 'En préparation', 'n'],
+        ['Hier', 'Giverny et Monet', 'Mme Lopez · demi-journée', 'Terminé', 'n']],
+      note: 'Vos voyageurs suivent leur programme et leur chauffeur sur leur téléphone, à chaque étape.', extra: '',
+      gives: [['Des circuits clés en main', 'Itinéraires, horaires, chauffeurs et attentions, étape par étape.'], ['Une flotte adaptée', 'Berlines, Vans et autocars, selon la taille du groupe.'], ['Un suivi à chaque étape', 'Vos voyageurs et votre équipe voient le trajet en cours.'], ['Une seule facture', 'Un relevé par circuit ou par mois.']],
+      wa: 'Bonjour, je représente un tour-opérateur et je souhaite devenir partenaire de French Class Prestige.' },
+    { id: 'table', label: 'Tables et expériences', ico: 'M8 3h8l-1 7a3 3 0 0 1-6 0L8 3zM12 13v8M8 21h8',
+      name: 'Le Belvédère', sub: 'Exemple de l’espace d’une table, d’un spa ou d’un domaine présenté aux clients de la Maison.',
+      kpis: [['17', 'tables réservées ce mois-ci'], ['31', 'convives'], ['100 %', 'avec chauffeur aller-retour']],
+      cta: 'Voir les demandes de table', ctaNote: 'Les clients de la Maison réservent votre table depuis leur espace, chauffeur compris : vous recevez une demande complète.',
+      list: 'Les demandes de vos convives', rows: [
+        ['Ce soir · 20:00', 'Dîner avec vue · table près des fenêtres', 'M. et Mme Laurent · anniversaire', 'Confirmée', ''],
+        ['Demain · 12:30', 'Déjeuner d’affaires', 'M. Okafor · 4 convives', 'À confirmer', 'n'],
+        ['Samedi · 19:30', 'Dîner · demande en mariage', 'M. Rossi · 2 convives · discrétion', 'Confirmée', ''],
+        ['Hier · 20:15', 'Dîner avec vue', 'Mme Chen · 3 convives', 'Venue', 'n']],
+      note: 'Chaque demande arrive complète : date, convives, occasion, allergies, et le chauffeur qui les dépose et les ramène.', extra: 'table',
+      gives: [['Votre adresse présentée', 'Vos photos, votre esprit et votre attention, sous les yeux des clients de la Maison.'], ['Des convives choisis', 'Une clientèle internationale exigeante, accueillie avec soin.'], ['Le trajet compris', 'La Maison dépose et ramène vos convives : aucune contrainte de stationnement.'], ['Des demandes complètes', 'Occasion, allergies, préférences : tout est transmis avant leur venue.']],
+      wa: 'Bonjour, je représente un établissement (table, spa, domaine) et je souhaite devenir partenaire de French Class Prestige.' }
+  ];
+  function pdExtra(k) {
+    var li = function (x) { return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span>' + esc(x[0]) + '</span><span class="es-meta" style="font-size:12px">' + esc(x[1]) + '</span></span></div>'; };
+    if (k === 'hotel') return '<span class="es-k8" style="margin:0 0 8px">Votre attention, telle que nos clients la voient</span>' + adrCard(ADDR[1], true);
+    if (k === 'table') return '<div class="es-card" style="gap:8px"><span class="es-k">Votre fiche</span><span style="font-size:14px;line-height:1.55">En touchant votre adresse, nos clients découvrent votre fiche. Vous nous confiez :</span><div class="es-list">' +
+      [['Vos photos', '3 à 6 images, le lieu et l’ambiance plutôt que la façade'], ['Votre présentation', 'Trois ou quatre lignes sur l’esprit du lieu'], ['L’attention offerte', 'Ce que vous réservez aux clients de la Maison'], ['Les formules', 'Composées avec la Maison : votre lieu, notre chauffeur']].map(li).join('') + '</div>' +
+      '<button type="button" class="es-link" data-adr="table" style="align-self:flex-start;color:var(--gold-t)">Voir la fiche modèle : Le Belvédère ›</button></div>';
+    if (k === 'concierge') return '<span class="es-k8" style="margin:0 0 8px">Le message reçu par votre voyageur</span><div class="es-card" style="gap:6px;border-left:3px solid var(--gold)"><span class="es-meta" style="font-size:12px">WhatsApp · de la part de Conciergerie Saint-Germain</span>' +
+      '<span style="font-size:14px;line-height:1.55">Bonjour M. Weber, bienvenue à Paris. Karim, votre chauffeur, vous attendra à la sortie du vol avec un panneau à votre nom, puis vous conduira au 12 rue de Turenne. Vos clés vous attendent à 15 h. Bon séjour.</span></div>';
+    if (k === 'agency') return '<span class="es-k8" style="margin:0 0 8px">Le carnet de voyage de vos clients</span><div class="es-card" style="gap:8px;background:radial-gradient(120% 90% at 85% 0%,#1d3459 0%,#0B1F3A 60%);color:#F6F1E7;border-color:#C6A15B">' +
+      '<span class="es-k" style="color:#C6A15B">Atelier Voyages Monceau · M. et Mme Martin</span><span style="font-family:\'Cormorant Garamond\',serif;font-size:22px">Paris, du 12 au 16 mars</span>' +
+      [['Jour 1', 'Arrivée à CDG, accueil nominatif · dîner au Belvédère'], ['Jour 2', 'Versailles en privé · chauffeur toute la journée'], ['Jour 3', 'Champagne · déjeuner au domaine']].map(function (d) { return '<span style="font-size:14px;line-height:1.45"><b style="color:#C6A15B;font-weight:500">' + esc(d[0]) + '</b> · ' + esc(d[1]) + '</span>'; }).join('') + '</div>';
+    if (k === 'event') return '<span class="es-k8" style="margin:0 0 8px">Ce que voit votre régie</span><div class="es-pd-kpis"><div><b>6</b><span>véhicules sur place</span></div><div><b>2</b><span>en approche</span></div><div><b>38/46</b><span>invités arrivés</span></div></div>';
+    return '';
+  }
   function secPdemo() {
-    var H = ADDR[1], rows = [
-      ['Aujourd’hui · 18:30', 'Aéroport CDG T2E → Hôtel des Lumières', 'M. et Mme Laurent · vol AF 023', 'Chauffeur en route', 'n'],
-      ['Demain · 09:00', 'Hôtel des Lumières → Gare de Lyon', 'Mme Chen · 3 bagages', 'Confirmée', ''],
-      ['Demain · 20:15', 'Hôtel des Lumières → Le Belvédère', 'M. Okafor · aller-retour', 'Confirmée', ''],
-      ['Hier · 22:10', 'Opéra Garnier → Hôtel des Lumières', 'Mme Duval', 'Terminée', 'n']
-    ];
+    var P0 = PD.filter(function (x) { return x.id === S.pdSec; })[0] || PD[0];
     var h = '<div class="es-pg">' + '<button type="button" class="es-back" data-sec="home">‹ Mon voyage</button>' +
       '<div class="es-demo">Démonstration · toutes les données de cet écran sont fictives</div>' +
-      '<span class="es-k8" style="margin:0">Espace partenaire</span><h1 style="margin:4px 0 2px">Hôtel des Lumières</h1><p class="es-note" style="margin:0 0 14px">Exemple de l’espace d’un établissement partenaire de la Maison.</p>' +
-      '<div class="es-pd-kpis"><div><b>12</b><span>trajets ce mois-ci</span></div><div><b>9</b><span>clients accueillis</span></div><div><b>1</b><span>relevé mensuel unique</span></div></div>' +
-      '<button type="button" class="es-main-btn" data-act="pdemo-book">Réserver pour un client</button>' +
-      '<p class="es-note" style="margin:6px 0 18px;font-size:12px">Votre conciergerie réserve en quelques secondes au nom de votre client : transfert, mise à disposition, excursion.</p>' +
-      '<span class="es-k8" style="margin:0 0 8px">Les trajets de vos clients</span><div class="es-list" style="margin-bottom:18px">' + rows.map(function (r) {
-        return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span class="es-meta" style="font-size:12px">' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span><span class="es-meta" style="font-size:12px">' + esc(r[2]) + '</span></span><span class="es-chipst' + (r[4] ? ' n' : '') + '">' + esc(r[3]) + '</span></div>';
+      '<span class="es-k8" style="margin:0">Espace partenaire</span><p class="es-note" style="margin:4px 0 10px">Choisissez votre activité : voici comment votre établissement travaillerait avec la Maison.</p>' +
+      '<div class="es-pd-secs" role="tablist" aria-label="Secteur d’activité">' + PD.map(function (x) {
+        return '<button type="button" role="tab" data-act="pdsec" data-v="' + x.id + '" aria-selected="' + (x.id === P0.id) + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + x.ico + '"></path></svg><span>' + esc(x.label) + '</span></button>';
       }).join('') + '</div>' +
-      '<p class="es-note" style="margin:-8px 0 18px;font-size:12px">Votre réception suit chaque arrivée en direct : chauffeur en route, sur place, client à bord.</p>' +
-      '<span class="es-k8" style="margin:0 0 8px">Votre attention, telle que nos clients la voient</span>' + adrCard(H, true) +
-      '<div class="es-card" style="margin-top:18px;gap:8px"><span class="es-k">Votre fiche</span><span style="font-size:14px;line-height:1.55">En touchant votre adresse, nos clients découvrent votre fiche. Vous nous confiez :</span>' +
-      '<div class="es-list">' + [['Vos photos', '3 à 6 images, le lieu et l’ambiance plutôt que la façade'], ['Votre présentation', 'Trois ou quatre lignes sur l’esprit du lieu'], ['L’attention offerte', 'Ce que vous réservez aux clients de la Maison'], ['Les formules', 'Composées avec la Maison : votre lieu, nos chauffeurs, notre service'], ['Les informations pratiques', 'Situation, accès, horaires, tenue, langues parlées']].map(function (x) {
-        return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span>' + esc(x[0]) + '</span><span class="es-meta" style="font-size:12px">' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div>' +
-      '<button type="button" class="es-link" data-adr="table" style="align-self:flex-start;color:var(--gold-t)">Voir une fiche modèle : Le Belvédère ›</button></div>' +
-      '<span class="es-k8" style="margin:18px 0 8px">Ce que la Maison apporte à ses partenaires</span><div class="es-list">' + [
-        ['Vos clients mis en avant', 'Votre adresse et votre attention présentées aux clients de la Maison.'],
-        ['Un accueil à votre image', 'Chauffeurs en tenue, accueil nominatif, véhicules haut de gamme.'],
-        ['Un suivi en temps réel', 'Chaque trajet suivi par votre conciergerie, du départ à l’arrivée.'],
-        ['Une seule facture', 'Un relevé mensuel détaillé par client, sans gestion au quotidien.'],
-        ['Un interlocuteur dédié', 'La Maison répond à votre équipe, jour et nuit.']
-      ].map(function (x) { return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span>' + esc(x[0]) + '</span><span class="es-meta" style="font-size:12px">' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div>' +
+      '<h1 style="margin:14px 0 2px">' + esc(P0.name) + '</h1><p class="es-note" style="margin:0 0 14px">' + esc(P0.sub) + '</p>' +
+      '<div class="es-pd-kpis">' + P0.kpis.map(function (k) { return '<div><b>' + esc(k[0]) + '</b><span>' + esc(k[1]) + '</span></div>'; }).join('') + '</div>' +
+      '<button type="button" class="es-main-btn" data-act="pdemo-book">' + esc(P0.cta) + '</button>' +
+      '<p class="es-note" style="margin:6px 0 18px;font-size:12px">' + esc(P0.ctaNote) + '</p>' +
+      '<span class="es-k8" style="margin:0 0 8px">' + esc(P0.list) + '</span><div class="es-list" style="margin-bottom:18px">' + P0.rows.map(function (r) {
+        return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span class="es-meta" style="font-size:12px">' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span><span class="es-meta" style="font-size:12px">' + esc(r[2]) + '</span></span><span class="es-chipst' + (r[4] ? ' ' + r[4] : '') + '">' + esc(r[3]) + '</span></div>';
+      }).join('') + '</div>' +
+      '<p class="es-note" style="margin:-8px 0 18px;font-size:12px">' + esc(P0.note) + '</p>' + pdExtra(P0.extra) +
+      '<span class="es-k8" style="margin:18px 0 8px">Ce que la Maison vous apporte</span><div class="es-list">' + P0.gives.map(function (x) { return '<div class="es-li" style="align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px"><span>' + esc(x[0]) + '</span><span class="es-meta" style="font-size:12px">' + esc(x[1]) + '</span></span></div>'; }).join('') + '</div>' +
       '<div class="es-card" style="margin-top:18px;background:var(--navy,#0B1F3A);color:#F6F1E7;border-color:#C6A15B"><span class="es-k" style="color:#C6A15B">Devenir partenaire</span>' +
-      '<span style="font-family:\'Cormorant Garamond\',serif;font-size:24px;line-height:1.15">Proposez une attention à nos clients, nous vous présentons à eux.</span>' +
-      '<span style="font-size:14px;line-height:1.55;color:rgba(246,241,231,.82)">Un accueil particulier, une table réservée, un surclassement, une expérience que vous seul pouvez offrir. Nous échangeons ensuite sur la meilleure façon de travailler ensemble.</span>' +
-      '<a class="es-btn" style="align-self:flex-start;background:#C6A15B;color:#0B1F3A;border-color:#C6A15B" target="_blank" rel="noopener" href="' + wa('Bonjour, je représente un établissement et je souhaite devenir partenaire de French Class Prestige.') + '">Échanger avec la Maison</a></div></div>';
+      '<span style="font-family:\'Cormorant Garamond\',serif;font-size:24px;line-height:1.15">Travaillons ensemble, à votre image.</span>' +
+      '<span style="font-size:14px;line-height:1.55;color:rgba(246,241,231,.82)">Nous échangeons sur votre activité et vos clients, puis nous composons ensemble la meilleure façon de travailler : accueil, attentions, facturation.</span>' +
+      '<a class="es-btn" style="align-self:flex-start;background:#C6A15B;color:#0B1F3A;border-color:#C6A15B" target="_blank" rel="noopener" href="' + wa(P0.wa) + '">Échanger avec la Maison</a></div></div>';
     return h;
   }
 
@@ -2746,7 +2830,8 @@
     if (act === 'tbsend') { var aS = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aS) tbSend(aS); return; }
     if (act === 'adrgeo') { S.adrManual = false; askGeo(false); return; }
     if (act === 'adrdest') { S.adrDest = t.dataset.v || ''; S.geoMsg = ''; S.adrManual = true; S.adrNear = false; render(); var r0 = document.querySelector('#fcp-espace .es-adrs'); if (r0) r0.scrollLeft = 0; return; }
-    if (act === 'pdemo-book') { alert(CL.en ? 'Demo: as a partner, your concierge books here for your guests.' : 'Démonstration : en tant que partenaire, votre conciergerie réserve ici pour vos clients.'); return; }
+    if (act === 'pdsec') { S.pdSec = t.dataset.v; render(); return; }
+    if (act === 'pdemo-book') { alert(CL.en ? 'Demo: as a partner, your concierge books here for your guests.' : 'Démonstration : en tant que partenaire, vous lancez ici chaque demande pour vos clients, en quelques secondes.'); return; }
     if (act === 'ci-email') { S.ci = { mode: 'email', val: '' }; render(); return; }
     if (act === 'ci-phone') { S.ci = { mode: 'phone' }; render(); return; }
     if (act === 'ci-cancel') { S.ci = null; render(); return; }
