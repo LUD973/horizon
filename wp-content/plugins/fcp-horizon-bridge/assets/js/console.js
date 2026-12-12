@@ -2563,6 +2563,7 @@
     var people = (S.clients || []).filter(function (c) { return c.type !== 'company'; });
     var q = (D.q || '').toLowerCase();
     var opts = (J.partners || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · partenaire' + (o.perk.on ? ' privilégié' : '')]; })
+      .concat((J.companies || []).filter(function (o) { return !q || o.name.toLowerCase().indexOf(q) >= 0; }).map(function (o) { return ['o:' + o.id, o.name + ' · entreprise']; }))
       .concat(people.filter(function (c) { return !q || (c.name + ' ' + (c.email || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (c) { return ['c:' + c.id, c.name + (c.email ? ' · ' + c.email : '')]; }));
     h += '<div class="fcpc-atnew" style="margin-bottom:18px"><div class="fcpc-grid">' +
       '<label class="fcpc-f"><span>Prénom de l’invité</span><input type="text" id="inv-first" value="' + esc(D.first || '') + '"></label>' +

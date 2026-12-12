@@ -58,14 +58,18 @@ final class InvitationDesk
             }
         }
         $partners = [];
+        $companies = [];
         try {
+            foreach ($db->select('organizations', ['kind' => 'eq.company', 'select' => 'id,name', 'order' => 'name.asc', 'limit' => '500']) as $o) {
+                $companies[] = ['id' => (string) $o['id'], 'name' => (string) $o['name']];
+            }
             foreach ($db->select('organizations', ['kind' => 'eq.partner', 'select' => 'id,name', 'order' => 'name.asc', 'limit' => '300']) as $o) {
                 $partners[] = ['id' => (string) $o['id'], 'name' => (string) $o['name'], 'perk' => Perks::config((string) $o['id']), 'month' => Perks::grantedThisMonth((string) $o['id'])];
             }
         } catch (\Throwable $e) {
             Logger::error('Partenaires illisibles (invitations)', ['error' => $e->getMessage()]);
         }
-        return $this->out(['ok' => true, 'invites' => $items, 'partners' => $partners, 'payers' => Perks::PAYERS,
+        return $this->out(['ok' => true, 'invites' => $items, 'partners' => $partners, 'companies' => $companies, 'payers' => Perks::PAYERS,
             'log' => array_slice(Perks::log(), 0, 50), 'manager' => current_user_can(Roles::MANAGE), 'ttl' => Invitations::TTL_DAYS], 200);
     }
 
@@ -99,7 +103,8 @@ final class InvitationDesk
     }
 
     /**
-     * « c:<contact> » (un client) ou « o:<organisation partenaire> » (au nom du partenaire, par son premier membre).
+     * « c:<contact> » (un particulier) ou « o:<organisation> » : un partenaire ou une entreprise cliente,
+     * au nom de la société, par son premier membre actif.
      *
      * @return array{code:string,label:string,contact:string,org:string}|null
      */
@@ -116,7 +121,7 @@ final class InvitationDesk
                 return ['code' => Recommendation::codeFor($m[1]), 'label' => Recommendation::fullName($c), 'contact' => $m[1], 'org' => ''];
             }
             if (preg_match('/^o:([0-9a-f-]{36})$/', $by, $m)) {
-                $o = $db->select('organizations', ['id' => 'eq.' . $m[1], 'kind' => 'eq.partner', 'select' => 'id,name', 'limit' => '1']);
+                $o = $db->select('organizations', ['id' => 'eq.' . $m[1], 'kind' => 'in.(partner,company)', 'select' => 'id,name', 'limit' => '1']);
                 $mem = $db->select('account_members', ['organization_id' => 'eq.' . $m[1], 'status' => 'eq.active', 'select' => 'contact_id', 'order' => 'created_at.asc', 'limit' => '1']);
                 if ($o === [] || $mem === []) {
                     return null;
