@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.28] — Pas de publicité sur le site de la Maison
+
+- Code AdSense de Site Kit bloqué (filtre prévu par Site Kit) : 630 Ko de moins par page, plus d'emplacement publicitaire vide. Réautorisable par l'option fcp_adsense_allowed.
+
 ## [plugin 0.66.27] — Pages servies par le plugin : réponse 200
 
 - /carnet-exemple/, /flotte/ et la console répondaient avec un statut HTTP 404 (contenu affiché, mais vu comme une erreur par les outils et les moteurs) : statut 200 forcé.
