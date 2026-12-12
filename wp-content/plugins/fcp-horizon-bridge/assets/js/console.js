@@ -2575,11 +2575,17 @@
       '<div class="fcpc-grid"><label class="fcpc-f"><span>Recommandé par · rechercher</span><input type="search" id="inv-q" value="' + esc(D.q || '') + '" placeholder="Nom, e-mail, partenaire"></label>' +
       '<label class="fcpc-f"><span>Recommandé par</span><select id="inv-by"><option value="">' + (q && !opts.length ? 'Aucun résultat pour « ' + esc(D.q) + ' »' : 'Choisir…') + '</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (D.by === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label></div>' +
       '<label class="fcpc-f"><span>Note pour l’équipe (facultatif, jamais vue par l’invité)</span><input type="text" id="inv-note" value="' + esc(D.note || '') + '" placeholder="Ami proche de M. Lambert, accueil soigné"></label>' +
+      '<div style="border-top:1px solid var(--line);margin:14px 0 4px;padding-top:12px"><b>Ce que la Maison réserve à l’invité</b><p class="fcpc-note" style="margin:2px 0 8px">Affiché sur son invitation, et appliqué à son compte dès son inscription.</p></div>' +
+      '<div class="fcpc-grid"><label class="fcpc-f"><span>Statut à l’arrivée</span><select id="inv-tier"><option value="">Client</option>' + (J.tiers || []).filter(function (x) { return x.id !== 'standard' && (!x.manager || J.manager); }).map(function (x) { return '<option value="' + x.id + '"' + (D.tier === x.id ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fcpc-f"><span>Attentions jusqu’au (facultatif)</span><input type="date" id="inv-until" value="' + esc(D.until || '') + '"></label></div>' +
+      '<div class="fcpc-f"><span>Attentions offertes</span><div style="display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:4px">' + Object.keys(J.options || {}).map(function (k) { return '<label class="fcpc-ck"><input type="checkbox" data-invopt="' + k + '"' + ((D.options || []).indexOf(k) >= 0 ? ' checked' : '') + '> ' + esc(J.options[k]) + '</label>'; }).join('') + '</div></div>' +
+      '<label class="fcpc-f"><span>Mot d’accueil personnel (lu par l’invité, facultatif)</span><textarea id="inv-welcome" rows="2" maxlength="280" placeholder="Romaric nous a beaucoup parlé de vous. Nous serons heureux de vous accueillir à Paris.">' + esc(D.welcome || '') + '</textarea></label>' +
       '<div class="fcpc-atbar"><button class="fcpc-btn gold" data-act="inv-create">Préparer l’invitation</button></div></div>';
     var L = J.invites || [];
     h += L.length ? '<table class="fcpc-table"><thead><tr><th>Invité</th><th>Recommandé par</th><th>État</th><th>Valable jusqu’au</th><th></th></tr></thead><tbody>' + L.map(function (i) {
       var st = INV_ST[i.status] || ['', ''], live = ['prepared', 'sent', 'opened'].indexOf(i.status) >= 0;
-      return '<tr><td><b>' + esc(i.first + ' ' + i.last) + '</b>' + (i.note ? '<br><span class="fcpc-note" style="margin:0">' + esc(i.note) + '</span>' : '') + '</td><td>' + esc(i.by) + '</td>' +
+      var res = [i.tier ? (((J.tiers || []).filter(function (x) { return x.id === i.tier; })[0] || {}).label || i.tier) : ''].concat((i.options || []).map(function (o) { return (J.options || {})[o] || o; })).filter(Boolean);
+      return '<tr><td><b>' + esc(i.first + ' ' + i.last) + '</b>' + (res.length ? '<br><span class="fcpc-note" style="margin:0;color:var(--gold2)">' + esc(res.join(' · ')) + (i.until ? ' · jusqu’au ' + esc(i.until) : '') + '</span>' : '') + (i.note ? '<br><span class="fcpc-note" style="margin:0">' + esc(i.note) + '</span>' : '') + '</td><td>' + esc(i.by) + '</td>' +
         '<td><span class="fcpc-tag ' + st[1] + '">' + st[0] + '</span>' + (i.joined ? '<br><span class="fcpc-note" style="margin:0">le ' + esc(i.joined) + '</span>' : '') + '</td><td>' + (live ? esc(i.expires) : '—') + '</td>' +
         '<td style="white-space:nowrap">' + (live ? '<button class="fcpc-btn sm gold" data-inv-wa="' + esc(i.id) + '">Confier à ' + esc(i.by_first || 'la personne') + '</button> <button class="fcpc-btn sm" data-copy="' + esc(i.link) + '">Copier le lien</button> <button class="fcpc-btn sm" data-inv-do="cancel" data-id="' + esc(i.id) + '">Annuler</button>' : '') +
         (i.status === 'expired' || i.status === 'cancelled' ? '<button class="fcpc-btn sm" data-inv-do="renew" data-id="' + esc(i.id) + '">Renouveler</button>' : '') + '</td></tr>';
@@ -2603,7 +2609,8 @@
     if (a === 'inv-open') { S.invOn = true; S.inv = null; renderInvites(); if (!S.clients) loadClients(); invLoad(); return true; }
     if (a === 'inv-back') { S.invOn = false; renderClients(); return true; }
     if (a === 'inv-create') {
-      var b = { action: 'create', first: val('first'), last: val('last'), lang: val('lang'), by: val('by'), note: val('note') };
+      var b = { action: 'create', first: val('first'), last: val('last'), lang: val('lang'), by: val('by'), note: val('note'), tier: val('tier'), until: val('until'), welcome: val('welcome'),
+        options: Array.prototype.map.call(document.querySelectorAll('[data-invopt]:checked'), function (x) { return x.getAttribute('data-invopt'); }) };
       S.invDraft = Object.assign({}, S.invDraft, b);
       if (b.first.length < 2) { toast('Indiquez le prénom de l’invité.'); return true; }
       if (!b.by) { toast('Choisissez la personne qui recommande.'); return true; }
@@ -3010,7 +3017,9 @@
   });
   root.addEventListener('input', function (e) {
     if (e.target.id === 'inv-q') {
-      var keep = { first: (document.getElementById('inv-first') || {}).value, last: (document.getElementById('inv-last') || {}).value, lang: (document.getElementById('inv-lang') || {}).value, note: (document.getElementById('inv-note') || {}).value, by: '' };
+      var gv = function (k) { return (document.getElementById('inv-' + k) || {}).value; };
+      var keep = { first: gv('first'), last: gv('last'), lang: gv('lang'), note: gv('note'), tier: gv('tier'), until: gv('until'), welcome: gv('welcome'), by: '',
+        options: Array.prototype.map.call(document.querySelectorAll('[data-invopt]:checked'), function (x) { return x.getAttribute('data-invopt'); }) };
       S.invDraft = Object.assign({}, S.invDraft, keep, { q: e.target.value }); clearTimeout(S.invT);
       S.invT = setTimeout(function () { renderInvites(); var q = document.getElementById('inv-q'); if (q) { q.focus(); var n = q.value.length; try { q.setSelectionRange(n, n); } catch (x) {} } }, 200); return;
     }

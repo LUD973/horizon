@@ -70,7 +70,9 @@ final class InvitationDesk
             Logger::error('Partenaires illisibles (invitations)', ['error' => $e->getMessage()]);
         }
         return $this->out(['ok' => true, 'invites' => $items, 'partners' => $partners, 'companies' => $companies, 'payers' => Perks::PAYERS,
-            'log' => array_slice(Perks::log(), 0, 50), 'manager' => current_user_can(Roles::MANAGE), 'ttl' => Invitations::TTL_DAYS], 200);
+            'log' => array_slice(Perks::log(), 0, 50), 'manager' => current_user_can(Roles::MANAGE), 'ttl' => Invitations::TTL_DAYS,
+            'tiers' => array_map(static fn (string $k, array $t): array => ['id' => $k, 'label' => $t[0], 'manager' => $t[2]], array_keys(\FCP\Horizon\Domain\ClientTier::TIERS), \FCP\Horizon\Domain\ClientTier::TIERS),
+            'options' => \FCP\Horizon\Domain\ClientProfile::OPTIONS], 200);
     }
 
     public function act(WP_REST_Request $r): WP_REST_Response
@@ -83,8 +85,14 @@ final class InvitationDesk
                 return $this->out(['ok' => false, 'message' => 'Choisissez la personne ou le partenaire qui recommande.'], 422);
             }
             $u = wp_get_current_user();
+            $tier = (string) $r->get_param('tier');
+            // Un statut de membership (Silver, Gold, Signature) se décide par le gérant.
+            if (isset(\FCP\Horizon\Domain\ClientTier::TIERS[$tier]) && \FCP\Horizon\Domain\ClientTier::TIERS[$tier][2] && !current_user_can(Roles::MANAGE)) {
+                $tier = '';
+            }
             $inv = Invitations::create([
                 'first' => $r->get_param('first'), 'last' => $r->get_param('last'), 'lang' => $r->get_param('lang'), 'note' => $r->get_param('note'),
+                'tier' => $tier, 'options' => $r->get_param('options'), 'until' => $r->get_param('until'), 'welcome' => $r->get_param('welcome'),
                 'author' => $u->display_name ?? '',
             ], $who);
             if (is_string($inv)) {

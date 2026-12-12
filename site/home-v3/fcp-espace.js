@@ -670,10 +670,14 @@
     var who = REF.company ? REF.name + (CL.en ? ' of ' : ', de ') + REF.company : REF.name;
     var perk = REF.perk ? '<p style="margin:0;text-align:center;font-family:Georgia,serif;font-size:17px;color:var(--gold-t)">' + esc(REF.perk) + '</p>' : '';
     if (REF.guest) {
-      var g = REF.guest.first;
+      var g = REF.guest.first, G = REF.guest, res = (G.status ? [CL.en ? 'Your status: ' + G.status : 'Votre statut : ' + G.status] : []).concat(G.perks || []);
+      var resH = res.length ? '<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px"><span class="es-k8" style="text-align:center">' + (CL.en ? 'What the Maison has reserved for you' : 'Ce que la Maison vous réserve') + '</span>' +
+        res.map(function (x) { return '<span style="display:flex;gap:10px;align-items:baseline;font-size:15px"><span style="width:6px;height:6px;border-radius:50%;background:#C6A15B;flex:none;transform:translateY(-2px)"></span>' + esc(x) + '</span>'; }).join('') +
+        (G.until ? '<span class="es-note" style="margin:0;font-size:12px">' + (CL.en ? 'Until ' : 'Jusqu’au ') + esc(G.until) + '</span>' : '') + '</div>' : '';
+      var wel = G.welcome ? '<p style="margin:0;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:17px;line-height:1.45">« ' + esc(G.welcome) + ' »</p>' : '';
       return '<div class="es-card" style="gap:14px">' + inviteCard(REF.name, REF.company) +
         '<span class="es-serif" style="text-align:center">' + (CL.en ? 'Welcome, ' + esc(g) + '.' : 'Bienvenue, ' + esc(g) + '.') + '</span>' +
-        '<p class="es-note" style="margin:0;text-align:center">' + (CL.en ? esc(who) + ' has asked the Maison to welcome you. Your invitation is ready in your name: add your e-mail and phone, and your space opens.' : esc(who) + ' a demandé à la Maison de vous accueillir. Votre invitation est prête à votre nom : ajoutez votre e-mail et votre téléphone, et votre espace s’ouvre.') + '</p>' + perk + '</div>';
+        '<p class="es-note" style="margin:0;text-align:center">' + (CL.en ? esc(who) + ' has asked the Maison to welcome you. Your invitation is ready in your name: add your e-mail and phone, and your space opens.' : esc(who) + ' a demandé à la Maison de vous accueillir. Votre invitation est prête à votre nom : ajoutez votre e-mail et votre téléphone, et votre espace s’ouvre.') + '</p>' + wel + perk + resH + '</div>';
     }
     if (perk) return '<div class="es-card" style="gap:14px">' + inviteCard(REF.name, REF.company) + perk + '</div>';
     return '<div class="es-card" style="gap:14px">' + inviteCard(REF.name, REF.company) +
@@ -2460,7 +2464,7 @@
         render();
         if (REF && !REF.name && REF.inv) api('invitation?inv=' + REF.inv).then(function (r) {
           if (r.ok && r.name) {
-            REF.name = r.name; REF.company = r.company || ''; REF.perk = r.perk || ''; REF.guest = { first: r.first, last: r.last };
+            REF.name = r.name; REF.company = r.company || ''; REF.perk = r.perk || ''; REF.guest = { first: r.first, last: r.last, status: r.status || '', perks: r.perks || [], until: r.until || '', welcome: r.welcome || '' };
             if (S.view === 'signup' || REF.fresh) { S.view = 'signup'; S.su = Object.assign({ first_name: r.first, last_name: r.last }, S.su || {}); }
             render();
           } else { REF.inv = ''; api('referrer?de=' + REF.code + '&locale=' + (CL.en ? 'en' : 'fr')).then(function (k) { if (k.ok && k.name) { REF.name = k.name; REF.company = k.company || ''; REF.perk = k.perk || ''; render(); } }); }

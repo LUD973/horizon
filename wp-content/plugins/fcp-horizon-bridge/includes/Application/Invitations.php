@@ -92,11 +92,31 @@ final class Invitations
             'code' => (string) $who['code'], 'by' => mb_substr((string) $who['label'], 0, 120), 'by_contact' => (string) ($who['contact'] ?? ''), 'by_org' => (string) ($who['org'] ?? ''),
             'created' => wp_date('Y-m-d'), 'expires' => wp_date('Y-m-d', time() + self::TTL_DAYS * DAY_IN_SECONDS),
             'sent' => '', 'opened' => '', 'contact' => '', 'joined' => '', 'cancelled' => '', 'author' => mb_substr((string) ($in['author'] ?? ''), 0, 60),
-        ];
+        ] + self::reserved($in);
         $list[] = $inv;
         self::save($list);
         $inv['status'] = 'prepared';
         return $inv;
+    }
+
+    /**
+     * Ce que la Maison réserve à l'invité, appliqué à son compte dès son inscription : statut, attentions
+     * (avec une date de fin facultative) et un mot d'accueil personnel qu'il lit sur son invitation.
+     *
+     * @param array<string,mixed> $in
+     * @return array{tier:string,options:array<int,string>,until:string,welcome:string}
+     */
+    public static function reserved(array $in): array
+    {
+        $tier = (string) ($in['tier'] ?? '');
+        $opts = array_values(array_intersect(array_map('strval', is_array($in['options'] ?? null) ? $in['options'] : []), array_keys(\FCP\Horizon\Domain\ClientProfile::OPTIONS)));
+        $until = (string) ($in['until'] ?? '');
+        return [
+            'tier'    => isset(\FCP\Horizon\Domain\ClientTier::TIERS[$tier]) && $tier !== 'standard' ? $tier : '',
+            'options' => $opts,
+            'until'   => preg_match('/^\d{4}-\d{2}-\d{2}$/', $until) ? $until : '',
+            'welcome' => trim(mb_substr(wp_strip_all_tags((string) ($in['welcome'] ?? '')), 0, 280)),
+        ];
     }
 
     /** @return array<string,mixed>|null */

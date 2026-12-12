@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.20] — Invitations : ce que la Maison réserve à l'invité
+
+- Console › Clients › Invitations : statut à l'arrivée (Client habitué, VIP ; Silver, Gold, Signature par le gérant), attentions offertes (Greeter, attente prolongée, chauffeur préféré, attention à bord…), date de fin facultative et mot d'accueil personnel.
+- L'invité les lit sur son invitation (« Ce que la Maison vous réserve ») ; tout s'applique à son compte dès son inscription (statut, attentions, historique de la fiche avec la note interne).
+
 ## [plugin 0.66.19] — Invitations : les membres des comptes entreprise peuvent recommander
 
 - Correctif : la recherche « Recommandé par » écartait les personnes enregistrées comme membres d'un compte entreprise (ex. client VIP rattaché à sa société). Toute personne inscrite peut désormais recommander, en son nom propre.

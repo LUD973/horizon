@@ -238,11 +238,7 @@ final class PortalController
                 if ($inv !== null && $who !== null && $inv['code'] === strtolower($deCode)) {
                     \FCP\Horizon\Application\Invitations::join($inv['id'], $id);
                     Logger::info('Invitation nominative utilisée', ['invitation' => $inv['id']]);
-                    if ($inv['note'] !== '') {
-                        $prof = \FCP\Horizon\Console\ClientDesk::read('c', $id);
-                        $prof = \FCP\Horizon\Domain\ClientProfile::log($prof, 'Invitation préparée par la Maison : ' . $inv['note'], 'Console', wp_date('Y-m-d'));
-                        update_option(\FCP\Horizon\Domain\ClientProfile::key('c', $id), $prof, false);
-                    }
+                    $this->applyReserved($id, $inv);
                 }
                 // Venu de lui-même : la lettre de bienvenue part après sa première connexion (adresse prouvée).
                 update_option('fcp_welcome_' . md5($id), ['lang' => $locale, 'company' => $company], false);
@@ -375,6 +371,37 @@ final class PortalController
         return new WP_REST_Response(['ok' => true, 'name' => $w['person'], 'company' => $w['company'], 'perk' => self::perkOffer($w, $en)], 200);
     }
 
+    /**
+     * Ce que la Maison avait réservé à l'invité (statut, attentions, date de fin, note interne) s'applique
+     * à son compte dès sa création. @param array<string,mixed> $inv
+     */
+    private function applyReserved(string $contactId, array $inv): void
+    {
+        try {
+            $tier = (string) ($inv['tier'] ?? '');
+            if ($tier !== '') {
+                (new \FCP\Horizon\Data\SupabaseClient($this->config))->update('contacts', ['id' => 'eq.' . $contactId], ['client_tier' => $tier]);
+            }
+            $prof = \FCP\Horizon\Console\ClientDesk::read('c', $contactId);
+            foreach ((array) ($inv['options'] ?? []) as $o) {
+                $prof['options'][(string) $o] = true;
+            }
+            if ((string) ($inv['until'] ?? '') !== '') {
+                $prof['until'] = (string) $inv['until'];
+            }
+            $lines = array_filter([
+                'Invitation préparée par la Maison, de la part de ' . $inv['by'],
+                $tier !== '' ? 'Statut à l’arrivée : ' . (\FCP\Horizon\Domain\ClientTier::TIERS[$tier][0] ?? $tier) : '',
+                $inv['options'] ? 'Attentions : ' . implode(', ', array_map(static fn ($o) => \FCP\Horizon\Domain\ClientProfile::OPTIONS[$o] ?? $o, (array) $inv['options'])) : '',
+                (string) ($inv['note'] ?? '') !== '' ? 'Note : ' . $inv['note'] : '',
+            ]);
+            $prof = \FCP\Horizon\Domain\ClientProfile::log($prof, implode(' · ', $lines), 'Console', wp_date('Y-m-d'));
+            update_option(\FCP\Horizon\Domain\ClientProfile::key('c', $contactId), $prof, false);
+        } catch (\Throwable $e) {
+            Logger::error('Invitation : préparation non appliquée', ['error' => $e->getMessage()]);
+        }
+    }
+
     /** Geste du partenaire privilégié annoncé au proche (avant son inscription). @param array<string,mixed> $w */
     private static function perkOffer(array $w, bool $en): string
     {
@@ -408,8 +435,15 @@ final class PortalController
             return $this->noStore(new WP_REST_Response(['ok' => false], 200));
         }
         \FCP\Horizon\Application\Invitations::markOpened($inv['id']);
+        $en = $inv['lang'] === 'en';
+        $tier = (string) ($inv['tier'] ?? '');
+        $label = $tier !== '' ? (string) (\FCP\Horizon\Domain\ClientTier::TIERS[$tier][0] ?? '') : '';
+        $perks = \FCP\Horizon\Domain\ClientProfile::clientPerks(['options' => array_fill_keys((array) ($inv['options'] ?? []), true)], $en);
         return $this->noStore(new WP_REST_Response(['ok' => true, 'first' => $inv['first'], 'last' => $inv['last'], 'lang' => $inv['lang'],
-            'name' => $w['person'], 'company' => $w['company'], 'perk' => self::perkOffer($w, $inv['lang'] === 'en')], 200));
+            'name' => $w['person'], 'company' => $w['company'], 'perk' => self::perkOffer($w, $en),
+            'status' => $label !== '' && $en ? str_replace(['Membre ', 'Black', 'Client habitué'], ['', 'Signature', 'Regular guest'], $label) . (str_starts_with($label, 'Membre') ? ' member' : '') : $label,
+            'perks' => $perks, 'until' => (string) ($inv['until'] ?? '') !== '' ? \FCP\Horizon\Domain\ClientProfile::frDate((string) $inv['until']) : '',
+            'welcome' => (string) ($inv['welcome'] ?? '')], 200));
     }
 
     /** Première connexion d'un client venu de lui-même : lettre de bienvenue de la Maison, une seule fois. */
