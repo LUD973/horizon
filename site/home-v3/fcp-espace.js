@@ -623,7 +623,9 @@
     try { new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (x) { if (x.nodeType === 1) trDom(x); else if (x.nodeType === 3 && x.parentNode) { var v = tr(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; } }); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   }
 
-  var S = { view: 'loading', me: null, account: 'perso', sec: 'home', tab: 'up', trips: null, role: '', email: '', err: '', busy: false,
+  /* Aperçu public de l'espace partenaire (/mon-espace/?apercu=partenaires) : consultable sans compte, depuis la page Partenaires. */
+  var PREVIEW = /[?&]apercu=partenaires\b/.test(location.search);
+  var S = { view: 'loading', me: null, account: 'perso', sec: PREVIEW ? 'pdemo' : 'home', tab: 'up', trips: null, role: '', email: '', err: '', busy: false,
     prefs: null, dates: [], choices: null, prefsDirty: false, prefsMsg: '', pj: null, pjErr: {}, pjMsg: '', pjDone: '' };
   var root;
 
@@ -1595,7 +1597,7 @@
   }
   function secPdemo() {
     var P0 = PD.filter(function (x) { return x.id === S.pdSec; })[0] || PD[0];
-    var h = '<div class="es-pg">' + '<button type="button" class="es-back" data-sec="home">‹ Mon voyage</button>' +
+    var h = '<div class="es-pg">' + (PREVIEW && S.view !== 'dash' ? '<a class="es-back" href="/partenaires/">‹ Partenaires</a>' : '<button type="button" class="es-back" data-sec="home">‹ Mon voyage</button>') +
       '<div class="es-demo">Démonstration · toutes les données de cet écran sont fictives</div>' +
       '<span class="es-k8" style="margin:0">Espace partenaire</span><p class="es-note" style="margin:4px 0 10px">Choisissez votre activité : voici comment votre établissement travaillerait avec la Maison.</p>' +
       '<div class="es-pd-secs" role="tablist" aria-label="Secteur d’activité">' + PD.map(function (x) {
@@ -2487,6 +2489,9 @@
       }
       body = '<div class="es-app">' + body + '</div>';
       if (S.me && S.me.letter && !S.letterDone) body += letterHtml(S.me.letter);
+    } else if (PREVIEW && S.view !== 'verify') {
+      if (S.sec !== 'adr') S.sec = 'pdemo';
+      body = '<div class="es-app es-preview">' + (S.sec === 'adr' ? secAdr() : secPdemo()) + '</div>';
     } else if (S.view === 'loading' || S.view === 'verify') {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>' + (S.view === 'verify' ? 'Connexion…' : 'Un instant.') + '</h1></div>';
       body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>' : '';
@@ -2741,6 +2746,7 @@
     if (t.dataset.teamwho != null && t.hasAttribute('data-teamwho')) { S.teamWho = t.dataset.teamwho; render(); return; }
     if (t.dataset.sec === 'book' && t.dataset.newbk) { S.bk = newBk(); if (t.dataset.for) S.bk.traveller = t.dataset.for; if (t.dataset.mode) S.bk.mode = t.dataset.mode; S.bkQ = null; S.bkDone = ''; S.bkErr = {}; S.bkMsg = ''; if (homeAddr() && S.bk.mode !== 'tour') { S.bk.origin = homeAddr(); setTimeout(function () { geocode('origin'); }, 0); } }
     if (t.dataset.acct) { S.account = t.dataset.acct; S.tab = 'up'; try { localStorage.setItem('fcp_espace_acct', S.account); } catch (x) {} loadTrips(); loadTeam(); loadProgs(); return; }
+    if (t.dataset.sec && PREVIEW && S.view !== 'dash') { S.sec = t.dataset.sec === 'adr' ? 'adr' : 'pdemo'; render(); try { window.scrollTo(0, 0); } catch (x) {} return; }
     if (t.dataset.sec) { if (t.dataset.sec !== 'adr' && t.dataset.sec !== 'pdemo') S.adrFromDemo = false; if (t.dataset.sec !== 'book' || t.dataset.newbk) S.bkVoice = null; if (t.dataset.sec !== 'projects') S.pjVoice = ''; S.sec = t.dataset.sec; if (t.dataset.tab) S.tab = t.dataset.tab; S.prefsMsg = ''; if (t.dataset.new && !S.pj) S.pj = { kind: 'voyage', travellers: '2' }; S.pjDone = t.dataset.new ? '' : S.pjDone; render(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {} return; }
     if (t.dataset.tab) { set({ tab: t.dataset.tab }); return; }
     if (t.dataset.kind) { S.pj.kind = t.dataset.kind; render(); return; }
