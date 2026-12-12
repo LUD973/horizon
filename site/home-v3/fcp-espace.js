@@ -2369,7 +2369,7 @@
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
-        if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
+        if (S.sec === 'home') body = headHome() + '<div class="es-body">' + invOwnNotice() + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
         else if (S.sec === 'trips') body = secTrips();
         else if (S.sec === 'msg') body = secMsg();
         else if (S.sec === 'bill') body = secBill();
@@ -2467,6 +2467,14 @@
       var p = j.prefs || {}; if (Array.isArray(p)) p = {};
       set({ prefs: p, dates: j.dates || [], choices: j.choices || null, envOpts: j.envies || null, prefsDirty: false });
     }).catch(function () {});
+  }
+  /* Lien d'invitation ouvert alors qu'on est déjà connecté (souvent : la personne qui recommande teste son lien). */
+  function invOwnNotice() {
+    if (!REF || !REF.fresh || !REF.inv || S.invOwnHide) return '';
+    var en = CL.en;
+    return '<div class="es-card" style="gap:10px;border-color:var(--gold)"><span class="es-serif" style="font-size:20px">' + (en ? 'This invitation is meant for someone else' : 'Cette invitation est destinée à un proche') + '</span>' +
+      '<p class="es-note" style="margin:0">' + (en ? 'You are signed in to your own space, so the invitation does not open here. To see it as your guest will, open the link in a private window, or sign out.' : 'Vous êtes connecté à votre propre espace : l’invitation ne s’ouvre donc pas ici. Pour la voir comme votre invité, ouvrez le lien dans une fenêtre de navigation privée, ou déconnectez-vous.') + '</p>' +
+      '<div class="es-row" style="justify-content:flex-start;gap:10px"><button type="button" class="es-btn" data-act="inv-own-out">' + (en ? 'Sign out and view it' : 'Me déconnecter et la voir') + '</button><button type="button" class="es-btn ghost" data-act="inv-own-hide">' + (en ? 'Close' : 'Fermer') + '</button></div></div>';
   }
   function loadMe() {
     return api('me').then(function (j) {
@@ -2724,6 +2732,8 @@
       }).catch(function () { set({ busy: false, delErr: 'Connexion interrompue. Réessayez.' }); });
       return;
     }
+    if (act === 'inv-own-hide') { S.invOwnHide = true; render(); return; }
+    if (act === 'inv-own-out') { var u = location.pathname + '?de=' + REF.code + '&inv=' + REF.inv; api('logout', { method: 'POST', body: {} }).then(function () { location.href = u; }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }
     if (act === 'pjcancel') { set({ pj: null, pjErr: {}, pjMsg: '' }); return; }
