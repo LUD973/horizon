@@ -399,6 +399,8 @@ final class PortalController
         }
         \FCP\Horizon\Application\Invitations::markSent($inv['id']);
         Logger::info('Invitation préparée par un Ambassadeur', ['invitation' => $inv['id']]);
+        \FCP\Horizon\Application\ReferralNotice::internal($inv['by'] . ' (Ambassadeur) a invité ' . trim($inv['first'] . ' ' . $inv['last']),
+            $inv['by'] . ', Ambassadeur de la Maison, vient d’envoyer une invitation à ' . trim($inv['first'] . ' ' . $inv['last']) . ".\nDès son inscription, vous serez prévenu ; son statut et ses attentions se règlent alors sur sa fiche client.\n" . home_url('/console/'));
         return $this->noStore(new WP_REST_Response(['ok' => true, 'url' => \FCP\Horizon\Application\Invitations::link($inv), 'first' => $inv['first']], 200));
     }
 

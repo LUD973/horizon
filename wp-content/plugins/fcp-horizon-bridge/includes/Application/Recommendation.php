@@ -163,6 +163,10 @@ final class Recommendation
             && \FCP\Horizon\Domain\WelcomeOffers::grant($guestId, $link['offers'], $name, $code) > 0) {
             \FCP\Horizon\Domain\WelcomeOffers::count($code);
         }
+        // La Maison et la personne qui a recommandé sont prévenues (une seule fois : ce lien n'est enregistré qu'à l'arrivée).
+        if (!in_array($guestId, array_column(self::guests($code), 'id'), true) && ($who['driver'] ?? '') === '') {
+            ReferralNotice::joined($guestId, $who, $name);
+        }
         $k = 'fcp_refs_' . strtolower($code);
         $list = get_option($k, []);
         $list = is_array($list) ? $list : [];

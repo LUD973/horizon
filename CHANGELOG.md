@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.22] — Recommandations : être prévenu
+
+- La Maison reçoit un e-mail quand un Ambassadeur envoie une invitation, et quand un proche recommandé rejoint la Maison (quel que soit le lien : client, Ambassadeur, partenaire, entreprise).
+- La personne qui a recommandé reçoit une courte lettre : « Carine a rejoint la Maison… Merci de votre confiance. » (prénom de l'invité seulement).
+- L'invité reçoit toujours la lettre de bienvenue qui nomme et remercie la personne qui l'a recommandé.
+
 ## [plugin 0.66.21] — Offres de bienvenue (surclassements) et Ambassadeurs de la Maison
 
 - **Offres de bienvenue** (Console › Clients › Invitations, gérant) : catalogue de surclassements (gamme réservée → gamme envoyée, nombre de courses librement réglable, trajets aéroports CDG/Orly ↔ Paris ou tous, validité). Texte composé seul : « Offre de bienvenue · Avec les compliments de … : votre première course aéroport surclassée, du Confort à la Business ». Jamais de prix ni de code. Catalogue de départ : Touriste (Confort → Business, 1 course), Famille (Business → Van), Dirigeant (Confort → Business, 3 courses).
