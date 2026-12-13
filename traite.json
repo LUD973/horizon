@@ -1,4 +1,4 @@
 {
-  "veilleur-arrete": "2026-12-13T01:25:00Z",
-  "veilleur-arrete-cause": "horaire GitHub jamais déclenché (0 exécution planifiée) ; dernier état 2026-12-12T19:18Z"
+  "veilleur-arrete": "2026-12-13T12:25:00Z",
+  "veilleur-arrete-cause": "horaire GitHub (cron '17 * * * *') : une seule exécution planifiée en 17 h (05:15Z) ; dernier état 2026-12-13T05:17Z"
 }
