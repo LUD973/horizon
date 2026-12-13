@@ -391,6 +391,15 @@
     '#fcp-espace .es-clk.on{color:var(--gold-t);border-bottom-color:var(--gold-t)}',
     '#fcp-espace .es-clk:hover{color:var(--gold-t)}',
     '#fcp-espace .es-clk[data-cardaddopen]{color:var(--gold-t)}',
+    '#fcp-espace .es-cadd{display:flex;flex-direction:column;gap:10px;margin:0 8px}',
+    '#fcp-espace .es-cadd-q{font-family:"Cormorant Garamond",serif;font-size:20px}',
+    '#fcp-espace .es-cadd-c{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+    '#fcp-espace .es-cadd-b{position:relative;display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 30px 14px 14px;min-height:76px;border:1px solid rgba(11,31,58,.25);border-radius:8px;background:#fff;font:inherit;color:inherit;cursor:pointer}',
+    '#fcp-espace .es-cadd-b:hover,#fcp-espace .es-cadd-b:focus-visible{border-color:#C6A15B;box-shadow:0 0 0 1px #C6A15B}',
+    '#fcp-espace .es-cadd-b b{font-weight:500;font-size:15px}',
+    '#fcp-espace .es-cadd-b small{font-size:12px;color:rgba(11,31,58,.6);line-height:1.35}',
+    '#fcp-espace .es-cadd-b span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--gold-t);font-size:18px}',
+    '#fcp-espace .es-cadd-b[disabled]{opacity:.5}',
     '#fcp-espace .es-dtabs button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:22px;background:#fff;font:inherit;font-size:13px;color:inherit;cursor:pointer}',
     '#fcp-espace .es-dtabs button[aria-selected="true"]{background:#0B1F3A;border-color:#0B1F3A;color:#F6F1E7}',
     '#fcp-espace .es-dlist{display:flex;flex-direction:column;gap:10px;padding-bottom:140px}',
@@ -1101,7 +1110,11 @@
     });
     h += '</div>';
     h += S.cardAdd
-      ? '<span class="es-ccl" style="margin:0 8px">' + (en ? 'Add a ' : 'Ajouter une carte ') + lk('data-cardadd="perso"' + (S.cardsBusy ? ' disabled' : ''), en ? 'personal card' : 'personnelle', false) + '<i>' + (en ? 'or' : 'ou') + '</i>' + lk('data-cardadd="pro"' + (S.cardsBusy ? ' disabled' : ''), en ? 'business card' : 'professionnelle', false) + '</span>'
+      ? '<div class="es-cadd"><span class="es-cadd-q">' + (en ? 'Which use is this card for?' : 'Cette carte servira pour :') + '</span><div class="es-cadd-c">' +
+        '<button type="button" class="es-cadd-b" data-cardadd="perso"' + (S.cardsBusy ? ' disabled' : '') + '><b>' + (en ? 'Personal' : 'Personnelle') + '</b><small>' + (en ? 'Your private journeys' : 'Vos trajets et voyages privés') + '</small><span aria-hidden="true">›</span></button>' +
+        '<button type="button" class="es-cadd-b" data-cardadd="pro"' + (S.cardsBusy ? ' disabled' : '') + '><b>' + (en ? 'Business' : 'Professionnelle') + '</b><small>' + (en ? 'Your business trips' : 'Vos déplacements professionnels') + '</small><span aria-hidden="true">›</span></button></div>' +
+        '<span class="es-note" style="margin:0;font-size:12px">' + (S.cardsBusy ? (en ? 'Opening the secure Stripe page…' : 'Ouverture de la page sécurisée Stripe…') : (en ? 'Choose one to continue to the secure Stripe page, where you enter your card.' : 'Choisissez-en une pour continuer vers la page sécurisée Stripe, où vous saisirez votre carte.')) + '</span>' +
+        '<button type="button" class="es-clk" data-cardaddclose style="align-self:flex-start;color:rgba(11,31,58,.6)">' + (en ? 'Cancel' : 'Annuler') + '</button></div>'
       : '<button type="button" class="es-clk" data-cardaddopen style="margin:0 8px;align-self:flex-start">' + (en ? '+ Add a card' : '+ Ajouter une carte') + '</button>';
     if (S.cardsMsg) h += '<p class="es-note" role="status" style="margin:0 8px;font-size:12px;color:var(--gold-t)">' + esc(S.cardsMsg) + '</p>';
     return h + '<span class="es-note" style="margin:0 8px;font-size:12px">' + (en ? 'Kept by Stripe; the Maison never sees the numbers. Your preferred card is suggested at payment.' : 'Conservées par Stripe, la Maison ne voit jamais leurs numéros. Votre carte préférée vous est proposée au paiement.') + '</span></div>';
@@ -2863,11 +2876,12 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-cardopen],[data-cardaddopen],[data-cardadd],[data-carddef],[data-carddel],[data-cardusage],[data-dest],[data-adr],[data-tbformula],[data-tbdate],[data-tbsvc],[data-tbtime],[data-tbocc],[data-tbpick],[data-tbstep],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-cardopen],[data-cardaddopen],[data-cardaddclose],[data-cardadd],[data-carddef],[data-carddel],[data-cardusage],[data-dest],[data-adr],[data-tbformula],[data-tbdate],[data-tbsvc],[data-tbtime],[data-tbocc],[data-tbpick],[data-tbstep],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
     if (t && t.dataset.adr) { S.adrFromDemo = S.sec === 'pdemo' || S.adrFromDemo; S.adrId = t.dataset.adr; S.tb = null; S.sec = 'adr'; render(); window.scrollTo(0, 0); return; }
     if (t.dataset.cardopen) { S.cardOpen = S.cardOpen === t.dataset.cardopen ? '' : t.dataset.cardopen; S.cardsMsg = ''; render(); return; }
     if (t.hasAttribute('data-cardaddopen')) { S.cardAdd = true; S.cardsMsg = ''; render(); return; }
+    if (t.hasAttribute('data-cardaddclose')) { S.cardAdd = false; render(); return; }
     if (t.dataset.cardadd) {
       S.cardsBusy = true; S.cardsMsg = ''; render();
       api('cards', { method: 'POST', body: { action: 'add', usage: t.dataset.cardadd, locale: CL.en ? 'en' : 'fr' } }).then(function (j) { if (j && j.url) { location.href = j.url; return; } S.cardsBusy = false; S.cardsMsg = (j && j.message) || 'Ajout impossible pour le moment.'; render(); }).catch(function () { S.cardsBusy = false; render(); });
