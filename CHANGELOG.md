@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.32] — Les comptes supprimés disparaissent de la console
+
+- Un compte supprimé n'apparaît plus dans la liste des clients, la recherche, les clients à relancer ni les dates à retenir. Sa fiche anonyme reste en base pour la comptabilité des courses passées.
+
 ## [plugin 0.66.31] — Offres de bienvenue : correctif important
 
 - Défaut corrigé : à l'inscription d'un invité, les offres de bienvenue (surclassements) étaient écrasées par le drapeau de la lettre de bienvenue, qui portait le même nom d'enregistrement. Le portefeuille d'offres a désormais son propre nom.

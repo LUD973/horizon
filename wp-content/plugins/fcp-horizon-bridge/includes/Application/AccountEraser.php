@@ -27,6 +27,22 @@ final class AccountEraser
     {
     }
 
+    /** Compte supprimé : la fiche reste pour la comptabilité, mais ne s'affiche plus nulle part. @param array<string,mixed> $c */
+    public static function isErased(array $c): bool
+    {
+        $id = (string) ($c['id'] ?? '');
+        if ($id !== '' && get_option('fcp_erased_' . md5($id)) !== false) {
+            return true;
+        }
+        return ($c['first_name'] ?? '') === 'Compte' && ($c['last_name'] ?? '') === 'supprimé' && (string) ($c['email'] ?? '') === '' && (string) ($c['phone'] ?? '') === '';
+    }
+
+    /** @param array<int,array<string,mixed>> $rows @return array<int,array<string,mixed>> */
+    public static function withoutErased(array $rows): array
+    {
+        return array_values(array_filter($rows, static fn ($c): bool => !is_array($c) || !self::isErased($c)));
+    }
+
     /** Nombre de courses à venir encore ouvertes pour ce client. */
     public function upcoming(string $contactId): int
     {

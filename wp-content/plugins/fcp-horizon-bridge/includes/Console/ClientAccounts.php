@@ -64,7 +64,7 @@ final class ClientAccounts
             $params['or'] = '(' . implode(',', $or) . ')';
         }
         try {
-            $rows = (new SupabaseClient($this->config))->select('contacts', $params);
+            $rows = \FCP\Horizon\Application\AccountEraser::withoutErased((new SupabaseClient($this->config))->select('contacts', $params));
         } catch (\Throwable $e) {
             Logger::error('Clients illisibles', ['error' => $e->getMessage()]);
             return $this->out(['ok' => false, 'message' => 'Liste des clients indisponible.'], 503);

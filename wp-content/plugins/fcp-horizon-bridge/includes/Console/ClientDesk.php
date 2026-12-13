@@ -325,7 +325,7 @@ final class ClientDesk
                     // « Sophie Laurent » : prénom et nom ensemble.
                     $or[] = 'and(first_name.ilike.*' . str_replace(['*', ',', '(', ')', '.'], '', $parts[0]) . '*,last_name.ilike.*' . str_replace(['*', ',', '(', ')', '.'], '', end($parts)) . '*)';
                 }
-                $rows = $db->select('contacts', ['select' => 'id,first_name,last_name,email,type,client_tier', 'or' => '(' . implode(',', $or) . ')', 'limit' => '6']);
+                $rows = \FCP\Horizon\Application\AccountEraser::withoutErased($db->select('contacts', ['select' => 'id,first_name,last_name,email,type,client_tier', 'or' => '(' . implode(',', $or) . ')', 'limit' => '6']));
                 $groups['clients'] = array_map(static fn (array $c): array => [
                     'id' => (string) $c['id'], 'label' => trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? '')) ?: (string) ($c['email'] ?? ''),
                     'sub' => ClientTier::label($c['type'] ?? null, $c['client_tier'] ?? null) . ((string) ($c['email'] ?? '') !== '' ? ' · ' . (string) $c['email'] : ''),
@@ -460,7 +460,7 @@ final class ClientDesk
                 $quietO = array_slice(array_keys(array_filter($ins['o'], static fn ($s) => $s['quiet'])), 0, 6);
                 $names = [];
                 if ($quietC !== []) {
-                    foreach ($db->select('contacts', ['id' => 'in.(' . implode(',', $quietC) . ')', 'select' => 'id,first_name,last_name,client_tier']) as $c) {
+                    foreach (\FCP\Horizon\Application\AccountEraser::withoutErased($db->select('contacts', ['id' => 'in.(' . implode(',', $quietC) . ')', 'select' => 'id,first_name,last_name,client_tier'])) as $c) {
                         $names['c'][(string) $c['id']] = [trim((string) $c['first_name'] . ' ' . (string) $c['last_name']), ClientTier::TIERS[ClientTier::tier($c['client_tier'] ?? null)][0]];
                     }
                 }
@@ -480,7 +480,7 @@ final class ClientDesk
                             'sub' => $names[$g][$id][1] . ' · d’habitude une course tous les ' . $s['every'] . ' jours', 'action' => 'Prendre des nouvelles'];
                     }
                 }
-                $rows = $db->select('contacts', ['select' => 'id,first_name,last_name,important_dates,client_tier', 'important_dates' => 'not.is.null', 'limit' => '1000']);
+                $rows = \FCP\Horizon\Application\AccountEraser::withoutErased($db->select('contacts', ['select' => 'id,first_name,last_name,important_dates,client_tier', 'important_dates' => 'not.is.null', 'limit' => '1000']));
                 foreach ($rows as $c) {
                     $name = trim((string) $c['first_name'] . ' ' . (string) $c['last_name']);
                     $list = ClientPreferences::normalizeDates($c['important_dates'] ?? []);
