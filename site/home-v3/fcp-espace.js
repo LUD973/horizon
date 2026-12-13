@@ -376,10 +376,21 @@
     '#fcp-espace .es-dht h1{margin:0;font-family:"Cormorant Garamond",serif;font-weight:400;font-size:36px;line-height:1;color:#F6F1E7}',
     '#fcp-espace .es-dht>span:last-child{font-size:13px;color:rgba(246,241,231,.85)}',
     '#fcp-espace .es-dtabs{display:flex;gap:6px}',
-    '#fcp-espace .es-card-li{align-items:flex-start;gap:12px;padding-top:16px!important;padding-bottom:16px!important}',
-    '#fcp-espace .es-seg.es-seg-s{margin:4px 0 0;max-width:260px;padding:2px}',
-    '#fcp-espace .es-seg.es-seg-s button{min-height:34px;font-size:12px}',
-    '#fcp-espace .es-ctag{display:inline-block;font-size:10px;letter-spacing:1px;text-transform:uppercase;background:#F3E6C9;color:#0B1F3A;padding:2px 7px;border-radius:9px;vertical-align:middle}',
+    '#fcp-espace .es-cc+.es-cc{border-top:1px solid var(--line)}',
+    '#fcp-espace .es-cch{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:12px 16px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}',
+    '#fcp-espace .es-ccm{flex:0 0 40px;height:26px;border-radius:4px;background:linear-gradient(135deg,#13294B,#0B1F3A);color:#C6A15B;font-size:8px;letter-spacing:1px;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 4px 3px;box-sizing:border-box}',
+    '#fcp-espace .es-cc.off .es-ccm{opacity:.4}',
+    '#fcp-espace .es-cct{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;font-size:15px}',
+    '#fcp-espace .es-ccn{letter-spacing:1px;color:rgba(11,31,58,.75)}',
+    '#fcp-espace .es-cct small{font-size:12px;color:rgba(11,31,58,.55)}',
+    '#fcp-espace .es-ccx{color:var(--gold-t);font-size:18px;width:14px;text-align:center}',
+    '#fcp-espace .es-cco{display:flex;flex-direction:column;gap:8px;padding:0 16px 14px 70px}',
+    '#fcp-espace .es-ccl{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:13px;color:rgba(11,31,58,.6)}',
+    '#fcp-espace .es-ccl i{font-style:normal;color:rgba(11,31,58,.35)}',
+    '#fcp-espace .es-clk{border:0;background:none;padding:4px 0;font:inherit;font-size:13px;color:var(--navy);cursor:pointer;border-bottom:1px solid transparent}',
+    '#fcp-espace .es-clk.on{color:var(--gold-t);border-bottom-color:var(--gold-t)}',
+    '#fcp-espace .es-clk:hover{color:var(--gold-t)}',
+    '#fcp-espace .es-clk[data-cardaddopen]{color:var(--gold-t)}',
     '#fcp-espace .es-dtabs button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:22px;background:#fff;font:inherit;font-size:13px;color:inherit;cursor:pointer}',
     '#fcp-espace .es-dtabs button[aria-selected="true"]{background:#0B1F3A;border-color:#0B1F3A;color:#F6F1E7}',
     '#fcp-espace .es-dlist{display:flex;flex-direction:column;gap:10px;padding-bottom:140px}',
@@ -1059,22 +1070,30 @@
     var en = CL.en, C = S.cards;
     if (!C) { cardsLoad(); return ''; }
     if (!C.enabled) return '';
-    var list = C.cards || [], U = { perso: en ? 'Personal' : 'Personnel', pro: en ? 'Business' : 'Professionnel' };
+    var list = C.cards || [], U = { perso: en ? 'Personal' : 'Personnelle', pro: en ? 'Business' : 'Professionnelle' };
+    var ABBR = { visa: 'VISA', mastercard: 'MC', amex: 'AMEX', cartes_bancaires: 'CB', discover: 'DISC', diners: 'DC', jcb: 'JCB', unionpay: 'UP' };
+    var lk = function (attr, label, on) { return '<button type="button" class="es-clk' + (on ? ' on' : '') + '" ' + attr + '>' + label + '</button>'; };
     var h = '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (en ? 'My cards' : 'Mes cartes') + '</span><div class="es-list">';
-    if (!list.length) h += '<div class="es-li"><span class="es-note" style="margin:0">' + (en ? 'No card saved. Add one, or tick “save my card” when you next pay.' : 'Aucune carte enregistrée. Ajoutez-en une, ou cochez « enregistrer ma carte » lors de votre prochain paiement.') + '</span></div>';
+    if (!list.length) h += '<div class="es-li"><span class="es-note" style="margin:0">' + (en ? 'No card saved yet.' : 'Aucune carte enregistrée.') + '</span></div>';
     list.forEach(function (c) {
-      h += '<div class="es-li es-card-li"><span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span><b>' + esc(BRANDS[c.brand] || c.brand) + ' •••• ' + esc(c.last4) + '</b>' + (c.default ? ' <span class="es-ctag">' + (en ? 'Preferred' : 'Préférée') + '</span>' : '') + '</span>' +
-        '<span class="es-note" style="margin:0;font-size:12px">' + (c.expired ? (en ? 'Expired ' : 'Expirée ') : (en ? 'Expires ' : 'Expire ')) + esc(c.exp) + '</span>' +
-        '<span class="es-seg es-seg-s" role="group" aria-label="' + (en ? 'Use' : 'Usage') + '">' + ['perso', 'pro'].map(function (u) { return '<button type="button" data-cardusage="' + u + '" data-card="' + esc(c.id) + '" aria-pressed="' + (c.usage === u) + '">' + U[u] + '</button>'; }).join('') + '</span></span>' +
-        '<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">' + (c.default || c.expired ? '' : '<button type="button" class="es-link" data-carddef="' + esc(c.id) + '" style="font-size:12px;color:var(--gold-t);text-decoration:underline;padding:0">' + (en ? 'Make preferred' : 'Préférée') + '</button>') +
-        '<button type="button" class="es-link" data-carddel="' + esc(c.id) + '" style="font-size:12px;color:var(--navy);text-decoration:underline;padding:0">' + (en ? 'Remove' : 'Retirer') + '</button></span></div>';
+      var open = S.cardOpen === c.id;
+      var sub = [U[c.usage]].concat(c.default ? [en ? 'preferred' : 'préférée'] : []).join(' · ') + ' · ' + (c.expired ? (en ? 'expired ' : 'expirée ') : '') + c.exp;
+      h += '<div class="es-cc' + (open ? ' open' : '') + (c.expired ? ' off' : '') + '">' +
+        '<button type="button" class="es-cch" data-cardopen="' + esc(c.id) + '" aria-expanded="' + open + '">' +
+        '<span class="es-ccm" aria-hidden="true">' + esc(ABBR[c.brand] || '••') + '</span>' +
+        '<span class="es-cct"><span>' + esc(BRANDS[c.brand] || c.brand) + ' <span class="es-ccn">•••• ' + esc(c.last4) + '</span></span><small>' + esc(sub) + '</small></span>' +
+        '<span class="es-ccx" aria-hidden="true">' + (open ? '–' : '›') + '</span></button>';
+      if (open) h += '<div class="es-cco">' +
+        '<span class="es-ccl">' + lk('data-cardusage="perso" data-card="' + esc(c.id) + '"', U.perso, c.usage === 'perso') + '<i>·</i>' + lk('data-cardusage="pro" data-card="' + esc(c.id) + '"', U.pro, c.usage === 'pro') + '</span>' +
+        '<span class="es-ccl">' + (c.default || c.expired ? '' : lk('data-carddef="' + esc(c.id) + '"', en ? 'Make preferred' : 'Choisir comme préférée', false) + '<i>·</i>') + lk('data-carddel="' + esc(c.id) + '"', en ? 'Remove' : 'Retirer', false) + '</span></div>';
+      h += '</div>';
     });
-    h += '</div><div class="es-row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin:0 8px">' +
-      '<button type="button" class="es-btn ghost" data-cardadd="perso"' + (S.cardsBusy ? ' disabled' : '') + '>' + (en ? '+ Personal card' : '+ Carte personnelle') + '</button>' +
-      '<button type="button" class="es-btn ghost" data-cardadd="pro"' + (S.cardsBusy ? ' disabled' : '') + '>' + (en ? '+ Business card' : '+ Carte professionnelle') + '</button></div>' +
-      (S.cardsMsg ? '<p class="es-note" role="status" style="margin:0 8px;font-size:12px;color:var(--gold-t)">' + esc(S.cardsMsg) + '</p>' : '') +
-      '<span class="es-note" style="margin:0 8px;font-size:12px">' + (en ? 'Your cards are kept by Stripe, our payment provider: the Maison never sees their numbers. At payment, your preferred card for the account in use is suggested; you can always choose another one.' : 'Vos cartes sont conservées par Stripe, notre prestataire de paiement : la Maison ne voit jamais leurs numéros. Au paiement, la carte préférée pour le compte utilisé vous est proposée ; vous pouvez toujours en choisir une autre.') + '</span></div>';
-    return h;
+    h += '</div>';
+    h += S.cardAdd
+      ? '<span class="es-ccl" style="margin:0 8px">' + (en ? 'Add a ' : 'Ajouter une carte ') + lk('data-cardadd="perso"' + (S.cardsBusy ? ' disabled' : ''), en ? 'personal card' : 'personnelle', false) + '<i>' + (en ? 'or' : 'ou') + '</i>' + lk('data-cardadd="pro"' + (S.cardsBusy ? ' disabled' : ''), en ? 'business card' : 'professionnelle', false) + '</span>'
+      : '<button type="button" class="es-clk" data-cardaddopen style="margin:0 8px;align-self:flex-start">' + (en ? '+ Add a card' : '+ Ajouter une carte') + '</button>';
+    if (S.cardsMsg) h += '<p class="es-note" role="status" style="margin:0 8px;font-size:12px;color:var(--gold-t)">' + esc(S.cardsMsg) + '</p>';
+    return h + '<span class="es-note" style="margin:0 8px;font-size:12px">' + (en ? 'Kept by Stripe; the Maison never sees the numbers. Your preferred card is suggested at payment.' : 'Conservées par Stripe, la Maison ne voit jamais leurs numéros. Votre carte préférée vous est proposée au paiement.') + '</span></div>';
   }
   function pushRow() {
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -2832,9 +2851,11 @@
   }
 
   function onClick(e) {
-    var t = e.target.closest('[data-cardadd],[data-carddef],[data-carddel],[data-cardusage],[data-dest],[data-adr],[data-tbformula],[data-tbdate],[data-tbsvc],[data-tbtime],[data-tbocc],[data-tbpick],[data-tbstep],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
+    var t = e.target.closest('[data-cardopen],[data-cardaddopen],[data-cardadd],[data-carddef],[data-carddel],[data-cardusage],[data-dest],[data-adr],[data-tbformula],[data-tbdate],[data-tbsvc],[data-tbtime],[data-tbocc],[data-tbpick],[data-tbstep],[data-prog],[data-pglink],[data-bkfor],[data-teamdays],[data-teamwho],[data-lang],[data-again],[data-act],[data-acct],[data-tab],[data-sec],[data-kind],[data-pref],[data-envl],[data-envsw],[data-deltrip],[data-deldate],[data-bk],[data-bkstep],[data-bkact],[data-fill],[data-pick],[data-fav],[data-delplace],[data-install],[data-instclose],[data-push],[data-pushclose],[data-favdrv],[data-copylink]');
     if (!t) return;
     if (t && t.dataset.adr) { S.adrFromDemo = S.sec === 'pdemo' || S.adrFromDemo; S.adrId = t.dataset.adr; S.tb = null; S.sec = 'adr'; render(); window.scrollTo(0, 0); return; }
+    if (t.dataset.cardopen) { S.cardOpen = S.cardOpen === t.dataset.cardopen ? '' : t.dataset.cardopen; S.cardsMsg = ''; render(); return; }
+    if (t.hasAttribute('data-cardaddopen')) { S.cardAdd = true; S.cardsMsg = ''; render(); return; }
     if (t.dataset.cardadd) {
       S.cardsBusy = true; S.cardsMsg = ''; render();
       api('cards', { method: 'POST', body: { action: 'add', usage: t.dataset.cardadd, locale: CL.en ? 'en' : 'fr' } }).then(function (j) { if (j && j.url) { location.href = j.url; return; } S.cardsBusy = false; S.cardsMsg = (j && j.message) || 'Ajout impossible pour le moment.'; render(); }).catch(function () { S.cardsBusy = false; render(); });
@@ -2843,7 +2864,7 @@
     if (t.dataset.carddef || t.dataset.carddel || t.dataset.cardusage) {
       var cb = t.dataset.carddel ? { action: 'remove', id: t.dataset.carddel } : t.dataset.carddef ? { action: 'default', id: t.dataset.carddef } : { action: 'usage', id: t.dataset.card, usage: t.dataset.cardusage };
       if (cb.action === 'remove' && !window.confirm(CL.en ? 'Remove this card? It will no longer be suggested at payment.' : 'Retirer cette carte ? Elle ne sera plus proposée au paiement.')) return;
-      api('cards', { method: 'POST', body: cb }).then(function (j) { if (j && j.ok) { S.cards.cards = j.cards || []; S.cardsMsg = cb.action === 'remove' ? (CL.en ? 'Card removed.' : 'Carte retirée.') : ''; S.bkQ = null; } else S.cardsMsg = (j && j.message) || 'Action impossible.'; render(); });
+      api('cards', { method: 'POST', body: cb }).then(function (j) { if (j && j.ok) { S.cards.cards = j.cards || []; S.cardsMsg = cb.action === 'remove' ? (CL.en ? 'Card removed.' : 'Carte retirée.') : ''; if (cb.action === 'remove') S.cardOpen = ''; S.bkQ = null; } else S.cardsMsg = (j && j.message) || 'Action impossible.'; render(); });
       return;
     }
     if (S.sec === 'adr' && S.tb) { var aT = ADDR.filter(function (x) { return x.id === S.adrId; })[0]; if (aT && tbClick(t, aT)) return; }
