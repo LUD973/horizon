@@ -125,7 +125,7 @@
 
   // ---------- Shell ----------
   function shell() {
-    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['classeur', 'Classeur'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements']];
+    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['classeur', 'Classeur'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements'], ['releves', 'Relevés']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
     if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['dest', 'Destinations']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
@@ -166,7 +166,7 @@
   function liveRefresh() { if (document.hidden) return; if (S.tab === 'today' || S.tab === 'week') loadBoard(true); else if (S.tab === 'map') { S.mapSilent = true; loadMap(); } else if (S.tab === 'concierge') loadConcierge(true); }
   document.addEventListener('visibilitychange', liveRefresh);
   rtConnect(C.live, liveRefresh);
-  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier' || tab === 'dest') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay'].indexOf(tab) < 0; }
+  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier' || tab === 'dest') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay', 'releves'].indexOf(tab) < 0; }
   function go(tab) {
     if (!allowed(tab)) { main().innerHTML = '<div class="fcpc-empty">Cet onglet ne vous est pas ouvert. Demandez au gérant s’il vous est utile.</div>'; return; }
     S.tab = tab;
@@ -183,6 +183,7 @@
     else if (tab === 'drivers') loadDrivers();
     else if (tab === 'pay') loadPay();
     else if (tab === 'finance') loadFinance();
+    else if (tab === 'releves') loadStatements();
     else if (tab === 'selfbill') loadRecaps(); // l'onglet garde son identifiant : les droits d'équipe déjà donnés restent valables
     else if (tab === 'team') loadTeam();
     else if (tab === 'atelier') loadAtelier();
@@ -724,6 +725,82 @@
     if (a === 'ds-reset') {
       if (!window.confirm('Rétablir le contenu de départ ? Vos ajouts et modifications seront remplacés.')) return true;
       api('destinations', { action: 'reset' }).then(function (r) { if (r.ok) { S.ds = r; S.dsId = (r.list[0] || {}).id; renderDest(); toast('Contenu de départ rétabli.'); } });
+      return true;
+    }
+    return false;
+  }
+  /* ---------- Relevés mensuels : comptes réglés en fin de mois, à reprendre dans le logiciel de facturation ---------- */
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  function monthLabel(m) { var p = (m || '').split('-'); return p.length === 2 ? MOIS[+p[1] - 1] + ' ' + p[0] : m; }
+  function loadStatements(month) {
+    main().innerHTML = '<div class="fcpc-loading">Préparation des relevés…</div>';
+    api('statements' + (month ? '?month=' + month : '')).then(function (r) {
+      if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">' + esc(r.message || 'Relevés indisponibles.') + '</div>'; return; }
+      S.st = r; if (S.stKey && !stCur()) S.stKey = null; renderStatements();
+    });
+  }
+  function stCur() { return ((S.st && S.st.list) || []).filter(function (a) { return a.key === S.stKey; })[0]; }
+  function renderStatements() {
+    var R = S.st, a = stCur();
+    var h = '<div class="fcpc-head"><div><h2>Relevés mensuels</h2><div class="fcpc-sub">Les courses réalisées du mois pour les comptes réglés en fin de mois : sociétés sur facture mensuelle et particuliers « Règlement en fin de mois ». Téléchargez le relevé, établissez la facture dans votre logiciel, puis notez son numéro ici.</div></div>' +
+      '<div class="fcpc-nav"><select data-stmonth>' + R.months.map(function (m) { return '<option value="' + m + '"' + (m === R.month ? ' selected' : '') + '>' + esc(monthLabel(m)) + '</option>'; }).join('') + '</select></div></div>';
+    if (!R.list.length) { main().innerHTML = h + '<div class="fcpc-empty">Aucune course à relever pour ' + esc(monthLabel(R.month)) + '.</div>'; return; }
+    if (!a) {
+      var tot = R.list.reduce(function (s, x) { return s + x.totals.due; }, 0), left = R.list.filter(function (x) { return !x.invoiced; }).length;
+      h += '<p class="fcpc-note" style="margin-top:0">' + R.list.length + ' compte' + (R.list.length > 1 ? 's' : '') + ' · ' + eur(tot) + ' à facturer · ' + (left ? left + ' relevé' + (left > 1 ? 's' : '') + ' pas encore facturé' + (left > 1 ? 's' : '') : 'tout est facturé') + '</p>';
+      h += '<div class="fcpc-tablewrap"><table class="fcpc-table"><thead><tr><th>Compte</th><th>Courses</th><th>Montant TTC</th><th>Déjà réglé</th><th>À facturer</th><th>Suivi</th></tr></thead><tbody>' +
+        R.list.map(function (x) {
+          var T = x.totals;
+          return '<tr class="click" data-stopen="' + esc(x.key) + '"><td><b>' + esc(x.name) + '</b><br><small class="fcpc-note">' + (x.kind === 'o' ? 'Société · facture mensuelle' : 'Particulier · fin de mois') + '</small></td><td>' + T.count + '</td><td>' + eur(T.price) + '</td><td>' + (T.paid ? eur(T.paid) : '—') + '</td><td><b>' + eur(T.due) + '</b></td><td>' +
+            (x.invoiced ? '<span class="fcpc-pill ok">Facturé · ' + esc(x.invoiced.invoice) + '</span>' : T.missing ? '<span class="fcpc-pill warn">' + T.missing + ' montant' + (T.missing > 1 ? 's' : '') + ' à compléter</span>' : '<span class="fcpc-pill">À facturer</span>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      main().innerHTML = h; return;
+    }
+    var T = a.totals;
+    h += '<p><button class="fcpc-btn sm" data-stback>← Tous les comptes</button></p><h3 style="margin-top:0">' + esc(a.name) + ' · ' + esc(monthLabel(R.month)) + '</h3>';
+    if (T.missing) h += '<p class="fcpc-note" style="color:#8a5a00">' + T.missing + ' course' + (T.missing > 1 ? 's' : '') + ' sans montant : complétez le prix dans la réservation avant de facturer.</p>';
+    h += '<div class="fcpc-tablewrap"><table class="fcpc-table"><thead><tr><th>Date</th><th>Réf.</th><th>Passager</th><th>Trajet</th><th>Montant TTC</th><th>Déjà réglé</th><th>À facturer</th><th>Frais déclarés</th></tr></thead><tbody>' +
+      a.lines.map(function (l) {
+        var fees = [l.toll ? 'Péages ' + eur(l.toll) : '', l.parking ? 'Parking ' + eur(l.parking) : '', l.wait ? 'Attente ' + l.wait + ' min' : ''].filter(Boolean).join(' · ');
+        return '<tr><td>' + esc(l.date.split('-').reverse().join('/')) + (l.time ? ' ' + esc(l.time) : '') + '</td><td><code>' + esc(l.ref) + '</code></td><td>' + esc(l.passenger) + (l.booker ? '<br><small class="fcpc-note">réservé par ' + esc(l.booker) + '</small>' : '') + '</td><td>' + esc(l.route) + (l.range ? '<br><small class="fcpc-note">' + esc(l.range) + '</small>' : '') + '</td><td>' + (l.offered ? 'Offerte' : eur(l.price)) + '</td><td>' + (l.paid ? eur(l.paid) : '—') + '</td><td><b>' + eur(l.due) + '</b></td><td><small>' + esc(fees || '—') + '</small></td></tr>';
+      }).join('') + '</tbody></table></div>';
+    h += '<div class="fcpc-ckpi"><div><b>' + T.count + '</b><span>Courses</span></div><div><b>' + eur(T.ht) + '</b><span>Total HT</span></div><div><b>' + eur(T.vat) + '</b><span>TVA</span></div><div><b>' + eur(T.price) + '</b><span>Total TTC</span></div><div><b>' + eur(T.due) + '</b><span>À facturer</span></div></div>';
+    if (T.fees) h += '<p class="fcpc-note">Péages et parking déclarés par les chauffeurs : ' + eur(T.fees) + '. Ils ne sont pas inclus dans les totaux ; reprenez-les sur la facture s’ils sont refacturés au client.</p>';
+    h += '<div class="fcpc-acts"><button class="fcpc-btn" data-stcsv>Télécharger le relevé (CSV)</button><button class="fcpc-btn" data-stprint>Imprimer ou enregistrer en PDF</button></div>';
+    h += '<div class="fcpc-rateline" style="margin-top:14px"><label class="fcpc-f"><span>Numéro de la facture établie</span><input data-stinv maxlength="40" value="' + esc(a.invoiced ? a.invoiced.invoice : '') + '" placeholder="FA-2026-0042"></label><button class="fcpc-btn sm gold" data-stmark>' + (a.invoiced ? 'Mettre à jour' : 'Marquer comme facturé') + '</button></div>' +
+      (a.invoiced ? '<p class="fcpc-note">Facturé le ' + esc(a.invoiced.at.split('-').reverse().join('/')) + (a.invoiced.by ? ' par ' + esc(a.invoiced.by) : '') + '. Videz le champ et enregistrez pour annuler.</p>' : '') +
+      '<p class="fcpc-note">Le relevé est un document de travail : il ne vaut pas facture. La facture, numérotée et avec ses mentions légales, s’établit dans votre logiciel de facturation.</p>';
+    main().innerHTML = h;
+  }
+  function stNum(v) { return v == null ? '' : String(Number(v).toFixed(2)).replace('.', ','); }
+  function stCsv(a) {
+    var head = ['Date', 'Heure', 'Référence', 'Passager', 'Réservé par', 'Prestation', 'Trajet', 'Gamme', 'Montant TTC', 'Montant HT', 'TVA', 'Déjà réglé', 'À facturer', 'Péages', 'Parking', 'Attente (min)'];
+    var q = function (x) { x = x == null ? '' : String(x); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    var rows = a.lines.map(function (l) { return [l.date.split('-').reverse().join('/'), l.time, l.ref, l.passenger, l.booker, l.service, l.route, l.range, stNum(l.price), stNum(l.ht), stNum(l.price != null && l.ht != null ? l.price - l.ht : null), stNum(l.paid), stNum(l.due), stNum(l.toll), stNum(l.parking), l.wait || '']; });
+    var T = a.totals; rows.push(['Total', '', '', '', '', '', '', '', stNum(T.price), stNum(T.ht), stNum(T.vat), stNum(T.paid), stNum(T.due), '', '', '']);
+    var txt = '﻿' + [head].concat(rows).map(function (r) { return r.map(q).join(';'); }).join('\r\n');
+    var blob = new Blob([txt], { type: 'text/csv;charset=utf-8' }), u = URL.createObjectURL(blob), el = document.createElement('a');
+    el.href = u; el.download = 'Releve ' + a.name.replace(/[^\wÀ-ſ -]/g, '') + ' ' + S.st.month + '.csv'; document.body.appendChild(el); el.click(); setTimeout(function () { URL.revokeObjectURL(u); el.remove(); }, 500);
+  }
+  function stPrint(a) {
+    var T = a.totals, w = window.open('', '_blank'); if (!w) { toast('Autorisez l’ouverture de fenêtres pour imprimer.'); return; }
+    var rows = a.lines.map(function (l) { return '<tr><td>' + esc(l.date.split('-').reverse().join('/')) + '</td><td>' + esc(l.ref) + '</td><td>' + esc(l.passenger) + '</td><td>' + esc(l.route) + '</td><td class="n">' + (l.offered ? 'Offerte' : eur(l.price)) + '</td><td class="n">' + (l.paid ? eur(l.paid) : '') + '</td><td class="n">' + eur(l.due) + '</td></tr>'; }).join('');
+    w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Relevé ' + esc(a.name) + ' ' + esc(S.st.month) + '</title><style>body{font:13px/1.45 Georgia,serif;color:#0B1F3A;margin:32px}h1{font-weight:400;font-size:26px;margin:0}.s{letter-spacing:3px;font-size:10px;text-transform:uppercase;color:#8a6d3b;margin:0 0 18px}table{width:100%;border-collapse:collapse;margin:18px 0;font:12px/1.4 Helvetica,Arial,sans-serif}th,td{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left}th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#555}.n{text-align:right;white-space:nowrap}.t td{font-weight:bold;border-top:2px solid #0B1F3A}.f{margin-top:28px;font:11px Helvetica,Arial,sans-serif;color:#666}</style></head><body>' +
+      '<p class="s">French Class Prestige · Relevé de courses</p><h1>' + esc(a.name) + '</h1><p>' + esc(monthLabel(S.st.month)) + ' · ' + T.count + ' course' + (T.count > 1 ? 's' : '') + '</p>' +
+      '<table><thead><tr><th>Date</th><th>Référence</th><th>Passager</th><th>Trajet</th><th class="n">Montant TTC</th><th class="n">Déjà réglé</th><th class="n">À facturer</th></tr></thead><tbody>' + rows +
+      '<tr class="t"><td colspan="4">Total · HT ' + eur(T.ht) + ' · TVA ' + eur(T.vat) + '</td><td class="n">' + eur(T.price) + '</td><td class="n">' + (T.paid ? eur(T.paid) : '') + '</td><td class="n">' + eur(T.due) + '</td></tr></tbody></table>' +
+      '<p class="f">Document récapitulatif, ne vaut pas facture. French Class Prestige · 60 rue François 1er, 75008 Paris.</p><script>window.onload=function(){window.print()}<\/script></body></html>');
+    w.document.close();
+  }
+  function stClick(t) {
+    var a = stCur(), k;
+    if ((k = t.closest('[data-stopen]'))) { S.stKey = k.getAttribute('data-stopen'); renderStatements(); return true; }
+    if (t.hasAttribute('data-stback')) { S.stKey = null; renderStatements(); return true; }
+    if (t.hasAttribute('data-stcsv') && a) { stCsv(a); return true; }
+    if (t.hasAttribute('data-stprint') && a) { stPrint(a); return true; }
+    if (t.hasAttribute('data-stmark') && a) {
+      var v = (main().querySelector('[data-stinv]') || {}).value || ''; t.disabled = true;
+      api('statements', { month: S.st.month, key: a.key, invoice: v }).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; } a.invoiced = r.invoiced; toast(r.invoiced ? 'Relevé marqué comme facturé.' : 'Suivi annulé.'); renderStatements(); });
       return true;
     }
     return false;
@@ -1722,6 +1799,7 @@
     if (t.id === 'dq-q') { DQ.q = t.value; clearTimeout(dqClick._h); dqClick._h = setTimeout(function () { renderQuality(); var i = document.getElementById('dq-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); }
   });
   root.addEventListener('change', function (e) {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-stmonth')) { S.stKey = null; loadStatements(e.target.value); return; }
     var t = e.target; if (!t || !t.id) return;
     if (t.id === 'dq-co') { DQ.co = t.value; renderQuality(); } else if (t.id === 'dq-st') { DQ.st = t.value; renderQuality(); } else if (t.id === 'dq-per') { DQ.per = t.value; renderQuality(); }
   });
@@ -3087,6 +3165,7 @@
     if (S.tab === 'clients' && clientsClick(t)) return;
     if (S.tab === 'partners' && partnersClick(t)) return;
     if (S.tab === 'selfbill' && recapClick(t)) return;
+    if (S.tab === 'releves' && stClick(t)) return;
     if (S.tab === 'pay' && payClick(t)) return;
     if (findClick(t)) return;
     if (S.tab === 'team' && teamClick(t)) return;

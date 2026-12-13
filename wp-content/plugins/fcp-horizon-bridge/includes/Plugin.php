@@ -183,6 +183,7 @@ final class Plugin
         (new \FCP\Horizon\Console\PartnerHub($this->config))->register();
         (new \FCP\Horizon\Console\InvitationDesk($this->config))->register();
         (new \FCP\Horizon\Console\DestinationDesk())->register();
+        (new \FCP\Horizon\Console\StatementDesk($this->config))->register();
         // Lien « Recommander la Maison » : aperçu nominatif dans WhatsApp, Messages, Mail.
         \FCP\Horizon\Application\Recommendation::registerPreview();
         $console = new \FCP\Horizon\Console\ConsoleController($this->config);

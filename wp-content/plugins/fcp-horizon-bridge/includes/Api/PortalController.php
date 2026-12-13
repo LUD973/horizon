@@ -1626,7 +1626,7 @@ final class PortalController
         $stripe = new StripeClient($this->config);
         // Compte société ou partenaire réglé sur facture mensuelle (par défaut, tarif public ou négocié) : pas de paiement en ligne, la course part confirmée au tarif du compte.
         $neg = $org !== '' ? \FCP\Horizon\Domain\Pricing\Negotiated::get($org) : null;
-        $invoice = $neg !== null && $neg['billing'] === 'invoice';
+        $invoice = ($neg !== null && $neg['billing'] === 'invoice') || ($org === '' && self::deferred($contactId));
         if ($pricing !== null && !$invoice && $this->payOn($request, $stripe)) {
             $quote = PriceModifiers::apply(\FCP\Horizon\Domain\Pricing\Negotiated::apply($this->calc()->quote($pricing, $params['origin'], $params['destination']), $org !== '' ? $org : 'c:' . $contactId, $org !== '' ? $this->volume($org) : -1), $mod);
             $expected = (int) ($request->get_param('expected_total') ?? 0);
@@ -1745,7 +1745,7 @@ final class PortalController
                 $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
             }
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => $org !== '' && $neg['billing'] === 'invoice', 'label' => $label, 'perk' => $perkLine, 'upgrade' => $upTier, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => ($org !== '' && $neg['billing'] === 'invoice') || ($org === '' && self::deferred($contactId)), 'label' => $label, 'perk' => $perkLine, 'upgrade' => $upTier, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
     }
 
     /** Courses du compte pour le palier de volume (-1 si le palier ne s'applique pas). */
@@ -1833,6 +1833,12 @@ final class PortalController
     }
 
     /** Paiement pour cette réservation : production, ou essai explicite (?paytest=1) avec des clés de test. */
+    /** Particulier réglé en fin de mois (attention « Règlement en fin de mois » de sa fiche) : pas de paiement en ligne. */
+    private static function deferred(string $contactId): bool
+    {
+        return $contactId !== '' && !empty(\FCP\Horizon\Console\ClientDesk::read('c', $contactId)['options']['deferred']);
+    }
+
     private function payOn(WP_REST_Request $request, StripeClient $stripe): bool
     {
         if (!$stripe->isConfigured()) {

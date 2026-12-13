@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.33] — Relevés mensuels
+
+- Console, onglet « Relevés » (gérant et droit Finances) : pour chaque mois, les courses réalisées des comptes réglés en fin de mois (sociétés sur facture mensuelle, particuliers « Règlement en fin de mois »), avec montant TTC, HT, TVA, déjà réglé, reste à facturer, frais déclarés par les chauffeurs, courses sans montant signalées.
+- Export CSV (pour le logiciel de facturation), impression ou PDF, et suivi « facturé » avec le numéro de la facture. Le relevé ne vaut pas facture.
+- Particulier « Règlement en fin de mois » : sa réservation dans Mon espace part confirmée sans paiement en ligne, comme une société sur facture mensuelle.
+
 ## [plugin 0.66.32] — Les comptes supprimés disparaissent de la console
 
 - Un compte supprimé n'apparaît plus dans la liste des clients, la recherche, les clients à relancer ni les dates à retenir. Sa fiche anonyme reste en base pour la comptabilité des courses passées.
