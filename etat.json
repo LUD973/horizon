@@ -1,19 +1,12 @@
 {
-  "at": "2026-12-12T19:18:45.052Z",
+  "at": "2026-12-13T05:17:08.992Z",
   "ok": true,
   "versions": {
-    "fr": "6f9083b090775f2fe3ab16f37de761e19b96a48f",
-    "en": "6f9083b090775f2fe3ab16f37de761e19b96a48f"
+    "fr": "3954ecce8624ae6b8257a7ec76fdf024cce3e60f",
+    "en": "3954ecce8624ae6b8257a7ec76fdf024cce3e60f"
   },
   "anomalies": [],
   "alerte": [],
   "nouvelles": [],
-  "resolues": [
-    {
-      "key": "Corporate · ordinateur | Console : Framing 'https://www.google.com/' violates the following report-only Content Security Policy directive: \"frame-ancestors 'self'\". The violation has been logged, but no further action has been taken.\n",
-      "where": "Corporate · ordinateur",
-      "what": "Console : Framing 'https://www.google.com/' violates the following report-only Content Security Policy directive: \"frame-ancestors 'self'\". The violation has been logged, but no further action has been taken.\n",
-      "shot": "captures/corporate-ordinateur.png"
-    }
-  ]
+  "resolues": []
 }
