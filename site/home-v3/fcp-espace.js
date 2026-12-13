@@ -2331,7 +2331,7 @@
       var rows = bkRecap(B, d), inv = !!(S.bkQ && S.bkQ.invoice), pay = payOn() && d.total && !inv;
       if (S.bkQ && S.bkQ.nego && d.total) rows.push(['Tarif', 'Tarif négocié de votre compte']);
       if (inv) rows.push(['Règlement', S.account !== 'perso' ? 'Facture mensuelle de votre société' : 'En fin de mois, sur relevé']);
-      if (pay && S.bkQ && S.bkQ.card) rows.push(['Carte proposée', (BRANDS[S.bkQ.card.brand] || S.bkQ.card.brand) + ' •••• ' + S.bkQ.card.last4 + (S.bkQ.card.usage === 'pro' ? ' · professionnelle' : ' · personnelle')]);
+      if (pay && S.bkQ && S.bkQ.card) rows.push([CL.en ? 'Suggested card' : 'Carte proposée', (BRANDS[S.bkQ.card.brand] || S.bkQ.card.brand) + ' •••• ' + S.bkQ.card.last4 + (S.bkQ.card.usage === 'pro' ? (CL.en ? ' · business' : ' · professionnelle') : (CL.en ? ' · personal' : ' · personnelle'))]);
       var VO = S.bkQ && S.bkQ.vol;
       if (VO && VO.pct) rows.push(['Palier', VO.pct + ' % · ' + VO.count + ' course' + (VO.count > 1 ? 's' : '') + ' ce mois' + (VO.next ? ' · ' + (VO.next[0] - VO.count) + ' de plus pour ' + VO.next[1] + ' %' : '')]);
       return '<div class="es-card" data-bkrecap="1"><span class="es-k">Récapitulatif</span><h2>Votre réservation</h2>' +
@@ -2638,7 +2638,7 @@
         else if (S.sec === 'adr') body = secAdr();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
         else if (S.sec === 'envies') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>Mes envies</h1>' + secEnvies() + '</div>';
-        else if (S.sec === 'cards') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>' + (CL.en ? 'My cards' : 'Mes cartes') + '</h1>' + (S.cards ? cardsRow() : (cardsLoad(), '<p class="es-note">' + (CL.en ? 'Loading…' : 'Chargement…') + '</p>')) + '</div>';
+        else if (S.sec === 'cards') body = '<div class="es-pg">' + back('profile', CL.en ? 'Profile' : 'Profil') + '<h1>' + (CL.en ? 'My cards' : 'Mes cartes') + '</h1>' + (S.cards ? cardsRow() : (cardsLoad(), '<p class="es-note">' + (CL.en ? 'Loading…' : 'Chargement…') + '</p>')) + '</div>';
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
         body += '<nav class="es-tabs" aria-label="Navigation"><a class="es-dlogo" href="/" aria-label="French Class Prestige, accueil du site"><img src="' + LOGO + '" alt="French Class Prestige"></a><div style="--n:' + secs.length + '">' + secs.map(function (x) {
