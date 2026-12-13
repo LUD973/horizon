@@ -1066,6 +1066,17 @@
   /* Mes cartes : cartes enregistrées chez Stripe, par usage (personnel, professionnel). Les numéros ne passent jamais par le site. */
   var BRANDS = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', cartes_bancaires: 'CB', discover: 'Discover', diners: 'Diners', jcb: 'JCB', unionpay: 'UnionPay' };
   function cardsLoad(fresh) { if (S.cardsBusy) return; S.cardsBusy = true; api('cards' + (fresh ? '?fresh=1' : '')).then(function (j) { S.cardsBusy = false; S.cards = j && j.ok ? j : { enabled: false, cards: [] }; render(); }).catch(function () { S.cardsBusy = false; }); }
+  /* Entrée « Mes cartes » du profil : une ligne, qui mène à la page du portefeuille. */
+  function cardsEntry() {
+    var en = CL.en, C = S.cards;
+    if (!C) { cardsLoad(); return ''; }
+    if (!C.enabled) return '';
+    var n = (C.cards || []).length, pref = (C.cards || []).filter(function (c) { return c.default && !c.expired; })[0];
+    var sub = n ? n + (en ? (n > 1 ? ' cards' : ' card') : (n > 1 ? ' cartes' : ' carte')) + (pref ? ' · ' + (BRANDS[pref.brand] || pref.brand) + ' •••• ' + pref.last4 : '') : (en ? 'Save a card for faster payment' : 'Enregistrez une carte pour payer plus vite');
+    return '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (en ? 'Payment' : 'Paiement') + '</span><div class="es-list"><button type="button" class="es-cch" data-sec="cards">' +
+      '<span class="es-ccm" aria-hidden="true">' + (pref ? esc(({ visa: 'VISA', mastercard: 'MC', amex: 'AMEX', cartes_bancaires: 'CB' })[pref.brand] || '••') : '') + '</span>' +
+      '<span class="es-cct"><span>' + (en ? 'My cards' : 'Mes cartes') + '</span><small>' + esc(sub) + '</small></span><span class="es-ccx" aria-hidden="true">›</span></button></div></div>';
+  }
   function cardsRow() {
     var en = CL.en, C = S.cards;
     if (!C) { cardsLoad(); return ''; }
@@ -1073,7 +1084,7 @@
     var list = C.cards || [], U = { perso: en ? 'Personal' : 'Personnelle', pro: en ? 'Business' : 'Professionnelle' };
     var ABBR = { visa: 'VISA', mastercard: 'MC', amex: 'AMEX', cartes_bancaires: 'CB', discover: 'DISC', diners: 'DC', jcb: 'JCB', unionpay: 'UP' };
     var lk = function (attr, label, on) { return '<button type="button" class="es-clk' + (on ? ' on' : '') + '" ' + attr + '>' + label + '</button>'; };
-    var h = '<div style="display:flex;flex-direction:column;gap:8px"><span class="es-k8">' + (en ? 'My cards' : 'Mes cartes') + '</span><div class="es-list">';
+    var h = '<div style="display:flex;flex-direction:column;gap:12px"><div class="es-list">';
     if (!list.length) h += '<div class="es-li"><span class="es-note" style="margin:0">' + (en ? 'No card saved yet.' : 'Aucune carte enregistrée.') + '</span></div>';
     list.forEach(function (c) {
       var open = S.cardOpen === c.id;
@@ -1847,7 +1858,7 @@
         (suggestOn() ? '<div class="es-li"><span>Envies et séjours</span><span class="v">' + (ne ? ne + ' choisie' + (ne > 1 ? 's' : '') : '—') + '</span></div><div class="es-li"><span>Mes voyages</span><span class="v">' + (nt ? nt + ' à venir' : '—') + '</span></div>' : '') + '</div></div>';
     }
     if (S.account === 'perso' || (a && a.kind === 'company')) h += recoRow();
-    h += cardsRow();
+    h += cardsEntry();
     h += pushRow();
     h += installCard();
     if (pl.length || (S.dates || []).length) {
@@ -2596,7 +2607,7 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { dest: 'home', destd: 'home', home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home' };
+        var tabOf = { dest: 'home', destd: 'home', home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', cards: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         if (!adrOn() && S.sec === 'adr' && !S.adrFromDemo) S.sec = 'home';
@@ -2614,6 +2625,7 @@
         else if (S.sec === 'adr') body = secAdr();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
         else if (S.sec === 'envies') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>Mes envies</h1>' + secEnvies() + '</div>';
+        else if (S.sec === 'cards') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>' + (CL.en ? 'My cards' : 'Mes cartes') + '</h1>' + (S.cards ? cardsRow() : (cardsLoad(), '<p class="es-note">' + (CL.en ? 'Loading…' : 'Chargement…') + '</p>')) + '</div>';
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
         body += '<nav class="es-tabs" aria-label="Navigation"><a class="es-dlogo" href="/" aria-label="French Class Prestige, accueil du site"><img src="' + LOGO + '" alt="French Class Prestige"></a><div style="--n:' + secs.length + '">' + secs.map(function (x) {
@@ -3165,7 +3177,7 @@
     pushInit();
     window.addEventListener('beforeunload', function (e) { readNote(); if (S.prefsDirty && (S.sec === 'prefs' || S.sec === 'envies')) { e.preventDefault(); e.returnValue = ''; } });
     var cr = /#cartes\?etat=(ok|annule)(?:&s=(cs_[A-Za-z0-9_]+))?/.exec(location.hash);
-    if (cr) { S.sec = 'profile'; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (cr[1] === 'ok' && cr[2]) { S.cardsBusy = true; api('cards', { method: 'POST', body: { action: 'confirm', session: cr[2] } }).then(function (j) { S.cardsBusy = false; S.cards = { enabled: true, cards: (j && j.cards) || [] }; S.cardsMsg = CL.en ? 'Card added.' : 'Carte ajoutée.'; render(); }); } }
+    if (cr) { S.sec = 'cards'; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (cr[1] === 'ok' && cr[2]) { S.cardsBusy = true; api('cards', { method: 'POST', body: { action: 'confirm', session: cr[2] } }).then(function (j) { S.cardsBusy = false; S.cards = { enabled: true, cards: (j && j.cards) || [] }; S.cardsMsg = CL.en ? 'Card added.' : 'Carte ajoutée.'; render(); }); } }
     var pm = /#paiement\?ref=(FCP-\d{4}-\d{6})&etat=(ok|annule)/.exec(location.hash);
     if (pm) { try { localStorage.setItem('fcp_espace_acct', 'perso'); } catch (e) {} S.sec = 'book'; S.bkDone = { ref: pm[1], paid: pm[2] === 'ok', cancel: pm[2] !== 'ok' }; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
     var m = /[?&]t=([a-f0-9]{64})/.exec(location.search);
