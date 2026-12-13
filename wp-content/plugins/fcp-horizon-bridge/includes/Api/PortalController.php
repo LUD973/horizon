@@ -1670,7 +1670,7 @@ final class PortalController
                 $out['checkout_url'] = Checkout::start($this->config, $stripe, $quote, $outcome, $params + [
                     'pricing'    => $pricing,
                     'return_url' => home_url($params['locale'] === 'en' ? '/en/my-space/' : '/mon-espace/'),
-                ]);
+                ], $contactId);
                 $out['amount'] = $quote['amount'];
             } catch (\Throwable $e) {
                 Logger::error('Paiement Mon espace impossible', ['error' => $e->getMessage()]);

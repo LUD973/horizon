@@ -63,12 +63,26 @@ final class StripeClient
             ],
         ];
 
+        // Carte enregistrable : seulement pour un client authentifié (Mon espace). Case facultative, jamais précochée,
+        // affichée par Stripe ; la carte reste chez Stripe, le site ne voit jamais ses numéros.
+        $saved = false;
+        $who = (string) ($o['saved_for'] ?? '');
+        if ($who !== '' && is_email((string) $o['email'])) {
+            $cus = $this->customerFor($who, (string) $o['email'], (string) ($o['customer_name'] ?? ''));
+            if ($cus !== null) {
+                unset($body['customer_email']);
+                $body['customer'] = $cus;
+                $body['saved_payment_method_options'] = ['payment_method_save' => 'enabled', 'payment_method_remove' => 'enabled'];
+                $saved = true;
+            }
+        }
+
         $res = wp_remote_post(self::API . 'checkout/sessions', [
             'timeout' => 20,
             'headers' => [
                 'Authorization'   => 'Bearer ' . $this->config->get('STRIPE_SECRET_KEY'),
                 'Content-Type'    => 'application/x-www-form-urlencoded',
-                'Idempotency-Key' => 'fcp-' . md5((string) $o['reference'] . '|' . (int) $o['amount_cents'] . (isset($o['idem']) ? '|' . $o['idem'] : '')),
+                'Idempotency-Key' => 'fcp-' . md5((string) $o['reference'] . '|' . (int) $o['amount_cents'] . (isset($o['idem']) ? '|' . $o['idem'] : '') . ($saved ? '|saved' : '')),
                 'Stripe-Version'  => '2024-06-20',
             ],
             'body' => http_build_query($body, '', '&'),
@@ -86,6 +100,40 @@ final class StripeClient
             throw new \RuntimeException('stripe_http_' . $code . ($msg !== '' ? ' ' . mb_substr(sanitize_text_field($msg), 0, 240) : ''));
         }
         return ['id' => (string) $json['id'], 'url' => (string) $json['url']];
+    }
+
+    /**
+     * Client Stripe du contact (créé une fois, par mode test ou réel). Null si Stripe ne répond pas : le paiement
+     * se fait alors comme avant, sans carte enregistrable.
+     */
+    private function customerFor(string $contactId, string $email, string $name): ?string
+    {
+        $key = 'fcp_stripe_cus_' . ($this->isLive() ? 'l' : 't') . '_' . md5($contactId);
+        $id = (string) get_option($key, '');
+        if (preg_match('/^cus_[A-Za-z0-9]+$/', $id)) {
+            return $id;
+        }
+        $res = wp_remote_post(self::API . 'customers', [
+            'timeout' => 15,
+            'headers' => [
+                'Authorization'   => 'Bearer ' . $this->config->get('STRIPE_SECRET_KEY'),
+                'Content-Type'    => 'application/x-www-form-urlencoded',
+                'Idempotency-Key' => 'fcp-cus-' . md5($key),
+                'Stripe-Version'  => '2024-06-20',
+            ],
+            'body' => http_build_query(array_filter(['email' => $email, 'name' => mb_substr($name, 0, 120), 'metadata' => ['contact_id' => $contactId]]), '', '&'),
+        ]);
+        if (is_wp_error($res)) {
+            return null;
+        }
+        $json = json_decode((string) wp_remote_retrieve_body($res), true);
+        $id = is_array($json) ? (string) ($json['id'] ?? '') : '';
+        if ((int) wp_remote_retrieve_response_code($res) >= 400 || !preg_match('/^cus_[A-Za-z0-9]+$/', $id)) {
+            Logger::error('Stripe : client non créé', ['code' => (int) wp_remote_retrieve_response_code($res)]);
+            return null;
+        }
+        update_option($key, $id, false);
+        return $id;
     }
 
     /**

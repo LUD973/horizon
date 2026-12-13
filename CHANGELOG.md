@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.34] — Carte enregistrée pour les prochaines réservations
+
+- Réservation payée depuis Mon espace (client connecté) : la page de paiement Stripe propose une case facultative, jamais précochée, pour garder la carte. À la réservation suivante, la carte est déjà proposée ; le client peut aussi la retirer depuis la page de paiement.
+- La carte reste chez Stripe : le site et la console ne voient jamais ses numéros. Un client Stripe est créé une fois par client connecté (mode test et mode réel séparés).
+- Jamais pour une demande anonyme du site (formulaire public, lien de paiement envoyé par la Maison) : une adresse e-mail saisie ne suffit pas à retrouver une carte.
+- Suppression d'un compte : le lien avec le client Stripe est effacé.
+
 ## [plugin 0.66.33] — Relevés mensuels
 
 - Console, onglet « Relevés » (gérant et droit Finances) : pour chaque mois, les courses réalisées des comptes réglés en fin de mois (sociétés sur facture mensuelle, particuliers « Règlement en fin de mois »), avec montant TTC, HT, TVA, déjà réglé, reste à facturer, frais déclarés par les chauffeurs, courses sans montant signalées.

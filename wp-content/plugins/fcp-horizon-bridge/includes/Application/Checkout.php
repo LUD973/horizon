@@ -20,9 +20,10 @@ final class Checkout
      * @param array{amount:int,label:string,tier:string,km:int,lines:string[]} $quote
      * @param array<string,mixed> $outcome  résultat d'EnquiryService::submit
      * @param array<string,mixed> $params   paramètres de la demande
+     * @param string $savedFor contact authentifié (Mon espace) : carte enregistrable chez Stripe, jamais pour une demande anonyme
      * @return string URL de la page de paiement Stripe
      */
-    public static function start(Config $config, StripeClient $stripe, array $quote, array $outcome, array $params): string
+    public static function start(Config $config, StripeClient $stripe, array $quote, array $outcome, array $params, string $savedFor = ''): string
     {
         $reference = (string) $outcome['reference'];
         $cents = $quote['amount'] * 100;
@@ -61,6 +62,9 @@ final class Checkout
                 'description'  => trim(($date !== '' ? 'Le ' . $date . ($time !== '' ? ' à ' . $time : '') . ' · ' : '') . $origin . ($dest !== '' && $dest !== $origin ? ' → ' . $dest : '') . ' · Réf. ' . $reference),
                 'success_url'  => $base . '#paiement?ref=' . rawurlencode($reference) . '&etat=ok',
                 'cancel_url'   => $base . '#paiement?ref=' . rawurlencode($reference) . '&etat=annule',
+                // Client connecté à Mon espace : il peut garder sa carte chez Stripe pour ses prochaines réservations.
+                'saved_for'    => $savedFor,
+                'customer_name' => trim(sanitize_text_field((string) ($params['first_name'] ?? '')) . ' ' . sanitize_text_field((string) ($params['last_name'] ?? ''))),
             ]);
         } catch (\RuntimeException $e) {
             $payments->markFailed($paymentId, $e->getMessage());
