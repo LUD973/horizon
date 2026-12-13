@@ -22,6 +22,16 @@ final class Destinations
     {
         $stored = get_option(self::OPTION);
         $list = is_array($stored) && $stored !== [] ? self::normalize($stored) : self::defaults();
+        if (is_array($stored) && $stored !== []) {
+            // Une destination enregistrée sans photo prend celle de la Maison quand elle existe.
+            $img = array_column(self::defaults(), 'img', 'id');
+            foreach ($list as &$d) {
+                if ($d['img'] === '' && ($img[$d['id']] ?? '') !== '') {
+                    $d['img'] = $img[$d['id']];
+                }
+            }
+            unset($d);
+        }
         return $visibleOnly ? array_values(array_filter($list, static fn (array $d): bool => !$d['hidden'] && $d['items'] !== [])) : $list;
     }
 
@@ -119,7 +129,7 @@ final class Destinations
             ['id' => 'fontainebleau', 'fam' => 'france', 'name' => 'Fontainebleau', 'sub' => 'Le château des rois et sa forêt', 'img' => '', 'items' => [
                 $v('Le château de Fontainebleau', 'Huit siècles d’histoire de France'), $v('La forêt de Fontainebleau', 'Ses rochers et ses sentiers'),
                 $x('Fontainebleau et Barbizon, avec chauffeur', 'Le château, puis le village des peintres')]],
-            ['id' => 'cote-azur', 'fam' => 'france', 'name' => 'Côte d’Azur et Monaco', 'sub' => 'Nice, Saint-Paul-de-Vence, Monaco', 'img' => '', 'items' => [
+            ['id' => 'cote-azur', 'fam' => 'france', 'name' => 'Côte d’Azur et Monaco', 'sub' => 'Nice, Saint-Paul-de-Vence, Monaco', 'img' => $i . 'fcp-cote-azur-eze.jpg', 'items' => [
                 $v('La promenade des Anglais', 'Nice, face à la baie des Anges'), $v('Saint-Paul-de-Vence', 'Le village perché des artistes'),
                 $v('Èze', 'Le village suspendu au-dessus de la mer'), $v('Le Rocher et Monte-Carlo', 'Le palais princier, le casino'),
                 $x('La Corniche, avec chauffeur', 'De Nice à Monaco par les trois corniches'),
@@ -127,7 +137,7 @@ final class Destinations
             ['id' => 'geneve', 'fam' => 'europe', 'name' => 'Genève', 'sub' => 'Le lac, la vieille ville, l’horlogerie', 'img' => $i . 'fcp-geneve.jpg', 'items' => [
                 $v('Le Jet d’eau', 'Le symbole de la ville, sur le Léman'), $v('La vieille ville', 'La cathédrale Saint-Pierre et ses ruelles'),
                 $x('Une maison horlogère', 'Une visite privée, sur demande'), $x('Le tour du lac', 'Avec chauffeur, jusqu’à Lausanne et Montreux')]],
-            ['id' => 'londres', 'fam' => 'europe', 'name' => 'Londres', 'sub' => 'Musées, quartiers et grands rendez-vous', 'img' => '', 'items' => [
+            ['id' => 'londres', 'fam' => 'europe', 'name' => 'Londres', 'sub' => 'Musées, quartiers et grands rendez-vous', 'img' => $i . 'fcp-londres-westminster.jpg', 'items' => [
                 $v('Le British Museum', 'Les civilisations du monde entier'), $v('La Tour de Londres', 'Les joyaux de la Couronne'),
                 $v('Mayfair et Notting Hill', 'Galeries, boutiques et maisons colorées'),
                 $x('Londres avec chauffeur', 'Une journée composée par la Maison'), $a('Wimbledon', 'Le tournoi sur gazon', 'Chaque année, fin juin – juillet')]],
@@ -137,17 +147,17 @@ final class Destinations
                 $x('Rio vue du ciel', 'Un survol en hélicoptère, sur demande'), $x('Petrópolis, la cité impériale', 'Une journée avec chauffeur'),
                 $a('Carnaval de Rio · défilés du Grupo Especial', 'Sambódromo da Marquês de Sapucaí', '7 – 9 févr. 2027'),
                 $a('Défilé des Champions', 'Sambódromo · les six meilleures écoles', '13 févr. 2027'), $a('Réveillon de Copacabana', 'Feux d’artifice sur la plage', 'Chaque 31 décembre')]],
-            ['id' => 'sao-paulo', 'fam' => 'bresil', 'name' => 'São Paulo', 'sub' => 'Affaires, gastronomie, art', 'img' => '', 'items' => [
+            ['id' => 'sao-paulo', 'fam' => 'bresil', 'name' => 'São Paulo', 'sub' => 'Affaires, gastronomie, art', 'img' => $i . 'fcp-sao-paulo.jpg', 'items' => [
                 $v('L’avenue Paulista', 'Le cœur de la ville, piéton le dimanche'), $v('Le MASP', 'Le musée d’art, suspendu au-dessus de Paulista'),
                 $v('Le parc Ibirapuera', 'Le poumon vert dessiné par Niemeyer'), $v('Le Mercado Municipal', 'Ses vitraux et son sandwich à la mortadelle'),
                 $x('Une table d’exception', 'Réservation dans les grandes maisons de la ville, sur demande'), $x('Journée affaires avec chauffeur', 'Rendez-vous enchaînés, un seul véhicule à disposition'),
                 $a('Grand Prix du Brésil de Formule 1', 'Circuit d’Interlagos', 'Novembre')]],
-            ['id' => 'fortaleza', 'fam' => 'bresil', 'name' => 'Fortaleza', 'sub' => 'Le Ceará, ses plages et ses dunes', 'img' => '', 'items' => [
+            ['id' => 'fortaleza', 'fam' => 'bresil', 'name' => 'Fortaleza', 'sub' => 'Le Ceará, ses plages et ses dunes', 'img' => $i . 'fcp-fortaleza-beira-mar.jpg', 'items' => [
                 $v('La plage d’Iracema et sa promenade', 'Le front de mer au coucher du soleil'), $v('Le centre culturel Dragão do Mar', 'Musées, cinéma et terrasses'),
                 $v('Le marché central', 'L’artisanat du Ceará, dentelles et hamacs'), $v('La plage du Futuro', 'Ses barracas, les pieds dans le sable'),
                 $x('Canoa Quebrada', 'Falaises rouges et dunes, une journée avec chauffeur'), $x('Les plages de l’est', 'Morro Branco et ses sables colorés'),
                 $a('Fortal', 'Le carnaval hors saison de Fortaleza', 'Juillet'), $a('Réveillon à Fortaleza', 'Feux d’artifice sur le front de mer', 'Chaque 31 décembre')]],
-            ['id' => 'jericoacoara', 'fam' => 'bresil', 'name' => 'Jericoacoara', 'sub' => 'Le village entre dunes et lagunes', 'img' => '', 'items' => [
+            ['id' => 'jericoacoara', 'fam' => 'bresil', 'name' => 'Jericoacoara', 'sub' => 'Le village entre dunes et lagunes', 'img' => $i . 'fcp-jericoacoara.jpg', 'items' => [
                 $v('La dune du coucher de soleil', 'Le rendez-vous de tout le village, chaque soir'), $v('La Pedra Furada', 'L’arche de roche, à marée basse'),
                 $v('La lagune du Paraíso', 'Eau turquoise et hamacs dans l’eau'), $v('La lagune Azul', 'Sa voisine, plus secrète'),
                 $x('Transfert privé depuis Fortaleza', 'La route et les dunes en 4x4, sans attente'), $x('Les lagunes en buggy', 'Une journée avec guide, sur demande'),

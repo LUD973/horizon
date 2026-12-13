@@ -2856,6 +2856,15 @@
       var on = !!(p.options || {})[k];
       return '<label class="fcpc-opt"><span>' + esc(P.options[k]) + '</span><input type="checkbox" data-popt="' + esc(k) + '"' + (on ? ' checked' : '') + (canEdit ? '' : ' disabled') + '><i></i></label>';
     }).join('') + '</div>';
+    if (kind === 'c' && ((P.wallet || []).length || P.manager)) {
+      h += '<h3>Offres de bienvenue</h3>' + ((P.wallet || []).length ? (P.wallet).map(function (w) {
+        return '<div class="fcpc-wline' + (w.expired || !w.left ? ' off' : '') + '"><span><b>' + esc(w.text.charAt(0).toUpperCase() + w.text.slice(1)) + '</b><br><small>' +
+          (w.left ? w.left + ' sur ' + w.rides + ' restante' + (w.left > 1 ? 's' : '') : 'Utilisée') + ' · ' + (w.expired ? 'expirée le ' : 'jusqu’au ') + esc(w.expires.split('-').reverse().join('/')) + (w.by ? ' · de la part de ' + esc(w.by) : '') + '</small></span>' +
+          (P.manager ? '<button class="fcpc-btn sm" data-pwrev="' + w.i + '">Retirer</button>' : '') + '</div>';
+      }).join('') : '<p class="fcpc-note" style="margin-top:0">Aucune offre pour ce client.</p>') +
+        (P.manager && (P.offerCatalog || []).length ? '<div class="fcpc-rateline"><label class="fcpc-f"><span>Accorder une offre</span><select data-pwoffer>' + P.offerCatalog.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name + ' · ' + o.text) + '</option>'; }).join('') + '</select></label><button class="fcpc-btn sm gold" data-pwgrant>Accorder</button></div>' : '') +
+        '<p class="fcpc-note">Appliquées automatiquement à ses réservations dans Mon espace, sur les trajets concernés.</p>';
+    }
     if (kind === 'c' && P.rates) {
       var R = P.rates;
       h += '<h3>Tarif négocié</h3><div class="fcpc-rateline"><label class="fcpc-ck"><input type="checkbox" id="pr-on"' + (R.on ? ' checked' : '') + '> Activer</label>' +
@@ -2897,6 +2906,13 @@
   function deskClick(t) {
     var box = t.closest('.fcpc-desk'), a;
     if (!box) return false;
+    if (t.hasAttribute('data-pwgrant') || t.hasAttribute('data-pwrev')) {
+      var wid = box.getAttribute('data-pid'), wb = t.hasAttribute('data-pwgrant') ? { id: wid, action: 'grant', offer: (box.querySelector('[data-pwoffer]') || {}).value } : { id: wid, action: 'revoke', i: +t.getAttribute('data-pwrev') };
+      if (wb.action === 'revoke' && !window.confirm('Retirer cette offre du compte du client ?')) return true;
+      t.disabled = true;
+      api('clients/wallet', wb).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Action impossible.'); return; } if (S.deskP) S.deskP.wallet = r.wallet; toast(wb.action === 'grant' ? 'Offre accordée.' : 'Offre retirée.'); redrawDesk(); });
+      return true;
+    }
     if ((a = t.getAttribute('data-ptier')) !== null && t.hasAttribute('data-ptier')) { deskSave(box, { tier: a }, 'Statut enregistré.'); return true; }
     if ((a = t.getAttribute('data-ptagdel'))) { deskSave(box, { tags: (S.deskP.profile.tags || []).filter(function (x) { return x !== a; }) }); return true; }
     if (t.hasAttribute('data-pnotesave')) { deskSave(box, { note: box.querySelector('[data-pnote]').value }, 'Note enregistrée.'); return true; }

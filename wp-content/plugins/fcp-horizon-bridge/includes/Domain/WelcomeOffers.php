@@ -230,7 +230,16 @@ final class WelcomeOffers
 
     /* ---------- Portefeuille de l'invité ---------- */
 
+    /**
+     * Portefeuille de l'invité. Jusqu'en 0.66.30 il partageait son nom d'option avec le drapeau de la lettre de
+     * bienvenue (« fcp_welcome_ ») : l'inscription l'écrasait. Il a désormais son propre nom.
+     */
     public static function key(string $contactId): string
+    {
+        return 'fcp_wallet_' . md5($contactId);
+    }
+
+    private static function legacyKey(string $contactId): string
     {
         return 'fcp_welcome_' . md5($contactId);
     }
@@ -263,10 +272,88 @@ final class WelcomeOffers
         return $n;
     }
 
+    /** Offre accordée à la main par le gérant, depuis la fiche client (même client déjà servi). */
+    public static function grantManual(string $contactId, string $offerId, string $by): bool
+    {
+        $o = self::offer($offerId);
+        if ($contactId === '' || $o === null) {
+            return false;
+        }
+        $w = self::wallet($contactId);
+        $w['items'][] = ['offer' => $o['id'], 'from' => $o['from'], 'to' => $o['to'], 'scope' => $o['scope'], 'rides' => $o['rides'], 'left' => $o['rides'],
+            'expires' => wp_date('Y-m-d', time() + $o['days'] * DAY_IN_SECONDS), 'by' => mb_substr($by, 0, 120), 'code' => 'console'];
+        update_option(self::key($contactId), $w, false);
+        return true;
+    }
+
+    public static function revoke(string $contactId, int $index): bool
+    {
+        $w = self::wallet($contactId);
+        if (!isset($w['items'][$index])) {
+            return false;
+        }
+        array_splice($w['items'], $index, 1);
+        update_option(self::key($contactId), $w, false);
+        return true;
+    }
+
+    /**
+     * Réparation, une seule fois : les invités inscrits par un lien d'apporteur ou une invitation nominative dont le
+     * portefeuille a été écrasé reçoivent à nouveau leurs offres (sans doublon, rien pour un portefeuille non vide).
+     *
+     * @param callable(string):int $rides nombre de courses déjà faites par ce contact
+     * @return array<int,string> contacts réparés
+     */
+    public static function repairLost(callable $rides): array
+    {
+        $want = [];
+        foreach (self::links() as $code => $l) {
+            if (($l['offers'] ?? []) === []) {
+                continue;
+            }
+            foreach (\FCP\Horizon\Application\Recommendation::guests((string) $code) as $g) {
+                $id = (string) ($g['id'] ?? '');
+                if ($id !== '') {
+                    $want[$id][(string) $code] = array_merge($want[$id][(string) $code] ?? [], (array) $l['offers']);
+                }
+            }
+        }
+        foreach (\FCP\Horizon\Application\Invitations::all() as $inv) {
+            $id = (string) ($inv['contact'] ?? '');
+            if ($id !== '' && (array) ($inv['offers'] ?? []) !== []) {
+                $want[$id][(string) $inv['code']] = array_merge($want[$id][(string) $inv['code']] ?? [], (array) $inv['offers']);
+            }
+        }
+        $fixed = [];
+        foreach ($want as $id => $byCode) {
+            if (self::wallet($id)['items'] !== [] || $rides($id) > 0) {
+                continue;
+            }
+            $by = (string) get_option(\FCP\Horizon\Application\WelcomeEmail::referrerKey($id), '');
+            $n = 0;
+            foreach ($byCode as $code => $ids) {
+                $n += self::grant($id, array_values(array_unique($ids)), $by, (string) $code);
+            }
+            if ($n > 0) {
+                $fixed[] = $id;
+            }
+        }
+        return $fixed;
+    }
+
     /** @return array{items:array<int,array<string,mixed>>} */
     public static function wallet(string $contactId): array
     {
         $w = get_option(self::key($contactId), []);
+        if (!is_array($w['items'] ?? null)) {
+            // Portefeuille resté sous l'ancien nom (jamais écrasé) : il est déplacé, le drapeau de bienvenue reste libre.
+            $old = get_option(self::legacyKey($contactId), []);
+            if (is_array($old['items'] ?? null)) {
+                update_option(self::key($contactId), ['items' => array_values($old['items'])], false);
+                delete_option(self::legacyKey($contactId));
+                $w = $old;
+            }
+        }
         return ['items' => is_array($w['items'] ?? null) ? array_values($w['items']) : []];
     }
 

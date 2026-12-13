@@ -84,6 +84,30 @@ final class Plugin
         // Récapitulatif mensuel des chauffeurs : la Maison est prévenue le 1er du mois, relit et envoie depuis la Console.
         (new \FCP\Horizon\Console\MonthlyRecap($this->config))->register();
 
+        // Réparation unique (0.66.31) : offres de bienvenue écrasées à l'inscription par le drapeau de la lettre de bienvenue.
+        $cfg = $this->config;
+        add_action('init', static function () use ($cfg): void {
+            if (get_option('fcp_wallet_repair_1') !== false || get_transient('fcp_wallet_repair_wait')) {
+                return;
+            }
+            update_option('fcp_wallet_repair_1', wp_date('Y-m-d H:i'), false);
+            try {
+                $stats = (new \FCP\Horizon\Console\ClientInsights($cfg))->all()['c'] ?? [];
+                $fixed = \FCP\Horizon\Domain\WelcomeOffers::repairLost(static fn (string $id): int => (int) ($stats[$id]['rides'] ?? 0));
+                foreach ($fixed as $id) {
+                    $prof = \FCP\Horizon\Console\ClientDesk::read('c', $id);
+                    $prof = \FCP\Horizon\Domain\ClientProfile::log($prof, 'Offres de bienvenue rétablies (perdues à l’inscription)', 'Maison', wp_date('Y-m-d'));
+                    update_option(\FCP\Horizon\Domain\ClientProfile::key('c', $id), $prof, false);
+                }
+                update_option('fcp_wallet_repair_1', wp_date('Y-m-d H:i') . ' · ' . count($fixed) . ' rétabli(s)', false);
+                \FCP\Horizon\Support\Logger::info('Offres de bienvenue rétablies', ['count' => count($fixed)]);
+            } catch (\Throwable $e) {
+                delete_option('fcp_wallet_repair_1');
+                set_transient('fcp_wallet_repair_wait', 1, 10 * MINUTE_IN_SECONDS);
+                \FCP\Horizon\Support\Logger::error('Réparation des offres non faite', ['error' => $e->getMessage()]);
+            }
+        }, 20);
+
         // Back-office Horizon (accès protégé par capacité).
         add_action('admin_init', [$this, 'ensureCapability']);
         (new BackOffice($this->config))->register();

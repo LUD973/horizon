@@ -55,6 +55,7 @@ final class ClientDesk
             };
             register_rest_route(self::NS, '/console/clients/profile', ['methods' => 'GET', 'callback' => [$this, 'profile'], 'permission_callback' => $view]);
             register_rest_route(self::NS, '/console/clients/profile', ['methods' => 'POST', 'callback' => [$this, 'save'], 'permission_callback' => $edit]);
+            register_rest_route(self::NS, '/console/clients/wallet', ['methods' => 'POST', 'callback' => [$this, 'wallet'], 'permission_callback' => static fn (): bool => current_user_can(Roles::MANAGE)]);
             register_rest_route(self::NS, '/console/clients/rates', ['methods' => 'POST', 'callback' => [$this, 'rates'], 'permission_callback' => $money]);
             register_rest_route(self::NS, '/console/clients/views', ['methods' => 'GET', 'callback' => [$this, 'views'], 'permission_callback' => $view]);
             register_rest_route(self::NS, '/console/clients/views', ['methods' => 'POST', 'callback' => [$this, 'viewsSave'], 'permission_callback' => $view]);
@@ -161,7 +162,50 @@ final class ClientDesk
             'rates'    => self::money() && $kind === 'c' ? Negotiated::get('c:' . $id) : null,
             'money'    => self::money(),
             'manager'  => current_user_can(Roles::MANAGE),
+            'wallet'   => $kind === 'c' ? self::walletView($id) : [],
+            'offerCatalog' => $kind === 'c' && current_user_can(Roles::MANAGE)
+                ? array_map(static fn (array $o): array => ['id' => $o['id'], 'name' => $o['name'], 'text' => \FCP\Horizon\Domain\WelcomeOffers::text($o)], array_values(array_filter(\FCP\Horizon\Domain\WelcomeOffers::catalog(), static fn (array $o): bool => $o['active'])))
+                : [],
         ], 200);
+    }
+
+    /** Offres de bienvenue du client, lisibles par l'équipe. @return array<int,array<string,mixed>> */
+    private static function walletView(string $id): array
+    {
+        $out = [];
+        foreach (\FCP\Horizon\Domain\WelcomeOffers::wallet($id)['items'] as $i => $it) {
+            $o = ['rides' => (int) $it['rides'], 'scope' => (string) $it['scope'], 'from' => (string) $it['from'], 'to' => (string) $it['to']];
+            $out[] = ['i' => $i, 'text' => \FCP\Horizon\Domain\WelcomeOffers::text($o), 'left' => (int) $it['left'], 'rides' => (int) $it['rides'],
+                'expires' => (string) $it['expires'], 'by' => (string) ($it['by'] ?? ''), 'expired' => (string) $it['expires'] < wp_date('Y-m-d')];
+        }
+        return $out;
+    }
+
+    /** Le gérant accorde ou retire une offre de bienvenue depuis la fiche. */
+    public function wallet(WP_REST_Request $req): WP_REST_Response
+    {
+        $id = (string) $req->get_param('id');
+        if (!self::uuid($id)) {
+            return $this->out(['ok' => false, 'message' => 'Fiche introuvable.'], 404);
+        }
+        $action = (string) $req->get_param('action');
+        $prof = self::read('c', $id);
+        if ($action === 'grant') {
+            $o = \FCP\Horizon\Domain\WelcomeOffers::offer((string) $req->get_param('offer'));
+            if ($o === null || !\FCP\Horizon\Domain\WelcomeOffers::grantManual($id, $o['id'], 'La Maison')) {
+                return $this->out(['ok' => false, 'message' => 'Offre introuvable.'], 422);
+            }
+            $prof = ClientProfile::log($prof, 'Offre accordée : ' . \FCP\Horizon\Domain\WelcomeOffers::text($o), $this->actor(), wp_date('Y-m-d'));
+        } elseif ($action === 'revoke') {
+            if (!\FCP\Horizon\Domain\WelcomeOffers::revoke($id, (int) $req->get_param('i'))) {
+                return $this->out(['ok' => false, 'message' => 'Offre introuvable.'], 422);
+            }
+            $prof = ClientProfile::log($prof, 'Offre de bienvenue retirée', $this->actor(), wp_date('Y-m-d'));
+        } else {
+            return $this->out(['ok' => false], 400);
+        }
+        update_option(ClientProfile::key('c', $id), $prof, false);
+        return $this->out(['ok' => true, 'wallet' => self::walletView($id)], 200);
     }
 
     public function save(WP_REST_Request $req): WP_REST_Response

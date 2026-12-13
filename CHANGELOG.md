@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.31] — Offres de bienvenue : correctif important
+
+- Défaut corrigé : à l'inscription d'un invité, les offres de bienvenue (surclassements) étaient écrasées par le drapeau de la lettre de bienvenue, qui portait le même nom d'enregistrement. Le portefeuille d'offres a désormais son propre nom.
+- Réparation automatique, une seule fois : les invités inscrits par un lien d'apporteur ou une invitation, sans course faite et sans offre, reçoivent à nouveau les offres prévues ; leur fiche le note.
+- Fiche client (console) : bloc « Offres de bienvenue » (offre, courses restantes, échéance, de la part de qui) ; le gérant peut accorder une offre du catalogue ou la retirer.
+- Destinations : photos pour Côte d'Azur (Èze), Londres, São Paulo, Fortaleza et Jericoacoara ; une destination enregistrée sans photo reprend celle de la Maison.
+
 ## [plugin 0.66.30] — Correctif de l'onglet Destinations
 
 - L'onglet « Destinations » de la console appelait une adresse erronée et restait vide ; il lit et enregistre désormais le contenu.
