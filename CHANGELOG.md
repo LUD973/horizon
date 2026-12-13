@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.35] — Mes cartes : portefeuille personnel et professionnel
+
+- Mon espace › Profil › « Mes cartes » : les cartes enregistrées chez Stripe, chacune marquée « Personnel » ou « Professionnel », une carte préférée par usage, retrait d'une carte, ajout d'une carte sans paiement (page Stripe sécurisée).
+- À la réservation, la carte préférée pour le compte utilisé est indiquée (compte personnel : carte personnelle ; compte société : carte professionnelle) ; le client choisit toujours sa carte sur la page de paiement Stripe.
+- Les numéros restent chez Stripe ; le site ne garde que l'usage choisi et la carte préférée. Une carte ne peut être modifiée ou retirée que par son titulaire connecté.
+
 ## [plugin 0.66.34] — Carte enregistrée pour les prochaines réservations
 
 - Réservation payée depuis Mon espace (client connecté) : la page de paiement Stripe propose une case facultative, jamais précochée, pour garder la carte. À la réservation suivante, la carte est déjà proposée ; le client peut aussi la retirer depuis la page de paiement.

@@ -120,6 +120,8 @@ final class PortalController
         register_rest_route(self::NS, '/portal/referrer', ['methods' => 'GET', 'callback' => [$this, 'referrer'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/invitation', ['methods' => 'GET', 'callback' => [$this, 'invitation'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/letter', ['methods' => 'POST', 'callback' => [$this, 'letterRead'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/cards', ['methods' => 'GET', 'callback' => [$this, 'cards'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/portal/cards', ['methods' => 'POST', 'callback' => [$this, 'cardsAct'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/invite', ['methods' => 'POST', 'callback' => [$this, 'ambassadorInvite'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/contact-info', ['methods' => 'POST', 'callback' => [$this, 'contactInfo'], 'permission_callback' => $open]);
         register_rest_route(self::NS, '/portal/company-profile', ['methods' => 'POST', 'callback' => [$this, 'companyProfile'], 'permission_callback' => $open]);
@@ -635,6 +637,112 @@ final class PortalController
         }
         \FCP\Horizon\Domain\FounderLetter::markRead($contactId);
         return $this->noStore(new WP_REST_Response(['ok' => true], 200));
+    }
+
+    /* ---------- Mes cartes : portefeuille Stripe du client (usage personnel ou professionnel) ---------- */
+
+    /** @return array<int,array<string,mixed>> */
+    private function cardView(string $contactId, bool $fresh = false): array
+    {
+        $stripe = new StripeClient($this->config);
+        $cus = $stripe->isConfigured() ? $stripe->existingCustomer($contactId) : null;
+        if ($cus === null) {
+            return [];
+        }
+        $ck = 'fcp_cardsv_' . md5($contactId);
+        $raw = $fresh ? false : get_transient($ck);
+        if (!is_array($raw)) {
+            $raw = $stripe->cards($cus);
+            set_transient($ck, $raw, 5 * MINUTE_IN_SECONDS);
+        }
+        return \FCP\Horizon\Domain\CardWallet::view($contactId, $raw);
+    }
+
+    public function cards(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        $stripe = new StripeClient($this->config);
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'enabled' => $stripe->isConfigured(), 'cards' => $this->cardView($contactId, (bool) $request->get_param('fresh'))], 200));
+    }
+
+    public function cardsAct(WP_REST_Request $request): WP_REST_Response
+    {
+        $contactId = $this->sessionContact();
+        if ($contactId === null) {
+            return $this->noStore(new WP_REST_Response(['ok' => false], 401));
+        }
+        if (!(new RateLimiter(20))->allow('portal_cards_' . $contactId)) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Trop de demandes. Réessayez dans une minute.'], 429);
+        }
+        $stripe = new StripeClient($this->config);
+        if (!$stripe->isConfigured()) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Paiement par carte indisponible pour le moment.'], 503);
+        }
+        $action = (string) $request->get_param('action');
+        $en = (string) $request->get_param('locale') === 'en';
+        $W = \FCP\Horizon\Domain\CardWallet::class;
+        $ck = 'fcp_cardsv_' . md5($contactId);
+        if ($action === 'add') {
+            try {
+                $c = $this->repo()->findContact($contactId) ?? [];
+            } catch (\Throwable $e) {
+                $c = [];
+            }
+            $email = (string) ($c['email'] ?? '');
+            if (!is_email($email)) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Ajoutez d’abord une adresse e-mail à votre compte.'], 422);
+            }
+            $cus = $stripe->customerFor($contactId, $email, trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? '')));
+            $usage = $W::usage((string) $request->get_param('usage'));
+            $base = home_url($en ? '/en/my-space/' : '/mon-espace/');
+            $sess = $cus !== null ? $stripe->setupSession($cus, $base . '#cartes?etat=ok&s={CHECKOUT_SESSION_ID}', $base . '#cartes?etat=annule', $usage) : null;
+            if ($sess === null) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Ajout de carte indisponible pour le moment. Réessayez dans un instant.'], 502);
+            }
+            set_transient('fcp_cardadd_' . md5($sess['id']), ['c' => $contactId, 'u' => $usage], DAY_IN_SECONDS);
+            return $this->noStore(new WP_REST_Response(['ok' => true, 'url' => $sess['url']], 200));
+        }
+        if ($action === 'confirm') {
+            $sid = (string) $request->get_param('session');
+            $pend = preg_match('/^cs_[A-Za-z0-9_]+$/', $sid) ? get_transient('fcp_cardadd_' . md5($sid)) : false;
+            if (!is_array($pend) || ($pend['c'] ?? '') !== $contactId) {
+                return $this->noStore(new WP_REST_Response(['ok' => true, 'cards' => $this->cardView($contactId, true)], 200));
+            }
+            $cus = $stripe->existingCustomer($contactId);
+            $sess = $stripe->call('GET', 'checkout/sessions/' . rawurlencode($sid), ['expand' => ['setup_intent']]);
+            $pm = (string) ($sess['setup_intent']['payment_method'] ?? '');
+            if ($cus !== null && ($sess['customer'] ?? '') === $cus && ($sess['status'] ?? '') === 'complete' && preg_match('/^pm_[A-Za-z0-9]+$/', $pm)) {
+                // Ajoutée par le client lui-même : la carte sera proposée sur ses prochaines pages de paiement.
+                $stripe->call('POST', 'payment_methods/' . rawurlencode($pm), ['allow_redisplay' => 'always']);
+                $W::setUsage($contactId, $pm, (string) $pend['u']);
+                delete_transient('fcp_cardadd_' . md5($sid));
+            }
+            delete_transient($ck);
+            return $this->noStore(new WP_REST_Response(['ok' => true, 'cards' => $this->cardView($contactId, true)], 200));
+        }
+        // Les autres actions ne touchent qu'une carte de CE client.
+        $id = (string) $request->get_param('id');
+        $mine = array_values(array_filter($this->cardView($contactId, true), static fn ($c) => $c['id'] === $id));
+        if ($mine === []) {
+            return new WP_REST_Response(['ok' => false, 'message' => 'Carte introuvable.'], 404);
+        }
+        if ($action === 'usage') {
+            $W::setUsage($contactId, $id, (string) $request->get_param('usage'));
+        } elseif ($action === 'default') {
+            $W::setDefault($contactId, $id, $mine[0]['usage']);
+        } elseif ($action === 'remove') {
+            if ($stripe->call('POST', 'payment_methods/' . rawurlencode($id) . '/detach') === null) {
+                return new WP_REST_Response(['ok' => false, 'message' => 'Retrait impossible pour le moment. Réessayez dans un instant.'], 502);
+            }
+            $W::forget($contactId, $id);
+            delete_transient($ck);
+        } else {
+            return new WP_REST_Response(['ok' => false], 400);
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'cards' => $this->cardView($contactId, $action === 'remove')], 200));
     }
 
     /** Première connexion à Mon espace : notée sur la fiche (et ferme la porte aux rattachements tardifs). */
@@ -1745,7 +1853,7 @@ final class PortalController
                 $label = (string) preg_replace('/ · [^·]+$/u', '', $base['label']);
             }
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => ($org !== '' && $neg['billing'] === 'invoice') || ($org === '' && self::deferred($contactId)), 'label' => $label, 'perk' => $perkLine, 'upgrade' => $upTier, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'tiers' => $tiers, 'totals' => $totals, 'public' => $public, 'negotiated' => $neg['on'], 'volume' => $vol >= 0 ? \FCP\Horizon\Domain\Pricing\Negotiated::volumePct($vol) : null, 'invoice' => ($org !== '' && $neg['billing'] === 'invoice') || ($org === '' && self::deferred($contactId)), 'card' => (function () use ($contactId, $org) { $c = \FCP\Horizon\Domain\CardWallet::preferred($this->cardView($contactId), $org !== '' ? 'pro' : 'perso'); return $c !== null ? ['brand' => $c['brand'], 'last4' => $c['last4'], 'usage' => $c['usage']] : null; })(), 'label' => $label, 'perk' => $perkLine, 'upgrade' => $upTier, 'surcharge' => $mod['lines'], 'tooLate' => $mod['refused'] ? PriceModifiers::leadMessage() : ''], 200));
     }
 
     /** Courses du compte pour le palier de volume (-1 si le palier ne s'applique pas). */

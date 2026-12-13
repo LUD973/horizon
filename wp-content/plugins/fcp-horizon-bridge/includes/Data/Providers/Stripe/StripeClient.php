@@ -106,7 +106,7 @@ final class StripeClient
      * Client Stripe du contact (créé une fois, par mode test ou réel). Null si Stripe ne répond pas : le paiement
      * se fait alors comme avant, sans carte enregistrable.
      */
-    private function customerFor(string $contactId, string $email, string $name): ?string
+    public function customerFor(string $contactId, string $email, string $name): ?string
     {
         $key = 'fcp_stripe_cus_' . ($this->isLive() ? 'l' : 't') . '_' . md5($contactId);
         $id = (string) get_option($key, '');
@@ -134,6 +134,62 @@ final class StripeClient
         }
         update_option($key, $id, false);
         return $id;
+    }
+
+    /** Client Stripe déjà créé pour ce contact (sans en créer). */
+    public function existingCustomer(string $contactId): ?string
+    {
+        $id = (string) get_option('fcp_stripe_cus_' . ($this->isLive() ? 'l' : 't') . '_' . md5($contactId), '');
+        return preg_match('/^cus_[A-Za-z0-9]+$/', $id) ? $id : null;
+    }
+
+    /**
+     * Appel Stripe générique (GET ou POST), réponse décodée ou null.
+     *
+     * @param array<string,mixed> $params
+     * @return array<string,mixed>|null
+     */
+    public function call(string $method, string $path, array $params = [], string $idem = ''): ?array
+    {
+        $headers = ['Authorization' => 'Bearer ' . $this->config->get('STRIPE_SECRET_KEY'), 'Stripe-Version' => '2024-06-20'];
+        $args = ['timeout' => 15, 'headers' => $headers];
+        if ($method === 'GET') {
+            $url = self::API . $path . ($params ? '?' . http_build_query($params, '', '&') : '');
+            $res = function_exists('wp_remote_get') ? wp_remote_get($url, $args) : null;
+        } else {
+            $args['headers']['Content-Type'] = 'application/x-www-form-urlencoded';
+            if ($idem !== '') {
+                $args['headers']['Idempotency-Key'] = $idem;
+            }
+            $args['body'] = http_build_query($params, '', '&');
+            $res = wp_remote_post(self::API . $path, $args);
+        }
+        if ($res === null || is_wp_error($res)) {
+            return null;
+        }
+        $json = json_decode((string) wp_remote_retrieve_body($res), true);
+        if ((int) wp_remote_retrieve_response_code($res) >= 400 || !is_array($json)) {
+            Logger::error('Stripe : appel refusé', ['path' => preg_replace('/[A-Za-z0-9_]{20,}/', '…', $path), 'code' => (int) wp_remote_retrieve_response_code($res)]);
+            return null;
+        }
+        return $json;
+    }
+
+    /** @return array<int,array<string,mixed>> cartes enregistrées du client */
+    public function cards(string $customer): array
+    {
+        $r = $this->call('GET', 'customers/' . rawurlencode($customer) . '/payment_methods', ['type' => 'card', 'limit' => 20]);
+        return is_array($r['data'] ?? null) ? $r['data'] : [];
+    }
+
+    /** Page Stripe pour ajouter une carte sans paiement (Checkout en mode « setup »). @return array{id:string,url:string}|null */
+    public function setupSession(string $customer, string $successUrl, string $cancelUrl, string $usage): ?array
+    {
+        $r = $this->call('POST', 'checkout/sessions', [
+            'mode' => 'setup', 'currency' => 'eur', 'locale' => 'fr', 'customer' => $customer, 'payment_method_types' => ['card'],
+            'success_url' => $successUrl, 'cancel_url' => $cancelUrl, 'metadata' => ['usage' => $usage, 'purpose' => 'wallet'],
+        ]);
+        return isset($r['id'], $r['url']) ? ['id' => (string) $r['id'], 'url' => (string) $r['url']] : null;
     }
 
     /**

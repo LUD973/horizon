@@ -105,7 +105,7 @@ final class AccountEraser
         ]);
         // 4. Ce que WordPress garde pour ce client.
         $m = md5($contactId);
-        foreach (['fcp_ref_' . $m, 'fcp_refby_' . $m, 'fcp_welcome_' . $m, 'fcp_wallet_' . $m, 'fcp_stripe_cus_l_' . $m, 'fcp_stripe_cus_t_' . $m, 'fcp_inv_' . $m, ClientProfile::key('c', $contactId)] as $k) {
+        foreach (['fcp_ref_' . $m, 'fcp_refby_' . $m, 'fcp_welcome_' . $m, 'fcp_wallet_' . $m, 'fcp_stripe_cus_l_' . $m, 'fcp_stripe_cus_t_' . $m, 'fcp_cards_' . $m, 'fcp_inv_' . $m, ClientProfile::key('c', $contactId)] as $k) {
             delete_option($k);
         }
         foreach (['fcp_rcode_' . md5($contactId . '|'), 'fcp_rcode_' . $m] as $k) {
