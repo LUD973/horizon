@@ -151,11 +151,12 @@ final class PartnerOffer
         $v = self::publicView($row);
         $pay = $v['pay'] !== null ? number_format((float) $v['pay'], 0, ',', ' ') . ' €' : 'à convenir';
         $text = "*French Class Prestige · Course à pourvoir*\n"
-            . '📅 ' . $v['when'] . "\n"
-            . '📍 ' . $v['origin'] . ($v['destination'] !== '' ? "\n➡️ " . $v['destination'] : '') . "\n"
-            . '🚘 ' . trim($v['range'] . ($v['passengers'] ? ' · ' . $v['passengers'] . ' passager' . ($v['passengers'] > 1 ? 's' : '') : '') . ($v['luggage'] ? ' · ' . $v['luggage'] . ' bagage' . ($v['luggage'] > 1 ? 's' : '') : ''), ' ·') . "\n"
-            . '💶 Rémunération : ' . $pay . "\n\n"
-            . "Disponible ? Prenez-la ici, premier arrivé premier servi :\n" . self::link($ref);
+            . $v['when'] . "\n\n"
+            . 'Départ : ' . $v['origin'] . "\n"
+            . ($v['destination'] !== '' ? 'Arrivée : ' . $v['destination'] . "\n" : '')
+            . 'Gamme : ' . trim($v['range'] . ($v['passengers'] ? ' · ' . $v['passengers'] . ' passager' . ($v['passengers'] > 1 ? 's' : '') : '') . ($v['luggage'] ? ' · ' . $v['luggage'] . ' bagage' . ($v['luggage'] > 1 ? 's' : '') : ''), ' ·') . "\n"
+            . 'Rémunération : ' . $pay . "\n\n"
+            . "Si vous êtes disponible, confirmez votre présence ici :\n" . self::link($ref);
         return $this->out(['ok' => true, 'link' => self::link($ref), 'text' => $text, 'wa' => 'https://wa.me/?text=' . rawurlencode($text)], 200);
     }
 
@@ -257,7 +258,7 @@ final class PartnerOffer
             . 'h+="<div class=pay>"+(c.pay!=null?"Rémunération : "+e(c.payTxt):"Rémunération à convenir avec la Maison")+"</div>";'
             . 'if(t){h+="<div class=msg>Cette course a déjà été prise. Merci, et à très vite pour la prochaine.</div>";m.innerHTML=h;return;}'
             . 'h+="<form id=f><label>Nom et prénom<input name=name required autocomplete=name></label><label>Téléphone (WhatsApp)<input name=phone type=tel required autocomplete=tel></label><label>E-mail (bon de mission)<input name=email type=email required autocomplete=email></label><label>Société (facultatif)<input name=company></label><label>Véhicule<input name=vehicle required placeholder=\"Mercedes Classe E\"></label><label>Immatriculation<input name=plate required placeholder=\"AB-123-CD\"></label>";'
-            . 'h+="<label class=ck><input type=checkbox name=ok_rules required> Je suis chauffeur VTC en règle : carte professionnelle, assurance et véhicule à jour.</label><button>Je prends la course</button><div id=o></div></form><p class=note>Premier arrivé, premier servi : la course vous est réservée dès l’envoi, puis la Maison vous confirme par WhatsApp. Après la course, vous déposerez vos documents et votre RIB dans votre application.</p>";m.innerHTML=h;'
+            . 'h+="<label class=ck><input type=checkbox name=ok_rules required> Je suis chauffeur VTC en règle : carte professionnelle, assurance et véhicule à jour.</label><button>Je prends la course</button><div id=o></div></form><p class=note>Dès votre envoi, la course vous est réservée et la Maison vous confirme par WhatsApp. Après la course, vous déposerez vos documents et votre RIB dans votre application.</p>";m.innerHTML=h;'
             . 'document.getElementById("f").addEventListener("submit",function(ev){ev.preventDefault();var f=ev.target,b=f.querySelector("button"),o=document.getElementById("o"),d={r:r,s:s};[].forEach.call(f.elements,function(i){if(i.name)d[i.name]=i.type==="checkbox"?i.checked:i.value;});b.disabled=true;b.textContent="Envoi…";'
             . 'fetch(A+"offer/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(function(x){return x.json();}).then(function(j){if(j.ok){m.innerHTML="<span class=k>French Class Prestige</span><h1>C’est noté</h1><div class=msg>"+e(j.message)+"</div>";}else{b.disabled=false;b.textContent="Je prends la course";o.innerHTML="<div class=\'msg err\'>"+e(j.message||"Envoi impossible.")+"</div>";if(j.taken)setTimeout(load,1500);}}).catch(function(){b.disabled=false;b.textContent="Je prends la course";o.innerHTML="<div class=\'msg err\'>Pas de connexion. Réessayez.</div>";});});}'
             . 'function load(){fetch(A+"offer?r="+encodeURIComponent(r)+"&s="+encodeURIComponent(s),{cache:"no-store"}).then(function(x){return x.json();}).then(view).catch(function(){view({ok:false,message:"Pas de connexion."});});}load();})();</script></body></html>';
