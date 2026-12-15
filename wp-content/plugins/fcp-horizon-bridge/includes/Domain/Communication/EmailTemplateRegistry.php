@@ -46,15 +46,18 @@ final class EmailTemplateRegistry
         $first   = $this->e(\FCP\Horizon\Support\PersonName::first((string) ($p['first_name'] ?? '')));
         $type    = $this->e($p['service_label'] ?? 'votre demande');
         $date    = $this->e($p['service_date'] ?? '');
-        $delay   = $this->e($p['response_delay'] ?? 'sous 24 heures ouvrées');
+        $delay   = $this->e($p['response_delay'] ?? 'sous 2 heures, de 7 h à 21 h');
         $trajet  = $this->e($p['trajet'] ?? '');
 
         $subject = 'Votre demande ' . $ref . ' — French Class Prestige';
 
+        $wa = \FCP\Horizon\Application\MissionOrder::legal()['phone'];
+        $waLink = 'https://wa.me/' . preg_replace('/\D+/', '', $wa);
+
         $lines = [
             $first !== '' ? 'Bonjour ' . $first . ',' : 'Bonjour,',
             '',
-            'Nous accusons réception de votre demande auprès de French Class Prestige, Maison française de mobilité et de services premium.',
+            'Votre demande est entre nos mains. Merci de votre confiance.',
             '',
             'Référence : ' . $ref,
             'Objet : ' . $type,
@@ -66,11 +69,14 @@ final class EmailTemplateRegistry
             $lines[] = 'Date souhaitée : ' . $date;
         }
         $lines[] = '';
-        $lines[] = 'Nos équipes reviennent vers vous ' . $delay . '.';
+        $lines[] = 'Je vous réponds personnellement ' . $delay . '. Une demande reçue en soirée est traitée dès 7 h le lendemain.';
         $lines[] = '';
-        $lines[] = 'Cette demande n’est pas encore une réservation confirmée : elle le deviendra après validation par nos équipes.';
+        $lines[] = 'Pour toute urgence, écrivez-nous sur WhatsApp au ' . $this->e($wa) . ' (' . $waLink . '), en rappelant votre référence.';
         $lines[] = '';
-        $lines[] = 'Nous restons à votre entière disposition.';
+        $lines[] = 'Cette demande n’est pas encore une réservation confirmée : elle le devient dès que la Maison vous confirme votre prise en charge.';
+        $lines[] = '';
+        $lines[] = 'Au plaisir de vous accompagner,';
+        $lines[] = 'Ludovic';
         $lines[] = 'French Class Prestige';
 
         return $this->fromLines($subject, $lines);
@@ -87,10 +93,13 @@ final class EmailTemplateRegistry
         $date   = $this->e($p['service_date'] ?? '');
         $trajet = $this->e($p['trajet'] ?? '');
 
+        $wa = \FCP\Horizon\Application\MissionOrder::legal()['phone'];
+        $waLink = 'https://wa.me/' . preg_replace('/\D+/', '', $wa);
+
         $lines = [
             $first !== '' ? 'Dear ' . $first . ',' : 'Dear guest,',
             '',
-            'Thank you for your request to French Class Prestige, a French Maison of premium mobility and services.',
+            'Your request is in our hands. Thank you for your trust.',
             '',
             'Reference: ' . $ref,
             'Request: ' . $type,
@@ -102,11 +111,14 @@ final class EmailTemplateRegistry
             $lines[] = 'Requested date: ' . $date;
         }
         $lines[] = '';
-        $lines[] = 'Our team will get back to you very shortly.';
+        $lines[] = 'I will reply to you personally within 2 hours, between 7 am and 9 pm (Paris time). Requests received in the evening are handled from 7 am the next morning.';
         $lines[] = '';
-        $lines[] = 'This request is not yet a confirmed booking: it will become one once our team has validated it.';
+        $lines[] = 'For anything urgent, message us on WhatsApp at ' . $this->e($wa) . ' (' . $waLink . '), quoting your reference.';
         $lines[] = '';
-        $lines[] = 'We remain at your entire disposal.';
+        $lines[] = 'This request is not yet a confirmed booking: it becomes one as soon as the Maison confirms your pick-up.';
+        $lines[] = '';
+        $lines[] = 'We look forward to welcoming you,';
+        $lines[] = 'Ludovic';
         $lines[] = 'French Class Prestige';
 
         return $this->fromLines('Your request ' . $ref . ' — French Class Prestige', $lines);
@@ -164,7 +176,7 @@ final class EmailTemplateRegistry
         }
         $lines[] = 'Montant réglé : ' . $amount . ' TTC';
         $lines[] = '';
-        $lines[] = 'Un membre de la Maison vous confirme les détails de votre prise en charge, en général sous 30 minutes. Si nous ne pouvions pas assurer votre prestation, vous seriez remboursé intégralement.';
+        $lines[] = 'Un membre de la Maison vous confirme les détails de votre prise en charge, sous 2 heures, de 7 h à 21 h. Si nous ne pouvions pas assurer votre prestation, vous seriez remboursé intégralement.';
         $lines[] = '';
         $lines[] = 'Votre reçu de paiement vous est adressé séparément par notre prestataire de paiement sécurisé.';
         $lines[] = '';

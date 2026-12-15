@@ -30,7 +30,7 @@ final class NotificationService
     public function __construct(
         private MessageRepository $messages,
         private string $internalRecipient,
-        private string $responseDelay = 'sous 24 heures ouvrées',
+        private string $responseDelay = 'sous 2 heures, de 7 h à 21 h',
     ) {
     }
 
