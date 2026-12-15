@@ -251,7 +251,7 @@ final class PriceCalculator
                 }
                 $guide = !empty($p['guide']);
                 $amount = $x['P'][$tier] + ($guide ? ($x['h'] <= 6 ? 300 : 450) : 0);
-                $label = 'Excursion · ' . $x['n'] . ' · ' . $x['h'] . ' h · ' . ($guide ? 'avec guide-conférencier et billets coupe-file' : 'visite libre');
+                $label = 'Excursion · ' . $x['n'] . ' · ' . $x['h'] . ' h · ' . ($guide ? 'avec guide-conférencier' : 'visite libre');
                 break;
 
             default:

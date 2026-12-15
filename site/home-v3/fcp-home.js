@@ -1529,9 +1529,9 @@ API.excCards = function (S, set, tier, fmt) {
 API.excOpts = function (S, set, fmt) {
   var x = excOf(S), on = function (a) { return { sel: a ? 'true' : 'false', bg: a ? '#0B1F3A' : '#FFFFFF', fg: a ? '#F6F1E7' : '#0B1F3A', border: a ? '#0B1F3A' : 'rgba(11,31,58,.2)' }; };
   return { show: !!x.P,
-    formulas: [{ n: 'Visite libre', a: !S.bGuide, v: false }, { n: 'Avec guide-conférencier et billets coupe-file · + ' + fmt(guideFee(x)), a: !!S.bGuide, v: true }].map(function (f) { var o = on(f.a); o.n = f.n; o.pick = function () { set({ bGuide: f.v }); }; return o; }),
-    tickets: S.bGuide && x.P ? (function () { var o = on(true); o.n = '✓ Billets coupe-file inclus'; o.pick = function () {}; return o; })() : (function () { var o = on(!!S.bTickets); var ch = x.k === 'champagne'; o.n = S.bTickets ? (ch ? '✓ La Maison réserve vos visites et dégustations' : '✓ La Maison réserve vos billets') : (ch ? 'Réserver les visites et dégustations' : 'Réserver les billets d’entrée'); o.pick = function () { set({ bTickets: !S.bTickets }); }; return o; })(),
-    ticketNote: S.bGuide && x.P ? 'Billets coupe-file inclus avec le guide-conférencier.' : x.k === 'champagne' ? 'Visites et dégustations au tarif des maisons, par personne, ajoutées à la confirmation.' : 'Billets au tarif officiel, par personne, ajoutés à la confirmation.' };
+    formulas: [{ n: 'Visite libre', a: !S.bGuide, v: false }, { n: 'Avec guide-conférencier · + ' + fmt(guideFee(x)), a: !!S.bGuide, v: true }].map(function (f) { var o = on(f.a); o.n = f.n; o.pick = function () { set(f.v ? { bGuide: true, bTickets: true } : { bGuide: false }); }; return o; }),
+    tickets: (function () { var o = on(!!S.bTickets); var ch = x.k === 'champagne'; o.n = S.bTickets ? (ch ? '✓ La Maison réserve vos visites et dégustations' : '✓ La Maison réserve vos billets') : (ch ? 'Réserver les visites et dégustations' : 'Réserver les billets d’entrée'); o.pick = function () { set({ bTickets: !S.bTickets }); }; return o; })(),
+    ticketNote: x.k === 'champagne' ? 'Visites et dégustations au tarif des maisons, par personne, ajoutées à la confirmation.' : 'Billets au tarif officiel, par personne, ajoutés à la confirmation.' };
 };
 API.kmRule = function (S, tier) {
   var t = RATES[tier] ? tier : 'e';
@@ -1542,7 +1542,7 @@ API.kmRule = function (S, tier) {
 API.offerLabel = function (S) {
   if (S.bMode === 'tour') { var t = tourOf(S); if (!t.P) return t.n + ' · tarif sur mesure'; return t.n + ' · ' + t.h + ' h' + (S.bGuide && t.G ? ' · avec guide-conférencier' : ''); }
   var x = excOf(S); if (!x.P) return x.n + ' · tarif sur mesure';
-  return x.n + ' · ' + x.h + ' h · ' + (S.bGuide ? 'avec guide-conférencier et billets coupe-file' : 'visite libre') + (S.bTickets && !S.bGuide ? (x.k === 'champagne' ? ' · visites et dégustations à réserver par la Maison' : ' · billets à réserver par la Maison') : '');
+  return x.n + ' · ' + x.h + ' h · ' + (S.bGuide ? 'avec guide-conférencier' : 'visite libre') + (S.bTickets ? (x.k === 'champagne' ? ' · visites et dégustations à réserver par la Maison' : ' · billets à réserver par la Maison') : '');
 };
 var MODES_OK = null;
 API.modeAllowed = function (k) { return !MODES_OK || MODES_OK.indexOf(k) > -1; };
