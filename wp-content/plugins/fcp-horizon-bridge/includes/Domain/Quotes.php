@@ -33,7 +33,9 @@ final class Quotes
         'service'   => ['Service', 20],
     ];
     public const ORIGINS = ['whatsapp' => 'WhatsApp', 'phone' => 'Téléphone', 'email' => 'E-mail', 'reco' => 'Recommandation', 'site' => 'Site', 'other' => 'Autre'];
-    public const RANGES = ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van', 'g' => 'Groupe'];
+    public const RANGES = ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van', 'p' => 'Sprinter', 'm' => 'Minibus', 'a' => 'Autocar', 'g' => 'Groupe'];
+    /** Gamme enregistrée sur la réservation (la Console connaît c, e, s, v, p, g ; minibus et autocar → Groupe). */
+    public const BOOKING_RANGE = ['c' => 'c', 'e' => 'e', 's' => 's', 'v' => 'v', 'p' => 'p', 'm' => 'g', 'a' => 'g', 'g' => 'g'];
     public const STATUS = [
         'draft'    => 'Brouillon',
         'sent'     => 'Envoyé',
@@ -119,11 +121,44 @@ final class Quotes
             $sub = isset(self::SUBS[$l['sub'] ?? '']) ? (string) $l['sub'] : 'transfer';
             $title = self::clean($l['title'] ?? '', 140);
             $price = self::cents($l['price'] ?? '');
-            if ($title === '' && $price === null) {
+            if ($title === '' && $price === null && !is_array($l['fleet'] ?? null)) {
                 continue;
             }
             $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($l['date'] ?? '')) ? (string) $l['date'] : '';
             $vat = (int) ($l['vat'] ?? self::SUBS[$sub][1]);
+            // Véhicules : une ou plusieurs gammes, chacune avec son nombre, son prix et son coût par véhicule.
+            $fleet = [];
+            if ($sub !== 'service') {
+                $rows = is_array($l['fleet'] ?? null) ? $l['fleet'] : [['range' => $l['range'] ?? '', 'qty' => $l['qty'] ?? 1, 'price' => $l['price'] ?? '', 'cost' => $l['cost'] ?? '']];
+                foreach (array_slice($rows, 0, 12) as $f) {
+                    if (!is_array($f)) {
+                        continue;
+                    }
+                    $fp = self::cents($f['price'] ?? '');
+                    $fr = isset(self::RANGES[$f['range'] ?? '']) ? (string) $f['range'] : '';
+                    if ($fp === null && $fr === '') {
+                        continue;
+                    }
+                    $fleet[] = ['range' => $fr, 'qty' => max(1, min(50, (int) ($f['qty'] ?? 1))), 'price' => $fp ?? 0, 'cost' => self::cents($f['cost'] ?? '')];
+                }
+                if ($fleet === [] && $title === '') {
+                    continue;
+                }
+                if ($fleet === []) {
+                    $fleet[] = ['range' => '', 'qty' => 1, 'price' => 0, 'cost' => null];
+                }
+                $price = 0;
+                $cost = 0;
+                $known = true;
+                foreach ($fleet as $f) {
+                    $price += $f['qty'] * $f['price'];
+                    $known = $known && $f['cost'] !== null;
+                    $cost += $f['qty'] * (int) $f['cost'];
+                }
+                $lineCost = $known ? $cost : null;
+            } else {
+                $lineCost = self::cents($l['cost'] ?? '');
+            }
             $lines[] = [
                 'id'     => preg_match('/^[a-z0-9]{6,12}$/', (string) ($l['id'] ?? '')) ? (string) $l['id'] : substr(self::newKey(8), 0, 8),
                 'date'   => $date,
@@ -131,14 +166,15 @@ final class Quotes
                 'sub'    => $sub,
                 'title'  => $title !== '' ? $title : self::SUBS[$sub][0],
                 'detail' => self::clean($l['detail'] ?? '', 200),
-                'range'  => isset(self::RANGES[$l['range'] ?? '']) ? (string) $l['range'] : '',
+                'range'  => $fleet !== [] ? $fleet[0]['range'] : '',
                 'from'   => self::clean($l['from'] ?? '', 160),
                 'to'     => self::clean($l['to'] ?? '', 160),
                 'hours'  => $sub === 'hourly' ? max(0.0, min(24.0, (float) str_replace(',', '.', (string) ($l['hours'] ?? 0)))) : 0.0,
-                // Prix et coût par véhicule ; le total de la ligne = prix × nombre de véhicules.
-                'qty'    => $sub === 'service' ? 1 : max(1, min(50, (int) ($l['qty'] ?? 1))),
+                // Transport : prix et coût de la ligne = somme des véhicules (détail dans « fleet »).
+                'fleet'  => $fleet,
+                'qty'    => $fleet !== [] ? array_sum(array_column($fleet, 'qty')) : 1,
                 'price'  => $price ?? 0,
-                'cost'   => self::cents($l['cost'] ?? ''),
+                'cost'   => $lineCost,
                 'vat'    => in_array($vat, [0, 5, 10, 20], true) ? $vat : self::SUBS[$sub][1],
             ];
         }
@@ -188,8 +224,8 @@ final class Quotes
         $costedPrice = 0;
         $costed = 0;
         foreach ($lines as $l) {
-            $n = max(1, (int) ($l['qty'] ?? 1));
-            $p = (int) ($l['price'] ?? 0) * $n;
+            $p = self::lineTotal($l);
+            $n = isset($l['fleet']) ? 1 : max(1, (int) ($l['qty'] ?? 1));
             $r = (int) ($l['vat'] ?? 10);
             $h = (int) round($p * 100 / (100 + $r));
             $ttc += $p;
@@ -321,24 +357,60 @@ final class Quotes
         return $keep + ['version' => 1];
     }
 
-    /** Total TTC d'une ligne (prix par véhicule × nombre de véhicules). @param array<string,mixed> $l */
+    /** Total TTC d'une ligne (avec « fleet » : déjà la somme des véhicules ; ancien format : prix × nombre). @param array<string,mixed> $l */
     public static function lineTotal(array $l): int
     {
-        return (int) ($l['price'] ?? 0) * max(1, (int) ($l['qty'] ?? 1));
+        return isset($l['fleet']) ? (int) ($l['price'] ?? 0) : (int) ($l['price'] ?? 0) * max(1, (int) ($l['qty'] ?? 1));
     }
 
-    /** « 3 × Van », « Business », « 2 véhicules » : ce que le client lit dans la colonne Gamme. @param array<string,mixed> $l */
-    public static function fleet(array $l): string
+    /** Véhicules d'une ligne de transport (ancien format : une gamme × nombre). @param array<string,mixed> $l @return array<int,array{range:string,qty:int,price:int,cost:?int}> */
+    public static function fleetOf(array $l): array
     {
         if (($l['sub'] ?? '') === 'service') {
+            return [];
+        }
+        if (isset($l['fleet']) && is_array($l['fleet']) && $l['fleet'] !== []) {
+            return $l['fleet'];
+        }
+        return [['range' => (string) ($l['range'] ?? ''), 'qty' => max(1, (int) ($l['qty'] ?? 1)), 'price' => (int) ($l['price'] ?? 0), 'cost' => isset($l['cost']) ? (int) $l['cost'] : null]];
+    }
+
+    /** « Business », « 3 × Van », « 2 × Van + 1 × Business » : ce que le client lit dans la colonne Gamme. @param array<string,mixed> $l */
+    public static function fleet(array $l): string
+    {
+        $parts = [];
+        $fl = self::fleetOf($l);
+        foreach ($fl as $f) {
+            $r = self::RANGES[$f['range']] ?? '';
+            $parts[] = $f['qty'] > 1 || count($fl) > 1 ? $f['qty'] . ' × ' . ($r !== '' ? $r : 'véhicule' . ($f['qty'] > 1 ? 's' : '')) : $r;
+        }
+        return implode(' + ', array_filter($parts));
+    }
+
+    /** Détail des prix par véhicule (« 180 € par véhicule » ; « Van 180 € · Business 140 € par véhicule »). @param array<string,mixed> $l */
+    public static function fleetPrices(array $l): string
+    {
+        $fl = self::fleetOf($l);
+        $n = array_sum(array_column($fl, 'qty'));
+        if ($n <= 1) {
             return '';
         }
-        $n = max(1, (int) ($l['qty'] ?? 1));
-        $r = self::RANGES[$l['range'] ?? ''] ?? '';
-        if ($n === 1) {
-            return $r;
+        if (count($fl) === 1) {
+            return self::eur((int) $fl[0]['price'], false) . ' par véhicule';
         }
-        return $r !== '' ? $n . ' × ' . $r : $n . ' véhicules';
+        return implode(' · ', array_map(static fn (array $f): string => (self::RANGES[$f['range']] ?? 'Véhicule') . ' ' . self::eur((int) $f['price'], false), $fl)) . ' par véhicule';
+    }
+
+    /** Un véhicule par réservation : la ligne de transport dépliée. @param array<string,mixed> $l @return array<int,array{range:string,price:int,cost:?int}> */
+    public static function vehicles(array $l): array
+    {
+        $out = [];
+        foreach (self::fleetOf($l) as $f) {
+            for ($i = 0; $i < max(1, (int) $f['qty']); $i++) {
+                $out[] = ['range' => (string) $f['range'], 'price' => (int) $f['price'], 'cost' => $f['cost'] !== null ? (int) $f['cost'] : null];
+            }
+        }
+        return $out;
     }
 
     /** Prestations qui deviennent des réservations (le transport ; les services restent sur le devis). @param array<string,mixed> $q @return array<int,array<string,mixed>> */

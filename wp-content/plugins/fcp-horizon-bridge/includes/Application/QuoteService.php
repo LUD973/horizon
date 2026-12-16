@@ -333,8 +333,10 @@ final class QuoteService
         $loose = array_values(array_filter($services, static fn (array $s): bool => !in_array($s['date'] ?? '', $days, true)));
         $seenDay = [];
         foreach ($bookable as $i => $l) {
-            $fleetN = max(1, (int) ($l['qty'] ?? 1));
-            for ($v = 1; $v <= $fleetN; $v++) {
+            $cars = Quotes::vehicles($l);
+            $fleetN = count($cars);
+            foreach ($cars as $k => $car) {
+                $v = $k + 1;
                 $sub = $l['sub'] === 'tour' ? 'city_tour' : $l['sub'];
                 $with = isset($seenDay[$l['date']]) ? [] : array_values(array_filter($services, static fn (array $s): bool => ($s['date'] ?? '') === $l['date']));
                 $seenDay[$l['date']] = true;
@@ -344,7 +346,7 @@ final class QuoteService
                 if ($v > 1) {
                     $with = [];
                 }
-                $notes = '[Devis ' . $q['num'] . ' · V' . (int) $q['version'] . ($fleetN > 1 ? ' · véhicule ' . $v . ' sur ' . $fleetN : '') . '] ' . $l['title'] . ($l['detail'] !== '' ? ' · ' . $l['detail'] : '');
+                $notes = '[Devis ' . $q['num'] . ' · V' . (int) $q['version'] . ($fleetN > 1 ? ' · véhicule ' . $v . ' sur ' . $fleetN . ' (' . (Quotes::RANGES[$car['range']] ?? 'véhicule') . ')' : '') . '] ' . $l['title'] . ($l['detail'] !== '' ? ' · ' . $l['detail'] : '');
                 foreach ($with as $s) {
                     $notes .= ' • Inclus à la proposition : ' . $s['title'] . ($s['detail'] !== '' ? ' (' . $s['detail'] . ')' : '');
                 }
@@ -352,9 +354,9 @@ final class QuoteService
                     $notes .= ' • ' . $q['note'];
                 }
                 $flex = [
-                    'range'   => (string) ($l['range'] ?? ''),
+                    'range'   => Quotes::BOOKING_RANGE[$car['range']] ?? '',
                     'quote'   => ['num' => (string) $q['num'], 'version' => (int) $q['version'], 'line' => (string) $l['id'], 'vehicle' => $v, 'of' => $fleetN],
-                    'finance' => array_filter(['price' => round((int) $l['price'] / 100, 2), 'cost' => $l['cost'] !== null ? round((int) $l['cost'] / 100, 2) : null, 'by' => 'devis', 'at' => self::now()], static fn ($v): bool => $v !== null),
+                    'finance' => array_filter(['price' => round($car['price'] / 100, 2), 'cost' => $car['cost'] !== null ? round($car['cost'] / 100, 2) : null, 'by' => 'devis', 'at' => self::now()], static fn ($x): bool => $x !== null),
                     'console' => ['by' => 'devis', 'channel' => (string) $q['origin'], 'at' => self::now(), 'pending' => false],
                 ];
                 if ((float) $l['hours'] > 0) {
@@ -373,7 +375,7 @@ final class QuoteService
                     'service_time'   => $l['time'] !== '' ? $l['time'] : '09:00',
                     'origin'         => $l['from'] !== '' ? $l['from'] : $l['title'],
                     'destination'    => $l['to'] !== '' ? $l['to'] : ($sub === 'hourly' ? 'Mise à disposition' : ''),
-                    'passengers'     => (int) $q['pax'],
+                    'passengers'     => $fleetN > 1 ? (int) ceil((int) $q['pax'] / $fleetN) : (int) $q['pax'],
                     'luggage'        => (int) $q['bags'],
                     'duration_hours' => (float) $l['hours'] > 0 ? (float) $l['hours'] : null,
                     'notes'          => mb_substr($notes, 0, 2000),

@@ -142,6 +142,32 @@ final class QuotesTest extends TestCase
         self::assertSame('', Quotes::fleet($q['lines'][1]));
     }
 
+    public function testCombinedRangesOnOneLine(): void
+    {
+        $q = Quotes::normalize(['lines' => [
+            ['date' => '2027-05-20', 'sub' => 'transfer', 'title' => 'Transfert de la délégation', 'fleet' => [
+                ['range' => 'v', 'qty' => 2, 'price' => '180', 'cost' => '130'],
+                ['range' => 'e', 'qty' => 1, 'price' => '140', 'cost' => '100'],
+                ['range' => 'p', 'qty' => 1, 'price' => '450', 'cost' => '330'],
+            ]],
+        ]]);
+        $l = $q['lines'][0];
+        self::assertSame(4, $l['qty']);
+        self::assertSame(95000, $l['price']);
+        self::assertSame(69000, $l['cost']);
+        self::assertSame(95000, Quotes::totals($q['lines'])['ttc']);
+        self::assertSame('2 × Van + 1 × Business + 1 × Sprinter', Quotes::fleet($l));
+        self::assertSame("Van 180\u{00A0}€ · Business 140\u{00A0}€ · Sprinter 450\u{00A0}€ par véhicule", Quotes::fleetPrices($l));
+        $v = Quotes::vehicles($l);
+        self::assertCount(4, $v);
+        self::assertSame(['v', 'v', 'e', 'p'], array_column($v, 'range'));
+        self::assertSame(18000, $v[1]['price']);
+        // Un coût manquant : la marge de la ligne n'est pas calculée (pas de marge trompeuse).
+        $q2 = Quotes::normalize(['lines' => [['date' => '2027-05-20', 'sub' => 'transfer', 'fleet' => [['range' => 'v', 'qty' => 2, 'price' => '180', 'cost' => '130'], ['range' => 'e', 'price' => '140']]]]]);
+        self::assertNull($q2['lines'][0]['cost']);
+        self::assertNull(Quotes::totals($q2['lines'])['margin']);
+    }
+
     public function testBookableKeepsTransportOnly(): void
     {
         $b = Quotes::bookable($this->sample());

@@ -214,9 +214,10 @@ final class QuotePage
             $h .= '<div class="day"><span class="k">' . self::e($day !== '' ? Quotes::dayLabel($day) : 'Pendant votre séjour') . '</span>';
             foreach ($lines as $l) {
                 $sub = Quotes::fleet($l);
-                $n = max(1, (int) ($l['qty'] ?? 1));
+                $per = Quotes::fleetPrices($l);
                 $h .= '<div class="it"><h3>' . self::e((string) $l['title']) . '</h3>' . ($l['detail'] !== '' ? '<p>' . self::e((string) $l['detail']) . '</p>' : '')
-                    . '<div class="row"><span>' . self::e(trim(($l['time'] !== '' ? $l['time'] . ' · ' : '') . $sub . ($n > 1 ? ' · ' . Quotes::eur((int) $l['price'], false) . ' par véhicule' : ''), ' ·')) . '</span><span>' . self::e(Quotes::eur(Quotes::lineTotal($l), false)) . '</span></div></div>';
+                    . ($per !== '' ? '<p>' . self::e($per) . '</p>' : '')
+                    . '<div class="row"><span>' . self::e(trim(($l['time'] !== '' ? $l['time'] . ' · ' : '') . $sub, ' ·')) . '</span><span>' . self::e(Quotes::eur(Quotes::lineTotal($l), false)) . '</span></div></div>';
             }
             $h .= '</div>';
         }
@@ -409,12 +410,11 @@ final class QuotePage
         $page = 1;
         foreach ($rows as $l) {
             $title = self::wrap((string) $l['title'], 9.5, 300, 'B');
-            $n = max(1, (int) ($l['qty'] ?? 1));
             $detail = $l['detail'] !== '' ? self::wrap((string) $l['detail'], 8, 300) : [];
-            if ($n > 1) {
-                $detail[] = $n . ' véhicules × ' . $eur((int) $l['price']);
+            if (Quotes::fleetPrices($l) !== '') {
+                $detail = array_merge($detail, self::wrap(Quotes::fleetPrices($l), 8, 300));
             }
-            $hgt = 12 * count($title) + 10 * count($detail) + 14;
+            $hgt = max(12 * count($title) + 10 * count($detail), 11 * count(explode(' + ', Quotes::fleet($l)))) + 14;
             if ($y - $hgt < 230) {
                 // Trop de lignes : suite du tableau sur une page intermédiaire.
                 $footer($p, (string) $page);
@@ -437,7 +437,12 @@ final class QuotePage
                 $p->text($cols[1], $yy + 1, $dl, 8, 'R', $grey);
                 $yy -= 10;
             }
-            $p->text($cols[2], $y, Quotes::fleet($l) !== '' ? Quotes::fleet($l) : '—', 9, 'R', $navy);
+            $gy = $y;
+            foreach (Quotes::fleet($l) !== '' ? explode(' + ', Quotes::fleet($l)) : ['—'] as $gl) {
+                $p->text($cols[2], $gy, $gl, 9, 'R', $navy);
+                $gy -= 11;
+            }
+            $yy = min($yy, $gy + 1);
             $price = $eur(Quotes::lineTotal($l));
             $p->text($cols[3] - SimplePdf::width($price, 9, 'R'), $y, $price, 9, 'R', $navy);
             $y = $yy - 4;
