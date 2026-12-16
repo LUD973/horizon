@@ -75,6 +75,13 @@ final class Quotes
         return trim(mb_substr(trim($s), 0, $max));
     }
 
+    /** Remise en pourcentage (0 à 90, au dixième). */
+    public static function pct($v): float
+    {
+        $f = (float) str_replace([',', '%', ' '], ['.', '', ''], (string) $v);
+        return max(0.0, min(90.0, round($f, 1)));
+    }
+
     /** Euros saisis (« 1 250,50 », « 140 € ») → centimes ; null si vide ou illisible. */
     public static function cents($v): ?int
     {
@@ -175,6 +182,8 @@ final class Quotes
                 'qty'    => $fleet !== [] ? array_sum(array_column($fleet, 'qty')) : 1,
                 'price'  => $price ?? 0,
                 'cost'   => $lineCost,
+                'disc'   => self::pct($l['disc'] ?? 0),
+                'preset' => preg_match('/^[a-z0-9_]{2,24}$/i', (string) ($l['preset'] ?? '')) ? (string) $l['preset'] : '',
                 'vat'    => in_array($vat, [0, 5, 10, 20], true) ? $vat : self::SUBS[$sub][1],
             ];
         }
@@ -189,6 +198,7 @@ final class Quotes
             'title'    => self::clean($in['title'] ?? '', 120),
             'intro'    => self::clean($in['intro'] ?? '', 600, true),
             'pax'      => max(1, min(200, (int) ($in['pax'] ?? 1))),
+            'disc'     => self::pct($in['disc'] ?? 0),
             'bags'     => max(0, min(200, (int) ($in['bags'] ?? 0))),
             'lines'    => $lines,
             'validity' => max(1, min(90, (int) ($in['validity'] ?? self::VALIDITY_DAYS))),
@@ -215,8 +225,9 @@ final class Quotes
      * @param array<int,array<string,mixed>> $lines
      * @return array{ttc:int,ht:int,vat:int,rates:array<int,array{ht:int,vat:int}>,cost:?int,margin:?float,costed:int}
      */
-    public static function totals(array $lines): array
+    public static function totals(array $lines, float $disc = 0.0): array
     {
+        $gross = 0;
         $ttc = 0;
         $ht = 0;
         $rates = [];
@@ -224,7 +235,8 @@ final class Quotes
         $costedPrice = 0;
         $costed = 0;
         foreach ($lines as $l) {
-            $p = self::lineTotal($l);
+            $gross += self::lineTotal($l);
+            $p = self::lineNet($l, $disc);
             $n = isset($l['fleet']) ? 1 : max(1, (int) ($l['qty'] ?? 1));
             $r = (int) ($l['vat'] ?? 10);
             $h = (int) round($p * 100 / (100 + $r));
@@ -241,6 +253,8 @@ final class Quotes
         }
         ksort($rates);
         return [
+            'gross'  => $gross,
+            'discount' => $gross - $ttc,
             'ttc'    => $ttc,
             'ht'     => $ht,
             'vat'    => $ttc - $ht,
@@ -252,10 +266,22 @@ final class Quotes
         ];
     }
 
+    /** Totaux d'un devis, remise d'ensemble comprise. @param array<string,mixed> $q @return array<string,mixed> */
+    public static function totalsOf(array $q): array
+    {
+        return self::totals($q['lines'] ?? [], (float) ($q['disc'] ?? 0));
+    }
+
+    /** Prix TTC d'une ligne après sa remise et la remise d'ensemble. @param array<string,mixed> $l */
+    public static function lineNet(array $l, float $disc = 0.0): int
+    {
+        return (int) round(self::lineTotal($l) * (1 - (float) ($l['disc'] ?? 0) / 100) * (1 - $disc / 100));
+    }
+
     /** Montant à régler à l'acceptation (intégral, ou acompte arrondi à l'euro). @param array<string,mixed> $q */
     public static function dueNow(array $q): int
     {
-        $t = self::totals($q['lines'] ?? [])['ttc'];
+        $t = self::totalsOf($q)['ttc'];
         if (($q['pay']['mode'] ?? 'full') !== 'deposit') {
             return $t;
         }
@@ -305,7 +331,7 @@ final class Quotes
         if ($st === 'accepted' && (string) ($q['issued']['until'] ?? '') < $today) {
             return false;
         }
-        return in_array($st, ['sent', 'opened', 'adjust', 'accepted'], true) && self::totals($q['lines'] ?? [])['ttc'] > 0;
+        return in_array($st, ['sent', 'opened', 'adjust', 'accepted'], true) && self::totalsOf($q)['ttc'] > 0;
     }
 
     /** À relancer : envoyé depuis plus de 2 jours, sans réponse. @param array<string,mixed> $q */
@@ -337,7 +363,7 @@ final class Quotes
         $hist[] = [
             'version' => (int) ($q['version'] ?? 1),
             'at'      => $now,
-            'total'   => self::totals($q['lines'] ?? [])['ttc'],
+            'total'   => self::totalsOf($q)['ttc'],
             'lines'   => $q['lines'] ?? [],
             'sent_at' => $q['sent_at'] ?? null,
             'adjust'  => $q['adjust'] ?? null,
@@ -353,7 +379,7 @@ final class Quotes
     /** Copie d'un devis pour un autre client ou un autre séjour. @param array<string,mixed> $q @return array<string,mixed> */
     public static function duplicate(array $q): array
     {
-        $keep = array_intersect_key($q, array_flip(['client', 'origin', 'title', 'intro', 'pax', 'bags', 'lines', 'validity', 'pay', 'message', 'note']));
+        $keep = array_intersect_key($q, array_flip(['client', 'origin', 'title', 'intro', 'pax', 'bags', 'disc', 'lines', 'validity', 'pay', 'message', 'note']));
         return $keep + ['version' => 1];
     }
 
@@ -401,13 +427,18 @@ final class Quotes
         return implode(' · ', array_map(static fn (array $f): string => (self::RANGES[$f['range']] ?? 'Véhicule') . ' ' . self::eur((int) $f['price'], false), $fl)) . ' par véhicule';
     }
 
-    /** Un véhicule par réservation : la ligne de transport dépliée. @param array<string,mixed> $l @return array<int,array{range:string,price:int,cost:?int}> */
-    public static function vehicles(array $l): array
+    /**
+     * Un véhicule par réservation : la ligne de transport dépliée, prix remisés (remise de la ligne et d'ensemble).
+     * @param array<string,mixed> $l
+     * @return array<int,array{range:string,price:int,cost:?int}>
+     */
+    public static function vehicles(array $l, float $disc = 0.0): array
     {
         $out = [];
+        $k = (1 - (float) ($l['disc'] ?? 0) / 100) * (1 - $disc / 100);
         foreach (self::fleetOf($l) as $f) {
             for ($i = 0; $i < max(1, (int) $f['qty']); $i++) {
-                $out[] = ['range' => (string) $f['range'], 'price' => (int) $f['price'], 'cost' => $f['cost'] !== null ? (int) $f['cost'] : null];
+                $out[] = ['range' => (string) $f['range'], 'price' => (int) round((int) $f['price'] * $k), 'cost' => $f['cost'] !== null ? (int) $f['cost'] : null];
             }
         }
         return $out;

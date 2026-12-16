@@ -76,6 +76,12 @@ final class PriceCalculator
         return $out;
     }
 
+    /** City tours et excursions par gamme (P : sans guide, G : avec guide), pour les devis. @return array{tours:array<string,mixed>,excs:array<string,mixed>} */
+    public static function tourGrid(): array
+    {
+        return ['tours' => self::TOURS, 'excs' => self::EXCS];
+    }
+
     public const GRID_OPTION = 'fcp_price_grid';
     /** Libellés de la grille modifiable dans la Console (onglet Finances). */
     public const GRID_ROWS = [

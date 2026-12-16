@@ -179,7 +179,7 @@ final class QuotePage
         $st = Quotes::status($q, $today);
         $c = $q['client'];
         $who = Quotes::addressee($c);
-        $t = Quotes::totals($q['lines']);
+        $t = Quotes::totalsOf($q);
         $due = Quotes::dueNow($q);
         $waQ = esc_url($wa . '?text=' . rawurlencode('Bonjour, à propos de ma proposition ' . $q['num'] . ' : '));
         $pdf = esc_url(add_query_arg('pdf', '1', QuoteService::link($q)));
@@ -217,11 +217,16 @@ final class QuotePage
                 $per = Quotes::fleetPrices($l);
                 $h .= '<div class="it"><h3>' . self::e((string) $l['title']) . '</h3>' . ($l['detail'] !== '' ? '<p>' . self::e((string) $l['detail']) . '</p>' : '')
                     . ($per !== '' ? '<p>' . self::e($per) . '</p>' : '')
-                    . '<div class="row"><span>' . self::e(trim(($l['time'] !== '' ? $l['time'] . ' · ' : '') . $sub, ' ·')) . '</span><span>' . self::e(Quotes::eur(Quotes::lineTotal($l), false)) . '</span></div></div>';
+                    . ((float) ($l['disc'] ?? 0) > 0 ? '<p>Remise de ' . self::e(str_replace('.', ',', (string) $l['disc'])) . ' % · au lieu de ' . self::e(Quotes::eur(Quotes::lineTotal($l), false)) . '</p>' : '')
+                    . '<div class="row"><span>' . self::e(trim(($l['time'] !== '' ? $l['time'] . ' · ' : '') . $sub, ' ·')) . '</span><span>' . self::e(Quotes::eur(Quotes::lineNet($l), false)) . '</span></div></div>';
             }
             $h .= '</div>';
         }
-        $h .= '</div><div class="tot"><div class="l"><span class="k" style="color:var(--n)">Total TTC</span><b>' . self::e(Quotes::eur($t['ttc'])) . '</b></div><small>dont TVA ' . self::e(Quotes::eur($t['vat'])) . '</small>'
+        // Les remises des prestations sont déjà dans chaque ligne ; ici, la remise d'ensemble seulement.
+        $gd = (float) ($q['disc'] ?? 0);
+        $sub = Quotes::totals($q['lines'])['ttc'];
+        $h .= '</div>' . ($gd > 0 ? '<div class="sec" style="padding-top:4px"><div class="row"><span>Sous-total</span><span>' . self::e(Quotes::eur($sub)) . '</span></div>'
+            . '<div class="row"><span>Remise de ' . self::e(str_replace('.', ',', (string) $gd)) . ' %</span><span>− ' . self::e(Quotes::eur($sub - $t['ttc'])) . '</span></div></div>' : '') . '<div class="tot"><div class="l"><span class="k" style="color:var(--n)">Total TTC</span><b>' . self::e(Quotes::eur($t['ttc'])) . '</b></div><small>dont TVA ' . self::e(Quotes::eur($t['vat'])) . '</small>'
             . ($due !== $t['ttc'] ? '<small>À régler à l’acceptation : ' . self::e(Quotes::eur($due)) . ' (acompte ' . (int) $q['pay']['pct'] . ' %)</small>' : '')
             . '<p>Toujours inclus : chauffeur bilingue, rafraîchissements, Wi-Fi et chargeurs à bord, suivi de vos vols.</p></div>';
 
@@ -336,7 +341,7 @@ final class QuotePage
         $rule = [0.886, 0.855, 0.792];
         $eur = static fn (int $c): string => number_format($c / 100, 2, ',', ' ') . ' €';
         $c = $q['client'];
-        $t = Quotes::totals($q['lines']);
+        $t = Quotes::totalsOf($q);
         $due = Quotes::dueNow($q);
         $x0 = 48.0;
         $x1 = 547.0;
@@ -414,6 +419,9 @@ final class QuotePage
             if (Quotes::fleetPrices($l) !== '') {
                 $detail = array_merge($detail, self::wrap(Quotes::fleetPrices($l), 8, 300));
             }
+            if ((float) ($l['disc'] ?? 0) > 0) {
+                $detail[] = 'Remise de ' . str_replace('.', ',', (string) $l['disc']) . ' % · au lieu de ' . $eur(Quotes::lineTotal($l));
+            }
             $hgt = max(12 * count($title) + 10 * count($detail), 11 * count(explode(' + ', Quotes::fleet($l)))) + 14;
             if ($y - $hgt < 230) {
                 // Trop de lignes : suite du tableau sur une page intermédiaire.
@@ -443,7 +451,7 @@ final class QuotePage
                 $gy -= 11;
             }
             $yy = min($yy, $gy + 1);
-            $price = $eur(Quotes::lineTotal($l));
+            $price = $eur(Quotes::lineNet($l));
             $p->text($cols[3] - SimplePdf::width($price, 9, 'R'), $y, $price, 9, 'R', $navy);
             $y = $yy - 4;
             $p->line($x0, $y, $x1, $y, $rule, 0.5);
@@ -462,6 +470,13 @@ final class QuotePage
             $p->text($tx, $yy, $k, 9, 'R', $grey);
             $p->text($x1 - SimplePdf::width($v, 9, 'R'), $yy, $v, 9, 'R', $grey);
         };
+        if ((float) ($q['disc'] ?? 0) > 0) {
+            $sub = Quotes::totals($q['lines'])['ttc'];
+            $kv('Sous-total', $eur($sub), $y);
+            $y -= 15;
+            $kv('Remise de ' . str_replace('.', ',', (string) $q['disc']) . ' %', '− ' . $eur($sub - $t['ttc']), $y);
+            $y -= 15;
+        }
         $kv('Total HT', $eur($t['ht']), $y);
         $y -= 15;
         foreach ($t['rates'] as $rate => $v) {

@@ -39,7 +39,7 @@ final class QuoteDesk
     public static function present(array $q): array
     {
         $today = wp_date('Y-m-d');
-        $t = Quotes::totals($q['lines'] ?? []);
+        $t = Quotes::totalsOf($q);
         $st = Quotes::status($q, $today);
         $dates = array_values(array_filter(array_column($q['lines'] ?? [], 'date')));
         sort($dates);
@@ -76,8 +76,26 @@ final class QuoteDesk
             'ranges'   => Quotes::RANGES,
             'statuses' => Quotes::STATUS,
             'alert'    => Quotes::MARGIN_ALERT,
+            'catalog'  => self::catalog(),
+            'groupRows' => \FCP\Horizon\Domain\QuoteCatalog::GROUP_ROWS,
+            'maxDisc'  => current_user_can(Roles::MANAGE) ? 90 : 10,
             'canManage' => current_user_can(Roles::MANAGE),
         ]);
+    }
+
+    /** Tarifs de la grille par prestation et par gamme (prix client et coût), pour l'éditeur. @return array<int,array<string,mixed>> */
+    public static function catalog(): array
+    {
+        $rules = Finance::rules();
+        $s = QuoteService::settings();
+        return \FCP\Horizon\Domain\QuoteCatalog::build(
+            \FCP\Horizon\Domain\Pricing\PriceCalculator::grid(),
+            is_array($rules['sub']['grid'] ?? null) ? $rules['sub']['grid'] : [],
+            \FCP\Horizon\Domain\Pricing\PriceCalculator::tourGrid(),
+            $s['groups'],
+            (float) ($rules['pct'] ?? 70),
+            (float) $s['group_margin']
+        );
     }
 
     public function one(WP_REST_Request $r): WP_REST_Response
@@ -96,7 +114,7 @@ final class QuoteDesk
         return [
             'quote'   => $q,
             'summary' => self::present($q),
-            'totals'  => Quotes::totals($q['lines'] ?? []),
+            'totals'  => Quotes::totalsOf($q),
             'due'     => Quotes::dueNow($q),
             'missing' => Quotes::missing($q),
             'link'    => QuoteService::link($q),
@@ -119,6 +137,13 @@ final class QuoteDesk
             }
         }
         $q = Quotes::normalize($in, $cur);
+        // Remises : l'équipe accorde seule jusqu'à 10 % ; au-delà, le gérant.
+        if (!current_user_can(Roles::MANAGE)) {
+            $over = (float) $q['disc'] > 10 || array_filter($q['lines'], static fn (array $l): bool => (float) ($l['disc'] ?? 0) > 10) !== [];
+            if ($over) {
+                return $this->out(['ok' => false, 'message' => 'Une remise de plus de 10 % est accordée par le gérant.'], 403);
+            }
+        }
         if ($cur === []) {
             $q['created_at'] = gmdate('c');
             $q['created_by'] = $this->actor();

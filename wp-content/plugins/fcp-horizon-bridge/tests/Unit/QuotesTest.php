@@ -168,6 +168,48 @@ final class QuotesTest extends TestCase
         self::assertNull(Quotes::totals($q2['lines'])['margin']);
     }
 
+    public function testDiscountsByLineAndOverall(): void
+    {
+        $q = Quotes::normalize(['disc' => '5', 'lines' => [
+            ['date' => '2027-05-20', 'sub' => 'transfer', 'title' => 'Aller', 'fleet' => [['range' => 'v', 'qty' => 2, 'price' => '200', 'cost' => '140']], 'disc' => '10'],
+            ['date' => '2027-05-21', 'sub' => 'transfer', 'title' => 'Retour', 'fleet' => [['range' => 'v', 'qty' => 2, 'price' => '200', 'cost' => '140']]],
+        ]]);
+        self::assertSame(10.0, $q['lines'][0]['disc']);
+        self::assertSame(5.0, $q['disc']);
+        self::assertSame(36000, Quotes::lineNet($q['lines'][0]));
+        $t = Quotes::totalsOf($q);
+        self::assertSame(80000, $t['gross']);
+        // (360 + 400) × 0,95 = 722 €
+        self::assertSame(72200, $t['ttc']);
+        self::assertSame(7800, $t['discount']);
+        // Marge recalculée sur le prix remisé : (722 − 560) ÷ 722.
+        self::assertSame(22.4, $t['margin']);
+        self::assertSame(72200, Quotes::dueNow($q));
+        $v = Quotes::vehicles($q['lines'][0], 5.0);
+        self::assertSame(17100, $v[0]['price']);
+        self::assertSame(90.0, Quotes::pct('150'));
+        self::assertSame(12.5, Quotes::pct('12,5 %'));
+    }
+
+    public function testCatalogFillsPricesAndCostsPerRange(): void
+    {
+        $grid = ['prices' => ['airport' => ['c' => 110, 'e' => 135, 's' => 220, 'v' => 150], 'half' => ['c' => 375, 'e' => 450, 's' => 700, 'v' => 500], 'day' => ['c' => 750, 'e' => 900, 's' => 1400, 'v' => 1000]],
+            'zones' => [], 'hourly' => ['c' => 75, 'e' => 90, 's' => 140, 'v' => 100], 'rates' => [], 'greeter' => 250];
+        $sub = ['c' => ['cdg_paris' => 70.0, 'hour' => 40.0], 'e' => ['cdg_paris' => 90.0, 'hour' => 60.0], 'v' => ['cdg_paris' => 100.0, 'hour' => 70.0], 's' => ['cdg_paris' => 150.0, 'hour' => 90.0]];
+        $groups = ['p' => ['airport' => 360.0, 'hour' => 110.0], 'm' => [], 'a' => ['airport' => 900.0]];
+        $cat = \FCP\Horizon\Domain\QuoteCatalog::build($grid, $sub, ['tours' => [], 'excs' => []], $groups, 70.0, 20.0);
+        $by = array_column($cat, null, 'k');
+        self::assertSame(135.0, $by['airport']['prices']['e']);
+        self::assertSame(90.0, $by['airport']['costs']['e']);
+        self::assertSame(360.0, $by['airport']['prices']['p']);
+        self::assertSame(300.0, $by['airport']['costs']['p']);
+        self::assertSame(750.0, $by['airport']['costs']['a']);
+        self::assertNull($by['airport']['prices']['m']);
+        self::assertTrue($by['hour']['perHour']);
+        self::assertSame(600.0, $by['day']['costs']['e']);
+        self::assertSame(250.0, $by['greeter']['prices']['']);
+    }
+
     public function testBookableKeepsTransportOnly(): void
     {
         $b = Quotes::bookable($this->sample());

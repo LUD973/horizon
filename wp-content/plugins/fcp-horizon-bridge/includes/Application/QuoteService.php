@@ -29,12 +29,21 @@ final class QuoteService
     {
     }
 
-    /** Coordonnées bancaires et réglages des devis (onglet Devis › Réglages). @return array<string,string> */
+    /** Coordonnées bancaires et réglages des devis (onglet Devis › Réglages). @return array<string,mixed> */
     public static function settings(): array
     {
         $s = get_option(self::SETTINGS);
         $s = is_array($s) ? $s : [];
+        $groups = [];
+        foreach (\FCP\Horizon\Domain\QuoteCatalog::GROUPS as $t) {
+            foreach (array_keys(\FCP\Horizon\Domain\QuoteCatalog::GROUP_ROWS) as $r) {
+                $v = $s['groups'][$t][$r] ?? null;
+                $groups[$t][$r] = is_numeric($v) && (float) $v > 0 ? (float) $v : null;
+            }
+        }
         return [
+            'groups' => $groups,
+            'group_margin' => isset($s['group_margin']) ? max(0.0, min(80.0, (float) $s['group_margin'])) : 20.0,
             'holder' => (string) ($s['holder'] ?? 'French Class Prestige'),
             'iban'   => (string) ($s['iban'] ?? ''),
             'bic'    => (string) ($s['bic'] ?? ''),
@@ -44,13 +53,23 @@ final class QuoteService
         ];
     }
 
-    /** @param array<string,mixed> $in @return array<string,string> */
+    /** @param array<string,mixed> $in @return array<string,mixed> */
     public static function saveSettings(array $in): array
     {
         $t = static fn ($v, int $n): string => trim(mb_substr(sanitize_text_field((string) $v), 0, $n));
         $cur = self::settings();
         $iban = strtoupper(preg_replace('/\s+/', '', $t($in['iban'] ?? $cur['iban'], 40)) ?? '');
+        $groups = [];
+        foreach (\FCP\Horizon\Domain\QuoteCatalog::GROUPS as $t) {
+            foreach (array_keys(\FCP\Horizon\Domain\QuoteCatalog::GROUP_ROWS) as $r) {
+                $v = $in['groups'][$t][$r] ?? $cur['groups'][$t][$r] ?? null;
+                $v = is_string($v) ? str_replace([',', ' ', '€'], ['.', '', ''], $v) : $v;
+                $groups[$t][$r] = is_numeric($v) && (float) $v > 0 ? round((float) $v, 2) : null;
+            }
+        }
         update_option(self::SETTINGS, [
+            'groups' => $groups,
+            'group_margin' => max(0.0, min(80.0, (float) str_replace(',', '.', (string) ($in['group_margin'] ?? $cur['group_margin'])))),
             'holder' => $t($in['holder'] ?? $cur['holder'], 120) ?: 'French Class Prestige',
             'iban'   => preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/', $iban) ? trim(chunk_split($iban, 4, ' ')) : '',
             'bic'    => strtoupper(preg_replace('/\s+/', '', $t($in['bic'] ?? $cur['bic'], 11)) ?? ''),
@@ -99,7 +118,7 @@ final class QuoteService
         if ($mail && ($c['email'] ?? '') !== '') {
             $mailed = $this->mailClient($c['email'], 'Votre proposition · ' . Quotes::heading($q), $hello, [
                 $msg,
-                'Montant : ' . Quotes::eur(Quotes::totals($q['lines'])['ttc']) . ' TTC · valable jusqu’au ' . Quotes::longDate($q['issued']['until']) . '.',
+                'Montant : ' . Quotes::eur(Quotes::totalsOf($q)['ttc']) . ' TTC · valable jusqu’au ' . Quotes::longDate($q['issued']['until']) . '.',
             ], 'Voir ma proposition', $url);
         }
         Quotes::put($q, gmdate('Y'));
@@ -333,7 +352,7 @@ final class QuoteService
         $loose = array_values(array_filter($services, static fn (array $s): bool => !in_array($s['date'] ?? '', $days, true)));
         $seenDay = [];
         foreach ($bookable as $i => $l) {
-            $cars = Quotes::vehicles($l);
+            $cars = Quotes::vehicles($l, (float) ($q['disc'] ?? 0));
             $fleetN = count($cars);
             foreach ($cars as $k => $car) {
                 $v = $k + 1;
