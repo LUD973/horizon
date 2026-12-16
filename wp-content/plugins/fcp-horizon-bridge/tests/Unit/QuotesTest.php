@@ -1,0 +1,171 @@
+<?php
+declare(strict_types=1);
+
+namespace FCP\Horizon\Tests\Unit;
+
+use FCP\Horizon\Domain\Quotes;
+use PHPUnit\Framework\TestCase;
+
+final class QuotesTest extends TestCase
+{
+    /** @return array<string,mixed> */
+    private function sample(): array
+    {
+        return Quotes::normalize([
+            'client' => ['civ' => 'Mme', 'first' => 'Claire', 'last' => 'Delmas', 'phone' => '+33 6 12 34 56 18', 'email' => 'CLAIRE@EXAMPLE.COM'],
+            'origin' => 'whatsapp',
+            'lines'  => [
+                ['date' => '2027-03-12', 'sub' => 'transfer', 'title' => 'Accueil à Roissy-CDG', 'range' => 'e', 'price' => '140', 'cost' => '100'],
+                ['date' => '2027-03-12', 'sub' => 'service', 'title' => 'Greeter', 'price' => '300'],
+                ['date' => '2027-03-13', 'sub' => 'hourly', 'title' => 'Mise à disposition', 'range' => 'v', 'hours' => '10', 'price' => '950,00', 'cost' => '700'],
+                ['date' => '2027-03-14', 'sub' => 'excursion', 'title' => 'Versailles', 'price' => '690'],
+                ['date' => '2027-03-15', 'sub' => 'transfer', 'title' => 'Retour', 'price' => '140 €'],
+            ],
+        ]);
+    }
+
+    public function testNumberFormat(): void
+    {
+        self::assertSame('FCP-P-2026-0042', Quotes::number(2026, 42));
+        self::assertTrue(Quotes::isNumber('FCP-P-2026-0042'));
+        self::assertFalse(Quotes::isNumber('FCP-2026-000042'));
+    }
+
+    public function testCentsParsing(): void
+    {
+        self::assertSame(125050, Quotes::cents('1 250,50'));
+        self::assertSame(14000, Quotes::cents('140 €'));
+        self::assertNull(Quotes::cents(''));
+        self::assertNull(Quotes::cents('abc'));
+        self::assertNull(Quotes::cents('-5'));
+    }
+
+    public function testNormalizeCleansClientAndLines(): void
+    {
+        $q = $this->sample();
+        self::assertSame('claire@example.com', $q['client']['email']);
+        self::assertSame('+33612345618', $q['client']['phone']);
+        self::assertCount(5, $q['lines']);
+        self::assertSame(20, $q['lines'][1]['vat']);
+        self::assertSame(10, $q['lines'][0]['vat']);
+        self::assertSame(10.0, $q['lines'][2]['hours']);
+        self::assertSame(0.0, $q['lines'][0]['hours']);
+        self::assertNull($q['lines'][3]['cost']);
+    }
+
+    public function testNormalizeNeverTakesTrackingFromBrowser(): void
+    {
+        $q = Quotes::normalize(['paid' => ['at' => 'x'], 'sent_at' => 'x', 'lines' => []], ['id' => 'abcdefghjkmn', 'sent_at' => '2026-12-16T10:00:00Z']);
+        self::assertArrayNotHasKey('paid', $q);
+        self::assertSame('2026-12-16T10:00:00Z', $q['sent_at']);
+        self::assertSame('abcdefghjkmn', $q['id']);
+    }
+
+    public function testTotalsSplitVatByRate(): void
+    {
+        $t = Quotes::totals($this->sample()['lines']);
+        self::assertSame(222000, $t['ttc']);
+        // 1 920 € à 10 % → 1 745,45 € HT ; 300 € à 20 % → 250 € HT.
+        self::assertSame(174545 + 25000, $t['ht']);
+        self::assertSame($t['ttc'] - $t['ht'], $t['vat']);
+        self::assertSame(25000, $t['rates'][20]['ht']);
+        // Marge sur les lignes dont le coût est connu : (140 + 950 − 100 − 700) ÷ 1 090.
+        self::assertSame(2, $t['costed']);
+        self::assertSame(26.6, $t['margin']);
+    }
+
+    public function testDueNowFullOrDeposit(): void
+    {
+        $q = $this->sample();
+        self::assertSame(222000, Quotes::dueNow($q));
+        $q['pay'] = ['mode' => 'deposit', 'pct' => 30];
+        self::assertSame(66600, Quotes::dueNow($q));
+    }
+
+    public function testStatusLifecycle(): void
+    {
+        $q = $this->sample();
+        self::assertSame('draft', Quotes::status($q, '2026-12-16'));
+        $q['sent_at'] = '2026-12-16T08:00:00Z';
+        $q['issued'] = ['date' => '2026-12-16', 'until' => Quotes::validUntil('2026-12-16', 7)];
+        self::assertSame('2026-12-23', $q['issued']['until']);
+        self::assertSame('sent', Quotes::status($q, '2026-12-16'));
+        self::assertTrue(Quotes::acceptable($q, '2026-12-16'));
+        $q['opened_at'] = '2026-12-16T09:00:00Z';
+        self::assertSame('opened', Quotes::status($q, '2026-12-17'));
+        self::assertSame('expired', Quotes::status($q, '2026-12-24'));
+        self::assertFalse(Quotes::acceptable($q, '2026-12-24'));
+        $q['accepted'] = ['at' => '2026-12-17T09:00:00Z', 'method' => 'card'];
+        self::assertSame('accepted', Quotes::status($q, '2026-12-24'));
+        // Paiement par carte abandonné : le client peut réessayer tant que la proposition est valable.
+        self::assertTrue(Quotes::acceptable($q, '2026-12-20'));
+        self::assertFalse(Quotes::acceptable($q, '2026-12-24'));
+        $q['paid'] = ['at' => '2026-12-18T09:00:00Z'];
+        self::assertSame('paid', Quotes::status($q, '2026-12-24'));
+    }
+
+    public function testFollowUpAfterTwoDays(): void
+    {
+        $q = $this->sample();
+        $q['sent_at'] = '2026-12-14T08:00:00Z';
+        $q['issued'] = ['until' => '2026-12-21'];
+        self::assertNull(Quotes::followUp($q, '2026-12-15T08:00:00Z'));
+        self::assertSame('Pas encore ouvert : relancer', Quotes::followUp($q, '2026-12-16T09:00:00Z'));
+    }
+
+    public function testNewVersionKeepsHistoryAndResetsSending(): void
+    {
+        $q = $this->sample();
+        $q['sent_at'] = '2026-12-14T08:00:00Z';
+        $q['adjust'] = ['at' => '2026-12-15T08:00:00Z', 'text' => 'Plutôt un Van'];
+        $v2 = Quotes::newVersion($q, '2026-12-16T08:00:00Z');
+        self::assertSame(2, $v2['version']);
+        self::assertArrayNotHasKey('sent_at', $v2);
+        self::assertArrayNotHasKey('adjust', $v2);
+        self::assertSame(222000, $v2['history'][0]['total']);
+        self::assertSame('draft', Quotes::status($v2, '2026-12-16'));
+    }
+
+    public function testBookableKeepsTransportOnly(): void
+    {
+        $b = Quotes::bookable($this->sample());
+        self::assertCount(4, $b);
+        self::assertNotContains('service', array_column($b, 'sub'));
+    }
+
+    public function testMissingBeforeSending(): void
+    {
+        self::assertSame([], Quotes::missing($this->sample()));
+        $m = Quotes::missing(Quotes::normalize(['lines' => [['sub' => 'transfer', 'title' => 'Transfert']]]));
+        self::assertContains('le nom du client', $m);
+        self::assertContains('un téléphone ou un e-mail', $m);
+        self::assertContains('le prix de la ligne 1', $m);
+        self::assertContains('la date de la ligne 1', $m);
+    }
+
+    public function testHeadingAndAddressee(): void
+    {
+        $q = $this->sample();
+        self::assertSame('Du 12 mars au 15 mars 2027', Quotes::heading($q));
+        $q['title'] = 'Séjour à Paris';
+        self::assertSame('Séjour à Paris', Quotes::heading($q));
+        self::assertSame('Madame Delmas', Quotes::addressee($q['client']));
+        self::assertSame('Vendredi 12 mars', Quotes::dayLabel('2027-03-12'));
+    }
+
+    public function testStorageAssignsNumberAndKey(): void
+    {
+        $GLOBALS['__fcp_test_options'] = [];
+        $q = Quotes::put($this->sample(), '2026');
+        self::assertSame('FCP-P-2026-0001', $q['num']);
+        self::assertMatchesRegularExpression('/^[a-z2-9]{24}$/', $q['key']);
+        self::assertSame($q['id'], Quotes::byKey($q['key'])['id']);
+        self::assertNull(Quotes::byKey('nope'));
+        $q2 = Quotes::put(Quotes::duplicate($q), '2026');
+        self::assertSame('FCP-P-2026-0002', $q2['num']);
+        self::assertNotSame($q['key'], $q2['key']);
+        Quotes::remove($q2['id']);
+        self::assertNull(Quotes::find($q2['id']));
+        self::assertSame($q['id'], Quotes::byNumber('FCP-P-2026-0001')['id']);
+    }
+}

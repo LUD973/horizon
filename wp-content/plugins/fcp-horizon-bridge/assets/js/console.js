@@ -125,7 +125,7 @@
 
   // ---------- Shell ----------
   function shell() {
-    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['classeur', 'Classeur'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements'], ['releves', 'Relevés']];
+    var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['devis', 'Devis'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['classeur', 'Classeur'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements'], ['releves', 'Relevés']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
     if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['dest', 'Destinations']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
@@ -166,7 +166,7 @@
   function liveRefresh() { if (document.hidden) return; if (S.tab === 'today' || S.tab === 'week') loadBoard(true); else if (S.tab === 'map') { S.mapSilent = true; loadMap(); } else if (S.tab === 'concierge') loadConcierge(true); }
   document.addEventListener('visibilitychange', liveRefresh);
   rtConnect(C.live, liveRefresh);
-  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier' || tab === 'dest') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay', 'releves'].indexOf(tab) < 0; }
+  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier' || tab === 'dest') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay', 'releves', 'devis'].indexOf(tab) < 0; }
   function go(tab) {
     if (!allowed(tab)) { main().innerHTML = '<div class="fcpc-empty">Cet onglet ne vous est pas ouvert. Demandez au gérant s’il vous est utile.</div>'; return; }
     S.tab = tab;
@@ -184,6 +184,7 @@
     else if (tab === 'pay') loadPay();
     else if (tab === 'finance') loadFinance();
     else if (tab === 'releves') loadStatements();
+    else if (tab === 'devis') { QT.cur = null; QT.edit = null; QT.sent = null; loadQuotes(); }
     else if (tab === 'selfbill') loadRecaps(); // l'onglet garde son identifiant : les droits d'équipe déjà donnés restent valables
     else if (tab === 'team') loadTeam();
     else if (tab === 'atelier') loadAtelier();
@@ -3176,6 +3177,7 @@
     if (S.tab === 'partners' && partnersClick(t)) return;
     if (S.tab === 'selfbill' && recapClick(t)) return;
     if (S.tab === 'releves' && stClick(t)) return;
+    if (S.tab === 'devis' && qtClick(t)) return;
     if (S.tab === 'pay' && payClick(t)) return;
     if (findClick(t)) return;
     if (S.tab === 'team' && teamClick(t)) return;
@@ -3302,6 +3304,213 @@
   });
   document.addEventListener('click', function (e) { if (!e.target.closest('.fcpc-gsearch')) gsClose(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) { S.open = null; document.getElementById('fcpc-drawer').classList.remove('open'); } });
+
+  /* ---------- Devis : propositions établies par la Maison (côté client : « Votre proposition ») ---------- */
+  var QT = { d: null, f: 'all', cur: null, edit: null, sent: null, set: false };
+  var QTF = [['all', 'Tous', null], ['draft', 'Brouillons', ['draft']], ['sent', 'Envoyés', ['sent', 'opened']], ['adjust', 'Ajustements', ['adjust']], ['accepted', 'Acceptés', ['accepted', 'paid']], ['closed', 'Sans suite · expirés', ['refused', 'expired']]];
+  var QTPILL = { draft: '', sent: 'warn', opened: 'warn', adjust: 'warn', accepted: 'warn', paid: 'ok', refused: '', expired: '' };
+  function qtEur(c) { return money(c || 0); }
+  function qtCents(v) { v = String(v == null ? '' : v).replace(/[\s €]/g, '').replace(',', '.'); return v === '' || isNaN(+v) ? null : Math.round(+v * 100); }
+  function qtNum(c) { return c == null ? '' : String((c / 100).toFixed(2)).replace('.', ',').replace(/,00$/, ''); }
+  function loadQuotes(open) {
+    api('quotes').then(function (r) {
+      if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">' + esc(r.message || 'Devis indisponibles.') + '</div>'; return; }
+      QT.d = r;
+      if (open) return qtOpen(open);
+      renderQuotes();
+    });
+  }
+  function renderQuotes() {
+    var R = QT.d, f = QTF.filter(function (x) { return x[0] === QT.f; })[0] || QTF[0];
+    var items = R.items.filter(function (x) { return !f[2] || f[2].indexOf(x.status) >= 0; });
+    var h = '<div class="fcpc-head"><div><h2>Devis</h2><div class="fcpc-sub">Pour les clients venus par téléphone, WhatsApp, e-mail ou recommandation. Le client reçoit « Votre proposition » : il la consulte sans compte, l’accepte et règle par carte ou virement ; ses réservations sont alors créées dans le planning.</div></div>' +
+      '<div class="fcpc-nav">' + (R.canManage ? '<button class="fcpc-btn sm" data-qtset>Réglages et coordonnées bancaires</button>' : '') + '<button class="fcpc-btn gold" data-qtnew>+ Nouveau devis</button></div></div>';
+    if (QT.set) h += qtSettings();
+    h += '<div class="fcpc-chips">' + QTF.map(function (x) { var n = R.items.filter(function (i) { return !x[2] || x[2].indexOf(i.status) >= 0; }).length; return '<button data-qtf="' + x[0] + '"' + (QT.f === x[0] ? ' class="on"' : '') + '>' + x[1] + ' · ' + n + '</button>'; }).join('') + '</div>';
+    if (!items.length) { main().innerHTML = h + '<div class="fcpc-empty">' + (R.items.length ? 'Aucun devis dans cette catégorie.' : 'Aucun devis pour le moment. Créez le premier avec « + Nouveau devis ».') + '</div>'; return; }
+    h += '<div class="fcpc-tablewrap"><table class="fcpc-table"><thead><tr><th>Client</th><th>Proposition</th><th>Origine</th><th>Montant TTC</th><th>Marge</th><th>Statut</th></tr></thead><tbody>' +
+      items.map(function (x) {
+        return '<tr class="click" data-qtopen="' + esc(x.id) + '"><td><b>' + esc(x.client) + '</b>' + (x.company ? '<br><small class="fcpc-note">' + esc(x.company) + '</small>' : '') + '</td>' +
+          '<td>' + esc(x.heading) + '<br><small class="fcpc-note">' + esc(x.num) + (x.version > 1 ? ' · V' + x.version : '') + (x.first ? ' · ' + esc(shortDate(x.first)) : '') + '</small></td>' +
+          '<td>' + esc(x.origin) + '</td><td>' + qtEur(x.total) + '</td><td>' + (x.margin == null ? '—' : '<span' + (x.margin < R.alert ? ' style="color:#8c2f2f"' : '') + '>' + String(x.margin).replace('.', ',') + ' %</span>') + '</td>' +
+          '<td><span class="fcpc-pill ' + (QTPILL[x.status] || '') + '">' + esc(x.label) + '</span>' + (x.follow ? '<br><small class="fcpc-note">' + esc(x.follow) + '</small>' : '') + (x.status === 'sent' || x.status === 'opened' ? '<br><small class="fcpc-note">Valable jusqu’au ' + esc(shortDate(x.until)) + '</small>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    main().innerHTML = h;
+  }
+  function qtSettings() {
+    var s = QT.d.settings, f = function (k, l, ph) { return '<label class="fcpc-f"><span>' + l + '</span><input id="qs-' + k + '" value="' + esc(s[k] || '') + '" placeholder="' + esc(ph || '') + '"></label>'; };
+    return '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin-bottom:16px"><h3 style="margin-top:0">Réglages des devis</h3><p class="fcpc-note">Coordonnées imprimées sur chaque proposition (PDF et page client) pour le règlement par virement. Elles ne sont visibles que du client qui reçoit sa proposition.</p>' +
+      '<div class="fcpc-grid">' + f('holder', 'Titulaire du compte') + f('iban', 'IBAN', 'FR76 …') + f('bic', 'BIC', 'BNPAFRPP') + f('bank', 'Banque (facultatif)') + f('vat', 'N° de TVA intracommunautaire') + '</div>' +
+      '<label class="fcpc-f"><span>Phrase d’accueil par défaut</span><textarea id="qs-intro" rows="2">' + esc(s.intro || '') + '</textarea></label>' +
+      '<div class="fcpc-acts"><button class="fcpc-btn pri" data-qtsetsave>Enregistrer</button><button class="fcpc-btn sm" data-qtset>Fermer</button></div></div>';
+  }
+  function qtBlank() {
+    return { id: '', version: 1, client: { civ: '', first: '', last: '', phone: '', email: '', company: '', kind: 'private', locale: 'fr' }, origin: 'whatsapp', title: '', intro: (QT.d && QT.d.settings.intro) || '', pax: 1, bags: 0,
+      lines: [qtLine('transfer')], validity: 7, pay: { mode: 'full', pct: 30, methods: ['card', 'transfer'] }, message: '', note: '' };
+  }
+  function qtLine(sub) { return { id: '', date: '', time: '', sub: sub, title: '', detail: '', range: sub === 'service' ? '' : 'e', from: '', to: '', hours: sub === 'hourly' ? 3 : 0, price: null, cost: null, vat: QT.d ? QT.d.subs[sub].vat : 10 }; }
+  function qtOpen(id) {
+    main().innerHTML = '<div class="fcpc-loading">Ouverture du devis…</div>';
+    api('quotes/one?id=' + encodeURIComponent(id)).then(function (r) { if (!r.ok) { toast(r.message || 'Devis introuvable.'); return renderQuotes(); } QT.cur = r; QT.edit = r.summary.status === 'draft' ? JSON.parse(JSON.stringify(r.quote)) : null; QT.sent = null; renderQuote(); });
+  }
+  function qtSel(id, opts, val) { return '<select id="' + id + '">' + Object.keys(opts).map(function (k) { return '<option value="' + esc(k) + '"' + (String(val) === k ? ' selected' : '') + '>' + esc(opts[k]) + '</option>'; }).join('') + '</select>'; }
+  function qtIn(id, label, val, attrs) { return '<label class="fcpc-f"><span>' + label + '</span><input id="' + id + '" value="' + esc(val == null ? '' : val) + '"' + (attrs || '') + '></label>'; }
+  function qtTotals(lines) {
+    var t = { ttc: 0, ht: 0, rates: {}, cost: 0, costed: 0, cp: 0 };
+    lines.forEach(function (l) { var p = l.price || 0, r = +l.vat || 0, h = Math.round(p * 100 / (100 + r)); t.ttc += p; t.ht += h; t.rates[r] = (t.rates[r] || 0) + p - h; if (l.cost != null) { t.cost += l.cost; t.cp += p; t.costed++; } });
+    t.margin = t.costed && t.cp ? Math.round((t.cp - t.cost) * 1000 / t.cp) / 10 : null; return t;
+  }
+  function qtTotalsHtml(q) {
+    var t = qtTotals(q.lines), due = q.pay.mode === 'deposit' ? Math.round(t.ttc * q.pay.pct / 100 / 100) * 100 : t.ttc, alert = QT.d.alert;
+    return '<div class="fcpc-ckpi"><div><b>' + qtEur(t.ht) + '</b><span>Total HT</span></div>' + Object.keys(t.rates).map(function (r) { return '<div><b>' + qtEur(t.rates[r]) + '</b><span>TVA ' + r + ' %</span></div>'; }).join('') +
+      '<div><b>' + qtEur(t.ttc) + '</b><span>Total TTC</span></div><div><b' + (t.margin != null && t.margin < alert ? ' style="color:#8c2f2f"' : t.margin != null ? ' style="color:#1F5A33"' : '') + '>' + (t.margin == null ? '—' : String(t.margin).replace('.', ',') + ' %') + '</b><span>Marge estimée' + (t.costed && t.costed < q.lines.length ? ' (' + t.costed + ' ligne' + (t.costed > 1 ? 's' : '') + ' chiffrée' + (t.costed > 1 ? 's' : '') + ')' : '') + '</span></div>' +
+      (due !== t.ttc ? '<div><b>' + qtEur(due) + '</b><span>Acompte à l’acceptation</span></div>' : '') + '</div>' +
+      (t.margin != null && t.margin < alert ? '<p class="fcpc-note" style="color:#8c2f2f">Marge sous votre seuil d’alerte (' + alert + ' %). Vérifiez les prix ou les coûts avant l’envoi.</p>' : '') +
+      (t.margin == null ? '<p class="fcpc-note">Indiquez le coût (chauffeur, partenaire) de chaque ligne pour suivre la marge. Le client ne le voit jamais.</p>' : '');
+  }
+  // Lit le formulaire du devis en cours d'édition.
+  function qtRead() {
+    var q = QT.edit, v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    if (!q || !document.getElementById('qe-first')) return q;
+    q.client = { civ: v('qe-civ'), first: v('qe-first'), last: v('qe-last'), phone: v('qe-phone'), email: v('qe-email'), company: v('qe-company'), kind: v('qe-kind'), locale: 'fr' };
+    q.origin = v('qe-origin'); q.title = v('qe-title'); q.intro = v('qe-intro'); q.pax = +v('qe-pax') || 1; q.bags = +v('qe-bags') || 0;
+    q.validity = +v('qe-validity') || 7; q.message = v('qe-message'); q.note = v('qe-note');
+    q.pay = { mode: v('qe-paymode'), pct: +v('qe-paypct') || 30, methods: ['card', 'transfer'].filter(function (m) { var c = document.getElementById('qe-m-' + m); return c && c.checked; }) };
+    q.lines = q.lines.map(function (l, i) {
+      var g = function (k) { return v('ql-' + i + '-' + k); };
+      return { id: l.id, date: g('date'), time: g('time'), sub: g('sub'), title: g('title'), detail: g('detail'), range: g('range'), from: g('from'), to: g('to'), hours: +String(g('hours') || 0).replace(',', '.') || 0, price: qtCents(g('price')), cost: qtCents(g('cost')), vat: +g('vat') };
+    });
+    return q;
+  }
+  function qtLineHtml(l, i) {
+    var D = QT.d, subs = {}, ranges = { '': '—' }, p = function (k) { return 'ql-' + i + '-' + k; };
+    Object.keys(D.subs).forEach(function (k) { subs[k] = D.subs[k].label; }); Object.keys(D.ranges).forEach(function (k) { ranges[k] = D.ranges[k]; });
+    var transport = l.sub !== 'service';
+    return '<div style="background:#fff;border:1px solid #E7E1D4;padding:14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Ligne ' + (i + 1) + '</b><button class="fcpc-btn sm" data-qtdel="' + i + '" aria-label="Retirer la ligne ' + (i + 1) + '">Retirer</button></div>' +
+      '<div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' + '<label class="fcpc-f"><span>Type</span>' + qtSel(p('sub'), subs, l.sub) + '</label>' + qtIn(p('date'), 'Date', l.date, ' type="date"') + qtIn(p('time'), 'Heure', l.time, ' type="time"') +
+      (transport ? '<label class="fcpc-f"><span>Gamme</span>' + qtSel(p('range'), ranges, l.range) + '</label>' : '<input type="hidden" id="' + p('range') + '" value="">') +
+      qtIn(p('price'), 'Prix TTC (€)', qtNum(l.price), ' inputmode="decimal" data-qtcalc') + qtIn(p('cost'), 'Coût (€, interne)', qtNum(l.cost), ' inputmode="decimal" data-qtcalc') +
+      '<label class="fcpc-f"><span>TVA</span>' + qtSel(p('vat'), { 10: '10 % (transport)', 20: '20 % (service)', 0: '0 %' }, l.vat) + '</label></div>' +
+      '<div class="fcpc-grid2">' + qtIn(p('title'), 'Prestation (vue par le client)', l.title, ' placeholder="' + (transport ? 'Accueil à Roissy-CDG et transfert vers l’hôtel' : 'Greeter en zone sous douane, 2 personnes') + '"') + qtIn(p('detail'), 'Détail', l.detail, ' placeholder="' + (transport ? 'Vol AF 0083 · suivi du vol inclus' : 'Service assuré par notre partenaire aéroportuaire') + '"') + '</div>' +
+      (transport ? '<div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' + qtIn(p('from'), 'Prise en charge', l.from) + qtIn(p('to'), 'Destination', l.to) + (l.sub === 'hourly' ? qtIn(p('hours'), 'Durée (heures)', l.hours, ' inputmode="decimal"') : '<input type="hidden" id="' + p('hours') + '" value="0">') + '</div>'
+        : '<input type="hidden" id="' + p('from') + '" value=""><input type="hidden" id="' + p('to') + '" value=""><input type="hidden" id="' + p('hours') + '" value="0">') + '</div>';
+  }
+  function renderQuote() {
+    var r = QT.cur, s = r ? r.summary : null, q = QT.edit || (r && r.quote);
+    var h = '<p><button class="fcpc-btn sm" data-qtback>← Tous les devis</button></p>';
+    h += '<div class="fcpc-head"><div><div class="fcpc-sub" style="text-transform:uppercase;letter-spacing:.12em;font-size:11px">' + (s ? esc(s.num) + ' · Version ' + s.version + ' · ' + esc(s.label) : 'Nouveau devis') + '</div><h2>' + esc(s ? s.heading : 'Nouvelle proposition') + '</h2></div>' +
+      (s ? '<div class="fcpc-nav"><button class="fcpc-btn sm" data-qtact="duplicate">Dupliquer</button>' + (s.status !== 'draft' && s.status !== 'accepted' && s.status !== 'paid' ? '<button class="fcpc-btn sm" data-qtact="version">Nouvelle version</button>' : '') + '<a class="fcpc-btn sm" href="' + esc(r.link) + '" target="_blank" rel="noopener">Voir comme le client</a><a class="fcpc-btn sm" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">PDF</a></div>' : '') + '</div>';
+    if (QT.sent) {
+      h += '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin-bottom:16px;border-left:3px solid #C6A15B"><h3 style="margin-top:0">Proposition envoyée</h3><p class="fcpc-note">' + (QT.sent.mailed ? 'L’e-mail est parti au client. ' : '') + 'Envoyez maintenant le message WhatsApp depuis votre téléphone ou WhatsApp Web :</p>' +
+        '<div class="fcpc-acts"><a class="fcpc-btn gold" href="' + esc(QT.sent.wa) + '" target="_blank" rel="noopener">Ouvrir WhatsApp</a><button class="fcpc-btn" data-copy="' + esc(QT.sent.text) + '" data-copied="Message copié.">Copier le message</button><button class="fcpc-btn" data-copy="' + esc(QT.sent.url) + '" data-copied="Lien copié.">Copier le lien</button></div></div>';
+    }
+    if (QT.edit) {
+      var c = q.client;
+      h += '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin-bottom:14px"><h3 style="margin-top:0">Client</h3><div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' +
+        '<label class="fcpc-f"><span>Civilité</span>' + qtSel('qe-civ', { '': '—', 'Mme': 'Madame', 'M.': 'Monsieur' }, c.civ) + '</label>' + qtIn('qe-first', 'Prénom', c.first) + qtIn('qe-last', 'Nom', c.last) +
+        qtIn('qe-phone', 'Téléphone', c.phone, ' type="tel"') + qtIn('qe-email', 'E-mail', c.email, ' type="email"') + qtIn('qe-company', 'Société (facultatif)', c.company) +
+        '<label class="fcpc-f"><span>Univers</span>' + qtSel('qe-kind', { private: 'Private', corporate: 'Corporate' }, c.kind) + '</label><label class="fcpc-f"><span>Origine de la demande</span>' + qtSel('qe-origin', QT.d.origins, q.origin) + '</label></div></div>';
+      h += '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin-bottom:14px"><h3 style="margin-top:0">Séjour</h3><div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' + qtIn('qe-title', 'Titre vu par le client', q.title, ' placeholder="Séjour à Paris, du 12 au 15 mars (sinon déduit des dates)"') + qtIn('qe-pax', 'Voyageurs', q.pax, ' type="number" min="1"') + qtIn('qe-bags', 'Bagages', q.bags, ' type="number" min="0"') + '</div>' +
+        '<label class="fcpc-f"><span>Phrase d’accueil</span><textarea id="qe-intro" rows="2">' + esc(q.intro) + '</textarea></label></div>';
+      h += '<h3>Prestations</h3>' + q.lines.map(qtLineHtml).join('') +
+        '<div class="fcpc-acts" style="margin:4px 0 16px">' + Object.keys(QT.d.subs).map(function (k) { return '<button class="fcpc-btn sm" data-qtadd="' + k + '">+ ' + esc(QT.d.subs[k].label) + '</button>'; }).join('') + '</div>';
+      h += '<div id="qt-totals">' + qtTotalsHtml(q) + '</div>';
+      h += '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin:14px 0"><h3 style="margin-top:0">Validité et règlement</h3><div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' + qtIn('qe-validity', 'Validité (jours)', q.validity, ' type="number" min="1" max="90"') +
+        '<label class="fcpc-f"><span>Règlement à l’acceptation</span>' + qtSel('qe-paymode', { full: 'Intégral', deposit: 'Acompte' }, q.pay.mode) + '</label>' + qtIn('qe-paypct', 'Acompte (%)', q.pay.pct, ' type="number" min="10" max="90"') + '</div>' +
+        '<p class="fcpc-note" style="margin:8px 0 4px">Moyens proposés au client</p><label class="fcpc-chk"><input type="checkbox" id="qe-m-card"' + (q.pay.methods.indexOf('card') >= 0 ? ' checked' : '') + '> Carte, Apple Pay, Google Pay</label> <label class="fcpc-chk"><input type="checkbox" id="qe-m-transfer"' + (q.pay.methods.indexOf('transfer') >= 0 ? ' checked' : '') + '> Virement' + (QT.d.settings.iban ? '' : ' <span style="color:#8c2f2f">(IBAN à renseigner dans les réglages)</span>') + '</label>' +
+        '<label class="fcpc-f"><span>Message d’envoi (WhatsApp et e-mail)</span><textarea id="qe-message" rows="2" placeholder="Voici la proposition que nous avons préparée pour vous. Vous pouvez la consulter, l’accepter ou nous demander un ajustement depuis ce lien.">' + esc(q.message) + '</textarea></label>' +
+        '<label class="fcpc-f"><span>Note interne (jamais vue par le client)</span><textarea id="qe-note" rows="2">' + esc(q.note) + '</textarea></label></div>';
+      h += '<div class="fcpc-acts"><button class="fcpc-btn" data-qtsave>Enregistrer le brouillon</button>' + (s ? '<button class="fcpc-btn" data-qtact="delete">Supprimer le brouillon</button>' : '') +
+        '<label class="fcpc-chk"><input type="checkbox" id="qe-mail" checked> Envoyer aussi par e-mail</label><button class="fcpc-btn gold" data-qtsend>Envoyer la proposition</button></div>';
+      main().innerHTML = h; return;
+    }
+    // Proposition envoyée : lecture, suivi et actions.
+    var t = r.totals, a = q.accepted || {}, b = q.client;
+    h += '<div class="fcpc-grid2"><div style="background:#fff;border:1px solid #E7E1D4;padding:16px"><h3 style="margin-top:0">Client</h3><p style="margin:0"><b>' + esc((b.civ ? b.civ + ' ' : '') + b.first + ' ' + b.last) + '</b>' + (b.company ? ' · ' + esc(b.company) : '') + '<br>' + esc(b.phone || '') + (b.email ? ' · ' + esc(b.email) : '') + '</p><p class="fcpc-note">Origine : ' + esc(s.origin) + ' · ' + q.pax + ' voyageur' + (q.pax > 1 ? 's' : '') + '</p></div>' +
+      '<div style="background:#fff;border:1px solid #E7E1D4;padding:16px"><h3 style="margin-top:0">Suivi</h3><p style="margin:0"><span class="fcpc-pill ' + (QTPILL[s.status] || '') + '">' + esc(s.label) + '</span></p>' +
+      (q.issued ? '<p class="fcpc-note">Envoyée le ' + esc(q.issued.date.split('-').reverse().join('/')) + ' · valable jusqu’au ' + esc(q.issued.until.split('-').reverse().join('/')) + (q.opens ? ' · ouverte ' + q.opens + ' fois' : ' · pas encore ouverte') + '</p>' : '') +
+      (s.follow ? '<p class="fcpc-note" style="color:#8a5a00">' + esc(s.follow) + ' : <a href="' + esc('https://wa.me/' + waDigits(b.phone)) + '" target="_blank" rel="noopener">écrire au client</a></p>' : '') +
+      (q.adjust ? '<p style="margin:8px 0 0"><b>Ajustement demandé :</b> « ' + esc(q.adjust.text) + ' »</p><p class="fcpc-note">Préparez une « Nouvelle version », puis envoyez-la.</p>' : '') +
+      (a.at ? '<p class="fcpc-note">Acceptée le ' + esc(a.at.slice(0, 10).split('-').reverse().join('/')) + ' · ' + (a.method === 'transfer' ? 'virement' : a.method === 'card' ? 'carte' : 'Maison') + ' · ' + qtEur(a.amount) + '</p>' : '') +
+      (q.refs && q.refs.length ? '<p class="fcpc-note">Réservations : ' + q.refs.map(function (x) { return '<code>' + esc(x) + '</code>'; }).join(', ') + '</p>' : '') + '</div></div>';
+    h += '<div class="fcpc-tablewrap" style="margin-top:14px"><table class="fcpc-table"><thead><tr><th>Date</th><th>Prestation</th><th>Gamme</th><th>Prix TTC</th><th>Coût</th></tr></thead><tbody>' +
+      q.lines.map(function (l) { return '<tr><td>' + (l.date ? esc(shortDate(l.date)) + (l.time ? ' · ' + esc(l.time) : '') : '—') + '</td><td><b>' + esc(l.title) + '</b>' + (l.detail ? '<br><small class="fcpc-note">' + esc(l.detail) + '</small>' : '') + '</td><td>' + esc(QT.d.ranges[l.range] || '—') + '</td><td>' + qtEur(l.price) + '</td><td>' + (l.cost == null ? '—' : qtEur(l.cost)) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + qtTotalsHtml(q);
+    var acts = [];
+    if (['sent', 'opened', 'expired', 'adjust'].indexOf(s.status) >= 0) acts.push('<button class="fcpc-btn" data-qtact="resend">' + (s.status === 'expired' ? 'Renvoyer (nouvelle validité)' : 'Renvoyer le lien') + '</button>');
+    if (s.status === 'accepted' && a.method === 'transfer') acts.push('<label class="fcpc-f" style="max-width:180px"><span>Montant reçu (€)</span><input id="qt-recv" value="' + esc(qtNum(a.amount)) + '" inputmode="decimal"></label><button class="fcpc-btn gold" data-qtact="transfer">Virement reçu</button>');
+    if (QT.d.canManage && ['sent', 'opened', 'adjust', 'accepted', 'expired'].indexOf(s.status) >= 0) acts.push('<button class="fcpc-btn" data-qtact="confirm">Confirmer sans attendre le règlement</button>');
+    if (['sent', 'opened', 'adjust', 'expired'].indexOf(s.status) >= 0) acts.push('<button class="fcpc-btn" data-qtact="refuse">Classer sans suite</button>');
+    if (s.status === 'refused') acts.push('<button class="fcpc-btn" data-qtact="reopen">Rouvrir</button>');
+    if (acts.length) h += '<div class="fcpc-acts" style="align-items:flex-end;margin-top:16px">' + acts.join('') + '</div>';
+    if (s.status === 'accepted' && a.method === 'transfer') h += '<p class="fcpc-note">Le client a accepté et réglera par virement (référence ' + esc(s.num) + '). À réception des fonds, cliquez « Virement reçu » : ses réservations sont créées et confirmées dans le planning.</p>';
+    if (q.events && q.events.length) h += '<h3>Historique</h3><div class="fcpc-note">' + q.events.slice().reverse().map(function (e) { return '<div>' + esc(e.at.slice(0, 16).replace('T', ' ')) + ' · ' + esc(e.what) + (e.by && e.by !== 'client' ? ' · ' + esc(e.by) : '') + '</div>'; }).join('') + '</div>';
+    main().innerHTML = h;
+  }
+  function qtSave(then) {
+    var q = qtRead();
+    return api('quotes', q).then(function (r) {
+      if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return null; }
+      QT.cur = r; QT.edit = JSON.parse(JSON.stringify(r.quote)); if (then) return then(r);
+      toast('Brouillon enregistré.'); renderQuote(); return r;
+    });
+  }
+  function qtAct(action, extra) {
+    var body = Object.assign({ id: QT.cur.quote.id, action: action }, extra || {});
+    return api('quotes/act', body).then(function (r) {
+      if (!r.ok) { toast(r.message || 'Action impossible.'); return null; }
+      if (r.deleted) { toast('Brouillon supprimé.'); QT.cur = null; return loadQuotes(); }
+      QT.cur = r; QT.edit = r.summary.status === 'draft' ? JSON.parse(JSON.stringify(r.quote)) : null;
+      QT.sent = r.wa ? { wa: r.wa, text: r.text, url: r.url, mailed: r.mailed } : null;
+      renderQuote(); api('quotes').then(function (x) { if (x.ok) QT.d = x; }); return r;
+    });
+  }
+  function qtClick(t) {
+    var a;
+    if ((a = t.getAttribute('data-qtf'))) { QT.f = a; renderQuotes(); return true; }
+    if (t.hasAttribute('data-qtset')) { QT.set = !QT.set; renderQuotes(); return true; }
+    if (t.hasAttribute('data-qtsetsave')) {
+      var b = {}; ['holder', 'iban', 'bic', 'bank', 'vat', 'intro'].forEach(function (k) { b[k] = (document.getElementById('qs-' + k) || {}).value || ''; }); t.disabled = true;
+      api('quotes/settings', b).then(function (r) { t.disabled = false; if (!r.ok) return toast(r.message || 'Enregistrement impossible.'); QT.d.settings = r.settings; QT.set = false; renderQuotes(); toast(b.iban && !r.settings.iban ? 'IBAN illisible : vérifiez-le.' : 'Réglages enregistrés.'); });
+      return true;
+    }
+    if (t.hasAttribute('data-qtnew')) { QT.cur = null; QT.sent = null; QT.edit = qtBlank(); renderQuote(); return true; }
+    if ((a = t.getAttribute('data-qtopen'))) { qtOpen(a); return true; }
+    if (t.hasAttribute('data-qtback')) { QT.cur = null; QT.edit = null; QT.sent = null; loadQuotes(); return true; }
+    if ((a = t.getAttribute('data-qtadd'))) { qtRead(); QT.edit.lines.push(qtLine(a)); renderQuote(); return true; }
+    if ((a = t.getAttribute('data-qtdel'))) { qtRead(); QT.edit.lines.splice(+a, 1); renderQuote(); return true; }
+    if (t.hasAttribute('data-qtsave')) { t.disabled = true; qtSave().then(function () { t.disabled = false; }); return true; }
+    if (t.hasAttribute('data-qtsend')) {
+      var mail = (document.getElementById('qe-mail') || {}).checked; t.disabled = true;
+      qtSave(function () { return qtAct('send', { mail: !!mail }); }).then(function (r) { t.disabled = false; if (r && r.summary && r.summary.status !== 'draft') toast('Proposition envoyée.'); });
+      return true;
+    }
+    if ((a = t.getAttribute('data-qtact'))) {
+      if (a === 'delete' && !confirm('Supprimer ce brouillon ?')) return true;
+      if (a === 'refuse') { var why = prompt('Motif (facultatif) : prix, dates, autre prestataire…', ''); if (why === null) return true; t.disabled = true; qtAct('refuse', { reason: why }); return true; }
+      if (a === 'confirm' && !confirm('Confirmer sans attendre le règlement ? Les réservations sont créées tout de suite dans le planning (compte réglé en fin de mois, client de confiance).')) return true;
+      if (a === 'transfer' && !confirm('Confirmer la réception du virement ? Les réservations sont créées et confirmées.')) return true;
+      t.disabled = true;
+      qtAct(a === 'resend' ? 'send' : a, a === 'transfer' ? { amount: (document.getElementById('qt-recv') || {}).value || '' } : a === 'resend' ? { mail: true } : null).then(function (r) {
+        t.disabled = false;
+        if (r && a === 'duplicate') toast('Copie créée : complétez-la puis envoyez-la.');
+        if (r && a === 'version') toast('Nouvelle version prête à modifier.');
+        if (r && (a === 'transfer' || a === 'confirm')) toast('Réservations créées dans le planning.');
+      });
+      return true;
+    }
+    return false;
+  }
+  root.addEventListener('input', function (e) {
+    if (S.tab !== 'devis' || !QT.edit || !e.target.hasAttribute || !e.target.hasAttribute('data-qtcalc')) return;
+    var box = document.getElementById('qt-totals'); if (box) box.innerHTML = qtTotalsHtml(qtRead());
+  });
+  root.addEventListener('change', function (e) {
+    if (S.tab !== 'devis' || !QT.edit || !e.target.id) return;
+    var m = /^ql-(\d+)-sub$/.exec(e.target.id);
+    if (m) { qtRead(); var l = QT.edit.lines[+m[1]]; l.vat = QT.d.subs[l.sub].vat; if (l.sub === 'service') l.range = ''; else if (!l.range) l.range = 'e'; if (l.sub === 'hourly' && !l.hours) l.hours = 3; renderQuote(); return; }
+    if (/^ql-\d+-vat$|^qe-paymode$|^qe-paypct$/.test(e.target.id)) { var box = document.getElementById('qt-totals'); if (box) box.innerHTML = qtTotalsHtml(qtRead()); }
+  });
 
   shell();
   go(['today', 'week', 'list', 'map', 'drivers', 'finance', 'pay', 'selfbill'].filter(allowed)[0] || 'today');

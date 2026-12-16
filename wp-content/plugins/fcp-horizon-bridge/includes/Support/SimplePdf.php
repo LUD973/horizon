@@ -4,12 +4,15 @@ declare(strict_types=1);
 namespace FCP\Horizon\Support;
 
 /**
- * PDF d'une page A4, sans bibliothèque : textes (polices standard Helvetica et Times, accents français) et filets.
- * Suffisant pour un reçu ou un bon : rien à installer sur l'hébergement.
+ * PDF A4, sans bibliothèque : textes (polices standard Helvetica et Times, accents français) et filets.
+ * Suffisant pour un reçu, un bon ou une proposition de quelques pages : rien à installer sur l'hébergement.
+ * Une page par défaut ; newPage() en ajoute une (même format).
  */
 final class SimplePdf
 {
     private string $ops = '';
+    /** @var string[] contenu des pages terminées */
+    private array $done = [];
     private string $jpeg = '';
     private int $jw = 0;
     private int $jh = 0;
@@ -17,6 +20,13 @@ final class SimplePdf
     /** Format de page en points (A4 portrait par défaut ; A4 paysage : 841.89 × 595.28). */
     public function __construct(private float $w = 595.28, private float $h = 841.89)
     {
+    }
+
+    /** Termine la page en cours et en commence une nouvelle. */
+    public function newPage(): void
+    {
+        $this->done[] = $this->ops;
+        $this->ops = '';
     }
 
     /** Aplat de couleur. @param float[] $rgb */
@@ -73,11 +83,17 @@ final class SimplePdf
     public function output(): string
     {
         $font = static fn (string $name): string => "<< /Type /Font /Subtype /Type1 /BaseFont /$name /Encoding /WinAnsiEncoding >>";
+        $pages = array_merge($this->done, [$this->ops]);
+        $n = count($pages);
+        // 1 catalogue, 2 arbre des pages, 3-6 polices, 7 image éventuelle, puis page et contenu pour chaque page.
+        $first = $this->jpeg !== '' ? 8 : 7;
+        $kids = [];
+        for ($i = 0; $i < $n; $i++) {
+            $kids[] = ($first + 2 * $i) . ' 0 R';
+        }
         $objs = [
             '<< /Type /Catalog /Pages 2 0 R >>',
-            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 8 0 R >>%s >> >>', $this->w, $this->h, $this->jpeg !== '' ? ' /XObject << /Im1 9 0 R >>' : ''),
-            "<< /Length " . strlen($this->ops) . " >>\nstream\n" . $this->ops . "endstream",
+            '<< /Type /Pages /Kids [' . implode(' ', $kids) . '] /Count ' . $n . ' >>',
             $font('Helvetica'),
             $font('Helvetica-Bold'),
             $font('Times-Roman'),
@@ -85,6 +101,10 @@ final class SimplePdf
         ];
         if ($this->jpeg !== '') {
             $objs[] = "<< /Type /XObject /Subtype /Image /Width {$this->jw} /Height {$this->jh} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " . strlen($this->jpeg) . " >>\nstream\n" . $this->jpeg . "\nendstream";
+        }
+        foreach ($pages as $i => $ops) {
+            $objs[] = sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Contents %d 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>%s >> >>', $this->w, $this->h, $first + 2 * $i + 1, $this->jpeg !== '' ? ' /XObject << /Im1 7 0 R >>' : '');
+            $objs[] = "<< /Length " . strlen($ops) . " >>\nstream\n" . $ops . "endstream";
         }
         $out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
         $off = [];

@@ -1,0 +1,492 @@
+<?php
+declare(strict_types=1);
+
+namespace FCP\Horizon\Domain;
+
+/**
+ * Devis de la Maison (côté client : « Votre proposition »), établis dans la Console pour un client venu par
+ * téléphone, WhatsApp, e-mail ou recommandation.
+ *
+ * Un devis : un client, des prestations datées (prix TTC saisi, coût optionnel pour la marge), une validité,
+ * un mode de règlement (intégral ou acompte). Il s'envoie par un lien secret (/proposition/?q=CLÉ) ; le client
+ * l'accepte et règle par carte (Stripe) ou par virement. Le règlement reçu, chaque prestation de transport
+ * devient une réservation confirmée dans le planning.
+ *
+ * V1 sans migration : option « fcp_quotes ». Montants en centimes. Logique pure ici, testable sans WordPress.
+ */
+final class Quotes
+{
+    public const OPTION = 'fcp_quotes';
+    public const SEQ = 'fcp_quote_seq';
+    public const PREFIX = 'FCP-P-';
+    public const VALIDITY_DAYS = 7;
+    public const MARGIN_ALERT = 20;
+    private const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+    /** Prestations : libellé et taux de TVA par défaut (transport de personnes 10 %, services 20 %). */
+    public const SUBS = [
+        'transfer'  => ['Transfert', 10],
+        'hourly'    => ['Mise à disposition', 10],
+        'tour'      => ['City tour', 10],
+        'excursion' => ['Excursion', 10],
+        'event'     => ['Événement', 10],
+        'service'   => ['Service', 20],
+    ];
+    public const ORIGINS = ['whatsapp' => 'WhatsApp', 'phone' => 'Téléphone', 'email' => 'E-mail', 'reco' => 'Recommandation', 'site' => 'Site', 'other' => 'Autre'];
+    public const RANGES = ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van', 'g' => 'Groupe'];
+    public const STATUS = [
+        'draft'    => 'Brouillon',
+        'sent'     => 'Envoyé',
+        'opened'   => 'Envoyé · ouvert',
+        'adjust'   => 'Ajustement demandé',
+        'accepted' => 'Accepté · en attente de règlement',
+        'paid'     => 'Accepté · réglé',
+        'refused'  => 'Refusé',
+        'expired'  => 'Expiré',
+    ];
+
+    /** Numéro lisible : FCP-P-2026-0042. */
+    public static function number(int $year, int $seq): string
+    {
+        return sprintf('%s%d-%04d', self::PREFIX, $year, max(1, $seq));
+    }
+
+    public static function isNumber(string $s): bool
+    {
+        return (bool) preg_match('/^FCP-P-\d{4}-\d{4,}$/', $s);
+    }
+
+    public static function newKey(int $len = 24): string
+    {
+        $k = '';
+        for ($i = 0; $i < $len; $i++) {
+            $k .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
+        }
+        return $k;
+    }
+
+    /** Texte propre et borné (pur : utilisable sans WordPress). */
+    private static function clean($v, int $max, bool $multiline = false): string
+    {
+        $s = strip_tags((string) $v);
+        $s = $multiline ? (preg_replace("/[ \t]+/u", ' ', str_replace("\r", '', $s)) ?? '') : (preg_replace('/\s+/u', ' ', $s) ?? '');
+        return trim(mb_substr(trim($s), 0, $max));
+    }
+
+    /** Euros saisis (« 1 250,50 », « 140 € ») → centimes ; null si vide ou illisible. */
+    public static function cents($v): ?int
+    {
+        if (is_int($v)) {
+            return $v >= 0 ? $v : null;
+        }
+        $s = str_replace(["\u{202F}", "\u{00A0}", ' ', '€'], '', trim((string) $v));
+        $s = str_replace(',', '.', $s);
+        if ($s === '' || !is_numeric($s) || (float) $s < 0 || (float) $s > 1000000) {
+            return null;
+        }
+        return (int) round((float) $s * 100);
+    }
+
+    /**
+     * Données saisies dans la Console → devis propre. Les champs de suivi (statut, envoi, règlement) ne viennent
+     * jamais du navigateur : ils sont repris du devis existant.
+     *
+     * @param array<string,mixed> $in
+     * @param array<string,mixed> $cur devis existant (vide pour un nouveau)
+     * @return array<string,mixed>
+     */
+    public static function normalize(array $in, array $cur = []): array
+    {
+        $c = is_array($in['client'] ?? null) ? $in['client'] : [];
+        $phone = self::clean($c['phone'] ?? '', 30);
+        $phone = (str_starts_with($phone, '+') ? '+' : '') . (preg_replace('/\D/', '', $phone) ?? '');
+        $email = strtolower(self::clean($c['email'] ?? '', 160));
+        $client = [
+            'civ'     => in_array($c['civ'] ?? '', ['Mme', 'M.', ''], true) ? (string) ($c['civ'] ?? '') : '',
+            'first'   => self::clean($c['first'] ?? '', 60),
+            'last'    => self::clean($c['last'] ?? '', 60),
+            'phone'   => strlen(preg_replace('/\D/', '', $phone) ?? '') >= 8 ? $phone : '',
+            'email'   => filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : '',
+            'company' => self::clean($c['company'] ?? '', 120),
+            'kind'    => ($c['kind'] ?? '') === 'corporate' ? 'corporate' : 'private',
+            'locale'  => ($c['locale'] ?? '') === 'en' ? 'en' : 'fr',
+        ];
+        $lines = [];
+        foreach (array_slice(is_array($in['lines'] ?? null) ? $in['lines'] : [], 0, 40) as $l) {
+            if (!is_array($l)) {
+                continue;
+            }
+            $sub = isset(self::SUBS[$l['sub'] ?? '']) ? (string) $l['sub'] : 'transfer';
+            $title = self::clean($l['title'] ?? '', 140);
+            $price = self::cents($l['price'] ?? '');
+            if ($title === '' && $price === null) {
+                continue;
+            }
+            $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($l['date'] ?? '')) ? (string) $l['date'] : '';
+            $vat = (int) ($l['vat'] ?? self::SUBS[$sub][1]);
+            $lines[] = [
+                'id'     => preg_match('/^[a-z0-9]{6,12}$/', (string) ($l['id'] ?? '')) ? (string) $l['id'] : substr(self::newKey(8), 0, 8),
+                'date'   => $date,
+                'time'   => preg_match('/^\d{2}:\d{2}$/', (string) ($l['time'] ?? '')) ? (string) $l['time'] : '',
+                'sub'    => $sub,
+                'title'  => $title !== '' ? $title : self::SUBS[$sub][0],
+                'detail' => self::clean($l['detail'] ?? '', 200),
+                'range'  => isset(self::RANGES[$l['range'] ?? '']) ? (string) $l['range'] : '',
+                'from'   => self::clean($l['from'] ?? '', 160),
+                'to'     => self::clean($l['to'] ?? '', 160),
+                'hours'  => $sub === 'hourly' ? max(0.0, min(24.0, (float) str_replace(',', '.', (string) ($l['hours'] ?? 0)))) : 0.0,
+                'price'  => $price ?? 0,
+                'cost'   => self::cents($l['cost'] ?? ''),
+                'vat'    => in_array($vat, [0, 5, 10, 20], true) ? $vat : self::SUBS[$sub][1],
+            ];
+        }
+        $pay = is_array($in['pay'] ?? null) ? $in['pay'] : [];
+        $q = [
+            'id'       => (string) ($cur['id'] ?? ''),
+            'key'      => (string) ($cur['key'] ?? ''),
+            'num'      => (string) ($cur['num'] ?? ''),
+            'version'  => max(1, (int) ($cur['version'] ?? 1)),
+            'client'   => $client,
+            'origin'   => isset(self::ORIGINS[$in['origin'] ?? '']) ? (string) $in['origin'] : 'whatsapp',
+            'title'    => self::clean($in['title'] ?? '', 120),
+            'intro'    => self::clean($in['intro'] ?? '', 600, true),
+            'pax'      => max(1, min(200, (int) ($in['pax'] ?? 1))),
+            'bags'     => max(0, min(200, (int) ($in['bags'] ?? 0))),
+            'lines'    => $lines,
+            'validity' => max(1, min(90, (int) ($in['validity'] ?? self::VALIDITY_DAYS))),
+            'pay'      => [
+                'mode'    => ($pay['mode'] ?? '') === 'deposit' ? 'deposit' : 'full',
+                'pct'     => max(10, min(90, (int) ($pay['pct'] ?? 30))),
+                'methods' => array_values(array_intersect(['card', 'transfer'], is_array($pay['methods'] ?? null) ? $pay['methods'] : ['card', 'transfer'])) ?: ['card'],
+            ],
+            'message'  => self::clean($in['message'] ?? '', 800, true),
+            'note'     => self::clean($in['note'] ?? '', 1000, true),
+        ];
+        // Suivi : jamais depuis le navigateur.
+        foreach (['created_at', 'created_by', 'issued', 'sent_at', 'opened_at', 'opens', 'adjust', 'accepted', 'paid', 'refused', 'refs', 'history', 'events', 'contact_id'] as $k) {
+            if (array_key_exists($k, $cur)) {
+                $q[$k] = $cur[$k];
+            }
+        }
+        return $q;
+    }
+
+    /**
+     * Totaux : TTC, HT et TVA par taux, coût et marge (sur les lignes dont le coût est connu).
+     *
+     * @param array<int,array<string,mixed>> $lines
+     * @return array{ttc:int,ht:int,vat:int,rates:array<int,array{ht:int,vat:int}>,cost:?int,margin:?float,costed:int}
+     */
+    public static function totals(array $lines): array
+    {
+        $ttc = 0;
+        $ht = 0;
+        $rates = [];
+        $cost = 0;
+        $costedPrice = 0;
+        $costed = 0;
+        foreach ($lines as $l) {
+            $p = (int) ($l['price'] ?? 0);
+            $r = (int) ($l['vat'] ?? 10);
+            $h = (int) round($p * 100 / (100 + $r));
+            $ttc += $p;
+            $ht += $h;
+            $rates[$r] ??= ['ht' => 0, 'vat' => 0];
+            $rates[$r]['ht'] += $h;
+            $rates[$r]['vat'] += $p - $h;
+            if (isset($l['cost']) && $l['cost'] !== null) {
+                $cost += (int) $l['cost'];
+                $costedPrice += $p;
+                $costed++;
+            }
+        }
+        ksort($rates);
+        return [
+            'ttc'    => $ttc,
+            'ht'     => $ht,
+            'vat'    => $ttc - $ht,
+            'rates'  => $rates,
+            'cost'   => $costed > 0 ? $cost : null,
+            // Marge sur le prix TTC des lignes chiffrées : (prix − coût) ÷ prix, comme le tableau de bord financier.
+            'margin' => $costed > 0 && $costedPrice > 0 ? round(($costedPrice - $cost) * 100 / $costedPrice, 1) : null,
+            'costed' => $costed,
+        ];
+    }
+
+    /** Montant à régler à l'acceptation (intégral, ou acompte arrondi à l'euro). @param array<string,mixed> $q */
+    public static function dueNow(array $q): int
+    {
+        $t = self::totals($q['lines'] ?? [])['ttc'];
+        if (($q['pay']['mode'] ?? 'full') !== 'deposit') {
+            return $t;
+        }
+        $pct = max(10, min(90, (int) ($q['pay']['pct'] ?? 30)));
+        return (int) (round($t * $pct / 100 / 100) * 100);
+    }
+
+    /** Date limite d'acceptation (Y-m-d) à partir de la date d'émission. */
+    public static function validUntil(string $issued, int $days): string
+    {
+        $ts = strtotime($issued . ' 12:00:00 UTC');
+        return gmdate('Y-m-d', ($ts !== false ? $ts : time()) + max(1, $days) * 86400);
+    }
+
+    /** @param array<string,mixed> $q */
+    public static function status(array $q, string $today): string
+    {
+        if (!empty($q['paid'])) {
+            return 'paid';
+        }
+        if (!empty($q['accepted'])) {
+            return 'accepted';
+        }
+        if (!empty($q['refused'])) {
+            return 'refused';
+        }
+        if (empty($q['sent_at'])) {
+            return 'draft';
+        }
+        if ((string) ($q['issued']['until'] ?? '9999-12-31') < $today) {
+            return 'expired';
+        }
+        if (!empty($q['adjust'])) {
+            return 'adjust';
+        }
+        return !empty($q['opened_at']) ? 'opened' : 'sent';
+    }
+
+    /**
+     * Le client peut-il encore accepter ce devis ? Aussi après une acceptation dont le paiement par carte n'a pas abouti
+     * (il revient, réessaie ou choisit le virement), tant que la proposition est valable.
+     * @param array<string,mixed> $q
+     */
+    public static function acceptable(array $q, string $today): bool
+    {
+        $st = self::status($q, $today);
+        if ($st === 'accepted' && (string) ($q['issued']['until'] ?? '') < $today) {
+            return false;
+        }
+        return in_array($st, ['sent', 'opened', 'adjust', 'accepted'], true) && self::totals($q['lines'] ?? [])['ttc'] > 0;
+    }
+
+    /** À relancer : envoyé depuis plus de 2 jours, sans réponse. @param array<string,mixed> $q */
+    public static function followUp(array $q, string $now): ?string
+    {
+        $st = self::status($q, substr($now, 0, 10));
+        if (!in_array($st, ['sent', 'opened'], true)) {
+            return null;
+        }
+        $sent = strtotime((string) $q['sent_at']);
+        $n = strtotime($now);
+        if ($sent === false || $n === false) {
+            return null;
+        }
+        if ($n - $sent < 2 * 86400) {
+            return null;
+        }
+        return $st === 'sent' ? 'Pas encore ouvert : relancer' : 'Ouvert sans réponse : relancer';
+    }
+
+    /**
+     * Nouvelle version (après un ajustement) : l'ancienne est gardée dans l'historique, le devis repasse en brouillon.
+     * @param array<string,mixed> $q
+     * @return array<string,mixed>
+     */
+    public static function newVersion(array $q, string $now): array
+    {
+        $hist = is_array($q['history'] ?? null) ? $q['history'] : [];
+        $hist[] = [
+            'version' => (int) ($q['version'] ?? 1),
+            'at'      => $now,
+            'total'   => self::totals($q['lines'] ?? [])['ttc'],
+            'lines'   => $q['lines'] ?? [],
+            'sent_at' => $q['sent_at'] ?? null,
+            'adjust'  => $q['adjust'] ?? null,
+        ];
+        $q['history'] = array_slice($hist, -10);
+        $q['version'] = (int) ($q['version'] ?? 1) + 1;
+        foreach (['sent_at', 'opened_at', 'opens', 'adjust', 'issued', 'refused'] as $k) {
+            unset($q[$k]);
+        }
+        return $q;
+    }
+
+    /** Copie d'un devis pour un autre client ou un autre séjour. @param array<string,mixed> $q @return array<string,mixed> */
+    public static function duplicate(array $q): array
+    {
+        $keep = array_intersect_key($q, array_flip(['client', 'origin', 'title', 'intro', 'pax', 'bags', 'lines', 'validity', 'pay', 'message', 'note']));
+        return $keep + ['version' => 1];
+    }
+
+    /** Prestations qui deviennent des réservations (le transport ; les services restent sur le devis). @param array<string,mixed> $q @return array<int,array<string,mixed>> */
+    public static function bookable(array $q): array
+    {
+        return array_values(array_filter($q['lines'] ?? [], static fn (array $l): bool => ($l['sub'] ?? '') !== 'service' && ($l['date'] ?? '') !== ''));
+    }
+
+    /** Ce qui manque avant l'envoi. @param array<string,mixed> $q @return string[] */
+    public static function missing(array $q): array
+    {
+        $m = [];
+        if (mb_strlen((string) ($q['client']['first'] ?? '') . (string) ($q['client']['last'] ?? '')) < 2) {
+            $m[] = 'le nom du client';
+        }
+        if (($q['client']['phone'] ?? '') === '' && ($q['client']['email'] ?? '') === '') {
+            $m[] = 'un téléphone ou un e-mail';
+        }
+        if (($q['lines'] ?? []) === []) {
+            $m[] = 'au moins une prestation';
+        }
+        foreach ($q['lines'] ?? [] as $i => $l) {
+            if ((int) ($l['price'] ?? 0) <= 0) {
+                $m[] = 'le prix de la ligne ' . ($i + 1);
+            }
+            if (($l['sub'] ?? '') !== 'service' && ($l['date'] ?? '') === '') {
+                $m[] = 'la date de la ligne ' . ($i + 1);
+            }
+        }
+        return $m;
+    }
+
+    /** Titre affiché au client (« Séjour à Paris, du 12 au 15 mars ») : saisi, ou déduit des dates. @param array<string,mixed> $q */
+    public static function heading(array $q): string
+    {
+        if (($q['title'] ?? '') !== '') {
+            return (string) $q['title'];
+        }
+        $dates = array_values(array_unique(array_filter(array_column($q['lines'] ?? [], 'date'))));
+        sort($dates);
+        if ($dates === []) {
+            return 'Votre proposition';
+        }
+        return count($dates) === 1 ? 'Votre prestation du ' . self::longDate($dates[0]) : 'Du ' . self::longDate($dates[0], false) . ' au ' . self::longDate(end($dates));
+    }
+
+    public static function longDate(string $iso, bool $year = true): string
+    {
+        $ts = strtotime($iso . ' 12:00:00 UTC');
+        if ($ts === false) {
+            return $iso;
+        }
+        $m = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        $d = (int) gmdate('j', $ts);
+        return ($d === 1 ? '1er' : (string) $d) . ' ' . $m[(int) gmdate('n', $ts) - 1] . ($year ? ' ' . gmdate('Y', $ts) : '');
+    }
+
+    public static function dayLabel(string $iso): string
+    {
+        $ts = strtotime($iso . ' 12:00:00 UTC');
+        if ($ts === false) {
+            return '';
+        }
+        $days = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+        return $days[(int) gmdate('w', $ts)] . ' ' . self::longDate($iso, false);
+    }
+
+    public static function eur(int $cents, bool $decimals = true): string
+    {
+        return number_format($cents / 100, $decimals || $cents % 100 ? 2 : 0, ',', "\u{202F}") . "\u{00A0}€";
+    }
+
+    /** Nom adressé au client : « Madame Delmas », sinon le prénom. @param array<string,mixed> $c */
+    public static function addressee(array $c): string
+    {
+        $civ = ['Mme' => 'Madame', 'M.' => 'Monsieur'][(string) ($c['civ'] ?? '')] ?? '';
+        if ($civ !== '' && ($c['last'] ?? '') !== '') {
+            return $civ . ' ' . $c['last'];
+        }
+        return trim((string) ($c['first'] ?? '') . ' ' . (string) ($c['last'] ?? ''));
+    }
+
+    /* ---------- Stockage (option WordPress) ---------- */
+
+    /** @return array<int,array<string,mixed>> */
+    public static function all(): array
+    {
+        $raw = get_option(self::OPTION, []);
+        return array_values(array_filter(is_array($raw) ? $raw : [], static fn ($q): bool => is_array($q) && preg_match('/^[a-z2-9]{12}$/', (string) ($q['id'] ?? '')) === 1));
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function find(string $id): ?array
+    {
+        foreach (self::all() as $q) {
+            if ($q['id'] === $id) {
+                return $q;
+            }
+        }
+        return null;
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function byKey(string $key): ?array
+    {
+        if (!preg_match('/^[a-z2-9]{24}$/', $key)) {
+            return null;
+        }
+        foreach (self::all() as $q) {
+            if (hash_equals((string) ($q['key'] ?? ''), $key)) {
+                return $q;
+            }
+        }
+        return null;
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function byNumber(string $num): ?array
+    {
+        foreach (self::all() as $q) {
+            if (($q['num'] ?? '') === $num) {
+                return $q;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Enregistre un devis (création : identifiant, clé secrète et numéro attribués ici).
+     * @param array<string,mixed> $q
+     * @return array<string,mixed>
+     */
+    public static function put(array $q, string $year): array
+    {
+        $list = self::all();
+        if (($q['id'] ?? '') === '') {
+            do {
+                $q['id'] = substr(self::newKey(12), 0, 12);
+            } while (self::find($q['id']) !== null);
+            $q['key'] = self::newKey(24);
+            $seq = (int) get_option(self::SEQ, 0) + 1;
+            update_option(self::SEQ, $seq, false);
+            $q['num'] = self::number((int) $year, $seq);
+            $list[] = $q;
+        } else {
+            $found = false;
+            foreach ($list as $i => $cur) {
+                if ($cur['id'] === $q['id']) {
+                    $list[$i] = $q;
+                    $found = true;
+                }
+            }
+            if (!$found) {
+                $list[] = $q;
+            }
+        }
+        update_option(self::OPTION, array_slice($list, -2000), false);
+        return $q;
+    }
+
+    public static function remove(string $id): void
+    {
+        update_option(self::OPTION, array_values(array_filter(self::all(), static fn (array $q): bool => $q['id'] !== $id)), false);
+    }
+
+    /** Journal du devis (envoi, ouverture, ajustement, acceptation, règlement). @param array<string,mixed> $q @return array<string,mixed> */
+    public static function log(array $q, string $what, string $by, string $now): array
+    {
+        $ev = is_array($q['events'] ?? null) ? $q['events'] : [];
+        $ev[] = ['at' => $now, 'what' => $what, 'by' => $by];
+        $q['events'] = array_slice($ev, -60);
+        return $q;
+    }
+}
