@@ -2,6 +2,15 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.39] — Dispatch automatique par gamme
+
+- Une course est proposée d'abord aux chauffeurs dont le véhicule est de la gamme réservée (Confort, Business, First, Van).
+- En secours seulement, si personne n'est disponible dans cette gamme : une gamme au-dessus, jamais plus (Confort → Business, Business → Van). Jamais une gamme en dessous. First et Van n'ont pas de gamme de secours (Business ne monte jamais en First).
+- Le surclassement se fait au prix de la gamme réservée : le chauffeur est rémunéré au tarif de cette gamme, et il voit ce montant avant d'accepter. Il est inscrit au journal de la course (« Surclassement Confort → Business »).
+- Le chauffeur préféré du client suit la même règle. Un véhicule trop ancien pour la gamme (Confort avant 2023, autres avant 2020) n'est pas sollicité.
+- Console › Chauffeurs : nouveau choix « Gamme » pour chaque véhicule. Laissé vide, la gamme est devinée d'après le modèle (Classe C ou Tesla : Confort ; Classe E : Business ; Classe S : First ; Classe V : Van). Gamme inconnue : le chauffeur ne reçoit pas de course automatique tant qu'elle n'est pas choisie (case soulignée en or).
+- Affectation manuelle : la liste des chauffeurs indique « surclassement en … » ou « ⚠ gamme … : ne correspond pas ».
+
 ## [plugin 0.66.35] — Mes cartes : portefeuille personnel et professionnel
 
 - Mon espace › Profil › « Mes cartes » : les cartes enregistrées chez Stripe, chacune marquée « Personnel » ou « Professionnel », une carte préférée par usage, retrait d'une carte, ajout d'une carte sans paiement (page Stripe sécurisée).

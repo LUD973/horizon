@@ -1037,6 +1037,15 @@
 
   // Année du véhicule : Business, Van, First à partir de 2020 ; Confort à partir de 2023.
   var MIN_YEAR = { c: 2023, e: 2020, v: 2020, s: 2020 };
+  // Gamme du véhicule face à la gamme réservée : même gamme, secours une gamme au-dessus, jamais en dessous.
+  var TIER_L = { c: 'Confort', e: 'Business', s: 'First', v: 'Van' }, TIER_UP = { c: 'e', e: 'v' };
+  function tierWarn(d, range) {
+    if (!TIER_L[range]) return '';
+    var t = d.tierEff || '';
+    if (!t) return ' · gamme du véhicule à renseigner';
+    if (t === range) return '';
+    return TIER_UP[range] === t ? ' · surclassement en ' + TIER_L[t] : ' · ⚠ gamme ' + TIER_L[t] + ' : ne correspond pas';
+  }
   function yearWarn(d, range) {
     if (!d.year) return ' · année du véhicule à renseigner';
     var min = MIN_YEAR[range] || 2020;
@@ -1045,7 +1054,7 @@
   function driverSelect(x) {
     var cur = x.dispatch ? x.dispatch.driver_id : '';
     var o = '<option value="">— Affecter un chauffeur —</option>';
-    S.drivers.forEach(function (d) { if (d.active || d.id === cur) o += '<option value="' + esc(d.id) + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.name + (d.vehicle ? ' · ' + d.vehicle : '') + (d.check && d.check.state === 'blocked' ? ' · ⚠ documents expirés' : '') + yearWarn(d, x.range)) + '</option>'; });
+    S.drivers.forEach(function (d) { if (d.active || d.id === cur) o += '<option value="' + esc(d.id) + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.name + (d.vehicle ? ' · ' + d.vehicle : '') + (d.check && d.check.state === 'blocked' ? ' · ⚠ documents expirés' : '') + tierWarn(d, x.range) + yearWarn(d, x.range)) + '</option>'; });
     if (cur && !S.drivers.some(function (d) { return d.id === cur; })) o += '<option value="' + esc(cur) + '" selected>' + esc(x.dispatch.name) + '</option>';
     return '<select data-assign="' + esc(x.ref) + '"' + (CAN.dispatch ? '' : ' disabled title="Réservé au dispatcher et au gérant"') + '>' + o + '</select>';
   }
@@ -1603,6 +1612,7 @@
       '<td><input type="tel" data-f="phone" value="' + esc(d.phone) + '" placeholder="06 12 34 56 78"><input type="email" data-f="email" value="' + esc(d.email || '') + '" placeholder="E-mail (bon de mission)" style="margin-top:4px"></td>' +
       '<td><input type="text" data-f="vehicle" value="' + esc(d.vehicle) + '" placeholder="Mercedes Classe E">' +
       '<input type="text" inputmode="numeric" maxlength="4" data-f="year" value="' + (d.year ? d.year : '') + '" placeholder="Année (carte grise)" title="Année de première immatriculation : fixe la part du chauffeur (tarif plein à partir de 2024) et les gammes acceptées" style="margin-top:4px' + (d.id && !d.year ? ';border-color:#C6A15B' : '') + '">' +
+      '<select data-f="tier" title="Gamme du véhicule : le dispatch propose d’abord les courses de cette gamme ; en secours seulement, une gamme au-dessus (Confort → Business, Business → Van), jamais en dessous" style="margin-top:4px' + (d.id && !d.tierEff ? ';border-color:#C6A15B' : '') + '">' + [['', 'Gamme : d’après le modèle' + (d.tierEff && !d.tier ? ' (' + (TIER_L[d.tierEff] || '') + ')' : (d.id && !d.tierEff ? ' (inconnue)' : ''))], ['c', 'Confort'], ['e', 'Business'], ['s', 'First'], ['v', 'Van']].map(function (o) { return '<option value="' + o[0] + '"' + ((d.tier || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<select data-f="energy" title="Énergie du véhicule : sert au calcul du CO₂ de chaque course" style="margin-top:4px">' + [['', 'Énergie : d’après le modèle'], ['diesel', 'Diesel'], ['petrol', 'Essence'], ['hybrid', 'Hybride'], ['phev', 'Hybride rechargeable'], ['electric', 'Électrique']].map(function (o) { return '<option value="' + o[0] + '"' + ((d.energy || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td>' +
       '<td><input type="text" data-f="plate" value="' + esc(d.plate) + '" placeholder="AB-123-CD"></td>' +
       '<td><select data-f="fleet" title="Gestionnaire de flotte du chauffeur"><option value="">Indépendant</option>' + (S.fleets || []).map(function (f) { return '<option value="' + esc(f.id) + '"' + (d.fleet === f.id ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('') +

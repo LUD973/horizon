@@ -62,7 +62,7 @@ final class Chauffeurs
                 foreach (['sponsor', 'charter', 'stage', 'applied'] as $f) {
                     $c[$f] = $olds[$id][$f];
                 }
-                foreach (['checklist', 'quality', 'fleet', 'year'] as $f) {
+                foreach (['checklist', 'quality', 'fleet', 'year', 'tier'] as $f) {
                     if (!isset($c[$f])) {
                         $c[$f] = $olds[$id][$f];
                     }
@@ -118,6 +118,9 @@ final class Chauffeurs
             'source'  => in_array($c['source'] ?? '', ['team', 'partner'], true) ? (string) $c['source'] : 'team',
             'vehicle' => trim(mb_substr(wp_strip_all_tags((string) ($c['vehicle'] ?? '')), 0, 60)),
             'energy'  => isset(\FCP\Horizon\Domain\Carbon::ENERGIES[(string) ($c['energy'] ?? '')]) ? (string) $c['energy'] : '',
+            // Gamme du véhicule (Confort, Business, First, Van) : décide quelles courses lui sont proposées.
+            // Vide : devinée d'après le modèle (VehicleRange::of).
+            'tier'    => isset(VehicleRange::LABELS[(string) ($c['tier'] ?? '')]) ? (string) $c['tier'] : '',
             // Année de première immatriculation (carte grise) : fixe la part du chauffeur et les gammes acceptées.
             // Gestionnaire de flotte auquel le chauffeur est rattaché (Fleets), vide pour un chauffeur indépendant.
             'fleet'   => preg_replace('/[^a-z0-9]/', '', strtolower((string) ($c['fleet'] ?? ''))) ?? '',

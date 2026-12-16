@@ -9,6 +9,7 @@ use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Domain\Chauffeurs;
 use FCP\Horizon\Domain\DriverDossier;
+use FCP\Horizon\Domain\VehicleRange;
 use FCP\Horizon\Domain\Pricing\PriceCalculator;
 use FCP\Horizon\Domain\Pricing\PriceModifiers;
 use FCP\Horizon\Support\Config;
@@ -22,6 +23,9 @@ use FCP\Horizon\Support\Logger;
  *   un par un, le plus proche d'abord : 2 minutes pour accepter, sinon le suivant.
  * - Au bout de 5 tentatives sans chauffeur, la course passe en alerte et la Maison est prévenue par e-mail.
  * - Dès qu'un chauffeur accepte, la course est à lui : plus personne ne peut l'accepter.
+ * - Gamme (16 décembre 2026) : la course va d'abord aux véhicules de la gamme réservée ; en secours seulement,
+ *   à la gamme juste au-dessus (Confort → Business, Business → Van) ; jamais une gamme en dessous.
+ *   Le chauffeur préféré du client suit la même règle. Un véhicule trop ancien pour la gamme n'est pas sollicité.
  * - La Maison peut aussi lancer (ou arrêter) la recherche elle-même, sur n'importe quelle course.
  *
  * État dans enquiry_details.flexible_json.auto : state (offering|failed|done|stopped), attempt, tried[], offer{driver,until}, log[].
@@ -226,7 +230,12 @@ final class AutoDispatch
         $auto['offer'] = ['driver' => $next['id'], 'until' => time() + $wait, 'pref' => $isPref];
         \FCP\Horizon\Support\Live::driver((string) $next['id']); // la proposition s'affiche aussitôt dans son application
         $auto['tried'] = array_values(array_unique(array_merge($auto['tried'] ?? [], [$next['id']])));
-        $auto['log'][] = ['at' => time(), 'txt' => 'Tentative ' . $auto['attempt'] . ' : proposée à ' . $next['name'] . ($isPref ? ' (chauffeur préféré du client)' : '') . ($next['km'] !== null ? ' (' . $next['km'] . ' km)' : '')];
+        $auto['log'][] = ['at' => time(), 'txt' => 'Tentative ' . $auto['attempt'] . ' : proposée à ' . $next['name'] . ($isPref ? ' (chauffeur préféré du client)' : '')
+            . (!empty($next['up']) ? ' (surclassement en ' . VehicleRange::label((string) $next['up']) . ', personne de disponible dans la gamme réservée)' : '')
+            . ($next['km'] !== null ? ' (' . $next['km'] . ' km)' : '')];
+        if (!empty($next['up'])) {
+            $auto['upgrade'] = (string) $next['up'];
+        }
         if ($manual && $mins < 0) {
             $auto['log'][] = ['at' => time(), 'txt' => 'Attention : l’heure de prise en charge est déjà passée'];
         }
@@ -269,9 +278,11 @@ final class AutoDispatch
         foreach (is_array($flex['declined'] ?? null) ? $flex['declined'] : [] as $dx) { // a refusé cette course après affectation
             $declined[] = (string) ($dx['driver'] ?? '');
         }
+        $rideTier = is_string($flex['range'] ?? null) ? $flex['range'] : '';
         $pref = self::preferredOf($row);
-        if ($pref !== null && !in_array($pref['id'], $auto['tried'] ?? [], true) && !in_array($pref['id'], $declined, true) && !in_array($pref['id'], $busy, true)) {
-            return ['id' => $pref['id'], 'name' => $pref['name'], 'km' => null, 'pref' => true];
+        $prefFit = $pref !== null ? self::fitFor(Chauffeurs::find($pref['id']), $rideTier) : '';
+        if ($pref !== null && $prefFit !== '' && !in_array($pref['id'], $auto['tried'] ?? [], true) && !in_array($pref['id'], $declined, true) && !in_array($pref['id'], $busy, true)) {
+            return ['id' => $pref['id'], 'name' => $pref['name'], 'km' => null, 'pref' => true, 'up' => $prefFit === 'up' ? VehicleRange::of(Chauffeurs::find($pref['id']) ?? []) : ''];
         }
         if (!empty($auto['prefOnly'])) {
             return null; // au-delà de 24 h : personne d'autre pour l'instant
@@ -284,14 +295,45 @@ final class AutoDispatch
                 || DriverDossier::check($c['dossier'])['state'] === 'blocked' || (isset($compliance[$c['id']]) && !$compliance[$c['id']]['ok'])) {
                 continue;
             }
+            $fit = self::fitFor($c, $rideTier);
+            if ($fit === '') {
+                continue; // gamme inférieure, autre gamme, ou véhicule trop ancien pour cette gamme
+            }
             $km = ($pick !== null && $s['lat'] !== null) ? (int) round(PriceCalculator::hav($pick, [(float) $s['lat'], (float) $s['lng']])) : null;
-            $list[] = ['id' => $c['id'], 'name' => $c['name'], 'km' => $km, 'tried' => in_array($c['id'], $auto['tried'] ?? [], true)];
+            $list[] = ['id' => $c['id'], 'name' => $c['name'], 'km' => $km, 'tried' => in_array($c['id'], $auto['tried'] ?? [], true),
+                'up' => $fit === 'up' ? VehicleRange::of($c) : ''];
         }
         if ($list === []) {
             return null;
         }
+        // La gamme réservée d'abord ; la gamme au-dessus seulement si aucun chauffeur de la gamme n'est disponible.
+        if (array_filter($list, static fn ($x) => $x['up'] === '') !== []) {
+            $list = array_values(array_filter($list, static fn ($x) => $x['up'] === ''));
+        }
         usort($list, static fn ($a, $b) => [$a['tried'], $a['km'] ?? 9999] <=> [$b['tried'], $b['km'] ?? 9999]);
         return $list[0];
+    }
+
+    /**
+     * Le véhicule de ce chauffeur convient-il à la gamme réservée ? 'exact', 'up' (secours, une gamme au-dessus) ou ''.
+     * Gamme inconnue (modèle non reconnu, gamme non choisie dans la Console) : pas sollicité pour une course de la grille.
+     *
+     * @param array<string,mixed>|null $c
+     */
+    public static function fitFor(?array $c, string $rideTier): string
+    {
+        if ($c === null) {
+            return '';
+        }
+        $fit = VehicleRange::fit(VehicleRange::of($c), $rideTier);
+        if ($fit === '' || !isset(VehicleRange::LABELS[$rideTier])) {
+            return $fit;
+        }
+        // Année minimale de la gamme assurée (Confort : 2023 ; autres : 2020). Année inconnue : pas de blocage.
+        $driverTier = $fit === 'up' ? VehicleRange::of($c) : $rideTier;
+        $y = (int) ($c['year'] ?? 0);
+        $min = \FCP\Horizon\Console\Finance::MIN_YEAR[$driverTier] ?? 2020;
+        return $y > 0 && $y < $min ? '' : $fit;
     }
 
     /** @return array<int,string> chauffeurs déjà pris dans les 90 minutes autour de cette course */
@@ -380,6 +422,13 @@ final class AutoDispatch
             'driver_id' => $c['id'], 'name' => $c['name'], 'phone' => $c['phone'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate'],
             'assigned_at' => gmdate('c'), 'assigned_by' => 'Dispatch automatique', 'accepted_at' => gmdate('c'),
         ];
+        $rideTier = is_string($flex['range'] ?? null) ? $flex['range'] : '';
+        if (self::fitFor($c, $rideTier) === 'up') {
+            // Surclassement de secours : le client reçoit mieux, au prix de sa gamme ; noté pour la Console.
+            $flex['dispatch']['upgrade'] = ['from' => $rideTier, 'to' => VehicleRange::of($c)];
+            $auto['log'][] = ['at' => time(), 'txt' => 'Surclassement ' . VehicleRange::label($rideTier) . ' → ' . VehicleRange::label(VehicleRange::of($c)) . ' (au prix de la gamme réservée)'];
+            $flex['auto'] = $auto;
+        }
         (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $d['id']], ['flexible_json' => $flex]);
         // Le chauffeur vient d'accepter : pas de seconde sonnerie « nouvelle course ».
         set_transient('fcp_pdrv_' . md5($ref . '|' . $c['id'] . '|' . ($d['service_date'] ?? '') . ($d['service_time'] ?? '')), 1, 30 * DAY_IN_SECONDS);

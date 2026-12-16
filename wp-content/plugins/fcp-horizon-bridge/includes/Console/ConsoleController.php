@@ -400,6 +400,8 @@ final class ConsoleController
             $out['charterCurrent'] = \FCP\Horizon\Domain\DriverCharter::upToDate($c);
             unset($out['key'], $out['photo'], $out['photo_pending']);
             $out['hasPhoto'] = $c['photo'] !== '';
+            $out['tier'] = (string) ($c['tier'] ?? '');
+            $out['tierEff'] = \FCP\Horizon\Domain\VehicleRange::of($c); // gamme retenue par le dispatch (choisie ou devinée)
             $out['photoPending'] = $c['photo_pending'] !== '';
             $check = DriverDossier::check($c['dossier']);
             $out['check'] = $manage ? $check : ['state' => $check['state'], 'expired' => $check['expired'], 'soon' => [], 'missing' => []];
