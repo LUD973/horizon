@@ -126,6 +126,22 @@ final class QuotesTest extends TestCase
         self::assertSame('draft', Quotes::status($v2, '2026-12-16'));
     }
 
+    public function testVehicleCountMultipliesPriceAndCost(): void
+    {
+        $q = Quotes::normalize(['lines' => [
+            ['date' => '2027-05-20', 'sub' => 'transfer', 'title' => 'Transfert du groupe', 'range' => 'v', 'qty' => '3', 'price' => '180', 'cost' => '130'],
+            ['date' => '2027-05-20', 'sub' => 'service', 'title' => 'Accueil', 'qty' => '4', 'price' => '100'],
+        ]]);
+        self::assertSame(3, $q['lines'][0]['qty']);
+        self::assertSame(1, $q['lines'][1]['qty']);
+        self::assertSame(54000, Quotes::lineTotal($q['lines'][0]));
+        $t = Quotes::totals($q['lines']);
+        self::assertSame(64000, $t['ttc']);
+        self::assertSame(27.8, $t['margin']);
+        self::assertSame('3 × Van', Quotes::fleet($q['lines'][0]));
+        self::assertSame('', Quotes::fleet($q['lines'][1]));
+    }
+
     public function testBookableKeepsTransportOnly(): void
     {
         $b = Quotes::bookable($this->sample());

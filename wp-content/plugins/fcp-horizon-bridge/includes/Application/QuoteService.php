@@ -333,49 +333,55 @@ final class QuoteService
         $loose = array_values(array_filter($services, static fn (array $s): bool => !in_array($s['date'] ?? '', $days, true)));
         $seenDay = [];
         foreach ($bookable as $i => $l) {
-            $sub = $l['sub'] === 'tour' ? 'city_tour' : $l['sub'];
-            $with = isset($seenDay[$l['date']]) ? [] : array_values(array_filter($services, static fn (array $s): bool => ($s['date'] ?? '') === $l['date']));
-            $seenDay[$l['date']] = true;
-            if ($i === 0) {
-                $with = array_merge($with, $loose);
+            $fleetN = max(1, (int) ($l['qty'] ?? 1));
+            for ($v = 1; $v <= $fleetN; $v++) {
+                $sub = $l['sub'] === 'tour' ? 'city_tour' : $l['sub'];
+                $with = isset($seenDay[$l['date']]) ? [] : array_values(array_filter($services, static fn (array $s): bool => ($s['date'] ?? '') === $l['date']));
+                $seenDay[$l['date']] = true;
+                if ($i === 0) {
+                    $with = array_merge($with, $loose);
+                }
+                if ($v > 1) {
+                    $with = [];
+                }
+                $notes = '[Devis ' . $q['num'] . ' · V' . (int) $q['version'] . ($fleetN > 1 ? ' · véhicule ' . $v . ' sur ' . $fleetN : '') . '] ' . $l['title'] . ($l['detail'] !== '' ? ' · ' . $l['detail'] : '');
+                foreach ($with as $s) {
+                    $notes .= ' • Inclus à la proposition : ' . $s['title'] . ($s['detail'] !== '' ? ' (' . $s['detail'] . ')' : '');
+                }
+                if (($q['note'] ?? '') !== '') {
+                    $notes .= ' • ' . $q['note'];
+                }
+                $flex = [
+                    'range'   => (string) ($l['range'] ?? ''),
+                    'quote'   => ['num' => (string) $q['num'], 'version' => (int) $q['version'], 'line' => (string) $l['id'], 'vehicle' => $v, 'of' => $fleetN],
+                    'finance' => array_filter(['price' => round((int) $l['price'] / 100, 2), 'cost' => $l['cost'] !== null ? round((int) $l['cost'] / 100, 2) : null, 'by' => 'devis', 'at' => self::now()], static fn ($v): bool => $v !== null),
+                    'console' => ['by' => 'devis', 'channel' => (string) $q['origin'], 'at' => self::now(), 'pending' => false],
+                ];
+                if ((float) $l['hours'] > 0) {
+                    $flex['hours'] = (float) $l['hours'];
+                }
+                $created = $repo->create($cid, [
+                    'category'          => 'mobility',
+                    'subcategory'       => $sub,
+                    'source'            => 'console_quote',
+                    'preferred_channel' => 'whatsapp',
+                    'locale'            => (string) ($c['locale'] ?? 'fr'),
+                    'status'            => 'accepted',
+                    'summary'           => trim(($l['from'] !== '' ? $l['from'] : $l['title']) . ($l['to'] !== '' ? ' → ' . $l['to'] : '') . ' · ' . $l['date'] . ($l['time'] !== '' ? ' ' . $l['time'] : '') . ' · ' . (int) $q['pax'] . ' pax'),
+                ], [
+                    'service_date'   => $l['date'],
+                    'service_time'   => $l['time'] !== '' ? $l['time'] : '09:00',
+                    'origin'         => $l['from'] !== '' ? $l['from'] : $l['title'],
+                    'destination'    => $l['to'] !== '' ? $l['to'] : ($sub === 'hourly' ? 'Mise à disposition' : ''),
+                    'passengers'     => (int) $q['pax'],
+                    'luggage'        => (int) $q['bags'],
+                    'duration_hours' => (float) $l['hours'] > 0 ? (float) $l['hours'] : null,
+                    'notes'          => mb_substr($notes, 0, 2000),
+                    'flexible_json'  => $flex,
+                ]);
+                $refs[] = (string) $created['public_reference'];
             }
-            $notes = '[Devis ' . $q['num'] . ' · V' . (int) $q['version'] . '] ' . $l['title'] . ($l['detail'] !== '' ? ' · ' . $l['detail'] : '');
-            foreach ($with as $s) {
-                $notes .= ' • Inclus à la proposition : ' . $s['title'] . ($s['detail'] !== '' ? ' (' . $s['detail'] . ')' : '');
             }
-            if (($q['note'] ?? '') !== '') {
-                $notes .= ' • ' . $q['note'];
-            }
-            $flex = [
-                'range'   => (string) ($l['range'] ?? ''),
-                'quote'   => ['num' => (string) $q['num'], 'version' => (int) $q['version'], 'line' => (string) $l['id']],
-                'finance' => array_filter(['price' => round((int) $l['price'] / 100, 2), 'cost' => $l['cost'] !== null ? round((int) $l['cost'] / 100, 2) : null, 'by' => 'devis', 'at' => self::now()], static fn ($v): bool => $v !== null),
-                'console' => ['by' => 'devis', 'channel' => (string) $q['origin'], 'at' => self::now(), 'pending' => false],
-            ];
-            if ((float) $l['hours'] > 0) {
-                $flex['hours'] = (float) $l['hours'];
-            }
-            $created = $repo->create($cid, [
-                'category'          => 'mobility',
-                'subcategory'       => $sub,
-                'source'            => 'console_quote',
-                'preferred_channel' => 'whatsapp',
-                'locale'            => (string) ($c['locale'] ?? 'fr'),
-                'status'            => 'accepted',
-                'summary'           => trim(($l['from'] !== '' ? $l['from'] : $l['title']) . ($l['to'] !== '' ? ' → ' . $l['to'] : '') . ' · ' . $l['date'] . ($l['time'] !== '' ? ' ' . $l['time'] : '') . ' · ' . (int) $q['pax'] . ' pax'),
-            ], [
-                'service_date'   => $l['date'],
-                'service_time'   => $l['time'] !== '' ? $l['time'] : '09:00',
-                'origin'         => $l['from'] !== '' ? $l['from'] : $l['title'],
-                'destination'    => $l['to'] !== '' ? $l['to'] : ($sub === 'hourly' ? 'Mise à disposition' : ''),
-                'passengers'     => (int) $q['pax'],
-                'luggage'        => (int) $q['bags'],
-                'duration_hours' => (float) $l['hours'] > 0 ? (float) $l['hours'] : null,
-                'notes'          => mb_substr($notes, 0, 2000),
-                'flexible_json'  => $flex,
-            ]);
-            $refs[] = (string) $created['public_reference'];
-        }
         return $refs;
     }
 

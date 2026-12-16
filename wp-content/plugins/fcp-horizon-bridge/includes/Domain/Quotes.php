@@ -135,6 +135,8 @@ final class Quotes
                 'from'   => self::clean($l['from'] ?? '', 160),
                 'to'     => self::clean($l['to'] ?? '', 160),
                 'hours'  => $sub === 'hourly' ? max(0.0, min(24.0, (float) str_replace(',', '.', (string) ($l['hours'] ?? 0)))) : 0.0,
+                // Prix et coût par véhicule ; le total de la ligne = prix × nombre de véhicules.
+                'qty'    => $sub === 'service' ? 1 : max(1, min(50, (int) ($l['qty'] ?? 1))),
                 'price'  => $price ?? 0,
                 'cost'   => self::cents($l['cost'] ?? ''),
                 'vat'    => in_array($vat, [0, 5, 10, 20], true) ? $vat : self::SUBS[$sub][1],
@@ -186,7 +188,8 @@ final class Quotes
         $costedPrice = 0;
         $costed = 0;
         foreach ($lines as $l) {
-            $p = (int) ($l['price'] ?? 0);
+            $n = max(1, (int) ($l['qty'] ?? 1));
+            $p = (int) ($l['price'] ?? 0) * $n;
             $r = (int) ($l['vat'] ?? 10);
             $h = (int) round($p * 100 / (100 + $r));
             $ttc += $p;
@@ -195,7 +198,7 @@ final class Quotes
             $rates[$r]['ht'] += $h;
             $rates[$r]['vat'] += $p - $h;
             if (isset($l['cost']) && $l['cost'] !== null) {
-                $cost += (int) $l['cost'];
+                $cost += (int) $l['cost'] * $n;
                 $costedPrice += $p;
                 $costed++;
             }
@@ -316,6 +319,26 @@ final class Quotes
     {
         $keep = array_intersect_key($q, array_flip(['client', 'origin', 'title', 'intro', 'pax', 'bags', 'lines', 'validity', 'pay', 'message', 'note']));
         return $keep + ['version' => 1];
+    }
+
+    /** Total TTC d'une ligne (prix par véhicule × nombre de véhicules). @param array<string,mixed> $l */
+    public static function lineTotal(array $l): int
+    {
+        return (int) ($l['price'] ?? 0) * max(1, (int) ($l['qty'] ?? 1));
+    }
+
+    /** « 3 × Van », « Business », « 2 véhicules » : ce que le client lit dans la colonne Gamme. @param array<string,mixed> $l */
+    public static function fleet(array $l): string
+    {
+        if (($l['sub'] ?? '') === 'service') {
+            return '';
+        }
+        $n = max(1, (int) ($l['qty'] ?? 1));
+        $r = self::RANGES[$l['range'] ?? ''] ?? '';
+        if ($n === 1) {
+            return $r;
+        }
+        return $r !== '' ? $n . ' × ' . $r : $n . ' véhicules';
     }
 
     /** Prestations qui deviennent des réservations (le transport ; les services restent sur le devis). @param array<string,mixed> $q @return array<int,array<string,mixed>> */

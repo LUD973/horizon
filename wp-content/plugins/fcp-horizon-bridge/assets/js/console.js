@@ -3348,7 +3348,7 @@
     return { id: '', version: 1, client: { civ: '', first: '', last: '', phone: '', email: '', company: '', kind: 'private', locale: 'fr' }, origin: 'whatsapp', title: '', intro: (QT.d && QT.d.settings.intro) || '', pax: 1, bags: 0,
       lines: [qtLine('transfer')], validity: 7, pay: { mode: 'full', pct: 30, methods: ['card', 'transfer'] }, message: '', note: '' };
   }
-  function qtLine(sub) { return { id: '', date: '', time: '', sub: sub, title: '', detail: '', range: sub === 'service' ? '' : 'e', from: '', to: '', hours: sub === 'hourly' ? 3 : 0, price: null, cost: null, vat: QT.d ? QT.d.subs[sub].vat : 10 }; }
+  function qtLine(sub) { return { id: '', date: '', time: '', sub: sub, title: '', detail: '', range: sub === 'service' ? '' : 'e', from: '', to: '', hours: sub === 'hourly' ? 3 : 0, qty: 1, price: null, cost: null, vat: QT.d ? QT.d.subs[sub].vat : 10 }; }
   function qtOpen(id) {
     main().innerHTML = '<div class="fcpc-loading">Ouverture du devis…</div>';
     api('quotes/one?id=' + encodeURIComponent(id)).then(function (r) { if (!r.ok) { toast(r.message || 'Devis introuvable.'); return renderQuotes(); } QT.cur = r; QT.edit = r.summary.status === 'draft' ? JSON.parse(JSON.stringify(r.quote)) : null; QT.sent = null; renderQuote(); });
@@ -3357,7 +3357,7 @@
   function qtIn(id, label, val, attrs) { return '<label class="fcpc-f"><span>' + label + '</span><input id="' + id + '" value="' + esc(val == null ? '' : val) + '"' + (attrs || '') + '></label>'; }
   function qtTotals(lines) {
     var t = { ttc: 0, ht: 0, rates: {}, cost: 0, costed: 0, cp: 0 };
-    lines.forEach(function (l) { var p = l.price || 0, r = +l.vat || 0, h = Math.round(p * 100 / (100 + r)); t.ttc += p; t.ht += h; t.rates[r] = (t.rates[r] || 0) + p - h; if (l.cost != null) { t.cost += l.cost; t.cp += p; t.costed++; } });
+    lines.forEach(function (l) { var n = Math.max(1, +l.qty || 1), p = (l.price || 0) * n, r = +l.vat || 0, h = Math.round(p * 100 / (100 + r)); t.ttc += p; t.ht += h; t.rates[r] = (t.rates[r] || 0) + p - h; if (l.cost != null) { t.cost += l.cost * n; t.cp += p; t.costed++; } });
     t.margin = t.costed && t.cp ? Math.round((t.cp - t.cost) * 1000 / t.cp) / 10 : null; return t;
   }
   function qtTotalsHtml(q) {
@@ -3378,7 +3378,7 @@
     q.pay = { mode: v('qe-paymode'), pct: +v('qe-paypct') || 30, methods: ['card', 'transfer'].filter(function (m) { var c = document.getElementById('qe-m-' + m); return c && c.checked; }) };
     q.lines = q.lines.map(function (l, i) {
       var g = function (k) { return v('ql-' + i + '-' + k); };
-      return { id: l.id, date: g('date'), time: g('time'), sub: g('sub'), title: g('title'), detail: g('detail'), range: g('range'), from: g('from'), to: g('to'), hours: +String(g('hours') || 0).replace(',', '.') || 0, price: qtCents(g('price')), cost: qtCents(g('cost')), vat: +g('vat') };
+      return { id: l.id, date: g('date'), time: g('time'), sub: g('sub'), title: g('title'), detail: g('detail'), range: g('range'), from: g('from'), to: g('to'), hours: +String(g('hours') || 0).replace(',', '.') || 0, qty: Math.max(1, Math.min(50, parseInt(g('qty'), 10) || 1)), price: qtCents(g('price')), cost: qtCents(g('cost')), vat: +g('vat') };
     });
     return q;
   }
@@ -3388,8 +3388,8 @@
     var transport = l.sub !== 'service';
     return '<div style="background:#fff;border:1px solid #E7E1D4;padding:14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Ligne ' + (i + 1) + '</b><button class="fcpc-btn sm" data-qtdel="' + i + '" aria-label="Retirer la ligne ' + (i + 1) + '">Retirer</button></div>' +
       '<div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' + '<label class="fcpc-f"><span>Type</span>' + qtSel(p('sub'), subs, l.sub) + '</label>' + qtIn(p('date'), 'Date', l.date, ' type="date"') + qtIn(p('time'), 'Heure', l.time, ' type="time"') +
-      (transport ? '<label class="fcpc-f"><span>Gamme</span>' + qtSel(p('range'), ranges, l.range) + '</label>' : '<input type="hidden" id="' + p('range') + '" value="">') +
-      qtIn(p('price'), 'Prix TTC (€)', qtNum(l.price), ' inputmode="decimal" data-qtcalc') + qtIn(p('cost'), 'Coût (€, interne)', qtNum(l.cost), ' inputmode="decimal" data-qtcalc') +
+      (transport ? '<label class="fcpc-f"><span>Gamme</span>' + qtSel(p('range'), ranges, l.range) + '</label>' + qtIn(p('qty'), 'Nombre de véhicules', l.qty || 1, ' type="number" min="1" max="50" data-qtcalc') : '<input type="hidden" id="' + p('range') + '" value=""><input type="hidden" id="' + p('qty') + '" value="1">') +
+      qtIn(p('price'), transport ? 'Prix TTC par véhicule (€)' : 'Prix TTC (€)', qtNum(l.price), ' inputmode="decimal" data-qtcalc') + qtIn(p('cost'), transport ? 'Coût par véhicule (€, interne)' : 'Coût (€, interne)', qtNum(l.cost), ' inputmode="decimal" data-qtcalc') +
       '<label class="fcpc-f"><span>TVA</span>' + qtSel(p('vat'), { 10: '10 % (transport)', 20: '20 % (service)', 0: '0 %' }, l.vat) + '</label></div>' +
       '<div class="fcpc-grid2">' + qtIn(p('title'), 'Prestation (vue par le client)', l.title, ' placeholder="' + (transport ? 'Accueil à Roissy-CDG et transfert vers l’hôtel' : 'Greeter en zone sous douane, 2 personnes') + '"') + qtIn(p('detail'), 'Détail', l.detail, ' placeholder="' + (transport ? 'Vol AF 0083 · suivi du vol inclus' : 'Service assuré par notre partenaire aéroportuaire') + '"') + '</div>' +
       (transport ? '<div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' + qtIn(p('from'), 'Prise en charge', l.from) + qtIn(p('to'), 'Destination', l.to) + (l.sub === 'hourly' ? qtIn(p('hours'), 'Durée (heures)', l.hours, ' inputmode="decimal"') : '<input type="hidden" id="' + p('hours') + '" value="0">') + '</div>'
@@ -3434,7 +3434,7 @@
       (a.at ? '<p class="fcpc-note">Acceptée le ' + esc(a.at.slice(0, 10).split('-').reverse().join('/')) + ' · ' + (a.method === 'transfer' ? 'virement' : a.method === 'card' ? 'carte' : 'Maison') + ' · ' + qtEur(a.amount) + '</p>' : '') +
       (q.refs && q.refs.length ? '<p class="fcpc-note">Réservations : ' + q.refs.map(function (x) { return '<code>' + esc(x) + '</code>'; }).join(', ') + '</p>' : '') + '</div></div>';
     h += '<div class="fcpc-tablewrap" style="margin-top:14px"><table class="fcpc-table"><thead><tr><th>Date</th><th>Prestation</th><th>Gamme</th><th>Prix TTC</th><th>Coût</th></tr></thead><tbody>' +
-      q.lines.map(function (l) { return '<tr><td>' + (l.date ? esc(shortDate(l.date)) + (l.time ? ' · ' + esc(l.time) : '') : '—') + '</td><td><b>' + esc(l.title) + '</b>' + (l.detail ? '<br><small class="fcpc-note">' + esc(l.detail) + '</small>' : '') + '</td><td>' + esc(QT.d.ranges[l.range] || '—') + '</td><td>' + qtEur(l.price) + '</td><td>' + (l.cost == null ? '—' : qtEur(l.cost)) + '</td></tr>'; }).join('') +
+      q.lines.map(function (l) { return '<tr><td>' + (l.date ? esc(shortDate(l.date)) + (l.time ? ' · ' + esc(l.time) : '') : '—') + '</td><td><b>' + esc(l.title) + '</b>' + (l.detail ? '<br><small class="fcpc-note">' + esc(l.detail) + '</small>' : '') + '</td><td>' + ((l.qty || 1) > 1 ? l.qty + ' × ' : '') + esc(QT.d.ranges[l.range] || (l.sub === 'service' ? '—' : 'véhicule' + ((l.qty || 1) > 1 ? 's' : ''))) + '</td><td>' + qtEur(l.price * (l.qty || 1)) + ((l.qty || 1) > 1 ? '<br><small class="fcpc-note">' + qtEur(l.price) + ' par véhicule</small>' : '') + '</td><td>' + (l.cost == null ? '—' : qtEur(l.cost * (l.qty || 1))) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' + qtTotalsHtml(q);
     var acts = [];
     if (['sent', 'opened', 'expired', 'adjust'].indexOf(s.status) >= 0) acts.push('<button class="fcpc-btn" data-qtact="resend">' + (s.status === 'expired' ? 'Renvoyer (nouvelle validité)' : 'Renvoyer le lien') + '</button>');
