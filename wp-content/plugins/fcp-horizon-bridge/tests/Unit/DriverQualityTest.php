@@ -82,7 +82,6 @@ final class DriverQualityTest extends TestCase
         self::assertStringContainsString('/DCTDecode', $pdf);
         self::assertMatchesRegularExpression('/\/Count [2-9]/', $pdf, 'la charte tient sur plusieurs pages');
         self::assertStringContainsString(PdfDoc::enc('Qualité'), $pdf);
-        @mkdir('/home/claude/out', 0777, true);
-        file_put_contents('/home/claude/out/charte-test.pdf', $pdf);
+        file_put_contents(sys_get_temp_dir() . '/charte-test.pdf', $pdf);
     }
 }
