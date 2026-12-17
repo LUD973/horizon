@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.50] — Accueil de l'espace partenaire
+
+Maquette validée par Ludovic (17 décembre 2026) : un partenaire ne voyage pas, il confie ses clients à la Maison.
+- Mon espace, compte partenaire : accueil dédié — « Confier un client à la Maison · Réserver pour un client », « Demander un devis », chiffres (clients confiés ce mois, trajets à venir, commission du mois estimée, demandes de la Sélection pour une agence), « Vos clients · à venir » (jour, heure, client, trajet, état), colonne « À traiter », Mes offres, relevé du mois, interlocuteur WhatsApp.
+- Onglets du partenaire : Accueil, Dossiers, Messages, Relevés, Profil (ceux des clients ne changent pas).
+- API `trips` : résumé `partner` pour un compte partenaire (`Domain\PartnerHome`) — commission estimée au taux « Commission reversée au partenaire » des tarifs négociés du compte (Console › Partenaires › comptes), masquée sans droit de voir les prix.
+- Tests : `PartnerHomeTest` ; maquette d'écran agence enrichie (trajets et résumé).
+
 ## [plugin 0.66.49] — Lettre du fondateur aux partenaires
 
 - À sa première connexion, un partenaire (sans espace personnel) reçoit la lettre du fondateur aux partenaires : remerciement de rejoindre les partenaires « avec [établissement] », engagement d'accueillir ses clients avec la même exigence que les hôtes de la Maison, Sélection de la Maison pour une agence, « Bienvenue parmi les partenaires de la Maison », bouton « Entrer dans mon espace partenaire ». Aucune offre de bienvenue client.

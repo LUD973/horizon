@@ -1328,7 +1328,23 @@ final class PortalController
                 'wishes'      => (string) $r['category'] === 'private' ? mb_substr(preg_replace('/^\[[^\]]*\]\s*/u', '', $notes) ?? '', 0, 400) : '',
             ];
         }
-        return $this->noStore(new WP_REST_Response(['ok' => true, 'role' => $res['role'], 'trips' => $out, 'lostPrice' => \FCP\Horizon\Application\LostItem::settings()['price']], 200));
+        // Compte partenaire : résumé de l'accueil (confiés ce mois, à venir, commission estimée au taux du compte).
+        $partner = null;
+        if ($account !== 'perso') {
+            try {
+                $mem = $this->repo()->member($contactId, $account);
+                if (($mem['organization']['kind'] ?? '') === 'partner') {
+                    $partner = \FCP\Horizon\Domain\PartnerHome::summary($out, (float) \FCP\Horizon\Domain\Pricing\Negotiated::get($account)['commission'], $today);
+                    if (!$res['can_see_prices']) {
+                        $partner['base'] = 0.0;
+                        $partner['commission'] = 0.0;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $partner = null;
+            }
+        }
+        return $this->noStore(new WP_REST_Response(['ok' => true, 'role' => $res['role'], 'trips' => $out, 'partner' => $partner, 'lostPrice' => \FCP\Horizon\Application\LostItem::settings()['price']], 200));
     }
 
     public function preferences(WP_REST_Request $request): WP_REST_Response
