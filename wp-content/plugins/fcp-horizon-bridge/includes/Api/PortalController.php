@@ -1003,6 +1003,11 @@ final class PortalController
                 }
             }
         }
+        // Un partenaire (hôtel, agence, conciergerie) est un fournisseur de la Maison, pas un client : pas d'espace
+        // « Personnel » s'il n'a que des comptes partenaires et aucun trajet à titre personnel.
+        if (self::partnerOnly($accounts) && !$this->hasPersonalTrips($contactId)) {
+            array_shift($accounts);
+        }
         return $this->noStore(new WP_REST_Response([
             'ok'       => true,
             'features' => ['book' => true, 'chat' => true, 'pay' => $this->payLive(), 'addresses' => $this->addressesOn($contactId)],
@@ -2378,6 +2383,27 @@ final class PortalController
     }
 
     /* ---------- Utilitaires ---------- */
+
+    /**
+     * Uniquement membre de comptes partenaires (aucun compte entreprise).
+     * @param array<int,array<string,mixed>> $accounts liste de me(), « Personnel » en premier
+     */
+    public static function partnerOnly(array $accounts): bool
+    {
+        $kinds = array_map(static fn (array $a): string => (string) ($a['kind'] ?? ''), array_slice($accounts, 1));
+        return $kinds !== [] && !array_diff($kinds, ['partner']);
+    }
+
+    /** A-t-il déjà réservé pour lui-même (hors compte entreprise ou partenaire) ? En cas de doute : oui. */
+    private function hasPersonalTrips(string $contactId): bool
+    {
+        try {
+            $rows = (new SupabaseClient($this->config))->select('enquiries', ['contact_id' => 'eq.' . $contactId, 'organization_id' => 'is.null', 'select' => 'id', 'limit' => '1']);
+            return $rows !== [];
+        } catch (\Throwable $e) {
+            return true;
+        }
+    }
 
     private function repo(): PortalRepository
     {

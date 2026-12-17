@@ -1336,7 +1336,7 @@
     if (adrOn()) h += adressesBlock();
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
-    var side = perksCard() + coCard() + offersCard() + selCard() + todo() + (adrOn() ? '' : '<button type="button" class="es-link" data-sec="pdemo" style="align-self:flex-start;font-size:13px;color:var(--gold-t);margin:0 8px">' + (CL.en ? 'Own an establishment? Discover the Maison’s partner space ›' : 'Vous êtes un établissement ? Découvrez l’espace partenaire de la Maison ›') + '</button>') + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
+    var side = perksCard() + coCard() + offersCard() + selCard() + todo() + (adrOn() || acc().kind === 'partner' ? '' : '<button type="button" class="es-link" data-sec="pdemo" style="align-self:flex-start;font-size:13px;color:var(--gold-t);margin:0 8px">' + (CL.en ? 'Own an establishment? Discover the Maison’s partner space ›' : 'Vous êtes un établissement ? Découvrez l’espace partenaire de la Maison ›') + '</button>') + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
     return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
   }
 
@@ -2677,7 +2677,7 @@
     }).catch(function () { S.busy = false; o.msg = 'Connexion interrompue.'; render(); });
   }
   function secOffers() {
-    var o = ofReady(), h = '<div class="es-pg"><button type="button" class="es-back" data-sec="home">‹ Mon voyage</button><h1>Mes offres</h1>';
+    var o = ofReady(), h = '<div class="es-pg"><button type="button" class="es-back" data-sec="home">‹ Accueil</button><h1>Mes offres</h1>';
     if (o.edit) return h + ofForm() + '</div>';
     if (o.ok) h += '<div class="es-card gold"><span class="es-serif">' + esc(o.ok) + '</span></div>';
     h += '<div class="es-row"><span class="es-note">Vos séjours, week-ends et expériences, présentés par la Maison à ses voyageurs, avec un tarif réservé à ses membres. La Maison relit chaque offre avant de la publier.</span><button type="button" class="es-btn" data-act="of-new">Proposer un voyage</button></div>';
@@ -2703,8 +2703,10 @@
   function sections() {
     var a = acc();
     if (a.role === 'accounting' || a.role === 'partner_accounting') return [];
-    if (organiser()) return [['home', 'Mon voyage'], ['team', 'Équipe'], ['trips', 'Trajets'], ['msg', 'Messages'], ['profile', 'Profil']];
-    return [['home', 'Mon voyage'], ['trips', 'Trajets'], ['msg', 'Messages'], ['bill', 'Factures'], ['profile', 'Profil']];
+    // Un partenaire n'est pas un voyageur : son accueil s'appelle « Accueil », pas « Mon voyage ».
+    var hl = a.kind === 'partner' ? 'Accueil' : 'Mon voyage';
+    if (organiser()) return [['home', hl], ['team', 'Équipe'], ['trips', 'Trajets'], ['msg', 'Messages'], ['profile', 'Profil']];
+    return [['home', hl], ['trips', 'Trajets'], ['msg', 'Messages'], ['bill', 'Factures'], ['profile', 'Profil']];
   }
 
   function render() {
@@ -2880,7 +2882,7 @@
       var saved = '';
       try { saved = localStorage.getItem('fcp_espace_acct') || ''; } catch (e) {}
       var ids = j.accounts.map(function (a) { return a.id; });
-      var acct = ids.indexOf(saved) > -1 ? saved : (j.accounts.length > 1 ? j.accounts[1].id : 'perso');
+      var acct = ids.indexOf(saved) > -1 ? saved : (j.accounts.length > 1 && j.accounts[0].kind === 'personal' ? j.accounts[1].id : (j.accounts[0] || {}).id || 'perso');
       var stl = ''; try { stl = localStorage.getItem('fcp_lang') || ''; } catch (x) {}
       if (!stl && (j.lang === 'fr' || j.lang === 'en') && j.lang !== CL.lang) { try { localStorage.setItem('fcp_lang', j.lang); } catch (x) {} location.reload(); return; }
       S.me = j; S.account = acct; S.view = 'dash';

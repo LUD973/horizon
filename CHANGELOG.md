@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.48] — Un partenaire n'est pas un client
+
+Un hôtel, une agence ou une conciergerie partenaire est un fournisseur de la Maison, pas un consommateur.
+- Mon espace : un contact qui n'est membre que de comptes partenaires, sans trajet à titre personnel, n'a plus d'espace « Personnel » ; il arrive directement sur son compte partenaire. L'onglet d'accueil s'appelle « Accueil » (et non « Mon voyage »), le lien « Vous êtes un établissement ? » disparaît.
+- Console › Clients : les comptes partenaires et leurs équipes ne figurent plus parmi les clients (onglets Tous, Particuliers, Sociétés et compteurs) ; ils restent dans l'onglet Partenaires. Un contact aussi membre d'une société reste visible.
+- Tests : `PortalPartnerOnlyTest`.
+
 ## [plugin 0.66.47] — Lettre de bienvenue : partenaire ou client
 
 - Un membre d'un compte partenaire (hôtel, agence, conciergerie) reçoit la lettre des partenaires : « C’est un plaisir de vous accueillir, avec [établissement], parmi les partenaires de la Maison », espace partenaire (confier les déplacements de ses clients, suivre chaque trajet, relevés et commissions), « Mes offres » pour une agence, relevés et factures pour la comptabilité, bouton « Ouvrir mon espace partenaire », en-tête « Partenaire ». Jamais « parmi les clients ».

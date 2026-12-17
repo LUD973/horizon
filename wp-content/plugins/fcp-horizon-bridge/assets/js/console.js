@@ -2790,11 +2790,18 @@
   function euro0(c) { return c == null ? '' : (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
   function tierPill(id, label) { return id && id !== 'standard' ? '<span class="fcpc-tier ' + (TIER_CLS[id] || '') + '">' + esc(label) + '</span>' : ''; }
   function tierLabel(id) { var t = (S.clTiers || []).filter(function (x) { return x.id === id; })[0]; return t ? t.label.replace(/^Membre /, '') : ''; }
+  /* Contacts qui ne sont membres que de comptes partenaires (aucun compte société). */
+  function clPartnerOnly() {
+    var p = {}, c = {};
+    (S.clOrgs || []).forEach(function (o) { (o.members || []).forEach(function (m) { (o.kind === 'partner' ? p : c)[m.contact] = true; }); });
+    Object.keys(c).forEach(function (k) { delete p[k]; });
+    return p;
+  }
   function clRows() {
     var f = clf(), q = (S.cq || '').toLowerCase().trim(), rows = [];
     var person = function (c, sub) { return { kind: 'c', id: c.id, name: (c.first + ' ' + c.last).trim() || c.email || '—', type: c.type, tier: c.tier, tierL: tierLabel(c.tier), tags: c.tags || [], s: c.stats || {}, sub: sub || '', c: c, since: c.since, hay: (c.first + ' ' + c.last + ' ' + c.email + ' ' + c.phone + ' ' + (c.tags || []).join(' ')).toLowerCase() }; };
     var byId = {}; (S.clients || []).forEach(function (c) { byId[c.id] = c; });
-    var inOrg = {};
+    var inOrg = {}, PO = clPartnerOnly();
     (S.clOrgs || []).forEach(function (o) { (o.members || []).forEach(function (m) { inOrg[m.contact] = true; }); });
     var keep = function (r) {
       if (f.tier && r.tier !== f.tier) return false;
@@ -2806,8 +2813,10 @@
       if (f.last === 'never' && n >= 0) return false;
       return !q || r.hay.indexOf(q) >= 0;
     };
-    if (f.type !== 'org') (S.clients || []).forEach(function (c) { if (f.type === 'all' || (f.type === 'ind' && !inOrg[c.id] && c.type !== 'company')) { var r = person(c); if (keep(r)) rows.push(r); } });
+    // Les partenaires (hôtels, agences, conciergeries) et leurs équipes sont des fournisseurs : onglet Partenaires, pas Clients.
+    if (f.type !== 'org') (S.clients || []).forEach(function (c) { if (PO[c.id]) return; if (f.type === 'all' || (f.type === 'ind' && !inOrg[c.id] && c.type !== 'company')) { var r = person(c); if (keep(r)) rows.push(r); } });
     if (f.type !== 'ind') (S.clOrgs || []).forEach(function (o) {
+      if (o.kind === 'partner') return;
       var r = { kind: 'o', id: o.id, name: o.name, type: o.kind, tier: o.tier, tierL: (S.clOrgTiers || {})[o.tier] || '', tags: o.tags || [], s: o.stats || {}, since: o.since, o: o, hay: (o.name + ' ' + (o.tags || []).join(' ')).toLowerCase() };
       var kids = (o.members || []).map(function (m) { var c = byId[m.contact]; return c ? person(c, m.role) : null; }).filter(Boolean);
       var kidHit = q && kids.some(function (k) { return k.hay.indexOf(q) >= 0; });
@@ -2999,11 +3008,13 @@
     if (S.invOn) return renderInvites();
     var canCreate = CAN.manage || CAN.create, f = clf(), money = S.clMoney;
     var all = S.clients || [], orgs = S.clOrgs || [];
+    var PO = clPartnerOnly();
+    all = all.filter(function (c) { return !PO[c.id]; }); orgs = orgs.filter(function (o) { return o.kind !== 'partner'; });
     var nInd = all.filter(function (c) { return c.type !== 'company'; }).length;
     var tags = {}; all.forEach(function (c) { (c.tags || []).forEach(function (t) { tags[t] = 1; }); }); orgs.forEach(function (o) { (o.tags || []).forEach(function (t) { tags[t] = 1; }); });
     var tierOpts = [['', 'Statut : tous']].concat((S.clTiers || []).filter(function (x) { return x.id !== 'standard'; }).map(function (x) { return [x.id, x.label.replace(/^Membre /, '')]; }), Object.keys(S.clOrgTiers || {}).filter(Boolean).map(function (k) { return [k, S.clOrgTiers[k] + ' (société)']; }));
     var sel = function (k, opts) { return '<select data-clf="' + k + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (f[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-    var h = clViewSwitch() + '<div class="fcpc-head"><div><h2>Clients</h2><div class="fcpc-sub">Classez vos clients et vos sociétés, ouvrez une fiche pour régler son statut, ses attentions et sa note interne.</div></div>' +
+    var h = clViewSwitch() + '<div class="fcpc-head"><div><h2>Clients</h2><div class="fcpc-sub">Classez vos clients et vos sociétés, ouvrez une fiche pour régler son statut, ses attentions et sa note interne. Hôtels, agences et conciergeries partenaires : onglet Partenaires.</div></div>' +
       '<div class="fcpc-nav"><input type="search" id="fcpc-cq" placeholder="Nom, e-mail, téléphone, étiquette" value="' + esc(S.cq || '') + '" style="min-width:240px">' + (canCreate ? '<button class="fcpc-btn" data-act="inv-open">Invitations</button><button class="fcpc-btn gold" data-act="cl-new">+ Nouveau client</button>' : '') + '</div></div>';
     if (S.clNew && canCreate) {
       var D = S.clDraft || {};
