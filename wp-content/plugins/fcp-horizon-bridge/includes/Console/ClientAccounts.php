@@ -230,10 +230,27 @@ final class ClientAccounts
         return $this->out(['ok' => $ok, 'message' => $ok ? '' : 'L’invitation n’est pas partie : vérifiez la configuration des e-mails (Brevo).'], $ok ? 200 : 503);
     }
 
-    /** Lettre de bienvenue de la Maison (invité ou recommandé). */
-    private function sendInvite(string $id, string $email, string $first, string $lang): bool
+    /**
+     * Lettre de bienvenue de la Maison (invité ou recommandé). Un membre d'un compte partenaire reçoit la lettre
+     * des partenaires, jamais « parmi les clients » : sans compte précisé, on regarde ses comptes actifs.
+     * @param array{kind?:string,name?:string,trade?:string,role?:string} $account
+     */
+    private function sendInvite(string $id, string $email, string $first, string $lang, array $account = []): bool
     {
-        return (new \FCP\Horizon\Application\WelcomeEmail($this->config))->send($id, $email, $first, $lang === 'en' ? 'en' : 'fr', \FCP\Horizon\Application\WelcomeEmail::INVITED);
+        if ($account === []) {
+            try {
+                $ms = (new \FCP\Horizon\Data\PortalRepository(new SupabaseClient($this->config)))->memberships($id);
+                usort($ms, static fn (array $a, array $b): int => (($b['organization']['kind'] ?? '') === 'partner') <=> (($a['organization']['kind'] ?? '') === 'partner'));
+                $m = $ms[0] ?? null;
+                if ($m !== null) {
+                    $account = ['kind' => (string) ($m['organization']['kind'] ?? ''), 'name' => (string) ($m['organization']['name'] ?? ''),
+                        'trade' => (string) ($m['organization']['partner_trade'] ?? ''), 'role' => (string) ($m['role'] ?? '')];
+                }
+            } catch (\Throwable $e) {
+                $account = [];
+            }
+        }
+        return (new \FCP\Horizon\Application\WelcomeEmail($this->config))->send($id, $email, $first, $lang === 'en' ? 'en' : 'fr', \FCP\Horizon\Application\WelcomeEmail::INVITED, '', $account);
     }
 
     /** Rôles proposés dans un compte entreprise ou partenaire. */
@@ -330,7 +347,7 @@ final class ClientAccounts
 
                 case 'member':
                     $org = $t('org', 36);
-                    $orgRow = $uuid($org) ? ($db->select('organizations', ['id' => 'eq.' . $org, 'select' => 'id,kind', 'limit' => '1'])[0] ?? null) : null;
+                    $orgRow = $uuid($org) ? ($db->select('organizations', ['id' => 'eq.' . $org, 'select' => 'id,kind,name,partner_trade', 'limit' => '1'])[0] ?? null) : null;
                     if ($orgRow === null) {
                         return $this->out(['ok' => false, 'message' => 'Compte introuvable.'], 404);
                     }
@@ -368,7 +385,8 @@ final class ClientAccounts
                     } else {
                         $db->insert('account_members', $patch + ['organization_id' => $org, 'contact_id' => $cid]);
                     }
-                    $sent = $req->get_param('invite') ? $this->sendInvite($cid, $email, isset($found[0]['first_name']) ? (string) $found[0]['first_name'] : $first, $lang) : false;
+                    $sent = $req->get_param('invite') ? $this->sendInvite($cid, $email, isset($found[0]['first_name']) ? (string) $found[0]['first_name'] : $first, $lang,
+                        ['kind' => (string) $orgRow['kind'], 'name' => (string) ($orgRow['name'] ?? ''), 'trade' => (string) ($orgRow['partner_trade'] ?? ''), 'role' => $role]) : false;
                     return $this->out(['ok' => true, 'sent' => $sent, 'known' => isset($found[0]['id'])], 200);
 
                 case 'edit':

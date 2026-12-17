@@ -55,4 +55,32 @@ final class WelcomeEmailTest extends TestCase
         $none = WelcomeEmail::compose('sophie', 'fr', WelcomeEmail::SPONTANEOUS, '', '', '', '', self::URL);
         self::assertStringNotContainsString('Invitation personnelle', $none['html']);
     }
+
+    public function testPartnerReceivesThePartnerLetterNotTheClientOne(): void
+    {
+        $acct = ['kind' => 'partner', 'name' => 'Agence Amazonie', 'trade' => 'agency', 'role' => 'partner_admin'];
+        $c = WelcomeEmail::compose('claire', 'fr', WelcomeEmail::INVITED, '', '', '', '33600000000', self::URL, $acct);
+        self::assertSame('Bienvenue parmi les partenaires de French Class Prestige, Claire', $c['subject']);
+        self::assertSame('C’est un plaisir de vous accueillir, avec Agence Amazonie, parmi les partenaires de la Maison.', $c['paras'][0]);
+        self::assertStringNotContainsString('parmi les clients', $c['text']);
+        self::assertStringContainsString('les déplacements de vos clients', $c['paras'][1]);
+        self::assertStringContainsString('« Mes offres »', $c['paras'][1]);
+        self::assertStringContainsString('Ouvrir mon espace partenaire', $c['text']);
+        self::assertStringContainsString('Partenaire', $c['html']);
+        // Un hôtel ne voit pas « Mes offres » ; la comptabilité ne réserve pas.
+        $hotel = WelcomeEmail::compose('marc', 'fr', WelcomeEmail::INVITED, '', '', '', '', self::URL, ['kind' => 'partner', 'name' => 'Hôtel Lutetia', 'trade' => 'hotel', 'role' => 'partner_operator']);
+        self::assertStringNotContainsString('Mes offres', $hotel['text']);
+        $acc = WelcomeEmail::compose('marc', 'fr', WelcomeEmail::INVITED, '', '', '', '', self::URL, ['kind' => 'partner', 'name' => 'Hôtel Lutetia', 'role' => 'partner_accounting']);
+        self::assertStringContainsString('vos relevés et vos factures', $acc['paras'][1]);
+        $en = WelcomeEmail::compose('john', 'en', WelcomeEmail::INVITED, '', '', '', '', self::URL, $acct);
+        self::assertSame('It is a pleasure to welcome you, with Agence Amazonie, among the partners of French Class Prestige.', $en['paras'][0]);
+        self::assertStringContainsString('“My offers”', $en['paras'][1]);
+    }
+
+    public function testCompanyMemberIsWelcomedOnBehalfOfTheCompany(): void
+    {
+        $c = WelcomeEmail::compose('paul', 'fr', WelcomeEmail::INVITED, '', '', '', '', self::URL, ['kind' => 'company', 'name' => 'Maison Vendôme', 'role' => 'traveller']);
+        self::assertSame('C’est un plaisir de vous accueillir parmi les clients de la Maison, pour les déplacements de Maison Vendôme.', $c['paras'][0]);
+        self::assertSame('Bienvenue chez French Class Prestige, Paul', $c['subject']);
+    }
 }

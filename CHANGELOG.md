@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.47] — Lettre de bienvenue : partenaire ou client
+
+- Un membre d'un compte partenaire (hôtel, agence, conciergerie) reçoit la lettre des partenaires : « C’est un plaisir de vous accueillir, avec [établissement], parmi les partenaires de la Maison », espace partenaire (confier les déplacements de ses clients, suivre chaque trajet, relevés et commissions), « Mes offres » pour une agence, relevés et factures pour la comptabilité, bouton « Ouvrir mon espace partenaire », en-tête « Partenaire ». Jamais « parmi les clients ».
+- Un membre d'un compte entreprise est accueilli « pour les déplacements de [société] ».
+- Le renvoi d'une invitation depuis la fiche d'un contact retrouve son compte (partenaire en priorité).
+- Tests : `WelcomeEmailTest` (2 cas ajoutés).
+
 ## [plugin 0.66.46] — Offres des agences partenaires (lot 2 : Mes offres dans l'espace agence)
 
 - Mon espace, comptes partenaires « Agence de voyages » (rôles Direction et Réservations) : carte « Mes offres » sur l'accueil et écran « Mes offres » — liste avec état, message de la Maison, demandes reçues, commission convenue ; formulaire pour proposer ou modifier un voyage (deux tarifs, un avantage par niveau, thèmes, photos) ; brouillon ou soumission à la Maison, erreurs affichées sous chaque champ.
