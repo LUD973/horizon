@@ -642,8 +642,22 @@
       }
       return row;
     }).join('') + '</tbody></table>';
-    if (r.requests.length) h += '<div class="fcpc-sub" style="margin:18px 0 6px"><b>Dernières demandes de voyageurs</b> · les coordonnées restent à la Maison tant que le voyageur n’a pas accepté la proposition</div><table class="fcpc-table"><thead><tr><th>Reçue le</th><th>Voyage</th><th>Départ</th><th>Voyageurs</th><th>Client</th></tr></thead><tbody>' +
-      r.requests.slice(-20).reverse().map(function (q) { var x = q.request || {}; return '<tr><td>' + esc(new Date(q.at).toLocaleDateString('fr-FR')) + '</td><td>' + esc(q.title) + '<br><span class="fcpc-note" style="margin:0">' + esc(q.agency) + '</span></td><td>' + esc(x.month || '') + '</td><td>' + (x.adults || 0) + ' ad.' + (x.children ? ', ' + x.children + ' enf. (' + (x.ages || []).join(', ') + ' ans)' : '') + (x.babies ? ', ' + x.babies + ' bébé' + (x.babies > 1 ? 's' : '') : '') + '</td><td>' + esc(q.name) + '<br><span class="fcpc-note" style="margin:0">' + esc(q.email || '') + ' ' + esc(q.phone || '') + '</span></td></tr>'; }).join('') + '</tbody></table>';
+    if (r.requests.length) {
+      var RS = r.reqStatuses || {}, eur = function (n) { return Math.round(n || 0).toLocaleString('fr-FR') + ' €'; };
+      var tone = { sent: 'warn', proposed: 'g', accepted: 'g', booked: 'ok', paid: 'ok', declined: '', lost: '' };
+      h += '<div class="fcpc-sub" style="margin:18px 0 6px"><b>Demandes de voyage</b> · transmises aussitôt à l’agence, sans les coordonnées du voyageur ; vous notez l’accord du voyageur, l’agence reçoit alors ses coordonnées</div><table class="fcpc-table"><thead><tr><th>Reçue le</th><th>Voyage</th><th>Voyageurs</th><th>Étape</th><th>Voyageur</th><th style="width:26%"></th></tr></thead><tbody>' +
+        r.requests.slice(0, 40).map(function (q) {
+          var x = q.request || {}, act = '';
+          if (q.status === 'proposed') act = '<b>' + eur(q.proposal.price) + '</b> · jusqu’au ' + esc(q.proposal.until) + '<br><span class="fcpc-note" style="margin:0;white-space:pre-line">' + esc(q.proposal.message.slice(0, 220)) + (q.proposal.message.length > 220 ? '…' : '') + '</span><br><button class="fcpc-btn sm gold" data-aorq="accept" data-rid="' + esc(q.id) + '">Le voyageur accepte</button> <button class="fcpc-btn sm" data-aorq="lost" data-rid="' + esc(q.id) + '">Sans suite</button>';
+          else if (q.status === 'sent') act = '<span class="fcpc-note" style="margin:0">Réponse de l’agence attendue avant ' + esc(new Date(q.due).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</span><br><button class="fcpc-btn sm" data-aorq="lost" data-rid="' + esc(q.id) + '">Sans suite</button>';
+          else if (q.status === 'accepted') act = '<span class="fcpc-note" style="margin:0">L’agence contacte le voyageur et confirme la réservation.</span>';
+          else if (q.status === 'booked') act = 'Voyage ' + eur(q.booked.amount) + ' · commission <b>' + eur(q.commission.amount) + '</b>' + (q.commission.pct === null ? ' <span class="fcpc-tag warn">à fixer</span>' : '') + '<br><button class="fcpc-btn sm gold" data-aorq="paid" data-rid="' + esc(q.id) + '">Commission reçue</button>' + (q.commission.pct === null ? ' <button class="fcpc-btn sm" data-aorq="commission" data-rid="' + esc(q.id) + '">Fixer la commission</button>' : '');
+          else if (q.status === 'paid') act = 'Commission reçue : ' + eur(q.commission.amount);
+          else if (q.reason) act = '<span class="fcpc-note" style="margin:0">' + esc(q.reason) + '</span>';
+          return '<tr><td>' + esc(new Date(q.at).toLocaleDateString('fr-FR')) + '</td><td>' + esc(q.title) + '<br><span class="fcpc-note" style="margin:0">' + esc(q.agency) + ' · ' + esc(q.place || '') + '</span></td><td>' + esc(x.month || '') + '<br><span class="fcpc-note" style="margin:0">' + (x.adults || 0) + ' ad.' + (x.children ? ', ' + x.children + ' enf. (' + (x.ages || []).join(', ') + ' ans)' : '') + (x.babies ? ', ' + x.babies + ' bébé' + (x.babies > 1 ? 's' : '') : '') + '</span></td>' +
+            '<td><span class="fcpc-tag ' + (tone[q.status] || '') + '">' + esc(RS[q.status] || q.status) + '</span></td><td>' + esc(q.name) + '<br><span class="fcpc-note" style="margin:0">' + esc(q.email || '') + ' ' + esc(q.phone || '') + '</span></td><td>' + act + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
     return h;
   }
   function agencyOffersClick(t) {
@@ -653,6 +667,13 @@
       t.disabled = true; api('agency-offers', { action: 'switch', on: a === '1' }).then(done(a === '1' ? 'Offres partenaires visibles.' : 'Offres partenaires masquées.')); return true;
     }
     if ((a = t.getAttribute('data-aotog'))) { t.disabled = true; api('agency-offers', { action: 'toggle', id: a, on: t.getAttribute('data-on') === '1' }).then(done(t.getAttribute('data-on') === '1' ? 'Offre activée.' : 'Offre désactivée.')); return true; }
+    if ((a = t.getAttribute('data-aorq'))) {
+      var rid = t.getAttribute('data-rid'), body = { action: 'req', rid: rid, op: a };
+      if (a === 'lost') { var why = prompt('Le voyageur ne donne pas suite. Motif (facultatif) :', ''); if (why === null) return true; body.reason = why; }
+      if (a === 'commission') { var am = prompt('Montant de la commission due par l’agence (€) :', ''); if (am === null) return true; body.amount = am; }
+      if (a === 'accept' && !confirm('Le voyageur accepte la proposition ? Ses coordonnées seront transmises à l’agence.')) return true;
+      t.disabled = true; api('agency-offers', body).then(done({ accept: 'Coordonnées transmises à l’agence.', lost: 'Demande close.', paid: 'Commission notée comme reçue.', commission: 'Commission fixée.' }[a])); return true;
+    }
     if (t.hasAttribute('data-aoopen')) { a = t.getAttribute('data-aoopen'); S.aoOpen = S.aoOpen === a ? '' : a; renderPartners(); return true; }
     if ((a = t.getAttribute('data-aosave'))) { t.disabled = true; var body = { action: 'save', offer: aoRead(a === 'new') }; if (a !== 'new') body.id = a; api('agency-offers', body).then(function (r) { if (r.ok && a === 'new') S.aoOpen = ''; done('Offre enregistrée.')(r); }); return true; }
     if ((a = t.getAttribute('data-aorev'))) {

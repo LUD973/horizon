@@ -1352,7 +1352,7 @@
     if (S.trips === null) return '<div class="es-next"><span class="es-note">Chargement…</span></div>';
     var P = S.pHome || { month: 0, upcoming: 0, commission: 0, pct: 0 }, a = acc(), up = upcoming().slice(0, 5);
     var o = offersOn() ? ofReady() : null, L = (o && o.list) || [];
-    var reqs = L.reduce(function (n, x) { return n + (x.requests || 0); }, 0), changes = L.filter(function (x) { return x.status === 'changes'; });
+    var RQ = (o && o.reqs) || [], reqs = RQ.filter(function (x) { return /sent|proposed|accepted/.test(x.status); }).length, todoRq = RQ.filter(function (x) { return x.status === 'sent' || x.status === 'accepted'; }), changes = L.filter(function (x) { return x.status === 'changes'; });
     var money = function (n) { return fmtE(Math.round(n || 0)); };
     var h = '';
     if (canBook()) h += '<button type="button" class="es-sel es-ph-cta" data-sec="book" data-newbk="1"><span class="es-k">Confier un client à la Maison</span><span class="t">Réserver pour un client</span><span class="es-meta">Transfert, mise à disposition, Greeter : votre client est accueilli avec la même exigence que nos hôtes.</span><i>›</i></button>';
@@ -1361,7 +1361,7 @@
       '<div><span class="l">Clients confiés · ' + MONTHS_L[new Date().getMonth()] + '</span><span class="n">' + P.month + '</span></div>' +
       '<div><span class="l">Trajets à venir</span><span class="n">' + P.upcoming + '</span></div>' +
       (P.pct > 0 ? '<div><span class="l">Commission du mois</span><span class="n">' + money(P.commission) + '</span><span class="s">estimée · ' + String(P.pct).replace('.', ',') + ' %</span></div>' : '') +
-      (o ? '<div><span class="l">Demandes · Sélection</span><span class="n">' + reqs + '</span></div>' : '') + '</div>';
+      (o ? '<div><span class="l">Demandes en cours</span><span class="n">' + reqs + '</span>' + (todoRq.length ? '<span class="s" style="color:#9a5b13">' + todoRq.length + ' à traiter</span>' : '') + '</div>' : '') + '</div>';
     h += '<div class="es-todo es-phl"><div class="es-row" style="justify-content:space-between"><span class="es-k">Vos clients · à venir</span><button type="button" class="es-link" data-sec="trips" style="color:var(--gold-t);font-size:13px">Tous les dossiers ›</button></div>' +
       (up.length ? up.map(function (t) {
         var d = phDay(t), who = t.traveller || 'Votre client';
@@ -1369,7 +1369,7 @@
       }).join('') : '<p class="es-note" style="margin:4px 0 0">Aucun client attendu pour le moment. Dès que vous confiez un client à la Maison, il apparaît ici, avec son chauffeur.</p>') + '</div>';
     var side = '';
     var todo = [];
-    if (o && reqs) todo.push('<span><b>Demandes de voyage</b> · ' + reqs + ' reçue' + (reqs > 1 ? 's' : '') + '</span><span class="es-meta">La Maison vous les transmet : réponse sous 24 h.</span>');
+    todoRq.forEach(function (x) { todo.push('<span><b>' + (x.status === 'sent' ? 'Demande de voyage' : 'Proposition acceptée') + '</b> · ' + esc(x.title) + '</span><span class="es-meta">' + esc(x.status === 'sent' ? x.lines.join(' · ') : 'Contactez le voyageur pour le contrat et le règlement.') + '</span><button type="button" class="es-link" data-sec="offers" style="align-self:flex-start;color:var(--gold-t)">' + (x.status === 'sent' ? 'Répondre sous 24 h ›' : 'Voir ses coordonnées ›') + '</button>'); });
     changes.forEach(function (x) { todo.push('<span><b>La Maison vous demande une modification</b></span><span class="es-meta">' + esc(x.title) + '</span><button type="button" class="es-link" data-sec="offers" style="align-self:flex-start;color:var(--gold-t)">Ouvrir Mes offres ›</button>'); });
     if (todo.length) side += '<div class="es-todo" style="border-color:var(--gold)"><span class="es-k">À traiter</span>' + todo.join('<hr style="border:0;border-top:1px solid var(--line);margin:6px 0;width:100%">') + '</div>';
     side += offersCard();
@@ -2668,10 +2668,10 @@
   function offersOn() { var a = S.me && acc(); return !!a && a.kind === 'partner' && a.trade === 'agency' && ['partner_admin', 'partner_operator'].indexOf(a.role) >= 0; }
   function offersLoad() {
     var acct = S.account;
-    S.of = { acct: acct, list: null, ref: null, edit: null, err: {}, msg: '', ok: '' };
+    S.of = { acct: acct, list: null, reqs: [], rq: null, ref: null, edit: null, err: {}, msg: '', ok: '' };
     api('agency-offers?account=' + encodeURIComponent(acct)).then(function (j) {
       if (!S.of || S.of.acct !== acct) return;
-      if (j.ok) { S.of.list = j.offers || []; S.of.ref = j; } else { S.of.list = []; S.of.msg = j.message || 'Vos offres sont indisponibles pour le moment.'; }
+      if (j.ok) { S.of.list = j.offers || []; S.of.reqs = j.requests || []; S.of.ref = j; } else { S.of.list = []; S.of.msg = j.message || 'Vos offres sont indisponibles pour le moment.'; }
       render();
     }).catch(function () { if (S.of) { S.of.list = []; S.of.msg = 'Connexion interrompue.'; render(); } });
   }
@@ -2757,10 +2757,60 @@
     S.busy = true; o.msg = ''; o.err = {}; render();
     api('agency-offers', { method: 'POST', body: body }).then(function (j) {
       S.busy = false;
-      if (j.ok) { o.list = j.offers || []; o.ref = j; o.edit = null; o.ok = action === 'submit' ? 'Votre offre est entre les mains de la Maison. Elle la relit et vous répond par e-mail.' : 'Brouillon enregistré.'; render(); window.scrollTo(0, 0); return; }
+      if (j.ok) { o.list = j.offers || []; o.reqs = j.requests || o.reqs; o.ref = j; o.edit = null; o.ok = action === 'submit' ? 'Votre offre est entre les mains de la Maison. Elle la relit et vous répond par e-mail.' : 'Brouillon enregistré.'; render(); window.scrollTo(0, 0); return; }
       if (j.id) o.edit.id = j.id;
       o.err = j.errors || {}; o.msg = j.message || 'Enregistrement impossible.'; render();
     }).catch(function () { S.busy = false; o.msg = 'Connexion interrompue.'; render(); });
+  }
+  /* Demandes de voyage reçues par l'agence : proposition, sans suite, réservation confirmée. */
+  function rqDate(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.getDate() + ' ' + MONTHS_L[d.getMonth()] + ' à ' + ('0' + d.getHours()).slice(-2) + ' h ' + ('0' + d.getMinutes()).slice(-2); }
+  function rqCard(x) {
+    var o = S.of, open = o.rq && o.rq.id === x.id ? o.rq : null, E = (open && open.err) || {};
+    var err = function (k) { return E[k] ? '<span class="es-err" style="font-size:12px;letter-spacing:0;text-transform:none">' + esc(E[k]) + '</span>' : ''; };
+    var tone = { sent: '#9a5b13', accepted: '#9a5b13', booked: '#2f6b4f', paid: '#2f6b4f', proposed: 'var(--gold-t)' }[x.status] || 'rgba(11,31,58,.6)';
+    var h = '<div class="es-card"><div class="es-row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><span style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:' + tone + '">' + esc(x.label) + (x.late ? ' · en retard' : '') + '</span><span class="es-note" style="font-size:12px">Reçue le ' + esc(rqDate(x.at)) + '</span></div>' +
+      '<span class="es-serif">' + esc(x.title) + '</span><span class="es-note">' + esc([x.place, x.nights ? x.nights + ' nuits' : ''].filter(Boolean).join(' · ')) + '</span>' +
+      x.lines.map(function (l) { return '<span style="font-size:14px">' + esc(l) + '</span>'; }).join('');
+    if (x.status === 'sent') h += '<span class="es-note" style="font-size:12px">Réponse attendue avant le ' + esc(rqDate(x.due)) + '. Les coordonnées du voyageur vous sont transmises dès qu’il accepte votre proposition.</span>';
+    if (x.proposal && (x.status === 'proposed' || x.status === 'accepted')) h += '<div class="es-todo" style="background:#faf7f0"><span class="es-k">Votre proposition · ' + esc(fmtE(Math.round(x.proposal.price))) + '</span><span style="font-size:14px;white-space:pre-line">' + esc(x.proposal.message) + '</span><span class="es-meta">Valable jusqu’au ' + esc(fmtDate(x.proposal.until)) + ' · la Maison la présente au voyageur</span></div>';
+    if (x.client) h += '<div class="es-todo" style="border-color:var(--gold)"><span class="es-k">Le voyageur</span><span>' + esc(x.client.name) + '</span><span class="es-meta">' + esc([x.client.email, x.client.phone].filter(Boolean).join(' · ')) + '</span>' + (x.status === 'accepted' ? '<span class="es-meta">Contactez-le pour le contrat et le règlement du voyage : votre agence vend et facture le voyage.</span>' : '') + '</div>';
+    if (x.reason) h += '<span class="es-note">Motif : ' + esc(x.reason) + '</span>';
+    if (x.booked) h += '<span style="font-size:14px">Voyage réservé : <b style="font-weight:500">' + esc(fmtE(Math.round(x.booked.amount))) + '</b>' + (x.commission && x.commission.amount ? ' · commission de la Maison ' + esc(fmtE(Math.round(x.commission.amount))) + (x.commission.state === 'received' ? ' (réglée)' : ' (à régler)') : '') + '</span>';
+    if (open && open.mode === 'propose') {
+      h += '<div class="es-form" data-form="rq"><label class="full">Votre proposition<textarea name="message" maxlength="1500" placeholder="Programme, dates possibles, hébergement, ce qui est inclus et ce qui ne l’est pas…">' + esc(open.message || (x.proposal ? x.proposal.message : '')) + '</textarea>' + err('message') + '</label>' +
+        '<label>Prix total pour ces voyageurs (€)<input name="price" inputmode="numeric" value="' + esc(open.price || (x.proposal ? x.proposal.price : '')) + '">' + err('price') + '</label>' +
+        '<label>Valable jusqu’au<input type="date" name="until" value="' + esc(open.until || (x.proposal ? x.proposal.until : '')) + '">' + err('until') + '</label></div>' +
+        '<div class="es-row" style="justify-content:flex-start;gap:10px;flex-wrap:wrap"><button type="button" class="es-btn" data-act="of-rqsend" data-op="propose"' + (S.busy ? ' disabled' : '') + '>Envoyer la proposition</button><button type="button" class="es-btn ghost" data-act="of-rq" data-id="">Annuler</button></div>';
+    } else if (open && open.mode === 'decline') {
+      h += '<div class="es-form" data-form="rq"><label class="full">Motif<input name="reason" maxlength="400" placeholder="Complet aux dates demandées, voyage plus proposé…">' + err('reason') + '</label></div>' +
+        '<div class="es-row" style="justify-content:flex-start;gap:10px"><button type="button" class="es-btn" data-act="of-rqsend" data-op="decline">Confirmer</button><button type="button" class="es-btn ghost" data-act="of-rq" data-id="">Annuler</button></div>';
+    } else if (open && open.mode === 'booked') {
+      h += '<div class="es-form" data-form="rq"><label class="full">Montant total du voyage réservé (€)<input name="amount" inputmode="numeric">' + err('amount') + '</label></div>' +
+        '<div class="es-row" style="justify-content:flex-start;gap:10px"><button type="button" class="es-btn" data-act="of-rqsend" data-op="booked">Confirmer la réservation</button><button type="button" class="es-btn ghost" data-act="of-rq" data-id="">Annuler</button></div>';
+    } else if (x.status === 'sent' || x.status === 'proposed') {
+      h += '<div class="es-row" style="justify-content:flex-start;gap:14px;flex-wrap:wrap"><button type="button" class="es-btn" data-act="of-rq" data-id="' + esc(x.id) + '" data-mode="propose">' + (x.status === 'sent' ? 'Faire une proposition' : 'Modifier la proposition') + '</button><button type="button" class="es-link" data-act="of-rq" data-id="' + esc(x.id) + '" data-mode="decline" style="color:var(--navy)">Je ne peux pas donner suite</button></div>';
+    } else if (x.status === 'accepted') {
+      h += '<div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn" data-act="of-rq" data-id="' + esc(x.id) + '" data-mode="booked">Le voyage est réservé</button></div>';
+    }
+    if (open && open.msg) h += '<p class="es-err" role="alert">' + esc(open.msg) + '</p>';
+    return h + '</div>';
+  }
+  function rqSend(op) {
+    var o = S.of, F = root.querySelector('[data-form="rq"]'), v = function (n) { var x = F && F.querySelector('[name="' + n + '"]'); return x ? x.value : ''; };
+    var body = { account: S.account, action: 'req', rid: o.rq.id, op: op, message: v('message'), price: v('price'), until: v('until'), reason: v('reason'), amount: v('amount') };
+    o.rq.message = body.message; o.rq.price = body.price; o.rq.until = body.until;
+    S.busy = true; o.rq.err = {}; o.rq.msg = ''; render();
+    api('agency-offers', { method: 'POST', body: body }).then(function (j) {
+      S.busy = false;
+      if (j.ok) { o.list = j.offers || []; o.reqs = j.requests || []; o.ref = j; o.rq = null; o.ok = { propose: 'Proposition envoyée : la Maison la présente au voyageur.', decline: 'Demande close. Merci pour votre réponse.', booked: 'Réservation confirmée. Merci !' }[op]; render(); window.scrollTo(0, 0); return; }
+      o.rq.err = j.errors || {}; o.rq.msg = j.message || 'Envoi impossible.'; render();
+    }).catch(function () { S.busy = false; o.rq.msg = 'Connexion interrompue.'; render(); });
+  }
+  function rqSection() {
+    var R = (S.of && S.of.reqs) || [];
+    if (!R.length) return '';
+    var act = R.filter(function (x) { return /sent|proposed|accepted/.test(x.status); }), done = R.filter(function (x) { return !/sent|proposed|accepted/.test(x.status); });
+    return '<span class="es-k8" style="margin:8px 0 0">Demandes de voyage · ' + act.length + ' en cours</span><div class="es-grid">' + act.concat(done.slice(0, 6)).map(rqCard).join('') + '</div><span class="es-k8" style="margin:8px 0 0">Vos offres</span>';
   }
   function secOffers() {
     var o = ofReady(), h = '<div class="es-pg"><button type="button" class="es-back" data-sec="home">‹ Accueil</button><h1>Mes offres</h1>';
@@ -2769,8 +2819,9 @@
     h += '<div class="es-row"><span class="es-note">Vos séjours, week-ends et expériences, présentés par la Maison à ses voyageurs, avec un tarif réservé à ses membres. La Maison relit chaque offre avant de la publier.</span><button type="button" class="es-btn" data-act="of-new">Proposer un voyage</button></div>';
     if (o.list === null) return h + '<p class="es-note">Chargement…</p></div>';
     if (o.msg) h += '<p class="es-err" role="alert">' + esc(o.msg) + '</p>';
-    if (!o.list.length) return h + '<div class="es-card es-empty"><span class="es-serif">Aucune offre pour le moment</span><p>Proposez un premier voyage : un titre, ce qui est inclus, vos deux tarifs et un avantage par niveau de membre.</p></div></div>';
+    if (!o.list.length) return h + rqSection() + '<div class="es-card es-empty"><span class="es-serif">Aucune offre pour le moment</span><p>Proposez un premier voyage : un titre, ce qui est inclus, vos deux tarifs et un avantage par niveau de membre.</p></div></div>';
     var D = (o.ref && o.ref.destinations) || {};
+    h += rqSection();
     h += '<div class="es-grid">' + o.list.map(function (x) {
       var canEdit = x.status !== 'review';
       return '<div class="es-card"><div class="es-row" style="justify-content:space-between">' + ofTag(x) + (x.requests ? '<span class="es-note" style="font-size:12px">' + x.requests + ' demande' + (x.requests > 1 ? 's' : '') + '</span>' : '') + '</div>' +
@@ -3233,6 +3284,8 @@
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'of-new') { S.of.edit = { advantages: {}, themes: [], photos: [] }; S.of.err = {}; S.of.msg = ''; S.of.ok = ''; render(); window.scrollTo(0, 0); return; }
     if (act === 'of-edit') { var ofx = (S.of.list || []).filter(function (x) { return x.id === t.dataset.id; })[0]; if (ofx) { S.of.edit = JSON.parse(JSON.stringify(ofx)); S.of.err = {}; S.of.msg = ''; S.of.ok = ''; render(); window.scrollTo(0, 0); } return; }
+    if (act === 'of-rq') { S.of.rq = t.dataset.id ? { id: t.dataset.id, mode: t.dataset.mode, err: {} } : null; S.of.ok = ''; render(); return; }
+    if (act === 'of-rqsend') { if (!S.busy && S.of.rq) rqSend(t.dataset.op); return; }
     if (act === 'of-delph') { ofKeep(); S.of.edit.photos.splice(+t.dataset.i, 1); render(); return; }
     if (act === 'of-cancel') { S.of.edit = null; S.of.err = {}; S.of.msg = ''; render(); return; }
     if (act === 'of-save' || act === 'of-submit') { if (!S.busy) ofSend(act === 'of-submit' ? 'submit' : 'save'); return; }

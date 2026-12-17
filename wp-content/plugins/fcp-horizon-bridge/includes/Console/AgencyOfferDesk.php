@@ -8,6 +8,7 @@ use FCP\Horizon\Data\PortalRepository;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Domain\AgencyOffers;
+use FCP\Horizon\Domain\AgencyRequests;
 use FCP\Horizon\Domain\Destinations;
 use FCP\Horizon\Support\Config;
 use FCP\Horizon\Support\Logger;
@@ -83,7 +84,7 @@ final class AgencyOfferDesk
         return $this->out([
             'ok' => true, 'switch' => $on, 'offers' => $offers, 'agencies' => $agencies, 'requests' => self::requests(),
             'levels' => AgencyOffers::LEVELS, 'themes' => AgencyOffers::THEMES, 'funders' => AgencyOffers::FUNDERS,
-            'destinations' => Destinations::FAMILIES, 'statuses' => AgencyOffers::STATUSES, 'trips' => AgencyOffers::TRIPS,
+            'destinations' => Destinations::FAMILIES, 'statuses' => AgencyOffers::STATUSES, 'trips' => AgencyOffers::TRIPS, 'reqStatuses' => AgencyRequests::STATUSES,
         ]);
     }
 
@@ -95,6 +96,26 @@ final class AgencyOfferDesk
         if ($action === 'switch') {
             AgencyOffers::setSwitch((bool) $r->get_param('on'));
             Logger::info('Offres partenaires : interrupteur général', ['on' => (bool) $r->get_param('on'), 'by' => $by]);
+            return $this->consoleList();
+        }
+        if ($action === 'req') {
+            $rq = self::reqGet((string) $r->get_param('rid'));
+            if ($rq === null) {
+                return $this->out(['ok' => false, 'message' => 'Demande introuvable.'], 404);
+            }
+            $op = (string) $r->get_param('op');
+            [$e, $rq] = AgencyRequests::house($rq, $op, (array) $r->get_params(), $by, $now);
+            if ($e !== []) {
+                return $this->out(['ok' => false, 'errors' => $e, 'message' => reset($e)], 422);
+            }
+            self::reqPut($rq);
+            if ($op === 'accept') {
+                $this->tellAgencyTeam($rq['org'], 'Proposition acceptée : ' . $rq['title'], "Le voyageur accepte votre proposition pour « " . $rq['title'] . " ».\n\n"
+                    . 'Ses coordonnées : ' . $rq['name'] . ' · ' . ($rq['email'] !== '' ? $rq['email'] : '—') . ' · ' . ($rq['phone'] !== '' ? $rq['phone'] : '—')
+                    . "\n\nContactez-le pour le contrat et le règlement du voyage, puis confirmez la réservation dans votre espace partenaire : " . home_url('/mon-espace/'));
+            } elseif ($op === 'lost') {
+                $this->tellAgencyTeam($rq['org'], 'Sans suite : ' . $rq['title'], "Le voyageur ne donne pas suite à votre proposition pour « " . $rq['title'] . " ». Merci pour votre réactivité.");
+            }
             return $this->consoleList();
         }
         $all = AgencyOffers::all();
@@ -167,7 +188,14 @@ final class AgencyOfferDesk
             $state = AgencyOffers::stateLabel($o, $on, $today);
             $mine[] = $o + ['state' => $state === 'Masquée (général)' ? 'Publiée' : $state];
         }
-        return $this->out(['ok' => true, 'offers' => $mine, 'levels' => AgencyOffers::LEVELS, 'themes' => AgencyOffers::THEMES,
+        $now = gmdate('c');
+        $reqs = [];
+        foreach (self::requests() as $rq) {
+            if ($rq['org'] === $m['org']) {
+                $reqs[] = AgencyRequests::agencyView($rq, $now);
+            }
+        }
+        return $this->out(['ok' => true, 'offers' => $mine, 'requests' => $reqs, 'levels' => AgencyOffers::LEVELS, 'themes' => AgencyOffers::THEMES,
             'funders' => ['agence' => 'Votre agence', 'a_convenir' => 'À convenir avec la Maison'], 'destinations' => Destinations::FAMILIES,
             'minPhotos' => AgencyOffers::MIN_PHOTOS, 'maxPhotos' => AgencyOffers::MAX_PHOTOS, 'maxThemes' => AgencyOffers::MAX_THEMES,
             'photoRules' => AgencyOffers::PHOTO_RULES, 'videoRules' => AgencyOffers::VIDEO_RULES, 'photoMaxMb' => AgencyOffers::PHOTO_MAX_MB]);
@@ -184,6 +212,23 @@ final class AgencyOfferDesk
         }
         $now = gmdate('c');
         $by = $m['agency'] . ' (agence)';
+        if ((string) $r->get_param('action') === 'req') {
+            $rq = self::reqGet((string) $r->get_param('rid'));
+            if ($rq === null || $rq['org'] !== $m['org']) {
+                return $this->out(['ok' => false, 'message' => 'Demande introuvable.'], 404);
+            }
+            $op = (string) $r->get_param('op');
+            [$e, $rq] = AgencyRequests::agency($rq, $op, (array) $r->get_params(), $by, $now);
+            if ($e !== []) {
+                return $this->out(['ok' => false, 'errors' => $e, 'message' => reset($e)], 422);
+            }
+            self::reqPut($rq);
+            $what = ['propose' => 'propose : ' . AgencyRequests::fmt((float) ($rq['proposal']['price'] ?? 0)) . ', valable jusqu’au ' . (string) ($rq['proposal']['until'] ?? '') . ".\n\n" . (string) ($rq['proposal']['message'] ?? '') . "\n\nPrésentez-la au voyageur (" . $rq['name'] . ' · ' . $rq['email'] . ' · ' . $rq['phone'] . "), puis notez sa réponse dans la Console.",
+                'decline' => 'ne peut pas donner suite : ' . $rq['reason'] . "\nPrévenez le voyageur (" . $rq['name'] . ' · ' . $rq['email'] . ' · ' . $rq['phone'] . ').',
+                'booked' => 'confirme la réservation : ' . AgencyRequests::fmt((float) ($rq['booked']['amount'] ?? 0)) . '. Commission due : ' . AgencyRequests::fmt((float) $rq['commission']['amount']) . '.'][$op] ?? '';
+            $this->tellHouse($m['agency'] . ' · ' . $rq['title'], $m['agency'] . ' ' . $what . "\nConsole : " . home_url('/console/'));
+            return $this->partnerList($r);
+        }
         $all = AgencyOffers::all();
         $id = (string) $r->get_param('id');
         $o = $id !== '' ? ($all[$id] ?? null) : null;
@@ -325,25 +370,76 @@ final class AgencyOfferDesk
         }
         $o['requests'] = (int) ($o['requests'] ?? 0) + 1;
         AgencyOffers::put($o);
-        $list = self::requests();
-        $list[] = ['id' => wp_generate_uuid4(), 'offer' => $o['id'], 'title' => $o['title'], 'agency' => $o['agency'], 'at' => gmdate('c'),
-            'request' => $req, 'name' => $name, 'email' => is_email($email) ? $email : '', 'phone' => $phone];
-        update_option(self::REQUESTS, array_slice($list, -500), false);
+        // Transmise aussitôt à l'agence, sans les coordonnées du voyageur (réponse attendue sous 24 h).
+        $rq = AgencyRequests::create(wp_generate_uuid4(), $o, $req, $name, is_email($email) ? $email : '', $phone, gmdate('c'));
+        self::reqPut($rq);
         $lines = AgencyOffers::requestLines($o, $req, false);
-        $this->tellHouse('Demande de voyage : ' . $o['title'], "Nouvelle demande via la Sélection de la Maison.\n\n" . implode("\n", $lines)
-            . "\n\nClient : " . $name . ' · ' . ($email !== '' ? $email : '—') . ' · ' . ($phone !== '' ? $phone : '—')
-            . "\nAgence : " . $o['agency'] . " (à lui transmettre sans les coordonnées, avec l'accord du client)."
-            . "\nConsole : " . home_url('/console/'));
+        $this->tellHouse('Demande de voyage : ' . $o['title'], "Nouvelle demande via la Sélection de la Maison, transmise à " . $o['agency'] . " (sans les coordonnées du voyageur).\n\n" . implode("\n", $lines)
+            . "\n\nVoyageur : " . $name . ' · ' . ($email !== '' ? $email : '—') . ' · ' . ($phone !== '' ? $phone : '—')
+            . "\nSuivi : Console › Partenaires › Offres des agences : " . home_url('/console/'));
+        $this->tellAgencyTeam($o['org'], 'Nouvelle demande de voyage : ' . $o['title'], "Un voyageur de la Maison s'intéresse à votre offre « " . $o['title'] . " ».\n\n"
+            . implode("\n", AgencyRequests::lines($req))
+            . "\n\nEnvoyez votre proposition sous 24 h depuis votre espace partenaire, rubrique Mes offres : " . home_url('/mon-espace/')
+            . "\nLes coordonnées du voyageur vous sont transmises dès qu'il accepte votre proposition.");
         return $this->out(['ok' => true, 'message' => 'Merci, votre demande est entre nos mains. La Maison revient vers vous personnellement.'], 200);
     }
 
     /* ---------- Utilitaires ---------- */
 
-    /** @return array<int,array<string,mixed>> */
+    /** Demandes, de la plus récente à la plus ancienne (celles d'avant le suivi, sans étape, sont ignorées). @return array<int,array<string,mixed>> */
     private static function requests(): array
     {
         $l = get_option(self::REQUESTS);
-        return is_array($l) ? array_values($l) : [];
+        $l = is_array($l) ? array_values(array_filter($l, static fn ($r): bool => is_array($r) && isset($r['status'], $r['id']))) : [];
+        usort($l, static fn (array $a, array $b): int => strcmp((string) $b['at'], (string) $a['at']));
+        return $l;
+    }
+
+    /** @param array<string,mixed> $r */
+    private static function reqPut(array $r): void
+    {
+        $l = get_option(self::REQUESTS);
+        $l = is_array($l) ? $l : [];
+        $by = [];
+        foreach ($l as $x) {
+            if (is_array($x) && isset($x['id'], $x['status'])) {
+                $by[(string) $x['id']] = $x;
+            }
+        }
+        $by[(string) $r['id']] = $r;
+        update_option(self::REQUESTS, array_slice(array_values($by), -500), false);
+    }
+
+    /** @return array<string,mixed>|null */
+    private static function reqGet(string $id): ?array
+    {
+        foreach (self::requests() as $r) {
+            if ($r['id'] === $id) {
+                return $r;
+            }
+        }
+        return null;
+    }
+
+    /** E-mail aux membres Direction et Réservations d'une agence. */
+    private function tellAgencyTeam(string $org, string $subject, string $txt): void
+    {
+        try {
+            $brevo = new BrevoClient($this->config);
+            if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '' || !preg_match('/^[0-9a-f-]{36}$/', $org)) {
+                return;
+            }
+            $db = new SupabaseClient($this->config);
+            $members = $db->select('account_members', ['organization_id' => 'eq.' . $org, 'status' => 'eq.active', 'role' => 'in.(partner_admin,partner_operator)', 'select' => 'contact:contacts(email)', 'limit' => '10']);
+            foreach ($members as $mm) {
+                $to = (string) ($mm['contact']['email'] ?? '');
+                if (is_email($to)) {
+                    $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), 'French Class Prestige', $to, $subject, '<p>' . nl2br(esc_html($txt)) . '</p>', $txt);
+                }
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Agence non prévenue', ['error' => $e->getMessage()]);
+        }
     }
 
     /** Membre actif d'une agence partenaire (Direction ou Réservations). @return array{contact:string,org:string,agency:string}|null */

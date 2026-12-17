@@ -2,6 +2,15 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.52] — Offres des agences : transmission des demandes
+
+Demande de Ludovic (18 décembre 2026) : la demande du voyageur arrive à l'agence comme un dossier.
+- `Domain\AgencyRequests` : étapes Transmise → Proposition de l'agence → Acceptée par le voyageur → Voyage réservé → Commission reçue (ou Sans suite, agence ou voyageur), journal par demande.
+- Transmission automatique dès la demande, sans les coordonnées du voyageur ; e-mail à l'agence (Direction et Réservations) et à la Maison ; réponse attendue sous 24 h (« en retard » au-delà).
+- Agence (Mes offres › Demandes de voyage) : faire ou modifier une proposition (message, prix total, validité), « Je ne peux pas donner suite » (motif), puis « Le voyage est réservé » (montant). Les coordonnées du voyageur n'apparaissent qu'après son accord. Accueil partenaire : « Demandes en cours » et « À traiter ».
+- Console (Offres des agences › Demandes de voyage) : proposition lisible, « Le voyageur accepte » (coordonnées transmises à l'agence), « Sans suite », commission calculée au pourcentage convenu sur l'offre (ou fixée à la main), « Commission reçue ».
+- Tests : `AgencyRequestsTest`.
+
 ## [plugin 0.66.51] — Offres des agences : destination libre, photos envoyées, vidéo
 
 Demande de Ludovic (18 décembre 2026).
