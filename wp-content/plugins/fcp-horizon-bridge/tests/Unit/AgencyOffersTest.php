@@ -14,7 +14,7 @@ final class AgencyOffersTest extends TestCase
     private static function input(): array
     {
         return [
-            'title' => 'Entre fleuve et forêt', 'destination' => 'guyane', 'period' => 'août à décembre', 'nights' => 7,
+            'title' => 'Entre fleuve et forêt', 'place' => 'Guyane, fleuve Maroni', 'destination' => 'guyane', 'period' => 'août à décembre', 'nights' => 7,
             'included' => 'Vols Paris – Cayenne, lodge sur le fleuve.', 'conditions' => 'Acompte de 30 %.',
             'price_public' => '4 900 €', 'price_member' => '4500', 'ends' => '2027-06-30',
             'themes' => ['amoureux', 'nature'],
@@ -55,7 +55,7 @@ final class AgencyOffersTest extends TestCase
     public function testSubmitNeedsEverything(): void
     {
         [$e] = AgencyOffers::clean(['title' => 'Brouillon', 'themes' => ['amoureux', 'nature', 'culture']], true);
-        foreach (['destination', 'period', 'nights', 'included', 'price_public', 'adv_gold', 'photos', 'ends', 'themes'] as $k) {
+        foreach (['place', 'period', 'nights', 'included', 'price_public', 'adv_gold', 'photos', 'ends', 'themes'] as $k) {
             self::assertArrayHasKey($k, $e, $k);
         }
         self::assertSame('Deux thèmes au maximum.', $e['themes']);
@@ -158,5 +158,31 @@ final class AgencyOffersTest extends TestCase
         [, $f] = AgencyOffers::clean(['title' => 'Nouveau titre'] + self::input(), false);
         self::assertSame('draft', AgencyOffers::update($o, $f, 'Agence', self::NOW, false)['status']);
         self::assertSame('published', AgencyOffers::update($o, $f, 'Ludovic', self::NOW, true)['status']);
+    }
+
+    public function testDestinationIsFreeAndThePageIsOptional(): void
+    {
+        $in = self::input();
+        $in['place'] = 'Bali, Indonésie';
+        $in['destination'] = '';
+        [$e, $d] = AgencyOffers::clean($in, true);
+        self::assertSame([], $e);
+        $o = AgencyOffers::create('o9', 'org-1', 'Agence', $d, 'Agence', self::NOW);
+        self::assertSame('Bali, Indonésie', AgencyOffers::publicCard($o)['place']);
+        self::assertStringContainsString('(Bali, Indonésie, 7 nuits)', AgencyOffers::requestLines($o, ['month' => '2027-03', 'adults' => 2, 'children' => 0, 'babies' => 0, 'ages' => [], 'trips' => [], 'message' => ''], true)[0]);
+    }
+
+    public function testVideoMustBeYoutubeOrVimeo(): void
+    {
+        $in = self::input();
+        $in['video'] = 'https://vimeo.com/123456';
+        [$e, $d] = AgencyOffers::clean($in, true);
+        self::assertSame([], $e);
+        self::assertSame('https://vimeo.com/123456', $d['video']);
+        $in['video'] = 'https://exemple.fr/film.mp4';
+        [$e] = AgencyOffers::clean($in, true);
+        self::assertArrayHasKey('video', $e);
+        self::assertTrue(AgencyOffers::videoOk('https://youtu.be/dQw4w9WgXcQ'));
+        self::assertTrue(AgencyOffers::videoOk('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
     }
 }

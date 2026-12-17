@@ -2,6 +2,15 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.51] — Offres des agences : destination libre, photos envoyées, vidéo
+
+Demande de Ludovic (18 décembre 2026).
+- Destination libre : l'agence écrit la destination (« Bali, Indonésie », « Toscane »…). Le gérant rattache s'il le souhaite l'offre à une page destination de la Maison (Console, « Page destination de la Maison » ; « Aucune » : Inspirations seulement). L'agence ne modifie pas ce rattachement.
+- Photos envoyées depuis le formulaire (`POST /portal/agency-offers/photo`, en-tête `X-FCP-Upload`) : JPG, PNG ou WebP, 10 Mo au plus, 1 200 px au moins sur le grand côté (1 600 px conseillés), 3 à 8 photos, la première en couverture ; HEIC refusé avec la marche à suivre ; réduites à 2 400 px et réenregistrées (métadonnées de l'appareil retirées), rangées dans la médiathèque.
+- Vidéo facultative : lien YouTube ou Vimeo.
+- Consignes de format affichées sous les photos et la vidéo.
+- Tests : `AgencyOffersTest` (destination libre, vidéo).
+
 ## [plugin 0.66.50] — Accueil de l'espace partenaire
 
 Maquette validée par Ludovic (17 décembre 2026) : un partenaire ne voyage pas, il confie ses clients à la Maison.

@@ -580,7 +580,8 @@
     var h = '<div class="fcpc-grid">';
     if (isNew) h += f('Agence partenaire', '<select id="ao-org"><option value="">Choisir…</option>' + r.agencies.filter(function (a) { return !a.trade || a.trade === 'agency'; }).map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '</select>', true);
     h += f('Titre du voyage', '<input id="ao-title" maxlength="90" value="' + v('title') + '" placeholder="Entre fleuve et forêt">', true) +
-      f('Destination', '<select id="ao-destination"><option value="">Choisir…</option>' + opt(r.destinations, o && o.destination) + '</select>') +
+      f('Destination (libre)', '<input id="ao-place" maxlength="80" value="' + esc(o ? (o.place || r.destinations[o.destination] || '') : '') + '" placeholder="Bali, Indonésie · Toscane · Guyane">') +
+      f('Page destination de la Maison', '<select id="ao-destination"><option value="">Aucune · Inspirations seulement</option>' + opt(r.destinations, o && o.destination) + '</select>') +
       f('Période', '<input id="ao-period" maxlength="60" value="' + v('period') + '" placeholder="août à décembre">') +
       f('Nuits', '<input id="ao-nights" type="number" min="1" max="60" value="' + v('nights') + '">') +
       f('Valable jusqu’au', '<input id="ao-ends" type="date" value="' + v('ends') + '">') +
@@ -592,13 +593,15 @@
       Object.keys(r.levels).map(function (l) { var a = A[l] || {}; return f(esc(r.levels[l]), '<input id="ao-adv-' + l + '" maxlength="120" value="' + esc(a.text || '') + '">') + f('Offert par', '<select id="ao-fund-' + l + '">' + opt(r.funders, a.funder || 'agence') + '</select>'); }).join('') + '</div>';
     h += '<div class="fcpc-sub" style="margin:10px 0 6px"><b>Thèmes</b> · deux au plus, pour les Inspirations</div><div>' +
       Object.keys(r.themes).map(function (k) { return '<label class="fcpc-ck" style="display:inline-flex;margin:0 14px 6px 0"><input type="checkbox" class="ao-th" value="' + esc(k) + '"' + (th.indexOf(k) >= 0 ? ' checked' : '') + '> ' + esc(r.themes[k]) + '</label>'; }).join('') + '</div>';
-    h += f('Photos (une adresse https par ligne, trois au moins : des voyageurs avant les lieux)', '<textarea id="ao-photos" rows="3">' + esc(ph) + '</textarea>', true);
+    h += (o && (o.photos || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">' + o.photos.map(function (u) { return '<img src="' + esc(u) + '" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:4px">'; }).join('') + '</div>' : '') +
+      f('Photos (une adresse https par ligne, trois au moins : des voyageurs avant les lieux)', '<textarea id="ao-photos" rows="3">' + esc(ph) + '</textarea>', true) +
+      f('Lien vidéo (YouTube ou Vimeo, facultatif)', '<input id="ao-video" value="' + esc((o && o.video) || '') + '" placeholder="https://youtu.be/…">', true);
     return h;
   }
   function aoRead(isNew) {
     var g = function (id) { var x = document.getElementById('ao-' + id); return x ? x.value : ''; }, adv = {};
     Object.keys(S.ao.levels).forEach(function (l) { adv[l] = { text: g('adv-' + l), funder: g('fund-' + l) }; });
-    var o = { title: g('title'), destination: g('destination'), period: g('period'), nights: g('nights'), ends: g('ends'), price_public: g('price_public'), price_member: g('price_member'),
+    var o = { title: g('title'), place: g('place'), video: g('video'), destination: g('destination'), period: g('period'), nights: g('nights'), ends: g('ends'), price_public: g('price_public'), price_member: g('price_member'),
       included: g('included'), conditions: g('conditions'), advantages: adv,
       themes: [].slice.call(document.querySelectorAll('.ao-th:checked')).map(function (x) { return x.value; }),
       photos: g('photos').split(/\s+/).filter(Boolean) };
@@ -619,7 +622,7 @@
       '<div class="fcpc-atbar"><button class="fcpc-btn" data-aoopen="">Annuler</button><button class="fcpc-btn gold" data-aosave="new">Enregistrer</button></div></div>';
     if (!L.length && open !== 'new') h += '<div class="fcpc-empty">Aucune offre pour l’instant. Les agences partenaires proposent leurs voyages depuis leur espace, rubrique Mes offres ; vous pouvez aussi en saisir une pour elles.</div>';
     else if (L.length) h += '<table class="fcpc-table"><thead><tr><th>Voyage</th><th>Tarifs</th><th>État</th><th>Demandes</th><th>Interrupteur</th><th></th></tr></thead><tbody>' + L.map(function (o) {
-      var row = '<tr><td><b>' + esc(o.title || 'Sans titre') + '</b><br><span class="fcpc-note" style="margin:0">' + esc(o.agency) + ' · ' + esc(r.destinations[o.destination] || '—') + (o.nights ? ' · ' + o.nights + ' nuits' : '') + '</span></td>' +
+      var row = '<tr><td><b>' + esc(o.title || 'Sans titre') + '</b><br><span class="fcpc-note" style="margin:0">' + esc(o.agency) + ' · ' + esc(o.place || r.destinations[o.destination] || '—') + (o.destination ? ' · page ' + esc(r.destinations[o.destination]) : '') + (o.nights ? ' · ' + o.nights + ' nuits' : '') + '</span></td>' +
         '<td>' + aoEur(o.price_public) + '<br><span class="fcpc-note" style="margin:0">membre ' + aoEur(o.price_member) + '</span></td><td>' + aoStateTag(o) + '</td><td>' + (o.requests || 0) + '</td>' +
         '<td>' + (o.status === 'published' ? aoSwitch(!!o.enabled, 'data-aotog="' + esc(o.id) + '" data-on="' + (o.enabled ? '0' : '1') + '"') : '<span class="fcpc-note" style="margin:0">après publication</span>') + '</td>' +
         '<td><button class="fcpc-btn sm' + (o.status === 'review' ? ' gold' : '') + '" data-aoopen="' + esc(o.id) + '">' + (open === o.id ? 'Fermer' : o.status === 'review' ? 'Relire' : 'Ouvrir') + '</button></td></tr>';

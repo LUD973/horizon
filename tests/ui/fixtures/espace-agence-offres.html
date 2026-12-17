@@ -1,11 +1,13 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0"><div id="fcp-espace"></div>
 <script>
 var REF={levels:{silver:'Silver',gold:'Gold',signature:'Signature'},themes:{amoureux:'En amoureux',famille:'En famille',nature:'Nature',culture:'Culture',bien_etre:'Bien-être',weekend:'Week-ends en France'},
- destinations:{france:'Paris et France',europe:'Europe',bresil:'Brésil',guyane:'Guyane',antilles:'Antilles'},minPhotos:3,maxThemes:2};
+ destinations:{france:'Paris et France',europe:'Europe',bresil:'Brésil',guyane:'Guyane',antilles:'Antilles'},minPhotos:3,maxPhotos:8,maxThemes:2,photoMaxMb:10,
+ photoRules:'Photos : JPG, PNG ou WebP · 10 Mo au plus chacune · 1 600 px de large conseillés (1 200 px au minimum), au format paysage · 3 à 8 photos, des voyageurs avant les lieux. Photos d’iPhone (HEIC) : Réglages › Appareil photo › Formats › « Le plus compatible », ou envoyez-les en JPG.',
+ videoRules:'Vidéo (facultative) : un lien YouTube ou Vimeo, public ou non répertorié, 2 minutes au plus.'};
 var OFFERS=[
  {id:'o1',title:'Entre fleuve et forêt',destination:'guyane',period:'août à décembre',nights:7,price_public:4900,price_member:4500,status:'published',state:'Publiée',requests:2,commission:'10 %',themes:['nature','amoureux'],photos:['https://exemple.fr/a.jpg','https://exemple.fr/b.jpg','https://exemple.fr/c.jpg'],
   included:'Vols Paris – Cayenne, lodge sur le fleuve, pirogue et guide.',conditions:'Acompte de 30 %.',ends:'2027-06-30',advantages:{silver:{text:'Dîner d’accueil',funder:'agence'},gold:{text:'Suite vue sur le fleuve',funder:'agence'},signature:{text:'Transferts avec chauffeur',funder:'maison'}}},
- {id:'o2',title:'Rio, la ville et la mer',destination:'bresil',period:'toute l’année',nights:6,price_public:3800,price_member:3450,status:'changes',state:'Modification demandée',message:'Pouvez-vous ajouter une photo avec des voyageurs, et préciser les vols ?',themes:['culture'],photos:[],advantages:{}},
+ {id:'o2',title:'Rio, la ville et la mer',place:'Rio de Janeiro, Brésil',destination:'bresil',period:'toute l’année',nights:6,price_public:3800,price_member:3450,status:'changes',state:'Modification demandée',message:'Pouvez-vous ajouter une photo avec des voyageurs, et préciser les vols ?',themes:['culture'],photos:[],advantages:{}},
  {id:'o3',title:'Week-end en Loire',destination:'france',nights:2,price_public:690,price_member:620,status:'review',state:'En relecture',themes:['weekend'],photos:[],advantages:{}}];
 var R={me:{ok:true,features:{book:true},contact:{first_name:'Claire',last_name:'Martin',email:'claire@agence-amazonie.fr',has_phone:true,phone:'+33612345678'},
  accounts:[{id:'org1',kind:'partner',name:'Agence Amazonie',role:'partner_admin',trade:'agency'}],catalog:{},company_options:{},lang:'fr',live:null},

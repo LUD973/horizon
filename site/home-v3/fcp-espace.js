@@ -471,6 +471,12 @@
     '#fcp-espace .es-phr .w small{font-size:12.5px;color:rgba(11,31,58,.65);overflow:hidden;text-overflow:ellipsis}',
     '#fcp-espace .es-phs{font-size:11px;padding:4px 10px;border-radius:12px;white-space:nowrap;background:#f2ede2;color:var(--navy)}',
     '#fcp-espace .es-phs.ok{background:#e2efe7;color:#2f6b4f}#fcp-espace .es-phs.p{background:#efe3c8;color:#7A5C2B}',
+    '#fcp-espace .es-ofph{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}',
+    '#fcp-espace .es-ofph>span{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#eee}',
+    '#fcp-espace .es-ofph img{width:100%;height:100%;object-fit:cover;display:block}',
+    '#fcp-espace .es-ofph button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:13px;border:0;background:rgba(11,31,58,.75);color:#fff;font-size:12px;cursor:pointer}',
+    '#fcp-espace .es-ofph b{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;background:rgba(11,31,58,.7);color:#E2C88A;font-weight:400;font-size:10px;letter-spacing:.14em;text-transform:uppercase}',
+    '#fcp-espace .es-ofadd{aspect-ratio:4/3;border:1px dashed var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:13px;color:var(--gold-t);cursor:pointer;background:#fff}',
     '@media (max-width:520px){#fcp-espace .es-phr .es-phs{display:none}#fcp-espace .es-phr .d{width:92px;font-size:17px}}',
   ].join('\n');
 
@@ -2693,7 +2699,7 @@
       (f.status === 'published' ? '<p class="es-note">Cette offre est publiée. Si vous la modifiez, elle repasse en relecture et n’est plus présentée tant que la Maison ne l’a pas relue.</p>' : '') +
       '<div class="es-form">' +
       '<label class="full">Titre du voyage<input name="title" maxlength="90" value="' + esc(f.title) + '" placeholder="Ex. Entre fleuve et forêt">' + err('title') + '</label>' +
-      '<label>Destination<select name="destination"><option value="">Choisir…</option>' + opts(R.destinations, f.destination) + '</select>' + err('destination') + '</label>' +
+      '<label>Destination<input name="place" maxlength="80" value="' + esc(f.place || (R.destinations || {})[f.destination] || '') + '" placeholder="Ex. Bali, Indonésie · Toscane · Guyane">' + err('place') + '</label>' +
       '<label>Période<input name="period" maxlength="60" value="' + esc(f.period) + '" placeholder="Ex. août à décembre">' + err('period') + '</label>' +
       '<label>Nombre de nuits<input type="number" name="nights" min="1" max="60" inputmode="numeric" value="' + esc(f.nights || '') + '">' + err('nights') + '</label>' +
       '<label>Offre valable jusqu’au<input type="date" name="ends" min="' + min + '" value="' + esc(f.ends) + '">' + err('ends') + '</label>' +
@@ -2706,8 +2712,13 @@
       Object.keys(R.levels || {}).map(function (l) { var a = A[l] || {}; return '<label>' + esc(R.levels[l]) + '<input name="adv_' + l + '" maxlength="120" value="' + esc(a.text) + '">' + err('adv_' + l) + '</label><label>Offert par<select name="fund_' + l + '">' + opts(OF_FUND, a.funder === 'maison' ? 'a_convenir' : (a.funder || 'agence')) + '</select></label>'; }).join('') + '</div>' +
       '<span class="es-k" style="margin-top:6px">Thèmes · deux au plus</span><div class="es-chips" style="flex-wrap:wrap">' +
       Object.keys(R.themes || {}).map(function (k) { return '<label class="es-check" style="margin:0 14px 6px 0"><input type="checkbox" name="theme" value="' + esc(k) + '"' + (th.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + esc(R.themes[k]) + '</span></label>'; }).join('') + '</div>' + err('themes') +
-      '<div class="es-form"><label class="full">Photos · une adresse par ligne, ' + (R.minPhotos || 3) + ' au moins<textarea name="photos" placeholder="https://…">' + esc((f.photos || []).join('\n')) + '</textarea>' + err('photos') +
-      '<span class="es-note" style="font-size:12px;letter-spacing:0;text-transform:none">Des voyageurs avant les lieux. Vous pouvez aussi envoyer vos photos à la Maison, qui les ajoute pour vous.</span></label></div>' +
+      '<span class="es-k" style="margin-top:6px">Photos · ' + (f.photos || []).length + ' sur ' + (R.maxPhotos || 8) + '</span>' +
+      '<div class="es-ofph">' + (f.photos || []).map(function (u, i) { return '<span><img src="' + esc(u) + '" alt="Photo ' + (i + 1) + ' de l’offre" loading="lazy"><button type="button" data-act="of-delph" data-i="' + i + '" aria-label="Retirer la photo ' + (i + 1) + '">✕</button>' + (i === 0 ? '<b>Couverture</b>' : '') + '</span>'; }).join('') +
+      ((f.photos || []).length < (R.maxPhotos || 8) ? '<label class="es-ofadd">' + (o.up ? esc(o.up) : '+ Ajouter des photos') + '<input type="file" name="ofphoto" accept="image/jpeg,image/png,image/webp" multiple hidden' + (o.up ? ' disabled' : '') + '></label>' : '') + '</div>' + err('photos') +
+      (o.upErr ? '<p class="es-err" role="alert" style="margin:0">' + esc(o.upErr) + '</p>' : '') +
+      '<p class="es-note" style="font-size:12px;margin:0">' + esc(R.photoRules || '') + ' La première photo sert de couverture.</p>' +
+      '<div class="es-form"><label class="full">Lien vidéo (facultatif)<input name="video" inputmode="url" value="' + esc(f.video || '') + '" placeholder="https://youtu.be/… ou https://vimeo.com/…">' + err('video') +
+      '<span class="es-note" style="font-size:12px;letter-spacing:0;text-transform:none">' + esc(R.videoRules || '') + '</span></label></div>' +
       '<p class="es-note" style="font-size:12px">Le tarif membre est inférieur au tarif que vous pratiquez partout ailleurs pour ce voyage. Chaque offre est présentée avec la mention « Voyage proposé avec ' + esc(acc().name) + ', agence immatriculée Atout France ».</p>' +
       (o.msg ? '<p class="es-err" role="alert">' + esc(o.msg) + '</p>' : '') +
       '<div class="es-row" style="justify-content:flex-start;flex-wrap:wrap;gap:10px"><button type="button" class="es-btn" data-act="of-submit"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Soumettre à la Maison') + '</button>' +
@@ -2716,9 +2727,28 @@
   function ofRead() {
     var F = root.querySelector('[data-form="offer"]'), v = function (n) { var x = F && F.querySelector('[name="' + n + '"]'); return x ? x.value : ''; }, adv = {};
     Object.keys((S.of.ref || {}).levels || {}).forEach(function (l) { adv[l] = { text: v('adv_' + l), funder: v('fund_' + l) }; });
-    return { title: v('title'), destination: v('destination'), period: v('period'), nights: v('nights'), ends: v('ends'), price_public: v('price_public'), price_member: v('price_member'),
-      included: v('included'), conditions: v('conditions'), advantages: adv, photos: v('photos').split(/\s+/).filter(Boolean),
+    return { title: v('title'), place: v('place'), video: v('video'), period: v('period'), nights: v('nights'), ends: v('ends'), price_public: v('price_public'), price_member: v('price_member'),
+      included: v('included'), conditions: v('conditions'), advantages: adv, photos: ((S.of.edit || {}).photos || []).slice(),
       themes: F ? [].slice.call(F.querySelectorAll('[name="theme"]:checked')).map(function (x) { return x.value; }) : [] };
+  }
+  function ofKeep() { if (S.of && S.of.edit && root.querySelector('[data-form="offer"]')) S.of.edit = Object.assign({}, S.of.edit, ofRead()); }
+  function ofUpload(files) {
+    var o = S.of, R = o.ref || {}, max = R.maxPhotos || 8, list = [].slice.call(files || []), i = 0, errs = [];
+    ofKeep();
+    list = list.slice(0, Math.max(0, max - (o.edit.photos || []).length));
+    if (!list.length) return;
+    var next = function () {
+      if (i >= list.length) { o.up = ''; o.upErr = errs.join(' '); render(); return; }
+      var file = list[i++];
+      o.up = 'Envoi ' + i + ' sur ' + list.length + '…'; render();
+      if (file.size > (R.photoMaxMb || 10) * 1048576) { errs.push(file.name + ' : trop lourde (' + (R.photoMaxMb || 10) + ' Mo au plus).'); next(); return; }
+      var fd = new FormData(); fd.append('photo', file); fd.append('account', S.account);
+      fetch(API + 'agency-offers/photo', { method: 'POST', credentials: 'same-origin', headers: { 'X-FCP-Upload': '1' }, body: fd })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) { if (j && j.ok && j.url) { o.edit.photos = (o.edit.photos || []).concat([j.url]); } else { errs.push(file.name + ' : ' + ((j && j.message) || 'envoi impossible.')); } next(); })
+        .catch(function () { errs.push(file.name + ' : connexion interrompue.'); next(); });
+    };
+    o.upErr = ''; next();
   }
   function ofSend(action) {
     var o = S.of, body = { account: S.account, action: action, offer: ofRead() };
@@ -2744,7 +2774,7 @@
     h += '<div class="es-grid">' + o.list.map(function (x) {
       var canEdit = x.status !== 'review';
       return '<div class="es-card"><div class="es-row" style="justify-content:space-between">' + ofTag(x) + (x.requests ? '<span class="es-note" style="font-size:12px">' + x.requests + ' demande' + (x.requests > 1 ? 's' : '') + '</span>' : '') + '</div>' +
-        '<span class="es-serif">' + esc(x.title || 'Sans titre') + '</span><span class="es-note">' + esc([D[x.destination], x.nights ? x.nights + ' nuits' : '', x.period].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="es-serif">' + esc(x.title || 'Sans titre') + '</span><span class="es-note">' + esc([x.place || D[x.destination], x.nights ? x.nights + ' nuits' : '', x.period].filter(Boolean).join(' · ')) + '</span>' +
         '<span class="es-note">Public ' + ofEur(x.price_public) + ' · <b style="color:var(--gold-t)">Membre ' + ofEur(x.price_member) + '</b></span>' +
         (x.commission ? '<span class="es-note" style="font-size:12px">Commission convenue : ' + esc(x.commission) + '</span>' : '') +
         (x.status === 'changes' && x.message ? '<p class="es-note" style="border-left:2px solid var(--gold);padding-left:10px">' + esc(x.message) + '</p>' : '') +
@@ -3203,6 +3233,7 @@
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'of-new') { S.of.edit = { advantages: {}, themes: [], photos: [] }; S.of.err = {}; S.of.msg = ''; S.of.ok = ''; render(); window.scrollTo(0, 0); return; }
     if (act === 'of-edit') { var ofx = (S.of.list || []).filter(function (x) { return x.id === t.dataset.id; })[0]; if (ofx) { S.of.edit = JSON.parse(JSON.stringify(ofx)); S.of.err = {}; S.of.msg = ''; S.of.ok = ''; render(); window.scrollTo(0, 0); } return; }
+    if (act === 'of-delph') { ofKeep(); S.of.edit.photos.splice(+t.dataset.i, 1); render(); return; }
     if (act === 'of-cancel') { S.of.edit = null; S.of.err = {}; S.of.msg = ''; render(); return; }
     if (act === 'of-save' || act === 'of-submit') { if (!S.busy) ofSend(act === 'of-submit' ? 'submit' : 'save'); return; }
     if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }
@@ -3345,6 +3376,7 @@
       else if (g('data-tbage') !== null) { var v = e.target.value; S.tb.kids[+g('data-tbage')] = v === '' ? null : +v; S.tb.err.children = ''; render(); }
     });
     root.addEventListener('change', function (e) {
+      if (e.target.name === 'ofphoto' && S.of && S.of.edit) { ofUpload(e.target.files); return; }
       var n = e.target.name;
       if (S.bk && (n === 'origin' || n === 'destination')) { readBk(); geocode(n); setTimeout(function () { if (S.sugItems && S.sugItems[n] && S.sugItems[n].length && document.activeElement && document.activeElement.name !== n && !(document.activeElement.dataset && document.activeElement.dataset.pick)) { S.sugItems[n] = []; var bx = root.querySelector('[data-sug="' + n + '"]'); if (bx) bx.innerHTML = ''; } }, 250); }
       else if (S.bk && e.target.hasAttribute('data-kid')) { readBk(); render(); }

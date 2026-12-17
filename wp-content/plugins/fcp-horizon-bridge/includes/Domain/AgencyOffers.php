@@ -54,6 +54,12 @@ final class AgencyOffers
     public const MAX_THEMES = 2;
     public const MIN_PHOTOS = 3;
     public const MAX_PHOTOS = 8;
+    /** Formats acceptés pour les photos envoyées par l'agence (consigne affichée dans le formulaire). */
+    public const PHOTO_MIMES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    public const PHOTO_MAX_MB = 10;
+    public const PHOTO_MIN_PX = 1200;
+    public const PHOTO_RULES = 'Photos : JPG, PNG ou WebP · 10 Mo au plus chacune · 1 600 px de large conseillés (1 200 px au minimum), au format paysage · 3 à 8 photos, des voyageurs avant les lieux. Photos d’iPhone (HEIC) : Réglages › Appareil photo › Formats › « Le plus compatible », ou envoyez-les en JPG.';
+    public const VIDEO_RULES = 'Vidéo (facultative) : un lien YouTube ou Vimeo, public ou non répertorié, 2 minutes au plus.';
     private const MAX_LOG = 60;
 
     /* ---------- Stockage (WordPress) ---------- */
@@ -105,7 +111,10 @@ final class AgencyOffers
 
         $d = [
             'title'        => $txt('title', 90),
+            // Destination libre (l'agence vend partout) ; la page destination de la Maison est un rattachement facultatif.
+            'place'        => $txt('place', 80),
             'destination'  => (string) ($in['destination'] ?? ''),
+            'video'        => '',
             'period'       => $txt('period', 60),
             'nights'       => max(0, min(60, (int) ($in['nights'] ?? 0))),
             'included'     => $long('included', 900),
@@ -119,6 +128,14 @@ final class AgencyOffers
         ];
         if (!isset(Destinations::FAMILIES[$d['destination']])) {
             $d['destination'] = '';
+        }
+        $video = trim((string) ($in['video'] ?? ''));
+        if ($video !== '') {
+            if (self::videoOk($video)) {
+                $d['video'] = mb_substr($video, 0, 200);
+            } else {
+                $e['video'] = 'Indiquez un lien YouTube ou Vimeo (https://…).';
+            }
         }
         if ($d['ends'] !== '' && \DateTimeImmutable::createFromFormat('!Y-m-d', $d['ends']) === false) {
             $e['ends'] = 'Date de fin illisible.';
@@ -157,8 +174,8 @@ final class AgencyOffers
             if ($d['title'] === '') {
                 $e['title'] = 'Donnez un titre au voyage.';
             }
-            if ($d['destination'] === '') {
-                $e['destination'] = 'Choisissez la destination.';
+            if ($d['place'] === '') {
+                $e['place'] = 'Indiquez la destination (pays, région ou ville).';
             }
             if ($d['period'] === '') {
                 $e['period'] = 'Indiquez la période (ex. août à décembre).';
@@ -347,7 +364,8 @@ final class AgencyOffers
             'id'           => (string) $o['id'],
             'title'        => (string) $o['title'],
             'destination'  => (string) $o['destination'],
-            'place'        => Destinations::FAMILIES[$o['destination']] ?? '',
+            'place'        => (string) (($o['place'] ?? '') !== '' ? $o['place'] : (Destinations::FAMILIES[$o['destination']] ?? '')),
+            'video'        => (string) ($o['video'] ?? ''),
             'period'       => (string) $o['period'],
             'nights'       => (int) $o['nights'],
             'included'     => (string) $o['included'],
@@ -458,7 +476,7 @@ final class AgencyOffers
             $who .= ', ' . $r['babies'] . ' bébé' . ($r['babies'] > 1 ? 's' : '');
         }
         $lines = [
-            'Voyage : ' . $o['title'] . ' (' . (Destinations::FAMILIES[$o['destination']] ?? '') . ', ' . (int) $o['nights'] . ' nuits)',
+            'Voyage : ' . $o['title'] . ' (' . self::placeOf($o) . ', ' . (int) $o['nights'] . ' nuits)',
             'Départ souhaité : ' . ($months[$m] ?? $m) . ' ' . $y,
             'Voyageurs : ' . $who,
         ];
@@ -469,6 +487,19 @@ final class AgencyOffers
             $lines[] = 'Précisions : ' . $r['message'];
         }
         return $lines;
+    }
+
+    /** Destination lisible : texte libre de l'agence, sinon la famille de destinations. @param array<string,mixed> $o */
+    public static function placeOf(array $o): string
+    {
+        $p = trim((string) ($o['place'] ?? ''));
+        return $p !== '' ? $p : (Destinations::FAMILIES[(string) ($o['destination'] ?? '')] ?? '');
+    }
+
+    /** Lien vidéo accepté : YouTube ou Vimeo, en https. */
+    public static function videoOk(string $url): bool
+    {
+        return (bool) preg_match('#^https://(www\.|m\.)?(youtube\.com/(watch\?v=|shorts/|embed/)|youtu\.be/|vimeo\.com/|player\.vimeo\.com/video/)[A-Za-z0-9_\-/?=&.]+$#', $url);
     }
 
     /** @param array<string,mixed> $o @return array<string,mixed> */

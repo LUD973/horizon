@@ -51,6 +51,7 @@ final class AgencyOfferDesk
             register_rest_route(self::NS, '/console/agency-offers', ['methods' => 'POST', 'callback' => [$this, 'consoleAction'], 'permission_callback' => $mgr]);
             register_rest_route(self::NS, '/portal/agency-offers', ['methods' => 'GET', 'callback' => [$this, 'partnerList'], 'permission_callback' => $open]);
             register_rest_route(self::NS, '/portal/agency-offers', ['methods' => 'POST', 'callback' => [$this, 'partnerAction'], 'permission_callback' => $open]);
+            register_rest_route(self::NS, '/portal/agency-offers/photo', ['methods' => 'POST', 'callback' => [$this, 'partnerPhoto'], 'permission_callback' => $open]);
             register_rest_route(self::NS, '/offers', ['methods' => 'GET', 'callback' => [$this, 'publicList'], 'permission_callback' => $open]);
             register_rest_route(self::NS, '/offers/request', ['methods' => 'POST', 'callback' => [$this, 'publicRequest'], 'permission_callback' => $open]);
         });
@@ -168,7 +169,8 @@ final class AgencyOfferDesk
         }
         return $this->out(['ok' => true, 'offers' => $mine, 'levels' => AgencyOffers::LEVELS, 'themes' => AgencyOffers::THEMES,
             'funders' => ['agence' => 'Votre agence', 'a_convenir' => 'À convenir avec la Maison'], 'destinations' => Destinations::FAMILIES,
-            'minPhotos' => AgencyOffers::MIN_PHOTOS, 'maxThemes' => AgencyOffers::MAX_THEMES]);
+            'minPhotos' => AgencyOffers::MIN_PHOTOS, 'maxPhotos' => AgencyOffers::MAX_PHOTOS, 'maxThemes' => AgencyOffers::MAX_THEMES,
+            'photoRules' => AgencyOffers::PHOTO_RULES, 'videoRules' => AgencyOffers::VIDEO_RULES, 'photoMaxMb' => AgencyOffers::PHOTO_MAX_MB]);
     }
 
     public function partnerAction(WP_REST_Request $r): WP_REST_Response
@@ -200,6 +202,8 @@ final class AgencyOfferDesk
                 }
             }
         }
+        // La page destination de la Maison est choisie par le gérant : l'agence ne la modifie pas.
+        $in['destination'] = $o !== null ? (string) ($o['destination'] ?? '') : '';
         [$e, $fields] = AgencyOffers::clean($in, false);
         if ($e !== []) {
             return $this->out(['ok' => false, 'errors' => $e, 'message' => reset($e)], 422);
@@ -222,6 +226,64 @@ final class AgencyOfferDesk
             AgencyOffers::put($o);
         }
         return $this->partnerList($r);
+    }
+
+    /**
+     * Photo d'une offre envoyée par l'agence (JPG, PNG ou WebP, 10 Mo, 1 200 px au moins). Réduite à 2 400 px et
+     * réenregistrée (métadonnées de l'appareil, dont la position, retirées par le réencodage). Rangée dans la
+     * médiathèque. En-tête X-FCP-Upload obligatoire : un formulaire d'un autre site ne peut pas l'envoyer.
+     */
+    public function partnerPhoto(WP_REST_Request $r): WP_REST_Response
+    {
+        if ($r->get_header('x_fcp_upload') !== '1') {
+            return $this->out(['ok' => false, 'message' => 'Envoi refusé.'], 400);
+        }
+        $m = $this->partnerMember((string) $r->get_param('account'));
+        if ($m === null) {
+            return $this->out(['ok' => false, 'message' => 'Connectez-vous à votre espace partenaire.'], 401);
+        }
+        if (!(new RateLimiter(40))->allow('agency_photo_' . $m['contact'])) {
+            return $this->out(['ok' => false, 'message' => 'Trop de photos d’un coup. Réessayez dans une minute.'], 429);
+        }
+        $f = $r->get_file_params()['photo'] ?? null;
+        if (!is_array($f) || (int) ($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $f['tmp_name'])) {
+            $big = is_array($f) && in_array((int) ($f['error'] ?? 0), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+            return $this->out(['ok' => false, 'message' => $big ? 'Photo trop lourde : ' . AgencyOffers::PHOTO_MAX_MB . ' Mo au plus.' : 'La photo n’a pas pu être reçue.'], 422);
+        }
+        if ((int) $f['size'] > AgencyOffers::PHOTO_MAX_MB * 1048576) {
+            return $this->out(['ok' => false, 'message' => 'Photo trop lourde : ' . AgencyOffers::PHOTO_MAX_MB . ' Mo au plus.'], 422);
+        }
+        $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file((string) $f['tmp_name']);
+        if (!isset(AgencyOffers::PHOTO_MIMES[$mime])) {
+            return $this->out(['ok' => false, 'message' => in_array($mime, ['image/heic', 'image/heif'], true)
+                ? 'Format HEIC (iPhone) non accepté : envoyez la photo en JPG.' : 'Format non accepté : JPG, PNG ou WebP.'], 422);
+        }
+        $size = @getimagesize((string) $f['tmp_name']);
+        if (!is_array($size) || max((int) $size[0], (int) $size[1]) < AgencyOffers::PHOTO_MIN_PX) {
+            return $this->out(['ok' => false, 'message' => 'Photo trop petite : ' . AgencyOffers::PHOTO_MIN_PX . ' px au moins sur le grand côté (1 600 px conseillés).'], 422);
+        }
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        $ext = AgencyOffers::PHOTO_MIMES[$mime];
+        $f['name'] = 'offre-' . sanitize_title($m['agency']) . '-' . wp_generate_password(8, false) . '.' . $ext;
+        $up = wp_handle_upload($f, ['test_form' => false, 'mimes' => [$ext === 'jpg' ? 'jpg|jpeg' : $ext => $mime]]);
+        if (!is_array($up) || isset($up['error'])) {
+            Logger::error('Photo d’offre refusée', ['error' => is_array($up) ? (string) ($up['error'] ?? '') : '']);
+            return $this->out(['ok' => false, 'message' => 'La photo n’a pas pu être enregistrée.'], 500);
+        }
+        $ed = wp_get_image_editor($up['file']);
+        if (!is_wp_error($ed)) {
+            $dim = $ed->get_size();
+            if (max((int) $dim['width'], (int) $dim['height']) > 2400) {
+                $ed->resize(2400, 2400, false);
+            }
+            $ed->set_quality(85);
+            $ed->save($up['file']);
+        }
+        $att = wp_insert_attachment(['post_mime_type' => $mime, 'post_title' => 'Offre · ' . $m['agency'], 'post_status' => 'inherit'], $up['file']);
+        if (is_int($att) && $att > 0) {
+            update_post_meta($att, '_fcp_agency_offer_org', $m['org']);
+        }
+        return $this->out(['ok' => true, 'url' => set_url_scheme((string) $up['url'], 'https')], 200);
     }
 
     /* ---------- Public : site et application ---------- */
