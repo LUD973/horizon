@@ -59,6 +59,7 @@ final class QuoteDesk
             'follow'   => Quotes::followUp($q, gmdate('c')),
             'method'   => (string) ($q['accepted']['method'] ?? ''),
             'until'    => (string) ($q['issued']['until'] ?? ''),
+            'balance'  => Quotes::balanceOpen($q) && !empty($q['paid']) ? ['amount' => Quotes::balanceAmount($q), 'due' => Quotes::balanceDue($q)] : null,
             'created'  => (string) ($q['created_at'] ?? ''),
         ];
     }
@@ -80,6 +81,7 @@ final class QuoteDesk
             'groupRows' => \FCP\Horizon\Domain\QuoteCatalog::GROUP_ROWS,
             'maxDisc'  => current_user_can(Roles::MANAGE) ? 90 : 10,
             'canManage' => current_user_can(Roles::MANAGE),
+            'payRule'  => ['from' => Quotes::DEPOSIT_FROM, 'pct' => Quotes::DEPOSIT_PCT, 'within' => Quotes::FULL_WITHIN_DAYS, 'today' => wp_date('Y-m-d')],
         ]);
     }
 
@@ -115,7 +117,18 @@ final class QuoteDesk
             'quote'   => $q,
             'summary' => self::present($q),
             'totals'  => Quotes::totalsOf($q),
-            'due'     => Quotes::dueNow($q),
+            'due'     => Quotes::dueNow($q, wp_date('Y-m-d')),
+            'suggest' => ['mode' => Quotes::suggestedMode($q, wp_date('Y-m-d')), 'from' => Quotes::DEPOSIT_FROM, 'pct' => Quotes::DEPOSIT_PCT, 'within' => Quotes::FULL_WITHIN_DAYS],
+            'balance' => !empty($q['paid']) && (Quotes::balanceOpen($q) || !empty($q['balance']['paid'])) ? [
+                'amount' => Quotes::balanceAmount($q),
+                'due'    => Quotes::balanceDue($q),
+                'paid'   => $q['balance']['paid'] ?? null,
+                'sent'   => $q['balance']['sent'] ?? [],
+                'link'   => (string) ($q['balance']['link'] ?? ''),
+                'ref'    => Quotes::balanceRef($q),
+                'transfer_at' => (string) ($q['balance']['transfer_at'] ?? ''),
+                'message' => Quotes::balanceOpen($q) ? QuoteService::balanceMessage($q) : null,
+            ] : null,
             'missing' => Quotes::missing($q),
             'link'    => QuoteService::link($q),
             'pdf'     => add_query_arg('pdf', '1', QuoteService::link($q)),
@@ -181,7 +194,7 @@ final class QuoteDesk
                 $extra = ['wa' => $res['wa'], 'text' => $res['text'], 'mailed' => $res['mailed'], 'url' => $res['url']];
                 break;
             case 'version':
-                if (in_array($st, ['accepted', 'paid'], true)) {
+                if (in_array($st, ['accepted', 'paid', 'deposit', 'late'], true)) {
                     return $this->out(['ok' => false, 'message' => 'Proposition acceptée : elle ne se modifie plus.'], 409);
                 }
                 $q = Quotes::log(Quotes::newVersion($q, gmdate('c')), 'Nouvelle version préparée', $by, gmdate('c'));
@@ -195,7 +208,7 @@ final class QuoteDesk
                 $q = Quotes::put($copy, wp_date('Y'));
                 break;
             case 'refuse':
-                if (in_array($st, ['accepted', 'paid'], true)) {
+                if (in_array($st, ['accepted', 'paid', 'deposit', 'late'], true)) {
                     return $this->out(['ok' => false, 'message' => 'Proposition déjà acceptée.'], 409);
                 }
                 $why = trim(mb_substr(sanitize_text_field((string) $r->get_param('reason')), 0, 200));
@@ -233,10 +246,48 @@ final class QuoteDesk
                 if (!current_user_can(Roles::MANAGE)) {
                     return $this->out(['ok' => false, 'message' => 'Réservé au gérant.'], 403);
                 }
-                if (in_array($st, ['paid', 'draft', 'refused'], true) || Quotes::missing($q) !== []) {
+                if (in_array($st, ['paid', 'deposit', 'late', 'draft', 'refused'], true) || Quotes::missing($q) !== []) {
                     return $this->out(['ok' => false, 'message' => 'Envoyez d’abord la proposition au client.'], 409);
                 }
                 $q = $svc->paid((string) $q['num'], 'console', 0, $by);
+                break;
+            case 'balance_received':
+                if (!current_user_can(Roles::MANAGE) && !current_user_can(Roles::VALIDATE)) {
+                    return $this->out(['ok' => false, 'message' => 'Réservé au gérant.'], 403);
+                }
+                if (!in_array($st, ['deposit', 'late'], true)) {
+                    return $this->out(['ok' => false, 'message' => 'Aucun solde n’est attendu pour cette proposition.'], 409);
+                }
+                $cents = Quotes::cents($r->get_param('amount')) ?? Quotes::balanceAmount($q);
+                if ($cents < 100) {
+                    return $this->out(['ok' => false, 'message' => 'Indiquez le montant reçu.'], 422);
+                }
+                $via = in_array((string) $r->get_param('via'), ['transfer', 'revolut', 'other'], true) ? (string) $r->get_param('via') : 'transfer';
+                try {
+                    $q = $svc->balanceReceived($q, $cents, $via, $by);
+                } catch (\Throwable $e) {
+                    return $this->out(['ok' => false, 'message' => 'Enregistrement impossible pour le moment : réessayez.'], 502);
+                }
+                break;
+            case 'balance_link':
+                if (!in_array($st, ['deposit', 'late'], true)) {
+                    return $this->out(['ok' => false, 'message' => 'Aucun solde n’est attendu pour cette proposition.'], 409);
+                }
+                $url = trim((string) $r->get_param('url'));
+                if ($url !== '' && (!preg_match('#^https://[^\s]+$#i', $url) || wp_http_validate_url($url) === false)) {
+                    return $this->out(['ok' => false, 'message' => 'Collez un lien de paiement complet, qui commence par https://'], 422);
+                }
+                $q['balance'] = (is_array($q['balance'] ?? null) ? $q['balance'] : []);
+                $q['balance']['link'] = esc_url_raw($url);
+                $q = Quotes::put(Quotes::log($q, $url !== '' ? 'Lien de paiement externe enregistré pour le solde' : 'Lien de paiement externe retiré (retour à Stripe)', $by, gmdate('c')), wp_date('Y'));
+                break;
+            case 'balance_remind':
+                if (!in_array($st, ['deposit', 'late'], true)) {
+                    return $this->out(['ok' => false, 'message' => 'Aucun solde n’est attendu pour cette proposition.'], 409);
+                }
+                $q = $svc->remind($q, 'manual', $by);
+                $msg = QuoteService::balanceMessage($q);
+                $extra = ['wa' => $msg['wa'], 'text' => $msg['text'], 'mailed' => ($q['client']['email'] ?? '') !== '', 'url' => QuoteService::link($q)];
                 break;
             default:
                 return $this->out(['ok' => false, 'message' => 'Action inconnue.'], 400);

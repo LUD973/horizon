@@ -24,9 +24,25 @@ final class QuoteService
 {
     public const PATH = '/proposition';
     public const SETTINGS = 'fcp_quote_settings';
+    public const CRON = 'fcp_horizon_quote_balance';
 
     public function __construct(private Config $config)
     {
+    }
+
+    /** Rappels du solde : chaque matin à 9 h (heure de Paris). */
+    public function register(): void
+    {
+        add_action(self::CRON, [$this, 'runReminders']);
+        add_action('init', static function (): void {
+            if (!wp_next_scheduled(self::CRON)) {
+                $at = new \DateTimeImmutable('today 09:00', wp_timezone());
+                if ($at->getTimestamp() < time()) {
+                    $at = $at->modify('+1 day');
+                }
+                wp_schedule_event($at->getTimestamp(), 'daily', self::CRON);
+            }
+        });
     }
 
     /** Coordonnées bancaires et réglages des devis (onglet Devis › Réglages). @return array<string,mixed> */
@@ -105,6 +121,8 @@ final class QuoteService
     public function send(array $q, string $by, bool $mail): array
     {
         $today = self::today();
+        // Règle de la Maison (acompte au-delà de 500 €), sauf choix fait à la main dans l'éditeur.
+        $q = Quotes::applyPayRule($q, $today);
         $q['issued'] = ['date' => $today, 'until' => Quotes::validUntil($today, (int) ($q['validity'] ?? Quotes::VALIDITY_DAYS))];
         $q['sent_at'] = self::now();
         unset($q['opened_at'], $q['opens'], $q['adjust'], $q['refused']);
@@ -119,6 +137,7 @@ final class QuoteService
             $mailed = $this->mailClient($c['email'], 'Votre proposition · ' . Quotes::heading($q), $hello, [
                 $msg,
                 'Montant : ' . Quotes::eur(Quotes::totalsOf($q)['ttc']) . ' TTC · valable jusqu’au ' . Quotes::longDate($q['issued']['until']) . '.',
+                ...(($q['pay']['mode'] ?? '') === 'deposit' ? ['Acompte de ' . (int) $q['pay']['pct'] . ' % à l’acceptation (' . Quotes::eur(Quotes::dueNow($q)) . '), solde avant le ' . Quotes::longDate(Quotes::balanceDue($q)) . '.'] : []),
             ], 'Voir ma proposition', $url);
         }
         Quotes::put($q, gmdate('Y'));
@@ -184,7 +203,7 @@ final class QuoteService
             Logger::error('Devis : compte client non créé', ['num' => $q['num'], 'error' => $e->getMessage()]);
             return ['ok' => false, 'message' => 'Votre acceptation n’a pas pu être enregistrée. Réessayez dans un instant ou écrivez-nous sur WhatsApp.'];
         }
-        $due = Quotes::dueNow($q);
+        $due = Quotes::dueNow($q, self::today());
         $q['contact_id'] = (string) $cid;
         $q['client']['first'] = $who['first'];
         $q['client']['last'] = $who['last'];
@@ -194,14 +213,16 @@ final class QuoteService
         $q = Quotes::log($q, 'Acceptée par le client · ' . ($method === 'card' ? 'règlement par carte' : 'règlement par virement'), 'client', self::now());
         Quotes::put($q, gmdate('Y'));
         $total = Quotes::eur($due);
+        $isDeposit = $due < Quotes::totalsOf($q)['ttc'];
         if ($method === 'transfer') {
             $b = self::settings();
             $this->toMaison('Proposition acceptée · virement attendu · ' . $q['num'], Quotes::addressee($q['client']) . ' a accepté la proposition ' . $q['num'] . ' et réglera ' . $total . ' par virement (référence ' . $q['num'] . ").\n\nÀ réception des fonds : Console › Devis › « Virement reçu ». Les réservations sont alors créées dans le planning.");
             $this->mailClient($email, 'Votre proposition est acceptée', 'Bonjour ' . Quotes::addressee($q['client']) . ',', [
                 'Merci pour votre confiance. Votre proposition ' . $q['num'] . ' est acceptée.',
-                'Pour confirmer votre réservation, merci de régler ' . $total . ' par virement :',
+                'Pour confirmer votre réservation, merci de régler ' . ($isDeposit ? 'l’acompte de ' . $total : $total) . ' par virement :',
                 'Titulaire : ' . $b['holder'] . ($b['iban'] !== '' ? ' · IBAN : ' . $b['iban'] : '') . ($b['bic'] !== '' ? ' · BIC : ' . $b['bic'] : '') . ' · Référence : ' . $q['num'],
                 'Votre réservation est confirmée dès réception des fonds ; nous vous écrivons à ce moment-là.',
+                ...($isDeposit ? ['Le solde de ' . Quotes::eur(Quotes::totalsOf($q)['ttc'] - $due) . ' sera à régler avant le ' . Quotes::longDate(Quotes::balanceDue($q)) . ' ; nous vous enverrons un rappel.'] : []),
             ], 'Voir ma proposition', self::link($q));
             return ['ok' => true, 'transfer' => ['holder' => $b['holder'], 'iban' => $b['iban'], 'bic' => $b['bic'], 'bank' => $b['bank'], 'ref' => (string) $q['num']], 'amount' => $due];
         }
@@ -216,34 +237,34 @@ final class QuoteService
     }
 
     /** Session Stripe Checkout pour le montant dû (la référence du paiement est le numéro du devis). @param array<string,mixed> $q */
-    private function checkout(array $q, int $cents, string $email): string
+    private function checkout(array $q, int $cents, string $email, string $suffix = ''): string
     {
         $stripe = new StripeClient($this->config);
         if (!$stripe->isConfigured()) {
             throw new \RuntimeException('stripe_off');
         }
         $payments = new PaymentRepository(new SupabaseClient($this->config));
-        $label = 'Votre proposition · ' . $q['num'];
+        $label = ($suffix !== '' ? 'Solde de votre séjour · ' : 'Votre proposition · ') . $q['num'];
         $id = $payments->create([
             'enquiry_id'       => null,
-            'public_reference' => (string) $q['num'],
+            'public_reference' => (string) $q['num'] . $suffix,
             'amount_cents'     => $cents,
             'currency'         => 'eur',
             'status'           => 'pending',
             'customer_email'   => $email,
             'description'      => $label,
-            'pricing'          => ['quote' => (string) $q['num'], 'version' => (int) $q['version'], 'first_name' => (string) $q['client']['first']],
+            'pricing'          => ['quote' => (string) $q['num'], 'version' => (int) $q['version'], 'first_name' => (string) $q['client']['first'], 'balance' => $suffix !== ''],
             'livemode'         => $stripe->isLive(),
         ]);
         $back = self::link($q);
         try {
             $session = $stripe->createCheckoutSession([
-                'reference'    => (string) $q['num'],
+                'reference'    => (string) $q['num'] . $suffix,
                 'email'        => $email,
                 'amount_cents' => $cents,
                 'name'         => $label,
                 'description'  => Quotes::heading($q) . ' · ' . count($q['lines']) . ' prestation' . (count($q['lines']) > 1 ? 's' : ''),
-                'success_url'  => $back . '&etat=ok',
+                'success_url'  => $back . ($suffix !== '' ? '&etat=solde' : '&etat=ok'),
                 'cancel_url'   => $back . '&etat=annule',
                 'ttl'          => 86000,
                 'idem'         => $id,
@@ -296,6 +317,10 @@ final class QuoteService
         $q['accepted'] ??= ['at' => self::now(), 'method' => $via, 'amount' => $cents, 'version' => (int) $q['version']];
         $q['paid'] = ['at' => self::now(), 'via' => $via, 'amount' => $cents, 'by' => $by];
         $q = Quotes::log($q, ['card' => 'Réglée par carte', 'transfer' => 'Virement reçu', 'console' => 'Confirmée par la Maison sans attendre le règlement'][$via] ?? 'Réglée', $by, self::now());
+        if (Quotes::balanceOpen($q)) {
+            $q['balance'] = ['amount' => Quotes::balanceAmount($q), 'due' => Quotes::balanceDue($q), 'sent' => []];
+            $q = Quotes::log($q, 'Acompte reçu · solde de ' . Quotes::eur($q['balance']['amount']) . ' attendu avant le ' . Quotes::longDate($q['balance']['due']), 'Console', self::now());
+        }
         Quotes::put($q, gmdate('Y'));
         try {
             $q['refs'] = $this->book($q);
@@ -312,13 +337,158 @@ final class QuoteService
         }
         $c = $q['client'];
         if (($c['email'] ?? '') !== '' && $via !== 'console') {
+            $bal = Quotes::balanceOpen($q);
             $this->mailClient((string) $c['email'], 'Votre séjour est confirmé', 'Bonjour ' . Quotes::addressee($c) . ',', [
-                'Merci, votre règlement de ' . Quotes::eur($cents) . ' est bien reçu. Vos prestations sont confirmées.',
+                'Merci, votre ' . ($bal ? 'acompte' : 'règlement') . ' de ' . Quotes::eur($cents) . ' est bien reçu. Vos prestations sont confirmées.',
+                ...($bal ? ['Le solde de ' . Quotes::eur(Quotes::balanceAmount($q)) . ' est à régler avant le ' . Quotes::longDate(Quotes::balanceDue($q)) . ', par carte ou par virement, depuis votre proposition. Nous vous enverrons un rappel quelques jours avant.'] : []),
                 'La veille de chaque trajet, vous recevez le prénom et la photo de votre chauffeur ; le jour J, vous suivez son arrivée en direct dans votre espace.',
             ], 'Ouvrir mon espace', home_url('/mon-espace/'));
         }
         $this->toMaison(($via === 'card' ? 'Paiement reçu · ' : 'Confirmée · ') . $num, 'Proposition ' . $num . ' (' . Quotes::addressee($c) . ') : ' . Quotes::eur($cents) . ' · ' . $via . '. Réservations : ' . implode(', ', $q['refs'] ?? []) . '.');
         return $q;
+    }
+
+    /* ---------- Solde (après l'acompte) ---------- */
+
+    /**
+     * Le client règle son solde depuis sa proposition : par carte (Stripe, ou le lien Revolut saisi par la Maison)
+     * ou par virement (coordonnées et référence « … SOLDE »).
+     * @param array<string,mixed> $q
+     * @return array{ok:bool,message?:string,redirect?:string,transfer?:array<string,string>,amount?:int}
+     */
+    public function payBalance(array $q, string $method): array
+    {
+        if (!Quotes::balanceOpen($q)) {
+            return ['ok' => false, 'message' => 'Votre séjour est déjà réglé. Merci.'];
+        }
+        $amount = Quotes::balanceAmount($q);
+        if ($method === 'transfer') {
+            $b = self::settings();
+            if (empty($q['balance']['transfer_at'])) {
+                $q['balance']['transfer_at'] = self::now();
+                $q = Quotes::log($q, 'Le client annonce un virement pour le solde', 'client', self::now());
+                Quotes::put($q, gmdate('Y'));
+                $this->toMaison('Solde par virement · ' . $q['num'], Quotes::addressee($q['client']) . ' réglera le solde de ' . Quotes::eur($amount) . ' par virement (référence ' . Quotes::balanceRef($q) . ").\n\nÀ réception : Console › Devis › « Solde reçu ».");
+            }
+            return ['ok' => true, 'transfer' => ['holder' => $b['holder'], 'iban' => $b['iban'], 'bic' => $b['bic'], 'bank' => $b['bank'], 'ref' => Quotes::balanceRef($q)], 'amount' => $amount];
+        }
+        $ext = (string) ($q['balance']['link'] ?? '');
+        if ($ext !== '') {
+            return ['ok' => true, 'redirect' => $ext, 'amount' => $amount];
+        }
+        $email = (string) ($q['client']['email'] ?? '');
+        try {
+            $url = $this->checkout($q, $amount, $email, Quotes::BALANCE_SUFFIX);
+        } catch (\Throwable $e) {
+            Logger::error('Devis : paiement du solde par carte indisponible', ['num' => $q['num'], 'error' => $e->getMessage()]);
+            return ['ok' => false, 'message' => 'Le paiement par carte est momentanément indisponible. Vous pouvez régler par virement, ou nous écrire sur WhatsApp.'];
+        }
+        return ['ok' => true, 'redirect' => $url, 'amount' => $amount];
+    }
+
+    /** Solde reçu hors Stripe (virement, Revolut, autre), enregistré par la Maison. @param array<string,mixed> $q @return array<string,mixed> */
+    public function balanceReceived(array $q, int $cents, string $via, string $by): array
+    {
+        (new PaymentRepository(new SupabaseClient($this->config)))->create([
+            'enquiry_id'       => null,
+            'public_reference' => (string) $q['num'] . Quotes::BALANCE_SUFFIX,
+            'provider'         => 'manual',
+            'amount_cents'     => $cents,
+            'currency'         => 'eur',
+            'status'           => 'paid',
+            'paid_at'          => self::now(),
+            'customer_email'   => ($q['client']['email'] ?? '') !== '' ? $q['client']['email'] : null,
+            'description'      => 'Solde reçu · ' . $q['num'],
+            'pricing'          => ['quote' => (string) $q['num'], 'console' => $by, 'method' => $via, 'balance' => true],
+            'livemode'         => true,
+            'status_note'      => $via === 'revolut' ? 'Revolut' : ($via === 'transfer' ? 'Virement' : 'Autre'),
+            'status_set_by'    => $by,
+            'status_set_at'    => self::now(),
+        ]);
+        return $this->balancePaid((string) $q['num'], $via, $cents, $by);
+    }
+
+    /** Solde réglé (webhook Stripe ou saisie de la Maison). Rejouable sans doublon. @return array<string,mixed> */
+    public function balancePaid(string $num, string $via, int $cents, string $by): array
+    {
+        $q = Quotes::byNumber($num);
+        if ($q === null) {
+            return [];
+        }
+        if (!empty($q['balance']['paid'])) {
+            return $q;
+        }
+        $q['balance'] = (is_array($q['balance'] ?? null) ? $q['balance'] : []) + ['amount' => Quotes::balanceAmount($q), 'due' => Quotes::balanceDue($q)];
+        $q['balance']['paid'] = ['at' => self::now(), 'via' => $via, 'amount' => $cents, 'by' => $by];
+        $q = Quotes::log($q, 'Solde reçu · ' . Quotes::eur($cents) . ' · ' . (['card' => 'carte', 'transfer' => 'virement', 'revolut' => 'Revolut'][$via] ?? 'autre'), $by, self::now());
+        Quotes::put($q, gmdate('Y'));
+        $c = $q['client'];
+        if (($c['email'] ?? '') !== '') {
+            $this->mailClient((string) $c['email'], 'Votre séjour est réglé', 'Bonjour ' . Quotes::addressee($c) . ',', [
+                'Merci, le solde de ' . Quotes::eur($cents) . ' est bien reçu. Votre séjour est entièrement réglé.',
+                'La veille de chaque trajet, vous recevez le prénom de votre chauffeur ; le jour J, vous suivez son arrivée en direct dans votre espace.',
+            ], 'Ouvrir mon espace', home_url('/mon-espace/'));
+        }
+        $this->toMaison('Solde reçu · ' . $num, 'Proposition ' . $num . ' (' . Quotes::addressee($c) . ') : solde de ' . Quotes::eur($cents) . ' reçu (' . $via . '). Séjour entièrement réglé.');
+        return $q;
+    }
+
+    /** Message WhatsApp du solde, prêt à envoyer depuis le téléphone de la Maison. @param array<string,mixed> $q @return array{text:string,wa:string} */
+    public static function balanceMessage(array $q): array
+    {
+        $c = $q['client'];
+        $text = trim('Bonjour ' . Quotes::addressee($c)) . ",\n\nVotre séjour approche. Le solde de " . Quotes::eur(Quotes::balanceAmount($q)) . ' est à régler avant le ' . Quotes::longDate(Quotes::balanceDue($q)) . ", par carte ou par virement, depuis votre proposition :\n\n" . self::link($q) . "\n\nAu plaisir de vous accueillir.\nFrench Class Prestige";
+        return ['text' => $text, 'wa' => 'https://wa.me/' . self::waDigits((string) ($c['phone'] ?? '')) . '?text=' . rawurlencode($text)];
+    }
+
+    private static function waDigits(string $phone): string
+    {
+        $d = preg_replace('/\D/', '', $phone) ?? '';
+        return str_starts_with($d, '0') && strlen($d) === 10 ? '33' . substr($d, 1) : $d;
+    }
+
+    /**
+     * Rappel du solde : e-mail au client (« Votre séjour approche » / « Régler le solde »), ou, le lendemain de
+     * l'échéance, alerte à la Maison pour appeler le client. Une étape n'est envoyée qu'une fois.
+     * @param array<string,mixed> $q
+     * @return array<string,mixed>
+     */
+    public function remind(array $q, string $step, string $by = 'Console'): array
+    {
+        $c = $q['client'];
+        $amount = Quotes::eur(Quotes::balanceAmount($q));
+        $due = Quotes::longDate(Quotes::balanceDue($q));
+        if ($step === 'late') {
+            $this->toMaison('Solde en attente · appeler ' . Quotes::addressee($c) . ' · ' . $q['num'], 'Le solde de ' . $amount . ' de la proposition ' . $q['num'] . ' était attendu le ' . $due . ".\n\nAppelez le client (" . ($c['phone'] ?? '') . ') : un oubli se règle en un message. La première prestation a lieu le ' . Quotes::longDate(Quotes::firstDate($q)) . ".\n\nSans règlement la veille, la Maison peut annuler et conserver l’acompte (conditions, article 1 bis).");
+        } elseif (($c['email'] ?? '') !== '') {
+            $this->mailClient((string) $c['email'], $step === 'due' ? 'Régler le solde de votre séjour' : 'Votre séjour approche', 'Bonjour ' . Quotes::addressee($c) . ',', $step === 'due' ? [
+                'Votre séjour approche. Le solde de ' . $amount . ' est à régler aujourd’hui, ' . $due . '.',
+                'Vous pouvez le régler en quelques secondes par carte, ou par virement (référence ' . Quotes::balanceRef($q) . '), depuis votre proposition.',
+            ] : [
+                'Votre séjour approche : nous préparons votre arrivée avec soin.',
+                'Le solde de ' . $amount . ' est à régler avant le ' . $due . ', par carte ou par virement, depuis votre proposition.',
+            ], 'Régler le solde', self::link($q));
+        }
+        $q['balance'] = is_array($q['balance'] ?? null) ? $q['balance'] : [];
+        $q['balance']['sent'][$step] = self::now();
+        $q = Quotes::log($q, ['soon' => 'Rappel du solde envoyé (« Votre séjour approche »)', 'due' => 'Rappel du solde envoyé (échéance)', 'late' => 'Solde en attente : la Maison est invitée à appeler le client', 'manual' => 'Rappel du solde envoyé par la Maison'][$step] ?? 'Rappel du solde', $by, self::now());
+        return Quotes::put($q, gmdate('Y'));
+    }
+
+    /** Chaque matin : les rappels du jour pour tous les soldes ouverts. */
+    public function runReminders(): void
+    {
+        $today = self::today();
+        foreach (Quotes::all() as $q) {
+            try {
+                $step = Quotes::balanceStep($q, $today);
+                if ($step !== null) {
+                    $this->remind($q, $step);
+                }
+            } catch (\Throwable $e) {
+                Logger::error('Devis : rappel du solde non envoyé', ['num' => $q['num'] ?? '', 'error' => $e->getMessage()]);
+            }
+        }
     }
 
     /**

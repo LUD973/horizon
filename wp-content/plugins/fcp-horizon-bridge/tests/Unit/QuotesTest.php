@@ -252,4 +252,97 @@ final class QuotesTest extends TestCase
         self::assertNull(Quotes::find($q2['id']));
         self::assertSame($q['id'], Quotes::byNumber('FCP-P-2026-0001')['id']);
     }
+
+    /** Un transfert simple, à une date donnée, au prix donné (euros). @return array<string,mixed> */
+    private function one(string $date, string $price, string $range = 'e'): array
+    {
+        return Quotes::normalize(['client' => ['first' => 'Ana', 'last' => 'Lima', 'phone' => '0612345678', 'email' => 'ana@example.com'],
+            'lines' => [['date' => $date, 'sub' => 'transfer', 'title' => 'Transfert', 'range' => $range, 'price' => $price]]]);
+    }
+
+    public function testDepositRuleAbove500AndSevenDaysAhead(): void
+    {
+        self::assertSame('deposit', Quotes::suggestedMode($this->one('2027-01-20', '600'), '2027-01-10'));
+        self::assertSame('full', Quotes::suggestedMode($this->one('2027-01-20', '500'), '2027-01-10'), '500 € : paiement intégral');
+        self::assertSame('full', Quotes::suggestedMode($this->one('2027-01-16', '900'), '2027-01-10'), 'moins de 7 jours : intégral');
+        self::assertSame('deposit', Quotes::suggestedMode($this->one('2027-01-17', '900'), '2027-01-10'), '7 jours pile : acompte');
+    }
+
+    public function testApplyPayRuleRespectsManualChoice(): void
+    {
+        $q = Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-10');
+        self::assertSame('deposit', $q['pay']['mode']);
+        self::assertSame(30, $q['pay']['pct']);
+        self::assertSame(30000, Quotes::dueNow($q));
+        $m = $this->one('2027-01-20', '1000');
+        $m['pay']['auto'] = false;
+        self::assertSame('full', Quotes::applyPayRule($m, '2027-01-10')['pay']['mode']);
+        // Ancien devis sans indicateur : la règle s'applique.
+        $old = $this->one('2027-01-20', '1000');
+        unset($old['pay']['auto']);
+        self::assertSame('deposit', Quotes::applyPayRule($old, '2027-01-10')['pay']['mode']);
+    }
+
+    public function testDueNowFallsBackToFullWhenTooLate(): void
+    {
+        $q = Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-10');
+        self::assertSame(30000, Quotes::dueNow($q, '2027-01-12'));
+        self::assertSame(100000, Quotes::dueNow($q, '2027-01-15'), 'accepté à 5 jours : tout est dû');
+    }
+
+    public function testBalanceDueShortAndLong(): void
+    {
+        self::assertSame('2027-01-17', Quotes::balanceDue($this->one('2027-01-20', '1000')));
+        self::assertSame('2027-01-13', Quotes::balanceDue($this->one('2027-01-20', '1000', 'm')), 'groupe : J-7');
+        self::assertTrue(Quotes::longStay($this->sample()), 'plusieurs jours : séjour');
+        self::assertSame('2027-03-05', Quotes::balanceDue($this->sample()));
+    }
+
+    public function testBalanceAfterDepositAndStatuses(): void
+    {
+        $q = Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-10');
+        $q['sent_at'] = '2027-01-10T10:00:00Z';
+        $q['accepted'] = ['at' => 'x', 'method' => 'card', 'amount' => 30000];
+        $q['paid'] = ['at' => 'x', 'via' => 'card', 'amount' => 30000];
+        self::assertSame(70000, Quotes::balanceAmount($q));
+        self::assertTrue(Quotes::balanceOpen($q));
+        self::assertSame('deposit', Quotes::status($q, '2027-01-17'));
+        self::assertSame('late', Quotes::status($q, '2027-01-18'));
+        $q['balance']['paid'] = ['at' => 'y', 'via' => 'transfer', 'amount' => 70000];
+        self::assertSame('paid', Quotes::status($q, '2027-01-18'));
+        // Réglé en une fois, ou confirmé par la Maison : aucun solde suivi.
+        $full = $this->one('2027-01-20', '1000');
+        $full['paid'] = ['via' => 'card', 'amount' => 100000];
+        self::assertFalse(Quotes::balanceOpen($full));
+        $trust = $this->one('2027-01-20', '1000');
+        $trust['paid'] = ['via' => 'console', 'amount' => 0];
+        self::assertFalse(Quotes::balanceOpen($trust));
+    }
+
+    public function testBalanceReminderSteps(): void
+    {
+        $q = Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-01');
+        $q['paid'] = ['via' => 'card', 'amount' => 30000];
+        self::assertNull(Quotes::balanceStep($q, '2027-01-14'));
+        self::assertSame('soon', Quotes::balanceStep($q, '2027-01-15'), 'J-5');
+        $q['balance']['sent']['soon'] = 'x';
+        self::assertNull(Quotes::balanceStep($q, '2027-01-16'));
+        self::assertSame('due', Quotes::balanceStep($q, '2027-01-17'), 'J-3');
+        $q['balance']['sent']['due'] = 'x';
+        self::assertSame('late', Quotes::balanceStep($q, '2027-01-18'), 'J-2 : alerte Maison');
+        $q['balance']['sent']['late'] = 'x';
+        self::assertNull(Quotes::balanceStep($q, '2027-01-19'));
+        self::assertNull(Quotes::balanceStep($q, '2027-01-21'), 'prestation passée');
+        $q['balance']['paid'] = ['via' => 'card', 'amount' => 70000];
+        unset($q['balance']['sent']);
+        self::assertNull(Quotes::balanceStep($q, '2027-01-17'));
+    }
+
+    public function testBalanceReference(): void
+    {
+        self::assertTrue(Quotes::isBalanceRef('FCP-P-2026-0042-S'));
+        self::assertFalse(Quotes::isBalanceRef('FCP-P-2026-0042'));
+        self::assertFalse(Quotes::isBalanceRef('FCP-2026-000042-S'));
+        self::assertFalse(Quotes::isNumber('FCP-P-2026-0042-S'));
+    }
 }

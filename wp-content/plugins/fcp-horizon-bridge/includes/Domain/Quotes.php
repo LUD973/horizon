@@ -21,6 +21,17 @@ final class Quotes
     public const PREFIX = 'FCP-P-';
     public const VALIDITY_DAYS = 7;
     public const MARGIN_ALERT = 20;
+    /** Acompte (DEC-2026-034) : 30 % au-delà de 500 € TTC, si la première prestation est à 7 jours ou plus. */
+    public const DEPOSIT_FROM = 50000;
+    public const DEPOSIT_PCT = 30;
+    public const FULL_WITHIN_DAYS = 7;
+    /** Solde exigible 3 jours avant la première prestation (7 jours pour séjours, groupes, plusieurs jours). */
+    public const BALANCE_DAYS = 3;
+    public const BALANCE_DAYS_LONG = 7;
+    /** Référence du paiement du solde (Stripe) : numéro du devis + « -S ». */
+    public const BALANCE_SUFFIX = '-S';
+    /** Gammes de groupe : le solde est demandé 7 jours avant. */
+    private const GROUP_RANGES = ['p', 'm', 'a', 'g'];
     private const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
     /** Prestations : libellé et taux de TVA par défaut (transport de personnes 10 %, services 20 %). */
@@ -43,6 +54,8 @@ final class Quotes
         'adjust'   => 'Ajustement demandé',
         'accepted' => 'Accepté · en attente de règlement',
         'paid'     => 'Accepté · réglé',
+        'deposit'  => 'Acompte reçu · solde attendu',
+        'late'     => 'Solde en attente',
         'refused'  => 'Refusé',
         'expired'  => 'Expiré',
     ];
@@ -206,12 +219,14 @@ final class Quotes
                 'mode'    => ($pay['mode'] ?? '') === 'deposit' ? 'deposit' : 'full',
                 'pct'     => max(10, min(90, (int) ($pay['pct'] ?? 30))),
                 'methods' => array_values(array_intersect(['card', 'transfer'], is_array($pay['methods'] ?? null) ? $pay['methods'] : ['card', 'transfer'])) ?: ['card'],
+                // Choix laissé à la règle de la Maison tant que l'équipe ne l'a pas changé à la main.
+                'auto'    => !array_key_exists('auto', $pay) || (bool) $pay['auto'],
             ],
             'message'  => self::clean($in['message'] ?? '', 800, true),
             'note'     => self::clean($in['note'] ?? '', 1000, true),
         ];
         // Suivi : jamais depuis le navigateur.
-        foreach (['created_at', 'created_by', 'issued', 'sent_at', 'opened_at', 'opens', 'adjust', 'accepted', 'paid', 'refused', 'refs', 'history', 'events', 'contact_id'] as $k) {
+        foreach (['created_at', 'created_by', 'issued', 'sent_at', 'opened_at', 'opens', 'adjust', 'accepted', 'paid', 'refused', 'refs', 'history', 'events', 'contact_id', 'balance'] as $k) {
             if (array_key_exists($k, $cur)) {
                 $q[$k] = $cur[$k];
             }
@@ -278,11 +293,18 @@ final class Quotes
         return (int) round(self::lineTotal($l) * (1 - (float) ($l['disc'] ?? 0) / 100) * (1 - $disc / 100));
     }
 
-    /** Montant à régler à l'acceptation (intégral, ou acompte arrondi à l'euro). @param array<string,mixed> $q */
-    public static function dueNow(array $q): int
+    /**
+     * Montant à régler à l'acceptation (intégral, ou acompte arrondi à l'euro). Avec la date du jour : plus
+     * d'acompte si la première prestation est à moins de 7 jours (le client règle tout).
+     * @param array<string,mixed> $q
+     */
+    public static function dueNow(array $q, ?string $today = null): int
     {
         $t = self::totalsOf($q)['ttc'];
         if (($q['pay']['mode'] ?? 'full') !== 'deposit') {
+            return $t;
+        }
+        if ($today !== null && !self::depositTimely($q, $today)) {
             return $t;
         }
         $pct = max(10, min(90, (int) ($q['pay']['pct'] ?? 30)));
@@ -300,6 +322,9 @@ final class Quotes
     public static function status(array $q, string $today): string
     {
         if (!empty($q['paid'])) {
+            if (self::balanceOpen($q)) {
+                return $today > self::balanceDue($q) ? 'late' : 'deposit';
+            }
             return 'paid';
         }
         if (!empty($q['accepted'])) {
@@ -318,6 +343,127 @@ final class Quotes
             return 'adjust';
         }
         return !empty($q['opened_at']) ? 'opened' : 'sent';
+    }
+
+    /** Première date de prestation (Y-m-d), ou chaîne vide. @param array<string,mixed> $q */
+    public static function firstDate(array $q): string
+    {
+        $dates = array_values(array_filter(array_column($q['lines'] ?? [], 'date')));
+        sort($dates);
+        return (string) ($dates[0] ?? '');
+    }
+
+    /** Séjour, groupe ou plusieurs jours : le solde est demandé 7 jours avant. @param array<string,mixed> $q */
+    public static function longStay(array $q): bool
+    {
+        if (count(array_unique(array_filter(array_column($q['lines'] ?? [], 'date')))) > 1) {
+            return true;
+        }
+        foreach ($q['lines'] ?? [] as $l) {
+            foreach (self::fleetOf($l) as $f) {
+                if (in_array((string) $f['range'], self::GROUP_RANGES, true)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static function addDays(string $iso, int $days): string
+    {
+        $ts = strtotime($iso . ' 12:00:00 UTC');
+        return $ts === false ? '' : gmdate('Y-m-d', $ts + $days * 86400);
+    }
+
+    /** Date limite du solde (Y-m-d) : J-3, ou J-7 pour un séjour ou un groupe. @param array<string,mixed> $q */
+    public static function balanceDue(array $q): string
+    {
+        $first = self::firstDate($q);
+        return $first === '' ? '' : self::addDays($first, -(self::longStay($q) ? self::BALANCE_DAYS_LONG : self::BALANCE_DAYS));
+    }
+
+    /** La première prestation est-elle assez loin pour un acompte (7 jours ou plus) ? @param array<string,mixed> $q */
+    public static function depositTimely(array $q, string $today): bool
+    {
+        $first = self::firstDate($q);
+        return $first !== '' && $first >= self::addDays($today, self::FULL_WITHIN_DAYS);
+    }
+
+    /** Règle de la Maison : acompte de 30 % au-delà de 500 € TTC et à 7 jours ou plus ; sinon paiement intégral. @param array<string,mixed> $q */
+    public static function suggestedMode(array $q, string $today): string
+    {
+        return self::totalsOf($q)['ttc'] > self::DEPOSIT_FROM && self::depositTimely($q, $today) ? 'deposit' : 'full';
+    }
+
+    /** Applique la règle si l'équipe n'a pas choisi elle-même (à l'envoi). @param array<string,mixed> $q @return array<string,mixed> */
+    public static function applyPayRule(array $q, string $today): array
+    {
+        $pay = is_array($q['pay'] ?? null) ? $q['pay'] : [];
+        if (!array_key_exists('auto', $pay) || !empty($pay['auto'])) {
+            $pay['mode'] = self::suggestedMode($q, $today);
+            if ($pay['mode'] === 'deposit') {
+                $pay['pct'] = self::DEPOSIT_PCT;
+            }
+            $pay['auto'] = true;
+        }
+        $q['pay'] = $pay + ['pct' => self::DEPOSIT_PCT, 'methods' => ['card', 'transfer']];
+        return $q;
+    }
+
+    /** Solde restant après l'acompte réglé (0 si réglé en une fois ou confirmé par la Maison). @param array<string,mixed> $q */
+    public static function balanceAmount(array $q): int
+    {
+        $paid = $q['paid'] ?? null;
+        if (!is_array($paid) || !in_array($paid['via'] ?? '', ['card', 'transfer'], true)) {
+            return 0;
+        }
+        return max(0, self::totalsOf($q)['ttc'] - (int) ($paid['amount'] ?? 0));
+    }
+
+    /** Un solde reste-t-il à régler ? (moins de 1 € d'écart : considéré comme réglé) @param array<string,mixed> $q */
+    public static function balanceOpen(array $q): bool
+    {
+        return empty($q['balance']['paid']) && self::balanceAmount($q) >= 100 && self::balanceDue($q) !== '';
+    }
+
+    /**
+     * Rappel du solde à envoyer aujourd'hui (un seul par étape, jamais en double) :
+     *  « soon » deux jours avant l'échéance (J-5, ou J-9 pour un séjour), « due » le jour de l'échéance (J-3 ou J-7),
+     *  « late » le lendemain de l'échéance : la Maison est prévenue et appelle le client.
+     * Rien une fois la prestation passée.
+     * @param array<string,mixed> $q
+     */
+    public static function balanceStep(array $q, string $today): ?string
+    {
+        if (empty($q['paid']) || !self::balanceOpen($q)) {
+            return null;
+        }
+        $due = self::balanceDue($q);
+        if (self::firstDate($q) < $today) {
+            return null;
+        }
+        $sent = is_array($q['balance']['sent'] ?? null) ? $q['balance']['sent'] : [];
+        if ($today > $due) {
+            return isset($sent['late']) ? null : 'late';
+        }
+        if ($today === $due) {
+            return isset($sent['due']) ? null : 'due';
+        }
+        if ($today >= self::addDays($due, -2)) {
+            return isset($sent['soon']) || isset($sent['due']) ? null : 'soon';
+        }
+        return null;
+    }
+
+    /** Référence du virement du solde, lisible par le client. @param array<string,mixed> $q */
+    public static function balanceRef(array $q): string
+    {
+        return (string) $q['num'] . ' SOLDE';
+    }
+
+    public static function isBalanceRef(string $ref): bool
+    {
+        return str_ends_with($ref, self::BALANCE_SUFFIX) && self::isNumber(substr($ref, 0, -strlen(self::BALANCE_SUFFIX)));
     }
 
     /**

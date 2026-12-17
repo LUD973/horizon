@@ -2,6 +2,18 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.44] — Acompte et solde des propositions
+
+Règles du Journal des Décisions DEC-2026-034 (spécification « Acompte et solde V1 »).
+
+- Acompte automatique : à l'envoi, une proposition de plus de 500 € TTC dont la première prestation est dans 7 jours ou plus demande un acompte de 30 % ; sinon, règlement intégral. L'éditeur l'affiche en direct ; un choix fait à la main est respecté. Une proposition acceptée à moins de 7 jours de la prestation est réglée en entier.
+- Solde : après l'acompte, le devis passe en « Acompte reçu · solde attendu », puis « Solde en attente » après l'échéance (J-3, ou J-7 pour un séjour sur plusieurs jours ou un groupe Sprinter, Minibus, Autocar).
+- Le client règle lui-même son solde depuis sa proposition : carte (Stripe, référence « …-S », confirmé automatiquement) ou virement (référence « … SOLDE »). Aucun débit automatique.
+- Lien Revolut : la Maison peut coller un lien de paiement externe pour le solde ; le bouton carte du client y mène. Le paiement se confirme avec « Solde reçu » (virement, Revolut ou autre).
+- Rappels chaque matin à 9 h : e-mail « Votre séjour approche » 2 jours avant l'échéance, e-mail « Régler le solde » le jour de l'échéance, et le lendemain une alerte à la Maison pour appeler le client. Chaque étape une seule fois. Bouton « Envoyer le rappel du solde » : e-mail + message WhatsApp prêt.
+- Console › Devis : filtre « Soldes à suivre », solde et échéance dans la liste, bloc « Solde » sur la proposition.
+- Page client, e-mails et PDF : acompte, solde et date d'échéance affichés ; conditions résumées mises à jour (règlement, solde non réglé).
+
 ## [plugin 0.66.39] — Dispatch automatique par gamme
 
 - Une course est proposée d'abord aux chauffeurs dont le véhicule est de la gamme réservée (Confort, Business, First, Van).

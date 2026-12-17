@@ -187,6 +187,7 @@ final class Plugin
         // Devis : propositions établies par la Maison, page client /proposition/, règlement par carte ou virement.
         (new \FCP\Horizon\Console\QuoteDesk($this->config))->register();
         (new \FCP\Horizon\Application\QuotePage($this->config))->register();
+        (new \FCP\Horizon\Application\QuoteService($this->config))->register(); // rappels du solde
         // Lien « Recommander la Maison » : aperçu nominatif dans WhatsApp, Messages, Mail.
         \FCP\Horizon\Application\Recommendation::registerPreview();
         $console = new \FCP\Horizon\Console\ConsoleController($this->config);

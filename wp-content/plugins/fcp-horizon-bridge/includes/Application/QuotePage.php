@@ -88,6 +88,10 @@ final class QuotePage
             $svc->adjust($q, $text);
             return $this->out(['ok' => true]);
         }
+        if ((string) $r->get_param('action') === 'balance') {
+            $res = $svc->payBalance($q, (string) $r->get_param('method') === 'transfer' ? 'transfer' : 'card');
+            return $this->out($res, $res['ok'] ? 200 : 422);
+        }
         $res = $svc->accept($q, ['first' => $t('first', 60), 'last' => $t('last', 60), 'phone' => $t('phone', 30), 'email' => strtolower($t('email', 160))], (string) $r->get_param('method'));
         return $this->out($res, $res['ok'] ? 200 : 422);
     }
@@ -180,10 +184,35 @@ final class QuotePage
         $c = $q['client'];
         $who = Quotes::addressee($c);
         $t = Quotes::totalsOf($q);
-        $due = Quotes::dueNow($q);
+        $due = Quotes::dueNow($q, $today);
         $waQ = esc_url($wa . '?text=' . rawurlencode('Bonjour, à propos de ma proposition ' . $q['num'] . ' : '));
         $pdf = esc_url(add_query_arg('pdf', '1', QuoteService::link($q)));
 
+        // Acompte reçu : séjour confirmé, solde à régler par le client lui-même.
+        if (in_array($st, ['deposit', 'late'], true)) {
+            $bal = Quotes::balanceAmount($q);
+            $api = esc_url_raw(rest_url(self::NS . '/proposition'));
+            $back = $etat === 'solde';
+            $hasCard = in_array('card', $q['pay']['methods'] ?? ['card', 'transfer'], true) || (string) ($q['balance']['link'] ?? '') !== '';
+            $h = $head . '<div class="sec" style="padding-top:44px"><div class="ok" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
+                . '<span class="k">' . ($back ? 'Paiement reçu' : 'Votre séjour est confirmé') . '</span><h1 style="margin-top:12px">' . ($back ? 'Merci' . ($who !== '' ? ', ' . self::e($who) : '') . '.' : 'Votre séjour approche.') . '</h1>'
+                . '<p class="for">' . ($back ? 'Nous enregistrons votre règlement : cette page se met à jour dans un instant.' : 'Votre acompte est bien reçu et vos prestations sont réservées. Il reste le solde, à régler avant le ' . self::e(Quotes::longDate(Quotes::balanceDue($q))) . '.') . '</p></div>';
+            if ($back) {
+                return $h . '<script>setTimeout(function(){location.href=location.href.replace(/&etat=solde/,"")},5000)</script>' . $foot;
+            }
+            $h .= '<div class="tot"><div class="l"><span class="k" style="color:var(--n)">Solde à régler</span><b>' . self::e(Quotes::eur($bal)) . '</b></div>'
+                . '<small>avant le ' . self::e(Quotes::longDate(Quotes::balanceDue($q))) . '</small><small>Total du séjour ' . self::e(Quotes::eur($t['ttc'])) . ' · acompte reçu ' . self::e(Quotes::eur((int) ($q['paid']['amount'] ?? 0))) . '</small></div>'
+                . '<div class="acts" id="acts">' . ($hasCard ? '<button class="btn gold" type="button" data-bal="card">Régler le solde par carte</button>' : '')
+                . '<button class="btn ghost" type="button" data-bal="transfer">Régler par virement</button><div class="err" role="alert"></div></div>'
+                . '<div class="box" id="bank" style="display:none"><h2>Votre virement</h2>' . self::bankHtml($bal, Quotes::balanceRef($q)) . '<p class="note" style="margin:12px 0 0">Nous vous écrivons dès réception des fonds.</p></div>'
+                . '<div class="acts" style="padding-top:8px"><a class="lnk" href="' . $pdf . '">Télécharger ma proposition (PDF)</a><a class="lnk" href="' . $waQ . '">Une question ? Écrire sur WhatsApp</a></div>'
+                . self::conditionsHtml()
+                . '<script>(function(){var K=' . wp_json_encode((string) $q['key']) . ',API=' . wp_json_encode($api) . ',E=document.querySelector("#acts .err");'
+                . 'document.querySelectorAll("[data-bal]").forEach(function(b){b.addEventListener("click",function(){var m=b.getAttribute("data-bal");E.textContent="";b.disabled=true;'
+                . 'fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:K,action:"balance",method:m})}).then(function(r){return r.json()}).then(function(j){b.disabled=false;'
+                . 'if(!j||!j.ok){E.textContent=(j&&j.message)||"Une erreur est survenue. Réessayez.";return}if(j.redirect){location.href=j.redirect;return}var x=document.getElementById("bank");x.style.display="block";x.scrollIntoView({behavior:"smooth",block:"start"})},function(){b.disabled=false;E.textContent="Connexion interrompue. Réessayez."})})})})();</script>';
+            return $h . $foot;
+        }
         // Réglée : confirmation et invitation à l'application.
         if ($st === 'paid') {
             return $head . '<div class="sec" style="padding-top:44px"><div class="ok" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
@@ -194,7 +223,7 @@ final class QuotePage
         // Acceptée, virement attendu.
         if ($st === 'accepted' && ($q['accepted']['method'] ?? '') === 'transfer') {
             return $head . '<div class="sec" style="padding-top:44px"><span class="k">Proposition acceptée</span><h1 style="margin-top:12px">Merci' . ($who !== '' ? ', ' . self::e($who) : '') . '.</h1>'
-                . '<p class="for">Votre séjour sera confirmé dès réception de votre virement. Nous vous écrivons à ce moment-là.</p></div>'
+                . '<p class="for">Votre séjour sera confirmé dès réception de votre virement' . ((int) ($q['accepted']['amount'] ?? $due) < $t['ttc'] ? ' d’acompte. Le solde sera à régler avant le ' . self::e(Quotes::longDate(Quotes::balanceDue($q))) : '') . '. Nous vous écrivons à ce moment-là.</p></div>'
                 . '<div class="box" style="margin-top:20px"><h2>Votre virement</h2>' . self::bankHtml((int) ($q['accepted']['amount'] ?? $due), (string) $q['num']) . '</div>'
                 . '<div class="acts"><a class="btn ghost" href="' . $pdf . '">Télécharger ma proposition (PDF)</a><a class="lnk" href="' . $waQ . '">Une question ? Écrire sur WhatsApp</a></div>' . $foot;
         }
@@ -227,7 +256,7 @@ final class QuotePage
         $sub = Quotes::totals($q['lines'])['ttc'];
         $h .= '</div>' . ($gd > 0 ? '<div class="sec" style="padding-top:4px"><div class="row"><span>Sous-total</span><span>' . self::e(Quotes::eur($sub)) . '</span></div>'
             . '<div class="row"><span>Remise de ' . self::e(str_replace('.', ',', (string) $gd)) . ' %</span><span>− ' . self::e(Quotes::eur($sub - $t['ttc'])) . '</span></div></div>' : '') . '<div class="tot"><div class="l"><span class="k" style="color:var(--n)">Total TTC</span><b>' . self::e(Quotes::eur($t['ttc'])) . '</b></div><small>dont TVA ' . self::e(Quotes::eur($t['vat'])) . '</small>'
-            . ($due !== $t['ttc'] ? '<small>À régler à l’acceptation : ' . self::e(Quotes::eur($due)) . ' (acompte ' . (int) $q['pay']['pct'] . ' %)</small>' : '')
+            . ($due !== $t['ttc'] ? '<small>À régler à l’acceptation : ' . self::e(Quotes::eur($due)) . ' (acompte ' . (int) $q['pay']['pct'] . ' %) · solde de ' . self::e(Quotes::eur($t['ttc'] - $due)) . ' avant le ' . self::e(Quotes::longDate(Quotes::balanceDue($q))) . '</small>' : '')
             . '<p>Toujours inclus : chauffeur bilingue, rafraîchissements, Wi-Fi et chargeurs à bord, suivi de vos vols.</p></div>';
 
         if (in_array($st, ['expired', 'refused', 'draft'], true)) {
@@ -289,7 +318,8 @@ final class QuotePage
     public static function conditions(): array
     {
         return [
-            ['Règlement', 'Le règlement confirme la réservation : immédiatement par carte, à réception des fonds par virement. Aucune donnée de carte n’est conservée par la Maison.'],
+            ['Règlement', 'Jusqu’à 500 € TTC, ou pour une prestation à moins de 7 jours, le règlement est intégral à la réservation. Au-delà, un acompte de 30 % confirme la réservation ; le solde est à régler 3 jours avant la première prestation (7 jours pour un séjour ou un groupe). Les sommes versées constituent un acompte. Par carte, confirmation immédiate ; par virement, à réception des fonds. Aucune donnée de carte n’est conservée par la Maison.'],
+            ['Solde', 'Un rappel vous est adressé avant l’échéance. Si le solde n’est pas reçu la veille de la prestation, la Maison peut annuler la réservation ; l’acompte lui reste alors acquis, sans autres frais.'],
             ['Annulation', 'Sans frais jusqu’à 24 h avant un transfert, 48 h avant une mise à disposition ou un groupe. 50 % entre ce délai et 2 h avant ; 100 % à moins de 2 h ou en cas de non-présentation.'],
             ['Attente', 'Offerte : 60 min à l’aéroport dès l’atterrissage réel, 30 min en gare, 15 min à une adresse. Au-delà, au tarif horaire de la gamme, par tranche de 15 min.'],
             ['Vols', 'Les retards sont suivis sans frais. Vol annulé : report sans frais ou avoir. Si le chauffeur est déjà sur place, 50 % restent dus.'],
@@ -489,7 +519,7 @@ final class QuotePage
         $tot = $eur($t['ttc']);
         $p->text($x1 - SimplePdf::width($tot, 20, 'TB'), $y, $tot, 20, 'TB', $navy);
         $y -= 16;
-        $payTxt = $due !== $t['ttc'] ? 'Acompte de ' . (int) $q['pay']['pct'] . ' % à l’acceptation : ' . $eur($due) : 'Règlement à l’acceptation, par carte ou virement';
+        $payTxt = $due !== $t['ttc'] ? 'Acompte de ' . (int) $q['pay']['pct'] . ' % à l’acceptation : ' . $eur($due) . ' · solde avant le ' . Quotes::longDate(Quotes::balanceDue($q)) : 'Règlement à l’acceptation, par carte ou virement';
         $p->text($x1 - SimplePdf::width($payTxt, 8.5, 'R'), $y, $payTxt, 8.5, 'R', $grey);
         $footer($p, (string) $page);
 
@@ -531,7 +561,7 @@ final class QuotePage
         $p->line($x0, $boxTop, $x0, $boxTop - $boxH, $navy, 0.8);
         $p->line($x1, $boxTop, $x1, $boxTop - $boxH, $navy, 0.8);
         $p->text($x0 + 18, $boxTop - 26, 'Régler votre séjour', 16, 'T', $navy);
-        $amount = 'Montant : ' . $eur($due);
+        $amount = ($due !== $t['ttc'] ? 'Acompte : ' : 'Montant : ') . $eur($due);
         $p->text($x1 - 18 - SimplePdf::width($amount, 9.5, 'R'), $boxTop - 24, $amount, 9.5, 'B', $navy);
         $p->line($x0, $boxTop - 38, $x1, $boxTop - 38, $rule, 0.6);
         $mid = ($x0 + $x1) / 2;

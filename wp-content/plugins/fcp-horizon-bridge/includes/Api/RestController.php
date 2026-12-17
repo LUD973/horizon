@@ -559,6 +559,9 @@ final class RestController
                     (new \FCP\Horizon\Application\LostItem($this->config))->paid((string) $row['public_reference']);
                 } elseif ($row !== null && str_ends_with((string) ($row['public_reference'] ?? ''), \FCP\Horizon\Application\DispoExtra::SUFFIX)) {
                     (new \FCP\Horizon\Application\DispoExtra($this->config))->paid((string) $row['public_reference']);
+                } elseif ($row !== null && \FCP\Horizon\Domain\Quotes::isBalanceRef((string) ($row['public_reference'] ?? ''))) {
+                    // Solde d'une proposition réglé par carte.
+                    (new \FCP\Horizon\Application\QuoteService($this->config))->balancePaid(substr((string) $row['public_reference'], 0, -strlen(\FCP\Horizon\Domain\Quotes::BALANCE_SUFFIX)), 'card', (int) ($row['amount_cents'] ?? 0), 'Stripe');
                 } elseif ($row !== null && \FCP\Horizon\Domain\Quotes::isNumber((string) ($row['public_reference'] ?? ''))) {
                     // Proposition (devis) réglée par carte : réservations créées et confirmées.
                     (new \FCP\Horizon\Application\QuoteService($this->config))->paid((string) $row['public_reference'], 'card', (int) ($row['amount_cents'] ?? 0), 'Stripe');
