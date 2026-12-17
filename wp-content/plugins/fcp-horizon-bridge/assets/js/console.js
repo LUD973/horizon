@@ -516,8 +516,10 @@
       (canEdit ? '<div class="fcpc-nav"><button class="fcpc-btn gold" data-pacc="new">+ Nouveau partenaire</button><button class="fcpc-btn" data-pacc="list">Gérer les comptes et leurs membres</button></div>' : '') + '</div>';
     h += '<div class="fcpc-kpis">' + kpi(r.accounts.length, 'Partenaires apporteurs') + kpi(month, 'Réservations ce mois') + kpi(quiet, 'Sans réservation depuis 30 jours', quiet > 0) + kpi(due.length, 'Relances à faire', due.length > 0) + kpi(r.suppliers.length, 'Fournisseurs et transporteurs') + '</div>';
     if (due.length) h += '<div class="fcpc-atnew" style="margin-bottom:16px"><div class="fcpc-sub" style="margin-bottom:6px"><b>À relancer</b></div>' + due.map(function (n) { return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(11,31,58,.08)"><span><b>' + esc(nameOf(n.target)) + '</b> · prévu le ' + esc(fmtD(n.next)) + '<br><span class="fcpc-note" style="margin:0">' + esc(n.note) + '</span></span><span style="white-space:nowrap"><button class="fcpc-btn sm" data-pnote="' + esc(n.target) + '" data-pseg="' + (n.target.indexOf('acc:') === 0 ? 'acc' : 'sup') + '">Suivi</button> <button class="fcpc-btn sm" data-pndone="' + esc(n.id) + '">Marquer faite</button></span></div>'; }).join('') + '</div>';
-    h += '<div class="fcpc-seg" style="margin-bottom:12px">' + [['acc', 'Apporteurs d’affaires (' + r.accounts.length + ')'], ['sup', 'Fournisseurs et transporteurs (' + r.suppliers.length + ')']].map(function (x) { return '<button class="fcpc-btn sm' + (seg === x[0] ? ' gold' : '') + '" data-pseg="' + x[0] + '">' + x[1] + '</button>'; }).join(' ') + '</div>';
-    if (seg === 'acc') {
+    h += '<div class="fcpc-seg" style="margin-bottom:12px">' + [['acc', 'Apporteurs d’affaires (' + r.accounts.length + ')'], ['sup', 'Fournisseurs et transporteurs (' + r.suppliers.length + ')']].concat(CAN.manage ? [['off', 'Offres des agences']] : []).map(function (x) { return '<button class="fcpc-btn sm' + (seg === x[0] ? ' gold' : '') + '" data-pseg="' + x[0] + '">' + x[1] + '</button>'; }).join(' ') + '</div>';
+    if (seg === 'off') {
+      h += renderAgencyOffers();
+    } else if (seg === 'acc') {
       if (!r.accounts.length) h += '<div class="fcpc-empty">Aucun partenaire apporteur pour l’instant. Créez le compte d’un hôtel ou d’une agence : ses équipes réservent pour leurs clients depuis Mon espace.</div>';
       else h += '<table class="fcpc-table"><thead><tr><th>Partenaire</th><th>Membres</th><th>Réservations</th><th>À venir</th><th>Dernière réservation</th><th style="width:38%">Suivi</th></tr></thead><tbody>' + r.accounts.map(function (a) {
         return '<tr><td><b>' + esc(a.name) + '</b><br><span class="fcpc-note" style="margin:0">' + esc(a.trade) + (a.since ? ' · depuis le ' + esc(a.since) : '') + '</span></td>' +
@@ -542,6 +544,7 @@
     if (t.getAttribute('data-pback')) { S.pView = ''; S.accNew = false; loadPartners(); return true; }
     if ((a = t.getAttribute('data-pacc'))) { S.pView = 'acc'; S.accNew = a === 'new'; loadAccounts(); return true; }
     if (S.pView === 'acc') return accountsClick(t);
+    if ((S.pSeg === 'off') && agencyOffersClick(t)) return true;
     if ((a = t.getAttribute('data-pnote'))) { if (t.getAttribute('data-pseg')) S.pSeg = t.getAttribute('data-pseg'); S.pNote = S.pNote === a ? '' : a; renderPartners(); var x = document.getElementById('pn-text'); if (x) x.focus(); return true; }
     if ((a = t.getAttribute('data-pseg'))) { S.pSeg = a; renderPartners(); return true; }
     if ((a = t.getAttribute('data-pnsave'))) {
@@ -552,6 +555,116 @@
       return true;
     }
     if ((a = t.getAttribute('data-pndone'))) { api('partner-hub/note', { done: a }).then(function (r) { if (r.ok) { S.ph.notes = r.notes; renderPartners(); } }); return true; }
+    return false;
+  }
+  /* ---------- Partenaires : offres des agences (relecture, interrupteurs, saisie pour l'agence) ---------- */
+  function loadAgencyOffers() {
+    api('agency-offers').then(function (r) {
+      if (!r.ok) { toast(r.message || 'Offres indisponibles.'); return; }
+      S.ao = r; renderPartners();
+    });
+  }
+  function aoEur(n) { return n ? Number(n).toLocaleString('fr-FR') + ' €' : '—'; }
+  function aoSwitch(on, attr, label) {
+    return '<button class="fcpc-btn sm' + (on ? ' gold' : '') + '" ' + attr + ' aria-pressed="' + (on ? 'true' : 'false') + '" style="min-width:118px">' + (on ? '● ' : '○ ') + esc(label || (on ? 'Activée' : 'Désactivée')) + '</button>';
+  }
+  function aoStateTag(o) {
+    var cls = { 'En ligne': 'ok', 'En relecture': 'g', 'Modification demandée': 'warn', 'Refusée': 'bad', 'Expirée': 'warn', 'Désactivée': '', 'Masquée (général)': 'warn' }[o.state] || '';
+    return '<span class="fcpc-tag ' + cls + '">' + esc(o.state) + '</span>';
+  }
+  function aoForm(o, r) {
+    var A = (o && o.advantages) || {}, th = (o && o.themes) || [], ph = ((o && o.photos) || []).join('\n'), isNew = !o;
+    var opt = function (L, v) { return Object.keys(L).map(function (k) { return '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(L[k]) + '</option>'; }).join(''); };
+    var f = function (lab, inner, wide) { return '<label class="fcpc-f"' + (wide ? ' style="grid-column:1/-1"' : '') + '><span>' + lab + '</span>' + inner + '</label>'; };
+    var v = function (k) { return esc(o ? (o[k] == null ? '' : o[k]) : ''); };
+    var h = '<div class="fcpc-grid">';
+    if (isNew) h += f('Agence partenaire', '<select id="ao-org"><option value="">Choisir…</option>' + r.agencies.filter(function (a) { return !a.trade || a.trade === 'agency'; }).map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '</select>', true);
+    h += f('Titre du voyage', '<input id="ao-title" maxlength="90" value="' + v('title') + '" placeholder="Entre fleuve et forêt">', true) +
+      f('Destination', '<select id="ao-destination"><option value="">Choisir…</option>' + opt(r.destinations, o && o.destination) + '</select>') +
+      f('Période', '<input id="ao-period" maxlength="60" value="' + v('period') + '" placeholder="août à décembre">') +
+      f('Nuits', '<input id="ao-nights" type="number" min="1" max="60" value="' + v('nights') + '">') +
+      f('Valable jusqu’au', '<input id="ao-ends" type="date" value="' + v('ends') + '">') +
+      f('Tarif public par personne (€)', '<input id="ao-price_public" inputmode="numeric" value="' + v('price_public') + '">') +
+      f('Tarif membre par personne (€)', '<input id="ao-price_member" inputmode="numeric" value="' + v('price_member') + '">') +
+      f('Ce qui est inclus', '<textarea id="ao-included" rows="3" maxlength="900">' + v('included') + '</textarea>', true) +
+      f('Conditions (acompte, annulation)', '<textarea id="ao-conditions" rows="2" maxlength="900">' + v('conditions') + '</textarea>', true) + '</div>';
+    h += '<div class="fcpc-sub" style="margin:10px 0 6px"><b>Avantages par niveau</b> · un avantage par niveau, le financeur se décide offre par offre</div><div class="fcpc-grid">' +
+      Object.keys(r.levels).map(function (l) { var a = A[l] || {}; return f(esc(r.levels[l]), '<input id="ao-adv-' + l + '" maxlength="120" value="' + esc(a.text || '') + '">') + f('Offert par', '<select id="ao-fund-' + l + '">' + opt(r.funders, a.funder || 'agence') + '</select>'); }).join('') + '</div>';
+    h += '<div class="fcpc-sub" style="margin:10px 0 6px"><b>Thèmes</b> · deux au plus, pour les Inspirations</div><div>' +
+      Object.keys(r.themes).map(function (k) { return '<label class="fcpc-ck" style="display:inline-flex;margin:0 14px 6px 0"><input type="checkbox" class="ao-th" value="' + esc(k) + '"' + (th.indexOf(k) >= 0 ? ' checked' : '') + '> ' + esc(r.themes[k]) + '</label>'; }).join('') + '</div>';
+    h += f('Photos (une adresse https par ligne, trois au moins : des voyageurs avant les lieux)', '<textarea id="ao-photos" rows="3">' + esc(ph) + '</textarea>', true);
+    return h;
+  }
+  function aoRead(isNew) {
+    var g = function (id) { var x = document.getElementById('ao-' + id); return x ? x.value : ''; }, adv = {};
+    Object.keys(S.ao.levels).forEach(function (l) { adv[l] = { text: g('adv-' + l), funder: g('fund-' + l) }; });
+    var o = { title: g('title'), destination: g('destination'), period: g('period'), nights: g('nights'), ends: g('ends'), price_public: g('price_public'), price_member: g('price_member'),
+      included: g('included'), conditions: g('conditions'), advantages: adv,
+      themes: [].slice.call(document.querySelectorAll('.ao-th:checked')).map(function (x) { return x.value; }),
+      photos: g('photos').split(/\s+/).filter(Boolean) };
+    if (isNew) o.org = g('org');
+    return o;
+  }
+  function renderAgencyOffers() {
+    var r = S.ao;
+    if (!r) { loadAgencyOffers(); return '<div class="fcpc-empty">Chargement des offres…</div>'; }
+    var L = r.offers, open = S.aoOpen, h = '';
+    var n = function (st) { return L.filter(function (o) { return o.state === st; }).length; };
+    h += '<div class="fcpc-atnew" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap"><div><b>Afficher les offres partenaires sur le site et l’application</b><br><span class="fcpc-note" style="margin:0">' +
+      (r.switch ? 'Les offres publiées et activées sont visibles dans les pages destination et le carrousel Inspirations de Mon voyage.' : 'Éteint : aucun client ne voit d’offre. Les agences continuent de proposer, vous continuez de relire. À allumer après l’avis de l’avocat.') +
+      '</span></div>' + (CAN.manage ? aoSwitch(r.switch, 'data-aoall="' + (r.switch ? '0' : '1') + '"', r.switch ? 'Allumé' : 'Éteint') : '') + '</div>';
+    h += '<div class="fcpc-kpis">' + kpi(n('En relecture'), 'À relire', n('En relecture') > 0) + kpi(n('En ligne'), 'En ligne') + kpi(L.filter(function (o) { return o.status === 'published'; }).length, 'Publiées') + kpi(r.requests.length, 'Demandes reçues') + '</div>';
+    h += '<div class="fcpc-nav" style="margin-bottom:12px"><button class="fcpc-btn gold" data-aoopen="new">+ Saisir une offre pour une agence</button></div>';
+    if (open === 'new') h += '<div class="fcpc-atnew" style="margin-bottom:16px"><div class="fcpc-sub" style="margin-bottom:8px"><b>Nouvelle offre</b> · saisie par la Maison pour l’agence, elle part directement en relecture</div>' + aoForm(null, r) +
+      '<div class="fcpc-atbar"><button class="fcpc-btn" data-aoopen="">Annuler</button><button class="fcpc-btn gold" data-aosave="new">Enregistrer</button></div></div>';
+    if (!L.length && open !== 'new') h += '<div class="fcpc-empty">Aucune offre pour l’instant. Les agences partenaires proposent leurs voyages depuis leur espace, rubrique Mes offres ; vous pouvez aussi en saisir une pour elles.</div>';
+    else if (L.length) h += '<table class="fcpc-table"><thead><tr><th>Voyage</th><th>Tarifs</th><th>État</th><th>Demandes</th><th>Interrupteur</th><th></th></tr></thead><tbody>' + L.map(function (o) {
+      var row = '<tr><td><b>' + esc(o.title || 'Sans titre') + '</b><br><span class="fcpc-note" style="margin:0">' + esc(o.agency) + ' · ' + esc(r.destinations[o.destination] || '—') + (o.nights ? ' · ' + o.nights + ' nuits' : '') + '</span></td>' +
+        '<td>' + aoEur(o.price_public) + '<br><span class="fcpc-note" style="margin:0">membre ' + aoEur(o.price_member) + '</span></td><td>' + aoStateTag(o) + '</td><td>' + (o.requests || 0) + '</td>' +
+        '<td>' + (o.status === 'published' ? aoSwitch(!!o.enabled, 'data-aotog="' + esc(o.id) + '" data-on="' + (o.enabled ? '0' : '1') + '"') : '<span class="fcpc-note" style="margin:0">après publication</span>') + '</td>' +
+        '<td><button class="fcpc-btn sm' + (o.status === 'review' ? ' gold' : '') + '" data-aoopen="' + esc(o.id) + '">' + (open === o.id ? 'Fermer' : o.status === 'review' ? 'Relire' : 'Ouvrir') + '</button></td></tr>';
+      if (open === o.id) {
+        var A = o.advantages || {};
+        row += '<tr><td colspan="6"><div class="fcpc-atnew">' + aoForm(o, r) +
+          '<div class="fcpc-sub" style="margin:14px 0 6px"><b>Décision de la Maison</b> · la commission et les notes ne sont jamais montrées aux clients</div><div class="fcpc-grid">' +
+          '<label class="fcpc-f"><span>Commission convenue</span><input id="ao-commission" maxlength="40" value="' + esc(o.commission || '') + '" placeholder="10 % du voyage"></label>' +
+          '<label class="fcpc-f"><span>Note interne</span><input id="ao-note" maxlength="600" value="' + esc(o.note || '') + '"></label>' +
+          '<label class="fcpc-f" style="grid-column:1/-1"><span>Message à l’agence (obligatoire pour demander une modification)</span><textarea id="ao-message" rows="2" maxlength="600">' + esc(o.status === 'changes' ? (o.message || '') : '') + '</textarea></label></div>' +
+          '<div class="fcpc-atbar" style="flex-wrap:wrap;gap:8px"><button class="fcpc-btn" data-aosave="' + esc(o.id) + '">Enregistrer le contenu</button>' +
+          (o.status !== 'published' ? '<button class="fcpc-btn gold" data-aorev="publish" data-id="' + esc(o.id) + '">Publier</button>' : '<button class="fcpc-btn" data-aorev="withdraw" data-id="' + esc(o.id) + '">Retirer de la Sélection</button>') +
+          '<button class="fcpc-btn" data-aorev="changes" data-id="' + esc(o.id) + '">Demander une modification</button><button class="fcpc-btn" data-aorev="refuse" data-id="' + esc(o.id) + '">Refuser</button></div>' +
+          '<div class="fcpc-note" style="margin-top:8px">Mention affichée : « Voyage proposé avec ' + esc(o.agency) + ', agence immatriculée Atout France ».</div>' +
+          '<div class="fcpc-sub" style="margin:12px 0 4px"><b>Journal</b></div>' + (o.log || []).slice().reverse().map(function (x) { return '<div class="fcpc-note" style="margin:0 0 3px">' + esc(new Date(x.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ' · ' + esc(x.by) + ' · ' + esc(x.what) + '</div>'; }).join('') +
+          '</div></td></tr>';
+      }
+      return row;
+    }).join('') + '</tbody></table>';
+    if (r.requests.length) h += '<div class="fcpc-sub" style="margin:18px 0 6px"><b>Dernières demandes de voyageurs</b> · les coordonnées restent à la Maison tant que le voyageur n’a pas accepté la proposition</div><table class="fcpc-table"><thead><tr><th>Reçue le</th><th>Voyage</th><th>Départ</th><th>Voyageurs</th><th>Client</th></tr></thead><tbody>' +
+      r.requests.slice(-20).reverse().map(function (q) { var x = q.request || {}; return '<tr><td>' + esc(new Date(q.at).toLocaleDateString('fr-FR')) + '</td><td>' + esc(q.title) + '<br><span class="fcpc-note" style="margin:0">' + esc(q.agency) + '</span></td><td>' + esc(x.month || '') + '</td><td>' + (x.adults || 0) + ' ad.' + (x.children ? ', ' + x.children + ' enf. (' + (x.ages || []).join(', ') + ' ans)' : '') + (x.babies ? ', ' + x.babies + ' bébé' + (x.babies > 1 ? 's' : '') : '') + '</td><td>' + esc(q.name) + '<br><span class="fcpc-note" style="margin:0">' + esc(q.email || '') + ' ' + esc(q.phone || '') + '</span></td></tr>'; }).join('') + '</tbody></table>';
+    return h;
+  }
+  function agencyOffersClick(t) {
+    var a, done = function (msg) { return function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; } S.ao = r; renderPartners(); if (msg) toast(msg); }; };
+    if ((a = t.getAttribute('data-aoall'))) {
+      if (a === '1' && !confirm('Afficher les offres partenaires publiées sur le site et dans l’application ?')) return true;
+      t.disabled = true; api('agency-offers', { action: 'switch', on: a === '1' }).then(done(a === '1' ? 'Offres partenaires visibles.' : 'Offres partenaires masquées.')); return true;
+    }
+    if ((a = t.getAttribute('data-aotog'))) { t.disabled = true; api('agency-offers', { action: 'toggle', id: a, on: t.getAttribute('data-on') === '1' }).then(done(t.getAttribute('data-on') === '1' ? 'Offre activée.' : 'Offre désactivée.')); return true; }
+    if (t.hasAttribute('data-aoopen')) { a = t.getAttribute('data-aoopen'); S.aoOpen = S.aoOpen === a ? '' : a; renderPartners(); return true; }
+    if ((a = t.getAttribute('data-aosave'))) { t.disabled = true; var body = { action: 'save', offer: aoRead(a === 'new') }; if (a !== 'new') body.id = a; api('agency-offers', body).then(function (r) { if (r.ok && a === 'new') S.aoOpen = ''; done('Offre enregistrée.')(r); }); return true; }
+    if ((a = t.getAttribute('data-aorev'))) {
+      var id = t.getAttribute('data-id'), g = function (k) { var x = document.getElementById('ao-' + k); return x ? x.value : ''; }, funders = {};
+      Object.keys(S.ao.levels).forEach(function (l) { funders[l] = g('fund-' + l); });
+      if (a === 'refuse' && !confirm('Refuser cette offre ? L’agence en sera prévenue.')) return true;
+      t.disabled = true;
+      // Le contenu éventuellement corrigé par le gérant est enregistré avant la décision.
+      api('agency-offers', { action: 'save', id: id, offer: aoRead(false) }).then(function (s) {
+        if (!s.ok) { t.disabled = false; toast(s.message || 'Enregistrement impossible.'); return; }
+        api('agency-offers', { action: 'review', id: id, decision: a, commission: g('commission'), note: g('note'), message: g('message'), funders: funders })
+          .then(done({ publish: 'Offre publiée.', changes: 'Demande envoyée à l’agence.', refuse: 'Offre refusée.', withdraw: 'Offre retirée.' }[a]));
+      });
+      return true;
+    }
     return false;
   }
   /* Tarifs négociés d'un compte : remise globale, prix fixes par trajet et par gamme, règlement, commission. */

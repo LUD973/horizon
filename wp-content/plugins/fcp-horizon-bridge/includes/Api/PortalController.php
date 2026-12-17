@@ -2166,6 +2166,12 @@ final class PortalController
         return $this->out(['ok' => $sent > 0, 'on' => true, 'message' => $sent > 0 ? '' : 'La notification d’essai n’a pas pu partir. Réessayez.'], 200);
     }
 
+    /** Contact connecté à Mon espace (session signée), pour les autres contrôleurs (offres des agences). */
+    public function currentContact(): ?string
+    {
+        return $this->sessionContact();
+    }
+
     private function sessionContact(): ?string
     {
         $raw = isset($_COOKIE[self::COOKIE]) ? (string) wp_unslash($_COOKIE[self::COOKIE]) : '';

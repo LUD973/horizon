@@ -17,6 +17,9 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 
 // Options transitoires éventuelles (rate limiting, caches courts).
 delete_option('fcp_horizon_ratelimit');
+delete_option('fcp_agency_offers');
+delete_option('fcp_agency_offers_on');
+delete_option('fcp_agency_offer_requests');
 
 // Retire les tâches planifiées.
 foreach (['fcp_horizon_purge_ips', 'fcp_horizon_process_outbox'] as $fcp_hook) {

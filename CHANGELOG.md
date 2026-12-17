@@ -2,6 +2,17 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.45] — Offres des agences partenaires (lot 1 : agences et Console)
+
+Spécification « Offres des agences partenaires V1 ». Les agences immatriculées proposent des voyages que la Maison met en avant, avec un tarif public et un tarif membre unique (Silver, Gold, Signature), un avantage par niveau.
+
+- Modèle `Domain\AgencyOffers` : saisie contrôlée (tarif membre inférieur au tarif public, un ou deux thèmes, trois photos au moins, date de fin), relecture du gérant (publier, demander une modification, refuser, retirer), journal par offre. Publier exige une commission convenue et un financeur décidé pour chaque avantage. Une offre publiée modifiée par l'agence repasse en relecture.
+- Interrupteurs : un général « Afficher les offres partenaires » (option `fcp_agency_offers_on`, ÉTEINT par défaut, en attente de l'avis de l'avocat) et un par offre. Désactiver ne supprime rien.
+- Console, onglet Partenaires : nouveau segment « Offres des agences » (gérant seulement) — interrupteur général, liste et états, relecture, saisie d'une offre pour une agence pendant le pilote, dernières demandes.
+- API : `GET/POST /console/agency-offers` (gérant), `GET/POST /portal/agency-offers` (agence connectée à Mon espace, rôle Direction ou Réservations ; une agence ne peut pas désigner la Maison comme financeur), `GET /offers` (public, vide si l'interrupteur est éteint ; jamais de commission, de financeur ni de note), `POST /offers/request` (mois de départ, adultes, enfants avec leur âge, bébés, trajets avec la Maison ; la Maison est prévenue, l'agence ne reçoit pas les coordonnées).
+- Aucun changement de l'interface client du site ni de l'application dans ce lot.
+- Tests : `tests/Unit/AgencyOffersTest.php`.
+
 ## [plugin 0.66.44] — Acompte et solde des propositions
 
 Règles du Journal des Décisions DEC-2026-034 (spécification « Acompte et solde V1 »).
