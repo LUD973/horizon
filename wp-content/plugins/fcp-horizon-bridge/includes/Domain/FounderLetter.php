@@ -10,8 +10,9 @@ use FCP\Horizon\Support\PersonName;
  *
  * En-tête nominatif avec la civilité et le prénom et le nom saisis par le client
  * (« Chère Madame Carine Sinaï, »). Civilité inconnue : « Carine Sinaï, » (jamais de genre deviné).
- * Deux versions : invité avec une offre de bienvenue (la lettre du fondateur, qui annonce l'offre exclusive),
- * ou version générique pour toute autre première connexion (aucune offre promise).
+ * Trois versions : invité avec une offre de bienvenue (la lettre du fondateur, qui annonce l'offre exclusive),
+ * version générique pour toute autre première connexion (aucune offre promise), et lettre au partenaire
+ * (hôtel, agence, conciergerie : il confie ses clients à la Maison, il n'en est pas un ; jamais d'offre client).
  */
 final class FounderLetter
 {
@@ -57,12 +58,16 @@ final class FounderLetter
      * Contenu de la lettre (pur, testable).
      *
      * @param array<int,string> $offers offres de bienvenue en attente, déjà rédigées
+     * @param array{name?:string,trade?:string} $partner compte partenaire (vide : client)
      * @return array{hello:string,paras:array<int,string>,welcome:string,close:string,sign:string,role:string,kicker:string,button:string,offers:array<int,string>,offerTitle:string}
      */
-    public static function compose(string $first, string $last, string $civ, bool $en, array $offers): array
+    public static function compose(string $first, string $last, string $civ, bool $en, array $offers, array $partner = []): array
     {
         $name = self::fullName($first, $last);
         $civ = self::civ($civ);
+        if ($partner !== []) {
+            return self::partner($name, $civ, $en, $partner);
+        }
         $hasOffer = $offers !== [];
         if ($en) {
             $hello = ($civ !== '' ? 'Dear ' . self::CIVS[$civ][1] . ' ' : ($name !== '' ? 'Dear ' : 'Dear guest')) . $name . ',';
@@ -95,5 +100,37 @@ final class FounderLetter
         return ['hello' => $hello, 'paras' => $paras, 'welcome' => 'Bienvenue chez French Class Prestige.', 'close' => 'Bien chaleureusement,',
             'sign' => 'Ludovic Simonnet', 'role' => 'Fondateur', 'kicker' => 'Une lettre du fondateur', 'button' => 'Entrer dans mon espace',
             'offers' => $offers, 'offerTitle' => 'Votre offre de bienvenue'];
+    }
+
+    /**
+     * @param array{name?:string,trade?:string} $p
+     * @return array{hello:string,paras:array<int,string>,welcome:string,close:string,sign:string,role:string,kicker:string,button:string,offers:array<int,string>,offerTitle:string}
+     */
+    private static function partner(string $name, string $civ, bool $en, array $p): array
+    {
+        $org = trim((string) ($p['name'] ?? ''));
+        $agency = ($p['trade'] ?? '') === 'agency';
+        if ($en) {
+            $hello = ($civ !== '' ? 'Dear ' . self::CIVS[$civ][1] . ' ' : ($name !== '' ? 'Dear ' : 'Dear partner')) . $name . ',';
+            return ['hello' => $hello, 'paras' => [
+                'Thank you for joining the partners of French Class Prestige' . ($org !== '' ? ', with ' . $org : '') . '. It is an honour to be among those to whom you entrust your clients.',
+                'As founder, I personally ensure that each of them is welcomed with the same care as our own guests: punctuality, discretion, attention to the smallest detail. Our team is at your disposal for every request, even the most particular.'
+                    . ($agency ? ' Your journeys will also find their place in the Maison’s Selection.' : ''),
+                'May our collaboration be a long one, worthy of the trust your clients place in you.',
+            ], 'welcome' => 'Welcome among the partners of the Maison.', 'close' => 'Warmest regards,',
+                'sign' => 'Ludovic Simonnet', 'role' => 'Founder', 'kicker' => 'A letter from the founder', 'button' => 'Enter my partner space',
+                'offers' => [], 'offerTitle' => ''];
+        }
+        $hello = $civ !== ''
+            ? ($civ === 'mme' ? 'Chère ' : 'Cher ') . self::CIVS[$civ][0] . ($name !== '' ? ' ' . $name : '') . ','
+            : ($name !== '' ? $name . ',' : 'Bonjour,');
+        return ['hello' => $hello, 'paras' => [
+            'Je vous remercie de rejoindre les partenaires de French Class Prestige' . ($org !== '' ? ', avec ' . $org : '') . '. C’est un honneur de compter parmi ceux à qui vous confiez vos clients.',
+            'En tant que fondateur, je veille personnellement à ce que chacun d’eux soit accueilli avec la même exigence que nos propres hôtes : ponctualité, discrétion, attention au moindre détail. Notre équipe reste à votre écoute pour chaque demande, même la plus particulière.'
+                . ($agency ? ' Vos voyages trouveront aussi leur place dans la Sélection de la Maison.' : ''),
+            'Que notre collaboration soit longue, et à la hauteur de la confiance que vos clients vous accordent.',
+        ], 'welcome' => 'Bienvenue parmi les partenaires de la Maison.', 'close' => 'Bien chaleureusement,',
+            'sign' => 'Ludovic Simonnet', 'role' => 'Fondateur', 'kicker' => 'Une lettre du fondateur', 'button' => 'Entrer dans mon espace partenaire',
+            'offers' => [], 'offerTitle' => ''];
     }
 }

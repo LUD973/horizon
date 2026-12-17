@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.49] — Lettre du fondateur aux partenaires
+
+- À sa première connexion, un partenaire (sans espace personnel) reçoit la lettre du fondateur aux partenaires : remerciement de rejoindre les partenaires « avec [établissement] », engagement d'accueillir ses clients avec la même exigence que les hôtes de la Maison, Sélection de la Maison pour une agence, « Bienvenue parmi les partenaires de la Maison », bouton « Entrer dans mon espace partenaire ». Aucune offre de bienvenue client.
+- Tests : `FounderLetterTest`.
+
 ## [plugin 0.66.48] — Un partenaire n'est pas un client
 
 Un hôtel, une agence ou une conciergerie partenaire est un fournisseur de la Maison, pas un consommateur.

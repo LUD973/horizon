@@ -613,12 +613,25 @@ final class PortalController
     }
 
     /** Lettre du fondateur à l'écran (une seule fois). @param array<string,mixed> $contact */
-    private function founderLetter(string $contactId, array $contact): ?array
+    /** @param array<int,array<string,mixed>> $accounts comptes de me() (« Personnel » en premier) */
+    private function founderLetter(string $contactId, array $contact, array $accounts = []): ?array
     {
         if (!\FCP\Horizon\Domain\FounderLetter::pending($contactId)) {
             return null;
         }
         $en = (string) ($contact['preferred_language'] ?? '') === 'en';
+        // Un partenaire reçoit la lettre aux partenaires, sans offre de bienvenue client.
+        if (self::partnerOnly($accounts)) {
+            $p = array_values(array_filter($accounts, static fn (array $a): bool => ($a['kind'] ?? '') === 'partner'))[0] ?? [];
+            $civ = '';
+            try {
+                $civ = \FCP\Horizon\Console\ClientDesk::read('c', $contactId)['civ'] ?? '';
+            } catch (\Throwable $e) {
+                $civ = '';
+            }
+            return \FCP\Horizon\Domain\FounderLetter::compose((string) ($contact['first_name'] ?? ''), (string) ($contact['last_name'] ?? ''), (string) $civ, $en, [],
+                ['name' => (string) ($p['name'] ?? ''), 'trade' => (string) ($p['trade'] ?? '')]);
+        }
         try {
             $civ = \FCP\Horizon\Console\ClientDesk::read('c', $contactId)['civ'] ?? '';
             $offers = \FCP\Horizon\Domain\WelcomeOffers::pending($contactId, $en);
@@ -1005,6 +1018,7 @@ final class PortalController
         }
         // Un partenaire (hôtel, agence, conciergerie) est un fournisseur de la Maison, pas un client : pas d'espace
         // « Personnel » s'il n'a que des comptes partenaires et aucun trajet à titre personnel.
+        $letterAccounts = $accounts;
         if (self::partnerOnly($accounts) && !$this->hasPersonalTrips($contactId)) {
             array_shift($accounts);
         }
@@ -1014,7 +1028,7 @@ final class PortalController
             'contact'  => ['first_name' => (string) ($contact['first_name'] ?? ''), 'last_name' => (string) ($contact['last_name'] ?? ''), 'email' => (string) $contact['email'], 'has_phone' => (string) ($contact['phone'] ?? '') !== '', 'phone' => (string) ($contact['phone'] ?? '')],
             'accounts' => $accounts,
             'welcome'  => $this->preparedFor($contactId, (string) ($contact['preferred_language'] ?? '') === 'en'),
-            'letter'   => $this->founderLetter($contactId, $contact),
+            'letter'   => $this->founderLetter($contactId, $contact, $letterAccounts),
             'destinations' => \FCP\Horizon\Domain\Destinations::all(true),
             'catalog'  => \FCP\Horizon\Domain\Pricing\PriceCalculator::catalog(),
             'company_options' => CompanyProfile::options(),

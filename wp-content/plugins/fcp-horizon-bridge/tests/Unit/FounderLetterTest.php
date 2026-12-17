@@ -44,4 +44,18 @@ final class FounderLetterTest extends TestCase
         self::assertStringContainsString('Compte de démonstration activé', $p['history'][0]['txt']);
         self::assertFalse(ClientProfile::normalize([])['demo']);
     }
+
+    public function testPartnerReceivesThePartnerLetterWithoutClientOffer(): void
+    {
+        $l = FounderLetter::compose('ludovic', 'simonnet', '', false, ['Offre client'], ['name' => 'Agence Amazonie', 'trade' => 'agency']);
+        self::assertSame('Ludovic Simonnet,', $l['hello']);
+        self::assertSame('Je vous remercie de rejoindre les partenaires de French Class Prestige, avec Agence Amazonie. C’est un honneur de compter parmi ceux à qui vous confiez vos clients.', $l['paras'][0]);
+        self::assertStringContainsString('Sélection de la Maison', $l['paras'][1]);
+        self::assertSame('Bienvenue parmi les partenaires de la Maison.', $l['welcome']);
+        self::assertSame([], $l['offers']);
+        self::assertSame('Entrer dans mon espace partenaire', $l['button']);
+        $hotel = FounderLetter::compose('Marc', 'Durand', 'm', true, [], ['name' => 'Hôtel Lutetia', 'trade' => 'hotel']);
+        self::assertSame('Dear Mr Marc Durand,', $hotel['hello']);
+        self::assertStringNotContainsString('Selection', implode(' ', $hotel['paras']));
+    }
 }
