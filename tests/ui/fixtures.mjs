@@ -31,6 +31,9 @@ const SCENARIOS = [
     steps: ['.fcpc-tabs button[data-tab="dest"]', '[data-ds="rio"]'] },
   { name: 'Mon espace · mes cartes', file: 'espace-cartes.html', widths: ALL, ...ESPACE, steps: ['[data-sec="profile"]', '[data-sec="cards"]'] },
   { name: 'Mon espace · destinations', file: 'espace-destinations.html', widths: ALL, ...ESPACE },
+  { name: 'Mon espace · agence, accueil (carte Mes offres)', file: 'espace-agence-offres.html', widths: ALL, ...ESPACE },
+  { name: 'Mon espace · agence, Mes offres', file: 'espace-agence-offres.html', widths: ALL, root: '#fcp-espace', minText: 200, steps: ['[data-sec="offers"]'] },
+  { name: 'Mon espace · agence, nouvelle offre', file: 'espace-agence-offres.html', widths: ALL, root: '#fcp-espace', minText: 200, steps: ['[data-sec="offers"]', '[data-act="of-new"]'] },
   { name: 'Espace flotte', file: 'flotte.html', widths: ALL, root: 'body' },
 ];
 

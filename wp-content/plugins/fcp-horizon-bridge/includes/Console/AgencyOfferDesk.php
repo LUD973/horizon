@@ -162,7 +162,9 @@ final class AgencyOfferDesk
             }
             // L'agence voit sa commission (convenue avec elle) mais ni les notes internes ni le journal complet.
             unset($o['note'], $o['log']);
-            $mine[] = $o + ['state' => AgencyOffers::stateLabel($o, $on, $today)];
+            // Tant que l'affichage général est éteint, l'agence voit simplement « Publiée » (réglage interne à la Maison).
+            $state = AgencyOffers::stateLabel($o, $on, $today);
+            $mine[] = $o + ['state' => $state === 'Masquée (général)' ? 'Publiée' : $state];
         }
         return $this->out(['ok' => true, 'offers' => $mine, 'levels' => AgencyOffers::LEVELS, 'themes' => AgencyOffers::THEMES,
             'funders' => ['agence' => 'Votre agence', 'a_convenir' => 'À convenir avec la Maison'], 'destinations' => Destinations::FAMILIES,

@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.46] — Offres des agences partenaires (lot 2 : Mes offres dans l'espace agence)
+
+- Mon espace, comptes partenaires « Agence de voyages » (rôles Direction et Réservations) : carte « Mes offres » sur l'accueil et écran « Mes offres » — liste avec état, message de la Maison, demandes reçues, commission convenue ; formulaire pour proposer ou modifier un voyage (deux tarifs, un avantage par niveau, thèmes, photos) ; brouillon ou soumission à la Maison, erreurs affichées sous chaque champ.
+- Une agence voit « Publiée » tant que l'affichage général est éteint.
+- Interface client inchangée : la barre et les écrans des voyageurs ne bougent pas ; rien n'apparaît pour les autres comptes.
+- Contrôle des écrans : trois maquettes d'agence ajoutées (accueil, Mes offres, nouvelle offre), aux quatre largeurs.
+
 ## [plugin 0.66.45] — Offres des agences partenaires (lot 1 : agences et Console)
 
 Spécification « Offres des agences partenaires V1 ». Les agences immatriculées proposent des voyages que la Maison met en avant, avec un tarif public et un tarif membre unique (Silver, Gold, Signature), un avantage par niveau.

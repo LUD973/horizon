@@ -1336,7 +1336,7 @@
     if (adrOn()) h += adressesBlock();
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
-    var side = perksCard() + coCard() + selCard() + todo() + (adrOn() ? '' : '<button type="button" class="es-link" data-sec="pdemo" style="align-self:flex-start;font-size:13px;color:var(--gold-t);margin:0 8px">' + (CL.en ? 'Own an establishment? Discover the Maison’s partner space ›' : 'Vous êtes un établissement ? Découvrez l’espace partenaire de la Maison ›') + '</button>') + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
+    var side = perksCard() + coCard() + offersCard() + selCard() + todo() + (adrOn() ? '' : '<button type="button" class="es-link" data-sec="pdemo" style="align-self:flex-start;font-size:13px;color:var(--gold-t);margin:0 8px">' + (CL.en ? 'Own an establishment? Discover the Maison’s partner space ›' : 'Vous êtes un établissement ? Découvrez l’espace partenaire de la Maison ›') + '</button>') + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
     return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
   }
 
@@ -2600,6 +2600,105 @@
       '<span class="es-row" style="gap:12px"><a class="es-link" href="' + wa(msg) + '" target="_blank" rel="noopener" style="color:var(--gold-t)">Recevoir ma sélection ›</a><button type="button" class="es-link" data-sec="envies" style="font-size:12px">Mes envies</button></span></div>';
   }
 
+  /* ---------- Mes offres : les agences de voyages partenaires proposent leurs voyages à la Sélection de la Maison ----------
+     Réservé aux comptes partenaires « Agence de voyages », rôles Direction et Réservations. La Maison relit chaque offre. */
+  var OF_FUND = { agence: 'Votre agence', a_convenir: 'À convenir avec la Maison' };
+  function offersOn() { var a = S.me && acc(); return !!a && a.kind === 'partner' && a.trade === 'agency' && ['partner_admin', 'partner_operator'].indexOf(a.role) >= 0; }
+  function offersLoad() {
+    var acct = S.account;
+    S.of = { acct: acct, list: null, ref: null, edit: null, err: {}, msg: '', ok: '' };
+    api('agency-offers?account=' + encodeURIComponent(acct)).then(function (j) {
+      if (!S.of || S.of.acct !== acct) return;
+      if (j.ok) { S.of.list = j.offers || []; S.of.ref = j; } else { S.of.list = []; S.of.msg = j.message || 'Vos offres sont indisponibles pour le moment.'; }
+      render();
+    }).catch(function () { if (S.of) { S.of.list = []; S.of.msg = 'Connexion interrompue.'; render(); } });
+  }
+  function ofReady() { if (!S.of || S.of.acct !== S.account) offersLoad(); return S.of; }
+  function offersCard() {
+    if (!offersOn()) return '';
+    var o = ofReady(), L = o.list || [], pub = L.filter(function (x) { return x.status === 'published'; }).length, chg = L.filter(function (x) { return x.status === 'changes'; }).length;
+    var meta = o.list === null ? 'Proposez vos séjours, week-ends et expériences.' : !L.length ? 'Proposez vos séjours : la Maison les présente à ses voyageurs, avec un tarif réservé à ses membres.' :
+      (pub ? pub + ' publiée' + (pub > 1 ? 's' : '') : 'Aucune publiée') + ' · ' + L.length + ' au total' + (chg ? ' · ' + chg + ' à modifier' : '');
+    return '<button type="button" class="es-sel" data-sec="offers"><span class="es-k">Mes offres</span><span class="t">' + (chg ? 'La Maison vous demande une modification' : 'Vos voyages dans la Sélection de la Maison') + '</span><span class="es-meta">' + esc(meta) + '</span><i>›</i></button>';
+  }
+  function ofEur(n) { return n ? fmtE(n) : '—'; }
+  function ofTag(x) {
+    var c = { 'En ligne': '#2f6b4f', 'Publiée': '#2f6b4f', 'En relecture': 'var(--gold-t)', 'Modification demandée': '#9a5b13', 'Refusée': '#8a2c2c', 'Expirée': '#9a5b13' }[x.state] || 'rgba(11,31,58,.7)';
+    return '<span style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:' + c + '">' + esc(x.state) + '</span>';
+  }
+  function ofForm() {
+    var o = S.of, R = o.ref || {}, f = o.edit, E = o.err || {}, A = f.advantages || {}, th = f.themes || [];
+    var err = function (k) { return E[k] ? '<span class="es-err" style="font-size:12px;letter-spacing:0;text-transform:none">' + esc(E[k]) + '</span>' : ''; };
+    var opts = function (L, v) { return Object.keys(L || {}).map(function (k) { return '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(L[k]) + '</option>'; }).join(''); };
+    var min = new Date().toISOString().slice(0, 10);
+    return '<form class="es-card" data-form="offer" novalidate onsubmit="return false">' +
+      '<span class="es-k">' + (f.id ? 'Modifier l’offre' : 'Nouvelle offre') + '</span><h2>' + (f.id ? esc(f.title || 'Votre voyage') : 'Proposer un voyage') + '</h2>' +
+      (f.status === 'changes' && f.message ? '<div class="es-todo" style="border-color:var(--gold)"><span class="es-k">Message de la Maison</span><span>' + esc(f.message) + '</span></div>' : '') +
+      (f.status === 'published' ? '<p class="es-note">Cette offre est publiée. Si vous la modifiez, elle repasse en relecture et n’est plus présentée tant que la Maison ne l’a pas relue.</p>' : '') +
+      '<div class="es-form">' +
+      '<label class="full">Titre du voyage<input name="title" maxlength="90" value="' + esc(f.title) + '" placeholder="Ex. Entre fleuve et forêt">' + err('title') + '</label>' +
+      '<label>Destination<select name="destination"><option value="">Choisir…</option>' + opts(R.destinations, f.destination) + '</select>' + err('destination') + '</label>' +
+      '<label>Période<input name="period" maxlength="60" value="' + esc(f.period) + '" placeholder="Ex. août à décembre">' + err('period') + '</label>' +
+      '<label>Nombre de nuits<input type="number" name="nights" min="1" max="60" inputmode="numeric" value="' + esc(f.nights || '') + '">' + err('nights') + '</label>' +
+      '<label>Offre valable jusqu’au<input type="date" name="ends" min="' + min + '" value="' + esc(f.ends) + '">' + err('ends') + '</label>' +
+      '<label>Tarif public par personne (€)<input name="price_public" inputmode="numeric" value="' + esc(f.price_public || '') + '" placeholder="Votre prix habituel">' + err('price_public') + '</label>' +
+      '<label>Tarif membre par personne (€)<input name="price_member" inputmode="numeric" value="' + esc(f.price_member || '') + '" placeholder="Silver, Gold et Signature">' + err('price_member') + '</label>' +
+      '<label class="full">Ce qui est inclus<textarea name="included" maxlength="900" placeholder="Vols, hébergement, repas, excursions…">' + esc(f.included) + '</textarea>' + err('included') + '</label>' +
+      '<label class="full">Conditions (acompte, annulation)<textarea name="conditions" maxlength="900">' + esc(f.conditions) + '</textarea></label>' +
+      '</div>' +
+      '<span class="es-k" style="margin-top:6px">Un avantage par niveau de membre</span><p class="es-note" style="margin:0">Une attention qui fait la différence : surclassement, dîner, transfert… Le financement de chaque avantage se décide avec la Maison, offre par offre.</p><div class="es-form">' +
+      Object.keys(R.levels || {}).map(function (l) { var a = A[l] || {}; return '<label>' + esc(R.levels[l]) + '<input name="adv_' + l + '" maxlength="120" value="' + esc(a.text) + '">' + err('adv_' + l) + '</label><label>Offert par<select name="fund_' + l + '">' + opts(OF_FUND, a.funder === 'maison' ? 'a_convenir' : (a.funder || 'agence')) + '</select></label>'; }).join('') + '</div>' +
+      '<span class="es-k" style="margin-top:6px">Thèmes · deux au plus</span><div class="es-chips" style="flex-wrap:wrap">' +
+      Object.keys(R.themes || {}).map(function (k) { return '<label class="es-check" style="margin:0 14px 6px 0"><input type="checkbox" name="theme" value="' + esc(k) + '"' + (th.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + esc(R.themes[k]) + '</span></label>'; }).join('') + '</div>' + err('themes') +
+      '<div class="es-form"><label class="full">Photos · une adresse par ligne, ' + (R.minPhotos || 3) + ' au moins<textarea name="photos" placeholder="https://…">' + esc((f.photos || []).join('\n')) + '</textarea>' + err('photos') +
+      '<span class="es-note" style="font-size:12px;letter-spacing:0;text-transform:none">Des voyageurs avant les lieux. Vous pouvez aussi envoyer vos photos à la Maison, qui les ajoute pour vous.</span></label></div>' +
+      '<p class="es-note" style="font-size:12px">Le tarif membre est inférieur au tarif que vous pratiquez partout ailleurs pour ce voyage. Chaque offre est présentée avec la mention « Voyage proposé avec ' + esc(acc().name) + ', agence immatriculée Atout France ».</p>' +
+      (o.msg ? '<p class="es-err" role="alert">' + esc(o.msg) + '</p>' : '') +
+      '<div class="es-row" style="justify-content:flex-start;flex-wrap:wrap;gap:10px"><button type="button" class="es-btn" data-act="of-submit"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Envoi…' : 'Soumettre à la Maison') + '</button>' +
+      '<button type="button" class="es-btn ghost" data-act="of-save"' + (S.busy ? ' disabled' : '') + '>Enregistrer le brouillon</button><button type="button" class="es-btn ghost" data-act="of-cancel">Annuler</button></div></form>';
+  }
+  function ofRead() {
+    var F = root.querySelector('[data-form="offer"]'), v = function (n) { var x = F && F.querySelector('[name="' + n + '"]'); return x ? x.value : ''; }, adv = {};
+    Object.keys((S.of.ref || {}).levels || {}).forEach(function (l) { adv[l] = { text: v('adv_' + l), funder: v('fund_' + l) }; });
+    return { title: v('title'), destination: v('destination'), period: v('period'), nights: v('nights'), ends: v('ends'), price_public: v('price_public'), price_member: v('price_member'),
+      included: v('included'), conditions: v('conditions'), advantages: adv, photos: v('photos').split(/\s+/).filter(Boolean),
+      themes: F ? [].slice.call(F.querySelectorAll('[name="theme"]:checked')).map(function (x) { return x.value; }) : [] };
+  }
+  function ofSend(action) {
+    var o = S.of, body = { account: S.account, action: action, offer: ofRead() };
+    if (o.edit && o.edit.id) body.id = o.edit.id;
+    o.edit = Object.assign({}, o.edit, body.offer);
+    S.busy = true; o.msg = ''; o.err = {}; render();
+    api('agency-offers', { method: 'POST', body: body }).then(function (j) {
+      S.busy = false;
+      if (j.ok) { o.list = j.offers || []; o.ref = j; o.edit = null; o.ok = action === 'submit' ? 'Votre offre est entre les mains de la Maison. Elle la relit et vous répond par e-mail.' : 'Brouillon enregistré.'; render(); window.scrollTo(0, 0); return; }
+      if (j.id) o.edit.id = j.id;
+      o.err = j.errors || {}; o.msg = j.message || 'Enregistrement impossible.'; render();
+    }).catch(function () { S.busy = false; o.msg = 'Connexion interrompue.'; render(); });
+  }
+  function secOffers() {
+    var o = ofReady(), h = '<div class="es-pg"><button type="button" class="es-back" data-sec="home">‹ Mon voyage</button><h1>Mes offres</h1>';
+    if (o.edit) return h + ofForm() + '</div>';
+    if (o.ok) h += '<div class="es-card gold"><span class="es-serif">' + esc(o.ok) + '</span></div>';
+    h += '<div class="es-row"><span class="es-note">Vos séjours, week-ends et expériences, présentés par la Maison à ses voyageurs, avec un tarif réservé à ses membres. La Maison relit chaque offre avant de la publier.</span><button type="button" class="es-btn" data-act="of-new">Proposer un voyage</button></div>';
+    if (o.list === null) return h + '<p class="es-note">Chargement…</p></div>';
+    if (o.msg) h += '<p class="es-err" role="alert">' + esc(o.msg) + '</p>';
+    if (!o.list.length) return h + '<div class="es-card es-empty"><span class="es-serif">Aucune offre pour le moment</span><p>Proposez un premier voyage : un titre, ce qui est inclus, vos deux tarifs et un avantage par niveau de membre.</p></div></div>';
+    var D = (o.ref && o.ref.destinations) || {};
+    h += '<div class="es-grid">' + o.list.map(function (x) {
+      var canEdit = x.status !== 'review';
+      return '<div class="es-card"><div class="es-row" style="justify-content:space-between">' + ofTag(x) + (x.requests ? '<span class="es-note" style="font-size:12px">' + x.requests + ' demande' + (x.requests > 1 ? 's' : '') + '</span>' : '') + '</div>' +
+        '<span class="es-serif">' + esc(x.title || 'Sans titre') + '</span><span class="es-note">' + esc([D[x.destination], x.nights ? x.nights + ' nuits' : '', x.period].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="es-note">Public ' + ofEur(x.price_public) + ' · <b style="color:var(--gold-t)">Membre ' + ofEur(x.price_member) + '</b></span>' +
+        (x.commission ? '<span class="es-note" style="font-size:12px">Commission convenue : ' + esc(x.commission) + '</span>' : '') +
+        (x.status === 'changes' && x.message ? '<p class="es-note" style="border-left:2px solid var(--gold);padding-left:10px">' + esc(x.message) + '</p>' : '') +
+        (x.status === 'refused' && x.message ? '<p class="es-note">' + esc(x.message) + '</p>' : '') +
+        (x.status === 'review' ? '<span class="es-note" style="font-size:12px">La Maison relit votre offre.</span>' : '') +
+        (canEdit ? '<button type="button" class="es-link" data-act="of-edit" data-id="' + esc(x.id) + '" style="align-self:flex-start;color:var(--gold-t)">' + (x.status === 'changes' ? 'Modifier et soumettre ›' : x.status === 'draft' ? 'Compléter ›' : 'Modifier ›') + '</button>' : '') + '</div>';
+    }).join('') + '</div></div>';
+    return h;
+  }
+
   /* ---------- Rendu ---------- */
   function sections() {
     var a = acc();
@@ -2620,10 +2719,11 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { dest: 'home', destd: 'home', home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', cards: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home' };
+        var tabOf = { dest: 'home', destd: 'home', home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', cards: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home', offers: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         if (!adrOn() && S.sec === 'adr' && !S.adrFromDemo) S.sec = 'home';
+        if (S.sec === 'offers' && !offersOn()) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
         if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
         else if (S.sec === 'trips') body = secTrips();
@@ -2636,6 +2736,7 @@
         else if (S.sec === 'destd') body = secDestD();
         else if (S.sec === 'pdemo') body = secPdemo();
         else if (S.sec === 'adr') body = secAdr();
+        else if (S.sec === 'offers') body = secOffers();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
         else if (S.sec === 'envies') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>Mes envies</h1>' + secEnvies() + '</div>';
         else if (S.sec === 'cards') body = '<div class="es-pg">' + back('profile', CL.en ? 'Profile' : 'Profil') + '<h1>' + (CL.en ? 'My cards' : 'Mes cartes') + '</h1>' + (S.cards ? cardsRow() : (cardsLoad(), '<p class="es-note">' + (CL.en ? 'Loading…' : 'Chargement…') + '</p>')) + '</div>';
@@ -3042,6 +3143,10 @@
     if (act === 'inv-own-hide') { S.invOwnHide = true; render(); return; }
     if (act === 'inv-own-out') { var u = location.pathname + '?de=' + REF.code + '&inv=' + REF.inv; api('logout', { method: 'POST', body: {} }).then(function () { location.href = u; }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
+    if (act === 'of-new') { S.of.edit = { advantages: {}, themes: [], photos: [] }; S.of.err = {}; S.of.msg = ''; S.of.ok = ''; render(); window.scrollTo(0, 0); return; }
+    if (act === 'of-edit') { var ofx = (S.of.list || []).filter(function (x) { return x.id === t.dataset.id; })[0]; if (ofx) { S.of.edit = JSON.parse(JSON.stringify(ofx)); S.of.err = {}; S.of.msg = ''; S.of.ok = ''; render(); window.scrollTo(0, 0); } return; }
+    if (act === 'of-cancel') { S.of.edit = null; S.of.err = {}; S.of.msg = ''; render(); return; }
+    if (act === 'of-save' || act === 'of-submit') { if (!S.busy) ofSend(act === 'of-submit' ? 'submit' : 'save'); return; }
     if (act === 'pjnew') { set({ pj: { kind: 'voyage', travellers: '2' }, pjErr: {}, pjMsg: '', pjDone: '' }); return; }
     if (act === 'pjcancel') { set({ pj: null, pjErr: {}, pjMsg: '' }); return; }
     if (act === 'adddate') {
