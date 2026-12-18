@@ -2,7 +2,9 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
-## [plugin 0.66.54] — Trois assurances distinctes pour les chauffeurs
+## [plugin 0.66.55] — Trois assurances distinctes pour les chauffeurs
+
+(Remplace un premier paquet 0.66.54 diffusé avec deux assurances seulement.)
 
 DEC-2026-033. La pièce « Assurance RC pro et transport de personnes » mélangeait plusieurs assurances en une seule case.
 - Trois pièces distinctes, chacune avec sa date d’échéance, ses rappels et son blocage : « Assurance RC professionnelle » (clé `insurance`), « Assurance transport de personnes à titre onéreux » (nouvelle clé `transport_ins`) et « Assurance auto du véhicule » (clé `vehicle_ins`, ex-« Attestation d’assurance du véhicule »).
