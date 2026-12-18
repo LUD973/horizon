@@ -2573,8 +2573,8 @@
   }
 
   // ---------- Dossier chauffeur ----------
-  var DOCS = [['vtc_card', 'Carte professionnelle VTC', 1], ['registry', 'Inscription au registre VTC', 1], ['licence', 'Permis de conduire', 1], ['insurance', 'Assurance RC pro et transport de personnes', 1],
-    ['vehicle_ins', 'Attestation d’assurance du véhicule', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['kbis', 'Kbis ou avis INSEE', 0], ['urssaf', 'Attestation de vigilance URSSAF (6 mois)', 1], ['rib', 'RIB reçu (non conservé ici)', 0],
+  var DOCS = [['vtc_card', 'Carte professionnelle VTC', 1], ['registry', 'Inscription au registre VTC', 1], ['licence', 'Permis de conduire', 1], ['insurance', 'Assurance RC professionnelle', 1],
+    ['vehicle_ins', 'Assurance du véhicule · transport de personnes à titre onéreux', 1], ['registration', 'Carte grise du véhicule', 0], ['inspection', 'Contrôle technique', 1], ['kbis', 'Kbis ou avis INSEE', 0], ['urssaf', 'Attestation de vigilance URSSAF (6 mois)', 1], ['rib', 'RIB reçu (non conservé ici)', 0],
     ['veh_front', 'Photo du véhicule · avant', 0], ['veh_back', 'Photo du véhicule · arrière', 0], ['veh_left', 'Photo du véhicule · côté gauche', 0], ['veh_right', 'Photo du véhicule · côté droit', 0], ['veh_inside', 'Photo du véhicule · intérieur (banquette arrière)', 0]];
   function docUrl(d, doc, pending) { return C.api + 'driver-doc?id=' + encodeURIComponent(d.id) + '&doc=' + doc + (pending ? '&which=pending' : '') + '&_wpnonce=' + C.nonce + '&v=' + Date.now(); }
   function pendingDocs(d) { var n = 0, x = (d.dossier && d.dossier.docs) || {}; for (var k in x) if (x[k] && x[k].pending) n++; return n; }

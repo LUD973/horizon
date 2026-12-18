@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.54] — Deux assurances distinctes pour les chauffeurs
+
+DEC-2026-033. La pièce « Assurance RC pro et transport de personnes » mélangeait deux assurances en une seule case.
+- « Assurance RC professionnelle » (clé `insurance`) et « Assurance du véhicule · transport de personnes à titre onéreux » (clé `vehicle_ins`, ex-« Attestation d’assurance du véhicule ») : deux pièces distinctes, chacune avec sa date d’échéance, ses rappels et son blocage.
+- Mêmes libellés dans l’application chauffeur (français et anglais), la Console et le coffre-fort. Les pièces déjà déposées gardent leur place.
+
 ## [plugin 0.66.53] — Carnet de voyage digital, créé à partir des dossiers
 
 Demande de Ludovic (18 décembre 2026) : le carnet n'existait qu'en démonstration (/carnet-exemple/) ; il se crée désormais pour de vrais voyageurs.
