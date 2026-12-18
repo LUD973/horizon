@@ -34,6 +34,8 @@ const SCENARIOS = [
   { name: 'Mon espace · agence, accueil (carte Mes offres)', file: 'espace-agence-offres.html', widths: ALL, ...ESPACE },
   { name: 'Mon espace · agence, Mes offres', file: 'espace-agence-offres.html', widths: ALL, root: '#fcp-espace', minText: 200, steps: ['[data-sec="offers"]'] },
   { name: 'Mon espace · agence, nouvelle offre', file: 'espace-agence-offres.html', widths: ALL, root: '#fcp-espace', minText: 200, steps: ['[data-sec="offers"]', '[data-act="of-new"]'] },
+  { name: 'Mon espace · agence, carnets de voyage', file: 'espace-agence-offres.html', widths: ALL, root: '#fcp-espace', minText: 200, steps: ['[data-sec="books"]'] },
+  { name: 'Mon espace · agence, nouveau carnet', file: 'espace-agence-offres.html', widths: ALL, root: '#fcp-espace', minText: 200, steps: ['[data-sec="books"]', '[data-act="bk-new"]', '[data-act="bk-pick"]', '[data-act="bk-addh"]', '[data-act="bk-adds"]'] },
   { name: 'Espace flotte', file: 'flotte.html', widths: ALL, root: 'body' },
 ];
 

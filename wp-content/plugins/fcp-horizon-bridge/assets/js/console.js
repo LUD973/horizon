@@ -516,9 +516,11 @@
       (canEdit ? '<div class="fcpc-nav"><button class="fcpc-btn gold" data-pacc="new">+ Nouveau partenaire</button><button class="fcpc-btn" data-pacc="list">Gérer les comptes et leurs membres</button></div>' : '') + '</div>';
     h += '<div class="fcpc-kpis">' + kpi(r.accounts.length, 'Partenaires apporteurs') + kpi(month, 'Réservations ce mois') + kpi(quiet, 'Sans réservation depuis 30 jours', quiet > 0) + kpi(due.length, 'Relances à faire', due.length > 0) + kpi(r.suppliers.length, 'Fournisseurs et transporteurs') + '</div>';
     if (due.length) h += '<div class="fcpc-atnew" style="margin-bottom:16px"><div class="fcpc-sub" style="margin-bottom:6px"><b>À relancer</b></div>' + due.map(function (n) { return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(11,31,58,.08)"><span><b>' + esc(nameOf(n.target)) + '</b> · prévu le ' + esc(fmtD(n.next)) + '<br><span class="fcpc-note" style="margin:0">' + esc(n.note) + '</span></span><span style="white-space:nowrap"><button class="fcpc-btn sm" data-pnote="' + esc(n.target) + '" data-pseg="' + (n.target.indexOf('acc:') === 0 ? 'acc' : 'sup') + '">Suivi</button> <button class="fcpc-btn sm" data-pndone="' + esc(n.id) + '">Marquer faite</button></span></div>'; }).join('') + '</div>';
-    h += '<div class="fcpc-seg" style="margin-bottom:12px">' + [['acc', 'Apporteurs d’affaires (' + r.accounts.length + ')'], ['sup', 'Fournisseurs et transporteurs (' + r.suppliers.length + ')']].concat(CAN.manage ? [['off', 'Offres des agences']] : []).map(function (x) { return '<button class="fcpc-btn sm' + (seg === x[0] ? ' gold' : '') + '" data-pseg="' + x[0] + '">' + x[1] + '</button>'; }).join(' ') + '</div>';
+    h += '<div class="fcpc-seg" style="margin-bottom:12px">' + [['acc', 'Apporteurs d’affaires (' + r.accounts.length + ')'], ['sup', 'Fournisseurs et transporteurs (' + r.suppliers.length + ')']].concat(CAN.manage ? [['off', 'Offres des agences'], ['tbk', 'Carnets de voyage']] : []).map(function (x) { return '<button class="fcpc-btn sm' + (seg === x[0] ? ' gold' : '') + '" data-pseg="' + x[0] + '">' + x[1] + '</button>'; }).join(' ') + '</div>';
     if (seg === 'off') {
       h += renderAgencyOffers();
+    } else if (seg === 'tbk') {
+      h += renderTravelBooks();
     } else if (seg === 'acc') {
       if (!r.accounts.length) h += '<div class="fcpc-empty">Aucun partenaire apporteur pour l’instant. Créez le compte d’un hôtel ou d’une agence : ses équipes réservent pour leurs clients depuis Mon espace.</div>';
       else h += '<table class="fcpc-table"><thead><tr><th>Partenaire</th><th>Membres</th><th>Réservations</th><th>À venir</th><th>Dernière réservation</th><th style="width:38%">Suivi</th></tr></thead><tbody>' + r.accounts.map(function (a) {
@@ -545,6 +547,7 @@
     if ((a = t.getAttribute('data-pacc'))) { S.pView = 'acc'; S.accNew = a === 'new'; loadAccounts(); return true; }
     if (S.pView === 'acc') return accountsClick(t);
     if ((S.pSeg === 'off') && agencyOffersClick(t)) return true;
+    if ((S.pSeg === 'tbk') && travelBooksClick(t)) return true;
     if ((a = t.getAttribute('data-pnote'))) { if (t.getAttribute('data-pseg')) S.pSeg = t.getAttribute('data-pseg'); S.pNote = S.pNote === a ? '' : a; renderPartners(); var x = document.getElementById('pn-text'); if (x) x.focus(); return true; }
     if ((a = t.getAttribute('data-pseg'))) { S.pSeg = a; renderPartners(); return true; }
     if ((a = t.getAttribute('data-pnsave'))) {
@@ -555,6 +558,69 @@
       return true;
     }
     if ((a = t.getAttribute('data-pndone'))) { api('partner-hub/note', { done: a }).then(function (r) { if (r.ok) { S.ph.notes = r.notes; renderPartners(); } }); return true; }
+    return false;
+  }
+  /* ---------- Partenaires : carnets de voyage (tous les carnets ; carnets de la Maison pour ses propres clients) ---------- */
+  function loadTravelBooks() {
+    api('travel-books').then(function (r) {
+      if (!r.ok) { toast(r.message || 'Carnets indisponibles.'); return; }
+      S.tbk = r; renderPartners();
+    });
+  }
+  var TBK_KIND = ['vol', 'accueil', 'table', 'visite', 'hotel', 'libre'];
+  function tbkLines(b) {
+    return {
+      hotels: (b.hotels || []).map(function (x) { return [x.name, x.detail, x.from, x.nights].join(' | '); }).join('\n'),
+      steps: (b.steps || []).map(function (x) { return [x.date, x.time, x.kind, x.title, x.place, x.note, x.policy, x.inc ? 'inclus' : ''].join(' | '); }).join('\n')
+    };
+  }
+  function tbkForm(b) {
+    var L = tbkLines(b), id = b.id || 'new', f = function (n, label, v, ph, wide) { return '<label class="fcpc-f' + (wide ? ' wide' : '') + '"><span>' + label + '</span><input data-tbf="' + n + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '"></label>'; };
+    return '<div class="fcpc-atnew" style="margin:10px 0 16px"><div class="fcpc-sub" style="margin-bottom:8px"><b>' + (b.id ? 'Modifier le carnet' : 'Nouveau carnet de la Maison') + '</b>' + (b.brand && b.brand !== 'maison' ? ' · au nom de ' + esc(b.brandName) : '') + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
+      f('title', 'Titre du voyage', b.title, 'Votre voyage de noces en France') + f('travellers', 'Pour', b.travellers, 'Clara et Thomas Whitfield') +
+      f('cities', 'Étapes', (b.cities || []).join(', '), 'Paris, Bordeaux') + f('refs', 'Dossiers (références, séparées par des virgules)', (b.refs || []).join(', '), 'FCP-…') +
+      f('aname', 'Concierge ou conseiller', (b.advisor || {}).name, 'Prénom') + f('aphone', 'Son téléphone', (b.advisor || {}).phone, '+33 6 …') + '</div>' +
+      '<label class="fcpc-f wide" style="margin-top:8px"><span>Mot d’accueil</span><textarea data-tbf="welcome" rows="2">' + esc(b.welcome || '') + '</textarea></label>' +
+      '<label class="fcpc-f wide" style="margin-top:8px"><span>Hôtels · une ligne par hôtel : nom | précision | arrivée (AAAA-MM-JJ) | nuits</span><textarea data-tbf="hotels" rows="3" style="font-family:monospace;font-size:12px">' + esc(L.hotels) + '</textarea></label>' +
+      '<label class="fcpc-f wide" style="margin-top:8px"><span>Étapes · une ligne par étape : date | heure | type (' + TBK_KIND.join(', ') + ') | titre | lieu | note | conditions | inclus</span><textarea data-tbf="steps" rows="6" style="font-family:monospace;font-size:12px">' + esc(L.steps) + '</textarea></label>' +
+      '<p class="fcpc-note">Les trajets avec chauffeur des dossiers indiqués s’ajoutent d’eux-mêmes et restent à jour.</p>' +
+      '<div style="display:flex;gap:8px"><button class="fcpc-btn gold" data-tbsave="' + esc(id) + '">Enregistrer</button><button class="fcpc-btn" data-tbopen="">Annuler</button></div></div>';
+  }
+  function tbkRead() {
+    var g = function (n) { var x = document.querySelector('[data-tbf="' + n + '"]'); return x ? x.value : ''; };
+    var rows = function (n) { return g(n).split('\n').map(function (l) { return l.split('|').map(function (c) { return c.trim(); }); }).filter(function (c) { return c.join('') !== ''; }); };
+    return {
+      refs: g('refs').split(/[,\s]+/).filter(Boolean),
+      book: {
+        title: g('title'), travellers: g('travellers'), cities: g('cities'), welcome: g('welcome'), advisor: { name: g('aname'), phone: g('aphone') },
+        hotels: rows('hotels').map(function (c) { return { name: c[0], detail: c[1] || '', from: c[2] || '', nights: c[3] || 1 }; }),
+        steps: rows('steps').map(function (c) { return { date: c[0], time: c[1] || '', kind: c[2] || 'visite', title: c[3] || '', place: c[4] || '', note: c[5] || '', policy: c[6] || '', inc: /^incl/i.test(c[7] || '') }; })
+      }
+    };
+  }
+  function renderTravelBooks() {
+    var r = S.tbk;
+    if (!r) { loadTravelBooks(); return '<div class="fcpc-empty">Chargement des carnets…</div>'; }
+    var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px"><p class="fcpc-note" style="margin:0">Le carnet de voyage digital de chaque voyageur : créé par les agences pour leurs clients, ou par la Maison pour les siens. Le voyageur l’ouvre par un lien secret, sans compte.</p><button class="fcpc-btn gold" data-tbopen="new">+ Nouveau carnet</button></div>';
+    if (S.tbOpen === 'new') h += tbkForm({ cities: [], refs: [], hotels: [], steps: [], brand: 'maison' });
+    if (!r.books.length) return h + '<div class="fcpc-empty">Aucun carnet pour l’instant.</div>';
+    h += '<table class="fcpc-table"><thead><tr><th>Voyage</th><th>Au nom de</th><th>Contenu</th><th>Voyageur</th><th>Actions</th></tr></thead><tbody>' + r.books.map(function (b) {
+      return '<tr><td><b>' + esc(b.title) + '</b><br><span class="fcpc-note" style="margin:0">Pour ' + esc(b.travellers) + '</span></td><td>' + esc(b.brand === 'maison' ? 'La Maison' : b.brandName) + '</td>' +
+        '<td>' + (b.refs || []).length + ' dossier(s) · ' + (b.hotels || []).length + ' hôtel(s) · ' + (b.steps || []).length + ' étape(s)</td>' +
+        '<td>' + (b.opened_at ? 'Ouvert le ' + esc(fmtD(b.opened_at.slice(0, 10))) : '<span class="fcpc-note" style="margin:0">Pas encore ouvert</span>') + '</td>' +
+        '<td style="white-space:nowrap"><a class="fcpc-btn sm" href="' + esc(b.url) + '" target="_blank" rel="noopener">Ouvrir</a> <button class="fcpc-btn sm" data-tbcopy="' + esc(b.url) + '">Copier le lien</button> <button class="fcpc-btn sm" data-tbopen="' + esc(b.id) + '">Modifier</button> <button class="fcpc-btn sm" data-tbtoken="' + esc(b.id) + '">Nouveau lien</button> <button class="fcpc-btn sm" data-tbdel="' + esc(b.id) + '">Supprimer</button></td></tr>' +
+        (S.tbOpen === b.id ? '<tr><td colspan="5">' + tbkForm(b) + '</td></tr>' : '');
+    }).join('') + '</tbody></table>';
+    return h;
+  }
+  function travelBooksClick(t) {
+    var a, done = function (msg) { return function (r) { if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; } S.tbk = r; S.tbOpen = ''; renderPartners(); toast(msg); }; };
+    if ((a = t.getAttribute('data-tbopen')) !== null) { S.tbOpen = S.tbOpen === a ? '' : a; renderPartners(); return true; }
+    if ((a = t.getAttribute('data-tbcopy'))) { (navigator.clipboard ? navigator.clipboard.writeText(a) : Promise.reject()).then(function () { toast('Lien copié.'); }, function () { window.prompt('Lien du carnet', a); }); return true; }
+    if ((a = t.getAttribute('data-tbsave'))) { var x = tbkRead(), body = { action: 'save', book: x.book, refs: x.refs }; if (a !== 'new') body.id = a; t.disabled = true; api('travel-books', body).then(function (r) { t.disabled = false; done('Carnet enregistré.')(r); }); return true; }
+    if ((a = t.getAttribute('data-tbtoken'))) { if (!window.confirm('Créer un nouveau lien ? L’ancien lien ne fonctionnera plus.')) return true; api('travel-books', { action: 'token', id: a }).then(done('Nouveau lien créé. Envoyez-le au voyageur.')); return true; }
+    if ((a = t.getAttribute('data-tbdel'))) { if (!window.confirm('Supprimer ce carnet ? Le lien du voyageur ne fonctionnera plus.')) return true; api('travel-books', { action: 'delete', id: a }).then(done('Carnet supprimé.')); return true; }
     return false;
   }
   /* ---------- Partenaires : offres des agences (relecture, interrupteurs, saisie pour l'agence) ---------- */

@@ -1373,6 +1373,7 @@
     changes.forEach(function (x) { todo.push('<span><b>La Maison vous demande une modification</b></span><span class="es-meta">' + esc(x.title) + '</span><button type="button" class="es-link" data-sec="offers" style="align-self:flex-start;color:var(--gold-t)">Ouvrir Mes offres ›</button>'); });
     if (todo.length) side += '<div class="es-todo" style="border-color:var(--gold)"><span class="es-k">À traiter</span>' + todo.join('<hr style="border:0;border-top:1px solid var(--line);margin:6px 0;width:100%">') + '</div>';
     side += offersCard();
+    side += booksCard();
     if (P.pct > 0) side += '<div class="es-todo"><span class="es-k">Relevé de ' + MONTHS_L[new Date().getMonth()] + '</span><span class="t">' + P.month + ' trajet' + (P.month > 1 ? 's' : '') + ' · commission estimée ' + money(P.commission) + '</span><span class="es-meta">Taux de votre accord : ' + String(P.pct).replace('.', ',') + ' %. Le relevé définitif vous est adressé en fin de mois.</span></div>';
     side += '<div class="es-todo"><span class="es-k">Votre interlocuteur</span><span class="t">La conciergerie partenaires</span><span class="es-meta">Pour un client, une demande particulière ou une question sur votre accord.</span><a class="es-link" href="' + wa('Bonjour French Class Prestige, je vous écris au nom de ' + a.name + ', partenaire de la Maison.') + '" target="_blank" rel="noopener" style="align-self:flex-start;color:var(--gold-t)">Écrire sur WhatsApp ›</a></div>';
     return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
@@ -1881,6 +1882,7 @@
     else if (!list.length) h += '<div class="es-wc es-empty"><span class="t">' + (S.tab === 'up' ? 'Aucun trajet à venir' : 'Aucun trajet passé') + '</span><p class="es-note">' + (S.tab === 'up' ? 'Votre prochaine demande apparaîtra ici, avec son statut.' : 'Vos trajets réalisés s’afficheront ici.') + '</p></div>';
     else h += list.map(tripRow).join('');
     if (S.account === 'perso' && projects().length) h += '<span class="es-k8" style="margin-top:6px">Mes projets sur mesure</span>' + projects().map(projectCard).join('');
+    if (booksOn()) h += '<button type="button" class="es-link" data-sec="books" style="align-self:flex-start;color:var(--gold-t);margin:4px 8px">Carnets de voyage de vos clients ›</button>';
     return h + bookBtn('es-main-btn', bookLabel) + '</div>';
   }
 
@@ -2836,6 +2838,130 @@
     return h;
   }
 
+  /* ---------- Carnets de voyage : le voyage du client de l'agence, à son nom, sur son téléphone ----------
+     Comptes partenaires, rôles Direction et Réservations. Les trajets viennent des dossiers et restent à jour ;
+     l'agence ajoute hôtels, réservations, expériences, vols. Le voyageur l'ouvre par un lien, sans compte. */
+  function booksOn() { var a = S.me && acc(); return !!a && a.kind === 'partner' && ['partner_admin', 'partner_operator'].indexOf(a.role) >= 0; }
+  function booksLoad() {
+    var acct = S.account;
+    S.bk = { acct: acct, list: null, trav: [], kinds: {}, edit: null, pick: false, err: {}, msg: '', ok: '' };
+    api('travel-books?account=' + encodeURIComponent(acct)).then(function (j) {
+      if (!S.bk || S.bk.acct !== acct) return;
+      if (j.ok) { S.bk.list = j.books || []; S.bk.trav = j.travellers || []; S.bk.kinds = j.kinds || {}; } else { S.bk.list = []; S.bk.msg = j.message || 'Vos carnets sont indisponibles pour le moment.'; }
+      render();
+    }).catch(function () { if (S.bk) { S.bk.list = []; S.bk.msg = 'Connexion interrompue.'; render(); } });
+  }
+  function bkReady() { if (!S.bk || S.bk.acct !== S.account) booksLoad(); return S.bk; }
+  function bkSpan(b) {
+    var d = [];
+    (b.steps || []).forEach(function (s) { if (s.date) d.push(s.date); });
+    (b.hotels || []).forEach(function (h) { if (h.from) d.push(h.from); });
+    (S.trips || []).forEach(function (t) { if ((b.refs || []).indexOf(t.reference) >= 0 && t.date) d.push(t.date); });
+    d.sort();
+    return d.length ? (d[0] === d[d.length - 1] ? fmtDay(d[0]) : fmtDay(d[0]) + ' → ' + fmtDay(d[d.length - 1])) : '';
+  }
+  function booksCard() {
+    if (!booksOn()) return '';
+    var b = bkReady(), L = b.list || [];
+    return '<button type="button" class="es-sel" data-sec="books"><span class="es-k">Carnets de voyage</span><span class="t">' + (L.length ? L.length + ' carnet' + (L.length > 1 ? 's' : '') + ' remis à vos clients' : 'Le voyage de vos clients, à votre nom') + '</span><span class="es-meta">Programme jour par jour, chauffeurs, hôtels et réservations, sur leur téléphone.</span><i>›</i></button>';
+  }
+  function bkShare(b) {
+    return 'Bonjour, voici votre carnet de voyage « ' + b.title + ' » : programme jour par jour, chauffeurs, hôtels et réservations. Il se met à jour à chaque changement. ' + b.url;
+  }
+  function bkRow(kind, i, x) {
+    var K = S.bk.kinds || {}, del = '<button type="button" class="es-link" data-act="bk-del' + kind + '" data-i="' + i + '" style="align-self:flex-end;font-size:12px">Retirer</button>';
+    if (kind === 'h') return '<div class="es-card" data-bkh="' + i + '" style="gap:8px;background:#faf7f0"><div class="es-form">' +
+      '<label class="full">Hôtel<input name="name" maxlength="80" value="' + esc(x.name) + '" placeholder="Ex. Hôtel Plaza Athénée"></label>' +
+      '<label class="full">Précision<input name="detail" maxlength="90" value="' + esc(x.detail) + '" placeholder="Ex. Paris 8e · Chambre Deluxe"></label>' +
+      '<label>Arrivée<input type="date" name="from" value="' + esc(x.from) + '"></label><label>Nuits<input type="number" name="nights" min="1" max="30" value="' + esc(x.nights || 1) + '"></label></div>' + del + '</div>';
+    return '<div class="es-card" data-bks="' + i + '" style="gap:8px;background:#faf7f0"><div class="es-form">' +
+      '<label>Date<input type="date" name="date" value="' + esc(x.date) + '"></label><label>Heure<input type="time" name="time" value="' + esc(x.time) + '"></label>' +
+      '<label>Type<select name="kind">' + Object.keys(K).map(function (k) { return '<option value="' + k + '"' + (k === (x.kind || 'table') ? ' selected' : '') + '>' + esc(K[k]) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="es-check" style="align-self:end"><input type="checkbox" name="inc"' + (x.inc ? ' checked' : '') + '><span>Inclus dans le voyage</span></label>' +
+      '<label class="full">Titre<input name="title" maxlength="90" value="' + esc(x.title) + '" placeholder="Ex. Dîner au Grand Café"></label>' +
+      '<label class="full">Adresse ou lieu<input name="place" maxlength="140" value="' + esc(x.place) + '" placeholder="Ex. 1 place Clemenceau, 75008 Paris"></label>' +
+      '<label class="full">Note pour le voyageur<input name="note" maxlength="400" value="' + esc(x.note) + '" placeholder="Ex. Tenue chic, table garantie 15 minutes"></label>' +
+      '<label class="full">Conditions d’annulation<input name="policy" maxlength="300" value="' + esc(x.policy) + '" placeholder="Ex. Annulation au plus tard 24 h avant. Au-delà : 50 € par personne."></label>' +
+      '<label>Contact sur place<input name="cname" maxlength="50" value="' + esc((x.contact || {}).name) + '" placeholder="Ex. Camille, votre guide"></label><label>Son téléphone<input name="cphone" inputmode="tel" value="' + esc((x.contact || {}).phone) + '"></label>' +
+      '</div>' + del + '</div>';
+  }
+  function bkRead() {
+    var F = root.querySelector('[data-form="book"]'), e = S.bk.edit;
+    if (!F) return e;
+    var v = function (el, n) { var x = el.querySelector('[name="' + n + '"]'); return x ? (x.type === 'checkbox' ? x.checked : x.value) : ''; };
+    return Object.assign({}, e, {
+      title: v(F, 'title'), travellers: v(F, 'travellers'), cities: v(F, 'cities'), welcome: v(F, 'welcome'),
+      advisor: { name: v(F, 'aname'), phone: v(F, 'aphone') },
+      refs: [].slice.call(F.querySelectorAll('[name="ref"]:checked')).map(function (x) { return x.value; }),
+      hotels: [].slice.call(F.querySelectorAll('[data-bkh]')).map(function (r) { return { name: v(r, 'name'), detail: v(r, 'detail'), from: v(r, 'from'), nights: v(r, 'nights') }; }),
+      steps: [].slice.call(F.querySelectorAll('[data-bks]')).map(function (r, i) { var o = (e.steps || [])[i] || {}; return { id: o.id || '', date: v(r, 'date'), time: v(r, 'time'), kind: v(r, 'kind'), inc: v(r, 'inc'), title: v(r, 'title'), place: v(r, 'place'), note: v(r, 'note'), policy: v(r, 'policy'), contact: { name: v(r, 'cname'), role: '', phone: v(r, 'cphone') } }; })
+    });
+  }
+  function bkKeep() { if (S.bk && S.bk.edit && root.querySelector('[data-form="book"]')) S.bk.edit = bkRead(); }
+  function bkForm() {
+    var b = S.bk, f = b.edit, E = b.err || {}, a = acc();
+    var err = function (k) { return E[k] ? '<span class="es-err" style="font-size:12px;letter-spacing:0;text-transform:none">' + esc(E[k]) + '</span>' : ''; };
+    var otherErr = Object.keys(E).filter(function (k) { return /^(step|hotel|advisor)/.test(k); }).map(function (k) { return E[k]; });
+    var mineRefs = {}; (S.trips || []).forEach(function (t) { if (t.kind !== 'project') mineRefs[t.reference] = t; });
+    var refList = (f.pool || []).concat((f.refs || []).filter(function (r) { return (f.pool || []).indexOf(r) < 0; }));
+    return '<form class="es-card" data-form="book" novalidate onsubmit="return false">' +
+      '<span class="es-k">' + (f.id ? 'Modifier le carnet' : 'Nouveau carnet') + '</span><h2>' + esc(f.title || 'Le carnet de voyage de votre client') + '</h2>' +
+      '<p class="es-note">Vos trajets avec chauffeur s’y placent d’eux-mêmes et restent à jour : heure, chauffeur, véhicule. Ajoutez les hôtels et les étapes que vous avez réservés. Le carnet porte le nom de ' + esc(a.name) + '.</p>' +
+      '<div class="es-form">' +
+      '<label class="full">Titre du voyage<input name="title" maxlength="90" value="' + esc(f.title) + '" placeholder="Ex. Votre voyage de noces en France">' + err('title') + '</label>' +
+      '<label>Pour<input name="travellers" maxlength="90" value="' + esc(f.travellers) + '" placeholder="Ex. Clara et Thomas Whitfield">' + err('travellers') + '</label>' +
+      '<label>Étapes du voyage<input name="cities" maxlength="200" value="' + esc(Array.isArray(f.cities) ? f.cities.join(', ') : (f.cities || '')) + '" placeholder="Ex. Paris, Bordeaux, Courchevel"></label>' +
+      '<label class="full">Mot d’accueil (facultatif)<textarea name="welcome" maxlength="400" placeholder="Quelques mots pour vos voyageurs">' + esc(f.welcome) + '</textarea></label>' +
+      '<label>Votre conseiller<input name="aname" maxlength="60" value="' + esc((f.advisor || {}).name) + '" placeholder="Prénom"></label>' +
+      '<label>Son téléphone (WhatsApp)<input name="aphone" inputmode="tel" value="' + esc((f.advisor || {}).phone) + '" placeholder="+33 6 …">' + err('advisor') + '</label></div>' +
+      '<span class="es-k" style="margin-top:6px">Trajets avec chauffeur · ' + (f.refs || []).length + '</span>' +
+      (refList.length ? '<div style="display:flex;flex-direction:column;gap:6px">' + refList.map(function (r) { var t = mineRefs[r]; return '<label class="es-check" style="margin:0"><input type="checkbox" name="ref" value="' + esc(r) + '"' + ((f.refs || []).indexOf(r) >= 0 ? ' checked' : '') + '><span>' + esc(t ? fmtDate(t.date, t.time) + ' · ' + (t.origin || '') + ' → ' + (t.destination || '') : r) + '</span></label>'; }).join('') + '</div>' : '<p class="es-note" style="margin:0">Aucun trajet pour ce voyageur : réservez-les depuis « Réserver pour un client », ils apparaîtront ici.</p>') +
+      '<span class="es-k" style="margin-top:6px">Hôtels · ' + (f.hotels || []).length + '</span>' + (f.hotels || []).map(function (x, i) { return bkRow('h', i, x); }).join('') +
+      '<button type="button" class="es-link" data-act="bk-addh" style="align-self:flex-start;color:var(--gold-t)">+ Ajouter un hôtel</button>' +
+      '<span class="es-k" style="margin-top:6px">Étapes · réservations, expériences, vols · ' + (f.steps || []).length + '</span>' + (f.steps || []).map(function (x, i) { return bkRow('s', i, x); }).join('') +
+      '<button type="button" class="es-link" data-act="bk-adds" style="align-self:flex-start;color:var(--gold-t)">+ Ajouter une étape</button>' +
+      (otherErr.length ? '<p class="es-err" role="alert">' + otherErr.map(esc).join('<br>') + '</p>' : '') +
+      (b.msg ? '<p class="es-err" role="alert">' + esc(b.msg) + '</p>' : '') +
+      '<div class="es-row" style="justify-content:flex-start;flex-wrap:wrap;gap:10px"><button type="button" class="es-btn" data-act="bk-save"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Enregistrement…' : f.id ? 'Enregistrer' : 'Créer le carnet') + '</button>' +
+      '<button type="button" class="es-btn ghost" data-act="bk-cancel">Annuler</button>' + (f.id ? '<button type="button" class="es-link" data-act="bk-remove" style="margin-left:auto">Supprimer le carnet</button>' : '') + '</div></form>';
+  }
+  function bkSend() {
+    var b = S.bk, f = bkRead(), body = { account: S.account, action: f.id ? 'save' : 'create', book: f, refs: f.refs || [] };
+    if (f.id) body.id = f.id;
+    b.edit = f; S.busy = true; b.msg = ''; b.err = {}; render();
+    api('travel-books', { method: 'POST', body: body }).then(function (j) {
+      S.busy = false;
+      if (j.ok) { b.list = j.books || []; b.trav = j.travellers || b.trav; b.edit = null; b.ok = f.id ? 'Carnet enregistré. Votre client voit les changements à sa prochaine ouverture.' : 'Carnet créé. Envoyez le lien à votre client.'; b.okId = j.saved || ''; render(); window.scrollTo(0, 0); return; }
+      b.err = j.errors || {}; b.msg = j.message || 'Enregistrement impossible.'; render();
+    }).catch(function () { S.busy = false; b.msg = 'Connexion interrompue.'; render(); });
+  }
+  function secBooks() {
+    var b = bkReady(), h = '<div class="es-pg"><button type="button" class="es-back" data-sec="home">‹ Accueil</button><h1>Carnets de voyage</h1>';
+    if (b.edit) return h + bkForm() + '</div>';
+    if (b.pick) {
+      h += '<p class="es-note">Pour quel voyageur ? Ses trajets avec chauffeur s’ajoutent au carnet.</p><div class="es-grid">' + b.trav.map(function (g, i) {
+        return '<button type="button" class="es-sel" data-act="bk-pick" data-i="' + i + '"><span class="es-k">' + g.count + ' trajet' + (g.count > 1 ? 's' : '') + '</span><span class="t">' + esc(g.traveller) + '</span><span class="es-meta">' + esc(g.from === g.to ? fmtDay(g.from) : fmtDay(g.from) + ' → ' + fmtDay(g.to)) + '</span><i>›</i></button>';
+      }).join('') + '<button type="button" class="es-sel" data-act="bk-pick" data-i="-1"><span class="es-k">Sans trajet pour l’instant</span><span class="t">Commencer un carnet vide</span><span class="es-meta">Vous ajouterez les trajets dès qu’ils sont réservés.</span><i>›</i></button></div>' +
+        '<button type="button" class="es-btn ghost" data-act="bk-cancel" style="align-self:flex-start">Annuler</button></div>';
+      return h;
+    }
+    if (b.ok) h += '<div class="es-card gold"><span class="es-serif">' + esc(b.ok) + '</span></div>';
+    h += '<div class="es-row"><span class="es-note">Chaque voyageur reçoit son voyage à votre nom, jour par jour : chauffeurs, hôtels, réservations et conditions. Il l’ouvre par un lien, sans rien installer, et le carnet se met à jour à chaque changement.</span><button type="button" class="es-btn" data-act="bk-new">Créer un carnet</button></div>';
+    if (b.list === null) return h + '<p class="es-note">Chargement…</p></div>';
+    if (b.msg) h += '<p class="es-err" role="alert">' + esc(b.msg) + '</p>';
+    if (!b.list.length) return h + '<div class="es-card es-empty"><span class="es-serif">Aucun carnet pour le moment</span><p>Créez le premier à partir des trajets d’un de vos clients, puis ajoutez ses hôtels et ses réservations.</p><a class="es-link" href="/carnet-exemple/?vue=agence" target="_blank" rel="noopener" style="color:var(--gold-t)">Voir un exemple de carnet ›</a></div></div>';
+    h += '<div class="es-grid">' + b.list.map(function (x) {
+      var span = bkSpan(x);
+      return '<div class="es-card"' + (b.okId === x.id ? ' style="border-color:var(--gold)"' : '') + '><span class="es-k">' + esc(span || 'Dates à venir') + '</span><span class="es-serif">' + esc(x.title) + '</span><span class="es-note">Pour ' + esc(x.travellers) + ' · ' + (x.refs || []).length + ' trajet' + ((x.refs || []).length > 1 ? 's' : '') + ' · ' + (x.hotels || []).length + ' hôtel' + ((x.hotels || []).length > 1 ? 's' : '') + ' · ' + (x.steps || []).length + ' étape' + ((x.steps || []).length > 1 ? 's' : '') + '</span>' +
+        (x.opened_at ? '<span class="es-note" style="font-size:12px">Ouvert par le voyageur</span>' : '<span class="es-note" style="font-size:12px">Pas encore ouvert par le voyageur</span>') +
+        '<div class="es-row" style="justify-content:flex-start;gap:12px;flex-wrap:wrap"><a class="es-btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">Ouvrir</a>' +
+        '<a class="es-btn ghost" href="https://wa.me/?text=' + encodeURIComponent(bkShare(x)) + '" target="_blank" rel="noopener">Envoyer par WhatsApp</a>' +
+        '<button type="button" class="es-link" data-act="bk-copy" data-url="' + esc(x.url) + '" style="color:var(--gold-t)">Copier le lien</button>' +
+        '<button type="button" class="es-link" data-act="bk-edit" data-id="' + esc(x.id) + '" style="color:var(--gold-t)">Modifier ›</button></div></div>';
+    }).join('') + '</div></div>';
+    return h;
+  }
+
   /* ---------- Rendu ---------- */
   function sections() {
     var a = acc();
@@ -2858,11 +2984,12 @@
       if (!secs.length || a0.role === 'accounting' || a0.role === 'partner_accounting') {
         body = '<div class="es-head"><span class="k">Mon espace</span><h1>' + greet() + '.</h1></div><div class="es-body"><div class="es-next"><span class="t">Vos factures et relevés</span><p class="es-note">Ils arrivent prochainement dans cet espace. En attendant, la Maison vous les adresse par e-mail chaque mois.</p><a class="es-main-btn" href="' + wa() + '" target="_blank" rel="noopener">Écrire à la Maison</a><button type="button" class="es-link" data-act="logout" style="color:var(--navy)">Se déconnecter</button></div></div>';
       } else {
-        var tabOf = { dest: 'home', destd: 'home', home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', cards: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home', offers: 'home' };
+        var tabOf = { dest: 'home', destd: 'home', home: 'home', team: 'team', prog: 'team', trips: 'trips', msg: 'msg', bill: 'bill', profile: 'profile', book: organiser() ? 'team' : 'trips', projects: 'home', prefs: 'profile', cards: 'profile', envies: 'profile', cprofile: 'home', pdemo: 'home', adr: 'home', offers: 'home', books: 'home' };
         if ((S.sec === 'team' || S.sec === 'prog') && !organiser()) S.sec = 'home';
         if (!tabOf[S.sec]) S.sec = 'home';
         if (!adrOn() && S.sec === 'adr' && !S.adrFromDemo) S.sec = 'home';
         if (S.sec === 'offers' && !offersOn()) S.sec = 'home';
+        if (S.sec === 'books' && !booksOn()) S.sec = 'home';
         var back = function (to, label) { return '<button type="button" class="es-back" data-sec="' + to + '">‹ ' + label + '</button>'; };
         if (S.sec === 'home') body = headHome() + '<div class="es-body">' + secHome() + (brandOf() ? '<p class="es-by">Service opéré par French Class Prestige</p>' : '') + '</div>';
         else if (S.sec === 'trips') body = secTrips();
@@ -2876,6 +3003,7 @@
         else if (S.sec === 'pdemo') body = secPdemo();
         else if (S.sec === 'adr') body = secAdr();
         else if (S.sec === 'offers') body = secOffers();
+        else if (S.sec === 'books') body = secBooks();
         else if (S.sec === 'cprofile') body = '<div class="es-pg" style="padding-bottom:0">' + back('home', 'Accueil') + '</div>' + secCprofile();
         else if (S.sec === 'envies') body = '<div class="es-pg">' + back('profile', 'Profil') + '<h1>Mes envies</h1>' + secEnvies() + '</div>';
         else if (S.sec === 'cards') body = '<div class="es-pg">' + back('profile', CL.en ? 'Profile' : 'Profil') + '<h1>' + (CL.en ? 'My cards' : 'Mes cartes') + '</h1>' + (S.cards ? cardsRow() : (cardsLoad(), '<p class="es-note">' + (CL.en ? 'Loading…' : 'Chargement…') + '</p>')) + '</div>';
@@ -3282,6 +3410,16 @@
     if (act === 'inv-own-hide') { S.invOwnHide = true; render(); return; }
     if (act === 'inv-own-out') { var u = location.pathname + '?de=' + REF.code + '&inv=' + REF.inv; api('logout', { method: 'POST', body: {} }).then(function () { location.href = u; }); return; }
     if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
+    if (act === 'bk-new') { S.bk.pick = true; S.bk.ok = ''; S.bk.msg = ''; render(); window.scrollTo(0, 0); return; }
+    if (act === 'bk-pick') { var bg = S.bk.trav[+t.dataset.i]; S.bk.pick = false; S.bk.err = {}; S.bk.msg = ''; S.bk.edit = { title: '', travellers: bg ? bg.traveller : '', cities: '', welcome: '', advisor: { name: cap((S.me.contact || {}).first_name || ''), phone: '' }, refs: bg ? bg.refs.slice() : [], pool: bg ? bg.refs.slice() : [], hotels: [], steps: [] }; render(); window.scrollTo(0, 0); return; }
+    if (act === 'bk-edit') { var bkx = (S.bk.list || []).filter(function (x) { return x.id === t.dataset.id; })[0]; if (bkx) { var pool = []; (S.bk.trav || []).forEach(function (g) { if (g.refs.some(function (r) { return bkx.refs.indexOf(r) >= 0; }) || g.traveller === bkx.travellers) pool = pool.concat(g.refs); }); S.bk.edit = Object.assign(JSON.parse(JSON.stringify(bkx)), { pool: pool }); S.bk.err = {}; S.bk.msg = ''; S.bk.ok = ''; render(); window.scrollTo(0, 0); } return; }
+    if (act === 'bk-addh') { bkKeep(); S.bk.edit.hotels = (S.bk.edit.hotels || []).concat([{ name: '', detail: '', from: '', nights: 1 }]); render(); return; }
+    if (act === 'bk-adds') { bkKeep(); S.bk.edit.steps = (S.bk.edit.steps || []).concat([{ kind: 'table', date: '', time: '' }]); render(); return; }
+    if (act === 'bk-delh' || act === 'bk-dels') { bkKeep(); S.bk.edit[act === 'bk-delh' ? 'hotels' : 'steps'].splice(+t.dataset.i, 1); render(); return; }
+    if (act === 'bk-cancel') { S.bk.edit = null; S.bk.pick = false; S.bk.err = {}; S.bk.msg = ''; render(); return; }
+    if (act === 'bk-save') { if (!S.busy) bkSend(); return; }
+    if (act === 'bk-remove') { if (!window.confirm('Supprimer ce carnet ? Le lien envoyé au voyageur ne fonctionnera plus.')) return; S.busy = true; api('travel-books', { method: 'POST', body: { account: S.account, action: 'delete', id: S.bk.edit.id } }).then(function (j) { S.busy = false; if (j.ok) { S.bk.list = j.books || []; S.bk.edit = null; S.bk.ok = 'Carnet supprimé.'; } else { S.bk.msg = j.message || 'Suppression impossible.'; } render(); }); return; }
+    if (act === 'bk-copy') { var u0 = t.dataset.url; (navigator.clipboard ? navigator.clipboard.writeText(u0) : Promise.reject()).then(function () { t.textContent = 'Lien copié'; }).catch(function () { window.prompt('Lien du carnet', u0); }); return; }
     if (act === 'of-new') { S.of.edit = { advantages: {}, themes: [], photos: [] }; S.of.err = {}; S.of.msg = ''; S.of.ok = ''; render(); window.scrollTo(0, 0); return; }
     if (act === 'of-edit') { var ofx = (S.of.list || []).filter(function (x) { return x.id === t.dataset.id; })[0]; if (ofx) { S.of.edit = JSON.parse(JSON.stringify(ofx)); S.of.err = {}; S.of.msg = ''; S.of.ok = ''; render(); window.scrollTo(0, 0); } return; }
     if (act === 'of-rq') { S.of.rq = t.dataset.id ? { id: t.dataset.id, mode: t.dataset.mode, err: {} } : null; S.of.ok = ''; render(); return; }

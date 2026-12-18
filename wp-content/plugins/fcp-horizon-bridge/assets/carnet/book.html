@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votre carnet de voyage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#0B1F3A;--gold:#C6A15B;--bg:light-dark(#F6F1E7,#0A1628);--card:light-dark(#FFFFFF,#11233F);--ink:light-dark(#0B1F3A,#F3EEE3);--mut:light-dark(#5B6472,#A9B3C2);--line:light-dark(#E4DCCB,#22385A);--gt:light-dark(#8C6D33,#D9B877)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.demo{background:#06142A;color:#F6F1E7;font-size:13px}
+.demo .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.seg{display:flex;border:1px solid rgba(198,161,91,.5);border-radius:40px;padding:3px}
+.seg button{background:none;border:0;color:#F6F1E7;padding:8px 14px;border-radius:40px;min-height:36px;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#0B1F3A}
+.hero{position:relative;background:var(--navy) url(hero.jpg) center 35%/cover;color:#F6F1E7;min-height:62vh;display:flex;align-items:flex-end}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,31,58,.55) 0%,rgba(11,31,58,.15) 35%,rgba(11,31,58,.92) 100%)}
+.hero .wrap{position:relative;width:100%;padding-top:24px;padding-bottom:28px}
+.brand{position:absolute;top:18px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:1}
+.brand img{height:44px;width:auto;border-radius:3px}
+.brand .ag{font-family:"Cormorant Garamond",serif;font-size:26px;line-height:1.15;max-width:60%}
+.brand small{display:block;font:12px Inter,sans-serif;opacity:.8;text-align:right}
+.hero .for{font-size:14px;opacity:.85;margin:0 0 8px}
+.hero h1{font-size:clamp(38px,9vw,54px)}
+.route{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;padding:0;list-style:none;font-size:14px}
+.route li{display:flex;align-items:center;gap:14px}.route li+li::before{content:"";width:18px;height:1px;background:var(--gold)}
+.dates{margin:10px 0 0;font-size:14px;opacity:.85}
+</style>
+
+<header class="hero">
+<div class="brand" id="brand"></div>
+<div class="wrap">
+<p class="for" id="for"></p>
+<h1 id="ttl"></h1>
+<ul class="route" id="route"></ul>
+<p class="dates" id="dates"></p>
+</div>
+</header>
+
+
+<style>
+.next{margin-top:-1px;background:var(--navy);color:#F6F1E7;padding:0 0 22px}
+.nc{background:#13294B;border:1px solid rgba(198,161,91,.45);border-radius:14px;padding:16px 16px 14px;display:grid;gap:10px}
+.nc .lab{font-size:13px;color:var(--gold)}
+.nc h2{font-size:28px}
+.nc .meta{font-size:14px;opacity:.85}
+.pers{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(246,241,231,.15);padding-top:10px;flex-wrap:wrap}
+.pers b{font-weight:500}.pers span{display:block;font-size:13px;opacity:.75}
+.acts{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:40px;border:1px solid var(--gold);background:var(--gold);color:#0B1F3A;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
+.btn.o{background:transparent;color:inherit;border-color:currentColor}
+</style>
+<section class="next" id="nsec" aria-label="Prochaine étape"><div class="wrap"><div class="nc" id="next"></div></div></section>
+<p class="wrap welcome" id="welcome" hidden></p>
+
+<style>
+.days{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 18px;max-width:760px;margin:0 auto;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{scroll-snap-align:start;flex:none;width:76px;min-height:72px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 4px;display:grid;gap:2px;text-align:center}
+.strip button .d{font-size:12px;color:var(--mut)}.strip button b{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:500;line-height:1}.strip button .c{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip button[aria-current=true]{background:var(--navy);border-color:var(--navy);color:#F6F1E7}.strip button[aria-current=true] .d,.strip button[aria-current=true] .c{color:var(--gold)}
+</style>
+<nav class="days" aria-label="Jours du voyage"><div class="strip" id="strip"></div></nav>
+
+<style>
+.day{padding:26px 0 8px}
+.day .k{font-size:14px;color:var(--gt);margin:0 0 6px}
+.day h2{font-size:clamp(32px,7vw,42px)}
+.day .intro{color:var(--mut);margin:10px 0 0}
+.stay{margin:18px 0 6px;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stay svg{flex:none}
+.stay b{font-weight:500;display:block}.stay span{font-size:13px;color:var(--mut)}
+.tl{list-style:none;margin:16px 0 0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:58px;top:8px;bottom:8px;width:1px;background:var(--line)}
+.ev{display:grid;grid-template-columns:50px 18px minmax(0,1fr);gap:0 0;padding:0 0 18px}
+.ev .t{font-size:14px;font-weight:500;padding-top:2px;white-space:nowrap}
+.ev .dot{width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--gold);margin:6px 0 0 3px;position:relative;z-index:1}
+.ev.past .dot{background:var(--gold)}
+.ev .body{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.ev .ty{font-size:12px;color:var(--gt)}
+.ev h3{font-size:22px}
+.ev p{margin:0;font-size:15px;color:var(--mut)}
+.ev .who{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.ev .who b{font-weight:500}.ev .who small{display:block;color:var(--mut);font-size:12px}
+.mini{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:40px;border:1px solid var(--line);font-size:13px;text-decoration:none;background:transparent;color:var(--ink)}
+.mini.g{border-color:var(--gold);background:var(--gold);color:#0B1F3A}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:3px 10px;border-radius:20px;background:light-dark(#EEF3EC,#173A2A);color:light-dark(#2F5D3A,#9FD3AE)}
+.tag.p{background:light-dark(#FBF1DC,#3A2E14);color:light-dark(#8A5A12,#E7C47C)}
+details{font-size:14px;color:var(--mut)}details summary{cursor:pointer;color:var(--ink);min-height:32px;display:flex;align-items:center}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<main class="wrap"><section class="day" id="day" aria-live="polite"></section></main>
+
+<style>
+.inc{padding-top:18px;padding-bottom:8px}
+.inc h2{font-size:30px;margin-bottom:12px}
+.inc ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.inc li{display:flex;gap:10px;align-items:baseline;font-size:15px}.inc li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--gold);transform:translateY(-2px)}
+</style>
+<section class="wrap inc" id="inc"></section>
+
+<style>
+.hotels{background:var(--navy);color:#F6F1E7;margin-top:28px;padding:30px 0}
+.hotels h2{font-size:34px;margin-bottom:6px}
+.hotels p{margin:0 0 18px;opacity:.8}
+.hl{display:grid;gap:10px}
+.hc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid rgba(198,161,91,.35);border-radius:12px;padding:14px}
+.hc .n{font-family:"Cormorant Garamond",serif;font-size:30px;color:var(--gold);width:34px;text-align:center}
+.hc b{font-weight:500;display:block}.hc span{font-size:13px;opacity:.8}
+.hc .nights{font-size:13px;text-align:right;opacity:.85}
+.foot{padding:28px 0 10px;font-size:13px;color:var(--mut);text-align:center}
+.foot b{color:var(--ink);font-weight:500}
+</style>
+<section class="hotels" id="hsec"><div class="wrap"><h2>Vos maisons du séjour</h2><p>Les hôtels de votre séjour, dans l’ordre de vos étapes.</p><div class="hl" id="hotels"></div></div></section>
+<footer class="wrap foot" id="foot"></footer>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 0 max(10px,env(safe-area-inset-bottom))}
+.bar .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.bar .who{font-size:13px;color:var(--mut);line-height:1.3}.bar .who b{display:block;color:var(--ink);font-weight:500;font-size:15px}
+.bar .who{flex:1 1 auto}.bar .btn{flex:0 0 auto;white-space:nowrap}
+</style>
+<div class="bar"><div class="wrap"><div class="who" id="conc"></div><a class="btn" id="wa" href="#">Écrire sur WhatsApp</a></div></div>
+
+<style>.welcome{margin:0 auto;padding-top:18px;padding-bottom:4px;font-family:"Cormorant Garamond",Georgia,serif;font-size:19px;font-style:italic;color:var(--ink);font-size:15px;color:var(--mut);white-space:pre-line}.ev .t:empty::after{content:"·";color:var(--mut)}.next .nc.calm h2{font-size:24px}</style>
+<script>
+{
+const C = /*FCP_CARNET*/null;
+const KIND = { vol: 'Vol', accueil: 'Accueil', voiture: 'Votre chauffeur', table: 'Réservation', visite: 'Expérience', hotel: 'Hôtel', libre: 'Temps libre' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const D = C.days;
+const dOf = s => { const p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+const fmt = (s, o) => dOf(s).toLocaleDateString('fr-FR', o);
+const tel = p => String(p).replace(/\s/g, '');
+const wa = p => 'https://wa.me/' + tel(p).replace('+', '');
+const maps = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const hm = t => t ? t.replace(':', ' h ').replace(' h 00', ' h') : '';
+const now = new Date(), nowT = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+let cur = Math.max(0, D.findIndex(d => d.date === C.today));
+if (C.today > C.end) cur = D.length - 1; else if (C.today < C.start) cur = 0;
+
+function person(w) {
+  return '<div class="who"><div><b>' + esc(w.name) + '</b><small>' + esc([w.role, w.detail].filter(Boolean).join(' · ')) + (w.phone ? ' · ' + esc(w.phone) : '') + '</small></div>' +
+    (w.phone ? '<div class="links"><a class="mini" href="tel:' + tel(w.phone) + '">Appeler</a><a class="mini g" href="' + wa(w.phone) + '">WhatsApp</a></div>' : '') + '</div>';
+}
+function evHtml(e, past) {
+  const mapQ = ['table', 'visite', 'hotel'].indexOf(e.kind) >= 0 ? e.place : '';
+  const tags = (e.inc ? '<span class="tag">Inclus</span>' : '') + (e.policy && e.policy.indexOf('Prépayé') === 0 ? '<span class="tag p">Prépayé</span>' : (e.confirmed ? '<span class="tag">' + (e.kind === 'table' ? 'Réservation confirmée' : 'Confirmé') + '</span>' : ''));
+  return '<li class="ev' + (past ? ' past' : '') + '"><span class="t">' + hm(e.time) + '</span><span class="dot"></span><div class="body">' +
+    '<span class="ty">' + (KIND[e.kind] || '') + '</span><h3>' + esc(e.title) + '</h3>' + (e.place ? '<p>' + esc(e.place) + '</p>' : '') + (e.note ? '<p>' + esc(e.note) + '</p>' : '') +
+    (tags ? '<div class="tags">' + tags + '</div>' : '') +
+    (mapQ ? '<div class="links"><a class="mini" href="' + maps(mapQ) + '">Itinéraire</a></div>' : '') +
+    (e.policy ? '<details><summary>Conditions d’annulation</summary>' + esc(e.policy) + '</details>' : '') +
+    (e.who ? person(e.who) : '') + '</div></li>';
+}
+function renderDay() {
+  const d = D[cur];
+  document.getElementById('day').innerHTML = '<p class="k">Jour ' + (cur + 1) + ' · ' + fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' }) + '</p><h2>' + esc(d.title) + '</h2>' + (d.intro ? '<p class="intro">' + esc(d.intro) + '</p>' : '') +
+    (d.stay ? '<div class="stay"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C6A15B" stroke-width="1.6" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11"/><path d="M9 20v-6h6v6"/></svg><div><b>Cette nuit : ' + esc(d.stay.name) + '</b><span>' + esc(d.stay.detail) + '</span></div></div>' : '') +
+    (d.ev.length ? '<ol class="tl">' + d.ev.map(e => evHtml(e, d.date < C.today || (d.date === C.today && e.time && e.time < nowT))).join('') + '</ol>' : '<p class="intro">Rien de prévu : la journée est à vous. Votre conseiller reste joignable à tout moment.</p>');
+  const inc = d.ev.filter(e => e.inc).map(e => e.title);
+  document.getElementById('inc').innerHTML = inc.length ? '<h2>Inclus ce jour</h2><ul>' + inc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+  document.querySelectorAll('#strip button').forEach((b, i) => b.setAttribute('aria-current', i === cur));
+}
+function renderStrip() {
+  document.getElementById('strip').innerHTML = D.map((d, i) => '<button type="button" data-i="' + i + '" aria-label="Jour ' + (i + 1) + ', ' + fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' }) + '"><span class="d">' + fmt(d.date, { weekday: 'short' }) + '</span><b>' + dOf(d.date).getDate() + '</b><span class="c">' + esc(d.city || '') + '</span></button>').join('');
+}
+function renderNext() {
+  const el = document.getElementById('next');
+  let pick = null;
+  for (const d of D) { if (d.date < C.today) continue; for (const e of d.ev) { if (d.date > C.today || !e.time || e.time >= nowT) { pick = [d, e]; break; } } if (pick) break; }
+  if (!pick) { if (C.today > C.end) { el.className = 'nc calm'; el.innerHTML = '<span class="lab">Votre voyage est terminé</span><h2>Merci, et à très bientôt.</h2>'; } else { document.getElementById('nsec').hidden = true; } return; }
+  const [d, e] = pick, w = e.who;
+  el.innerHTML = '<span class="lab">' + (d.date === C.today ? 'Aujourd’hui, ' : '') + fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · prochaine étape</span><h2>' + (e.time ? hm(e.time) + ' · ' : '') + esc(e.title) + '</h2>' + (e.place ? '<span class="meta">' + esc(e.place) + '</span>' : '') +
+    (w ? '<div class="pers"><div><b>' + esc(w.name) + (w.role ? ', ' + esc(w.role.toLowerCase()) : '') + '</b><span>' + esc([w.detail, w.phone].filter(Boolean).join(' · ')) + '</span></div>' + (w.phone ? '<div class="acts"><a class="btn o" href="tel:' + tel(w.phone) + '">Appeler</a><a class="btn" href="' + wa(w.phone) + '">WhatsApp</a></div>' : '') + '</div>' : '');
+}
+function renderHead() {
+  const n = D.length, maison = C.brand === 'maison';
+  document.getElementById('brand').innerHTML = maison ? '<img src="logo.jpg" alt="French Class Prestige"><small>Votre conciergerie<br>disponible 24 h / 24</small>' : '<span class="ag">' + esc(C.brandName) + '</span><small>Orchestré par<br>French Class Prestige</small>';
+  document.getElementById('for').textContent = 'Pour ' + C.travellers;
+  document.getElementById('ttl').textContent = C.title;
+  document.getElementById('route').innerHTML = C.cities.map(c => '<li>' + esc(c) + '</li>').join('');
+  document.getElementById('dates').textContent = n + (n > 1 ? ' jours · du ' + fmt(C.start, { weekday: 'long', day: 'numeric', month: 'long' }) + ' au ' + fmt(C.end, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ' jour · ' + fmt(C.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+  if (C.welcome) { const w = document.getElementById('welcome'); w.textContent = C.welcome; w.hidden = false; }
+  document.title = C.title + ' · ' + (maison ? 'French Class Prestige' : C.brandName);
+  const adv = C.advisor && C.advisor.name ? C.advisor : null;
+  document.getElementById('conc').innerHTML = maison ? '<b>' + esc(adv ? adv.name + ', votre concierge' : 'Votre concierge') + '</b>French Class Prestige' : '<b>' + esc(adv ? adv.name + ' · ' + C.brandName : 'Votre conseiller ' + C.brandName) + '</b>Sur place : la conciergerie de la Maison';
+  const num = adv && adv.phone ? tel(adv.phone).replace('+', '') : C.houseWa;
+  const a = document.getElementById('wa'); if (num) a.href = 'https://wa.me/' + num; else a.hidden = true;
+  document.getElementById('foot').innerHTML = (maison ? '<b>French Class Prestige</b> · Maison de services premium.' : '<b>' + esc(C.brandName) + '</b><br>Orchestré sur place par French Class Prestige.') + ' Ce carnet se met à jour à chaque changement.';
+  if (!C.hotels.length) document.getElementById('hsec').hidden = true;
+  document.getElementById('hotels').innerHTML = C.hotels.map((h, i) => '<div class="hc"><span class="n">' + (i + 1) + '</span><div><b>' + esc(h.name) + '</b><span>' + esc(h.detail) + '</span></div><span class="nights">' + h.nights + (h.nights > 1 ? ' nuits' : ' nuit') + '</span></div>').join('');
+}
+renderHead(); renderStrip(); renderNext(); renderDay();
+document.getElementById('strip').addEventListener('click', ev => { const b = ev.target.closest('button[data-i]'); if (!b) return; cur = +b.dataset.i; renderDay(); document.getElementById('day').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+document.getElementById('strip').addEventListener('keydown', ev => { if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return; cur = Math.max(0, Math.min(D.length - 1, cur + (ev.key === 'ArrowRight' ? 1 : -1))); renderDay(); document.querySelectorAll('#strip button')[cur].focus(); });
+{ const st = document.getElementById('strip'), b = st.querySelectorAll('button')[cur]; if (b) st.scrollLeft = b.offsetLeft - st.clientWidth / 2 + b.clientWidth / 2; }
+}
+</script>
+</body>
+</html>

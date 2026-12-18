@@ -2,6 +2,15 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.53] — Carnet de voyage digital, créé à partir des dossiers
+
+Demande de Ludovic (18 décembre 2026) : le carnet n'existait qu'en démonstration (/carnet-exemple/) ; il se crée désormais pour de vrais voyageurs.
+- `Domain\TravelBook` : un carnet regroupe les dossiers d'un voyageur et ce que l'agence ou la Maison y ajoute (hôtels avec arrivée et nuits, réservations, expériences, vols, accueils, temps libres, conditions d'annulation, contact sur place, mot d'accueil, conseiller). Les trajets avec chauffeur ne sont pas recopiés : relus à chaque ouverture (heure, chauffeur, véhicule, immatriculation), dossiers annulés ou expirés écartés. Jours calculés de la première à la dernière date (45 au plus), « Cette nuit » d'après les hôtels.
+- Page du voyageur `/carnet/<jeton>/` (`Console\TravelBookDesk`, gabarit `assets/carnet/book.html` tiré de la démonstration) : lien secret de 32 caractères, sans compte, non indexée, sans cache. Marque de l'agence ou de la conciergerie (« Orchestré par French Class Prestige ») ou de la Maison. Prochaine étape, jours, programme, hôtels, bouton WhatsApp du conseiller (à défaut, la Maison). Le téléphone du chauffeur n'apparaît que la veille et le jour du trajet. Dernier état gardé si la base ne répond pas.
+- Espace partenaire (Direction et Réservations) : « Carnets de voyage » (carte sur l'accueil, lien depuis Dossiers). Créer un carnet à partir des trajets d'un voyageur (dossiers regroupés par voyageur), ajouter hôtels et étapes, ouvrir, envoyer par WhatsApp, copier le lien, modifier, supprimer. L'agence ne peut joindre que les dossiers de son compte.
+- Console (Partenaires › Carnets de voyage) : tous les carnets, carnet de la Maison pour ses propres clients (dossiers par référence, hôtels et étapes une ligne chacun), nouveau lien (l'ancien cesse de fonctionner), suppression.
+- Désinstallation : option `fcp_travel_books` supprimée. Tests : `TravelBookTest`.
+
 ## [plugin 0.66.52] — Offres des agences : transmission des demandes
 
 Demande de Ludovic (18 décembre 2026) : la demande du voyageur arrive à l'agence comme un dossier.
