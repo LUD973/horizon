@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.59 — 19 décembre 2026
+
+- Compte entreprise (audit P1) : nouvelle route publique `POST /fcp/v1/company-account` (jeton, champ piège, 3 demandes par minute et par adresse IP). Elle crée ou retrouve la fiche « entreprise » dans la Console › Clients, garde la demande complète dans l’option `fcp_company_requests` (200 dernières), prévient la Maison par e-mail et accuse réception au demandeur, en français ou en anglais. Aucune condition tarifaire n’est promise.
+
 ## [plugin 0.66.58] — Page 404 aux couleurs de la Maison
 
 Audit du 19 décembre 2026, P1. La 404 Divi par défaut était une page blanche, sans en-tête ni lien.
