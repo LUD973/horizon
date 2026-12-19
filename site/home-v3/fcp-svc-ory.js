@@ -758,6 +758,7 @@ function showError(root, e) {
 var AIRPORTS = { cdg: 'Aéroport Paris-Charles de Gaulle (CDG)', orly: 'Aéroport Paris-Orly (ORY)', lbg: 'Aéroport Paris-Le Bourget (LBG)', bva: 'Aéroport Paris-Beauvais (BVA)' };
 /* Avis Google en direct : lus dans le widget Trustindex caché de la page (#fcp-reviews-src). */
 function syncReviews(inst) {
+  if (window.FCP_LANG === 'en') return; // version anglaise : avis traduits du gabarit, pas d'avis en français
   var tries = 0;
   function nameOf(n) {
     n = (n || '').trim().replace(/\s+/g, ' ');
@@ -858,20 +859,32 @@ function i18nStart() {
   });
   PAT = (D.rx || []).map(function (r) { return [new RegExp(r[0]), r[1]]; }).concat(PAT);
   function tr(t) {
-    var k = t.replace(/\s+/g, ' ').trim(); if (!k || !/[A-Za-zÀ-ÿ€]/.test(k)) return null;
+    var k = t.replace(/\s+/g, ' ').trim(); if (/^\d+,\d+$/.test(k)) return k.replace(',', '.'); if (!k || !/[A-Za-zÀ-ÿ€]/.test(k)) return null;
     if (MAP.hasOwnProperty(k)) return MAP[k];
     for (var i = 0; i < PAT.length; i++) if (PAT[i][0].test(k)) return k.replace(PAT[i][0], PAT[i][1]);
+    return null;
+  }
+
+  function T(x) { var y = tr(x); return y != null ? y : x; }
+  function TP(x) { var y = tr(x); if (y != null) return y; return x.split(' · ').map(function (p) { return p.split(', ').map(T).join(', '); }).join(' · '); }
+  function trWa(t) {
+    var y = tr(t); if (y != null) return y;
+    var m = t.match(/^Bonjour French Class Prestige, je souhaite aller à : (.+?) \((.+)\)\. Pouvez-vous l’organiser \?$/);
+    if (m) return 'Hello French Class Prestige, I would like to go to: ' + T(m[1]) + ' (' + TP(m[2]) + '). Could you arrange it?';
+    m = t.match(/^Bonjour French Class Prestige, je souhaite (.+) à (.+), (.+), (.+)\.$/);
+    if (m) return 'Hello French Class Prestige, I would like ' + T(m[1]) + ' in ' + T(m[2]) + ', ' + T(m[3]) + ', ' + T(m[4]) + '.';
     return null;
   }
   var ATTR = ['placeholder', 'aria-label', 'alt', 'title'];
   function node(n) {
     if (n.nodeType === 3) {
+      if (/^\s+[?!;]\s*$/.test(n.nodeValue)) { n.nodeValue = n.nodeValue.replace(/^\s+/, ''); return; }
       var v = tr(n.nodeValue); if (v != null) { var m = n.nodeValue.match(/^(\s*)[\s\S]*?(\s*)$/); var nv = m[1] + v + m[2]; if (nv !== n.nodeValue) n.nodeValue = nv; }
       return;
     }
     if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
     for (var a = 0; a < ATTR.length; a++) { var x = n.getAttribute(ATTR[a]); if (x) { var y = tr(x); if (y != null && y !== x) n.setAttribute(ATTR[a], y); } }
-    if (n.tagName === 'A') { var h = n.getAttribute('href'); if (h) { var p = h.replace(/^https?:\/\/www\.frenchclassprestige\.com/, ''); var hp = p.split('#'); if (L[hp[0]]) n.setAttribute('href', L[hp[0]] + (hp[1] != null ? '#' + hp[1] : '')); } }
+    if (n.tagName === 'A') { var h = n.getAttribute('href'); if (h) { if (/^https:\/\/wa\.me\/\d+\?text=/.test(h)) { var q = h.indexOf('?text=') + 6; try { var tx = decodeURIComponent(h.slice(q)), ty = trWa(tx); if (ty != null && ty !== tx) n.setAttribute('href', h.slice(0, q) + encodeURIComponent(ty)); } catch (e) {} } else if ((n.textContent || '').trim() !== 'FR') { var p = h.replace(/^https?:\/\/www\.frenchclassprestige\.com/, ''); var hp = p.split('#'); if (L[hp[0]]) n.setAttribute('href', L[hp[0]] + (hp[1] != null ? '#' + hp[1] : '')); } } }
     if (n.tagName === 'TEXTAREA') return;
     for (var c = n.firstChild; c; c = c.nextSibling) node(c);
   }
