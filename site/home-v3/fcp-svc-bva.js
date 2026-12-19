@@ -960,7 +960,11 @@ function boot() {
   var root = document.getElementById('fcp-home');
   if (!root) { root = document.createElement('div'); root.id = 'fcp-home'; document.body.insertBefore(root, document.body.firstChild); }
   root.removeAttribute('style');
+  // Premier écran pré-dessiné dans la page : on le reprend tel quel (mêmes nœuds), le rendu le complète sans le redessiner.
+  var pre = root.querySelector('.fcp-pre'), keep = [];
+  if (pre) while (pre.firstChild) keep.push(pre.removeChild(pre.firstChild));
   root.innerHTML = '';
+  keep.forEach(function (n) { root.appendChild(n); });
   var home = document.createComment('fcp-home');
   root.parentNode.insertBefore(home, root);
   document.body.classList.add('fcp-home-page');
