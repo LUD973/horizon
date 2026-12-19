@@ -270,22 +270,26 @@ final class QuotesTest extends TestCase
 
     public function testApplyPayRuleRespectsManualChoice(): void
     {
-        $q = Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-10');
+        // DEC-2026-037 : plus d'acompte automatique, le choix du gérant est respecté.
+        self::assertSame('full', Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-10')['pay']['mode']);
+        $q = Quotes::applyPayRule($this->dep('2027-01-20', '1000'), '2027-01-10');
         self::assertSame('deposit', $q['pay']['mode']);
         self::assertSame(30, $q['pay']['pct']);
         self::assertSame(30000, Quotes::dueNow($q));
-        $m = $this->one('2027-01-20', '1000');
-        $m['pay']['auto'] = false;
-        self::assertSame('full', Quotes::applyPayRule($m, '2027-01-10')['pay']['mode']);
-        // Ancien devis sans indicateur : la règle s'applique.
-        $old = $this->one('2027-01-20', '1000');
-        unset($old['pay']['auto']);
-        self::assertSame('deposit', Quotes::applyPayRule($old, '2027-01-10')['pay']['mode']);
+    }
+
+    /** Proposition dont le gérant a choisi un acompte de 30 %. @return array<string,mixed> */
+    private function dep(string $date, string $price): array
+    {
+        $q = $this->one($date, $price);
+        $q['pay']['mode'] = 'deposit';
+        $q['pay']['pct'] = 30;
+        return $q;
     }
 
     public function testDueNowFallsBackToFullWhenTooLate(): void
     {
-        $q = Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-10');
+        $q = Quotes::applyPayRule($this->dep('2027-01-20', '1000'), '2027-01-10');
         self::assertSame(30000, Quotes::dueNow($q, '2027-01-12'));
         self::assertSame(100000, Quotes::dueNow($q, '2027-01-15'), 'accepté à 5 jours : tout est dû');
     }
@@ -300,7 +304,7 @@ final class QuotesTest extends TestCase
 
     public function testBalanceAfterDepositAndStatuses(): void
     {
-        $q = Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-10');
+        $q = Quotes::applyPayRule($this->dep('2027-01-20', '1000'), '2027-01-10');
         $q['sent_at'] = '2027-01-10T10:00:00Z';
         $q['accepted'] = ['at' => 'x', 'method' => 'card', 'amount' => 30000];
         $q['paid'] = ['at' => 'x', 'via' => 'card', 'amount' => 30000];
@@ -321,7 +325,7 @@ final class QuotesTest extends TestCase
 
     public function testBalanceReminderSteps(): void
     {
-        $q = Quotes::applyPayRule($this->one('2027-01-20', '1000'), '2027-01-01');
+        $q = Quotes::applyPayRule($this->dep('2027-01-20', '1000'), '2027-01-01');
         $q['paid'] = ['via' => 'card', 'amount' => 30000];
         self::assertNull(Quotes::balanceStep($q, '2027-01-14'));
         self::assertSame('soon', Quotes::balanceStep($q, '2027-01-15'), 'J-5');

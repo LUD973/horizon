@@ -3531,7 +3531,7 @@
     return qtTotals(q.lines, q.disc || 0).ttc > R.from && first && first >= lim.toISOString().slice(0, 10) ? 'deposit' : 'full';
   }
   function qtAutoPay(q) {
-    if (!q || !q.pay || q.pay.auto === false) return q;
+    return q; // DEC-2026-037 : acompte au choix du gérant, plus de bascule automatique.
     q.pay.mode = qtSuggest(q); if (q.pay.mode === 'deposit') q.pay.pct = (QT.d && QT.d.payRule && QT.d.payRule.pct) || 30;
     var sel = document.getElementById('qe-paymode'), pct = document.getElementById('qe-paypct');
     if (sel) sel.value = q.pay.mode; if (pct && q.pay.mode === 'deposit') pct.value = q.pay.pct;
@@ -3681,7 +3681,7 @@
         '<div class="fcpc-acts" style="margin:4px 0 16px">' + Object.keys(QT.d.subs).map(function (k) { return '<button class="fcpc-btn sm" data-qtadd="' + k + '">+ ' + esc(QT.d.subs[k].label) + '</button>'; }).join('') + '</div>';
       h += '<div id="qt-totals">' + qtTotalsHtml(q) + '</div>';
       h += '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin:14px 0"><h3 style="margin-top:0">Validité et règlement</h3><div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' + qtIn('qe-validity', 'Validité (jours)', q.validity, ' type="number" min="1" max="90"') +
-        '<label class="fcpc-f"><span>Règlement à l’acceptation</span>' + qtSel('qe-paymode', { full: 'Intégral', deposit: 'Acompte' }, (qtAutoPay(q), q.pay.mode)) + '<small class="fcpc-note" id="qt-payauto">' + (q.pay.auto === false ? 'Choisi à la main pour cette proposition.' : 'Automatique : acompte de 30 % au-delà de 500 €, si la première prestation est dans 7 jours ou plus.') + '</small></label>' + qtIn('qe-paypct', 'Acompte (%)', q.pay.pct, ' type="number" min="10" max="90"') + qtIn('qe-disc', 'Remise sur l’ensemble (%)', q.disc || '', ' inputmode="decimal" placeholder="0" data-qtcalc') + '</div>' + (QT.d.maxDisc < 90 ? '<p class="fcpc-note">Remises jusqu’à ' + QT.d.maxDisc + ' % ; au-delà, le gérant les accorde.</p>' : '') +
+        '<label class="fcpc-f"><span>Règlement à l’acceptation</span>' + qtSel('qe-paymode', { full: 'Intégral', deposit: 'Acompte' }, (qtAutoPay(q), q.pay.mode)) + '<small class="fcpc-note" id="qt-payauto">' + 'À votre appréciation. Repère : acompte de 30 % pour un dossier important réservé longtemps à l’avance ; à moins de 7 jours, le client règle tout.' + '</small></label>' + qtIn('qe-paypct', 'Acompte (%)', q.pay.pct, ' type="number" min="10" max="90"') + qtIn('qe-disc', 'Remise sur l’ensemble (%)', q.disc || '', ' inputmode="decimal" placeholder="0" data-qtcalc') + '</div>' + (QT.d.maxDisc < 90 ? '<p class="fcpc-note">Remises jusqu’à ' + QT.d.maxDisc + ' % ; au-delà, le gérant les accorde.</p>' : '') +
         '<p class="fcpc-note" style="margin:8px 0 4px">Moyens proposés au client</p><label class="fcpc-chk"><input type="checkbox" id="qe-m-card"' + (q.pay.methods.indexOf('card') >= 0 ? ' checked' : '') + '> Carte, Apple Pay, Google Pay</label> <label class="fcpc-chk"><input type="checkbox" id="qe-m-transfer"' + (q.pay.methods.indexOf('transfer') >= 0 ? ' checked' : '') + '> Virement' + (QT.d.settings.iban ? '' : ' <span style="color:#8c2f2f">(IBAN à renseigner dans les réglages)</span>') + '</label>' +
         '<label class="fcpc-f"><span>Message d’envoi (WhatsApp et e-mail)</span><textarea id="qe-message" rows="2" placeholder="Voici la proposition que nous avons préparée pour vous. Vous pouvez la consulter, l’accepter ou nous demander un ajustement depuis ce lien.">' + esc(q.message) + '</textarea></label>' +
         '<label class="fcpc-f"><span>Note interne (jamais vue par le client)</span><textarea id="qe-note" rows="2">' + esc(q.note) + '</textarea></label></div>';
@@ -3703,7 +3703,7 @@
       '</tbody></table></div>' + qtTotalsHtml(q);
     // Règlement : acompte, solde et suivi du solde.
     var P = q.pay || {}, B = QT.cur.balance;
-    h += '<p class="fcpc-note" style="margin-top:10px">Règlement : ' + (P.mode === 'deposit' ? 'acompte de ' + (P.pct || 30) + ' % à l’acceptation (' + qtEur(QT.cur.due) + ')' + (QT.cur.due < t.ttc ? ', solde de ' + qtEur(t.ttc - QT.cur.due) + ' 3 jours avant (7 pour un séjour ou un groupe)' : '') : 'intégral à l’acceptation') + (P.auto === false ? ' · choisi à la main' : ' · règle de la Maison') + '</p>';
+    h += '<p class="fcpc-note" style="margin-top:10px">Règlement : ' + (P.mode === 'deposit' ? 'acompte de ' + (P.pct || 30) + ' % à l’acceptation (' + qtEur(QT.cur.due) + ')' + (QT.cur.due < t.ttc ? ', solde de ' + qtEur(t.ttc - QT.cur.due) + ' 3 jours avant (7 pour un séjour ou un groupe)' : '') : 'intégral à l’acceptation') + '' + '</p>';
     if (B) {
       var late = s.status === 'late', sent = B.sent || {};
       h += '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin-top:14px;border-left:3px solid ' + (B.paid ? '#1F5A33' : late ? '#8c2f2f' : '#C6A15B') + '"><h3 style="margin-top:0">Solde</h3>' +
@@ -3804,7 +3804,7 @@
     if (hm) { qtRead(); var hl = QT.edit.lines[+hm[1]], hc = qtPreset(hl.preset); if (hc && hc.perHour) { qtApplyPreset(hl); renderQuote(); return; } }
     var m = /^ql-(\d+)-sub$/.exec(e.target.id);
     if (m) { qtRead(); var l = QT.edit.lines[+m[1]]; l.preset = ''; l.vat = QT.d.subs[l.sub].vat; if (l.sub === 'service') { l.range = ''; l.fleet = []; } else { if (!l.range) l.range = 'e'; if (!l.fleet || !l.fleet.length) l.fleet = [{ range: 'e', qty: 1, price: l.price, cost: l.cost }]; } if (l.sub === 'hourly' && !l.hours) l.hours = 3; renderQuote(); return; }
-    if (/^qe-paymode$|^qe-paypct$/.test(e.target.id) && QT.edit.pay) { QT.edit.pay.auto = false; var pn = document.getElementById('qt-payauto'); if (pn) pn.textContent = 'Choisi à la main pour cette proposition.'; }
+    if (/^qe-paymode$|^qe-paypct$/.test(e.target.id) && QT.edit.pay) { QT.edit.pay.auto = false; }
     if (/^ql-\d+-date$/.test(e.target.id)) { var bx = document.getElementById('qt-totals'); if (bx) bx.innerHTML = qtTotalsHtml(qtAutoPay(qtRead())); return; }
     if (/^ql-\d+-vat$|^ql-\d+-f\d+-range$|^qe-paymode$|^qe-paypct$/.test(e.target.id)) { var box = document.getElementById('qt-totals'); if (box) box.innerHTML = qtTotalsHtml(qtAutoPay(qtRead())); }
   });

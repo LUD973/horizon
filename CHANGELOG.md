@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.57] — Acompte au choix du gérant
+
+DEC-2026-037 (révise DEC-2026-034). Ludovic décide de l'acompte devis par devis.
+- `Quotes::applyPayRule` n'impose plus l'acompte de 30 % au-delà de 500 € : le règlement choisi dans la proposition est respecté, intégral par défaut. `suggestedMode` reste un repère.
+- Console › Devis : plus de bascule automatique ; repère affiché sous « Règlement à l'acceptation ».
+- Conditions de la proposition (page et PDF) : « le montant à régler pour confirmer figure sur cette proposition : le prix total, ou un acompte ».
+- Inclut 0.66.56 (médiateur CM2C). Tests : `QuotesTest` adapté (24 cas).
+
 ## [plugin 0.66.56] — Médiateur de la consommation sur les propositions, les reçus et les confirmations de paiement
 
 DEC-2026-036 (audit du 19 décembre 2026, P0). Le Code de la consommation (art. L.616-1 et R.616-1) impose le nom, l'adresse et le site du médiateur sur le site, les conditions et les bons de commande.

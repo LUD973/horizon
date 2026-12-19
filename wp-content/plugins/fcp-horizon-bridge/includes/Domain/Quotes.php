@@ -219,8 +219,8 @@ final class Quotes
                 'mode'    => ($pay['mode'] ?? '') === 'deposit' ? 'deposit' : 'full',
                 'pct'     => max(10, min(90, (int) ($pay['pct'] ?? 30))),
                 'methods' => array_values(array_intersect(['card', 'transfer'], is_array($pay['methods'] ?? null) ? $pay['methods'] : ['card', 'transfer'])) ?: ['card'],
-                // Choix laissé à la règle de la Maison tant que l'équipe ne l'a pas changé à la main.
-                'auto'    => !array_key_exists('auto', $pay) || (bool) $pay['auto'],
+                // DEC-2026-037 : l'acompte est au choix du gérant, devis par devis ; plus de règle automatique.
+                'auto'    => false,
             ],
             'message'  => self::clean($in['message'] ?? '', 800, true),
             'note'     => self::clean($in['note'] ?? '', 1000, true),
@@ -389,23 +389,19 @@ final class Quotes
         return $first !== '' && $first >= self::addDays($today, self::FULL_WITHIN_DAYS);
     }
 
-    /** Règle de la Maison : acompte de 30 % au-delà de 500 € TTC et à 7 jours ou plus ; sinon paiement intégral. @param array<string,mixed> $q */
+    /** Repère indicatif (DEC-2026-034, assoupli par DEC-2026-037) : acompte de 30 % au-delà de 500 € TTC et à 7 jours ou plus. N'est plus appliqué automatiquement. @param array<string,mixed> $q */
     public static function suggestedMode(array $q, string $today): string
     {
         return self::totalsOf($q)['ttc'] > self::DEPOSIT_FROM && self::depositTimely($q, $today) ? 'deposit' : 'full';
     }
 
-    /** Applique la règle si l'équipe n'a pas choisi elle-même (à l'envoi). @param array<string,mixed> $q @return array<string,mixed> */
+    /** Complète le règlement à l'envoi sans imposer d'acompte (DEC-2026-037 : choix du gérant). @param array<string,mixed> $q @return array<string,mixed> */
     public static function applyPayRule(array $q, string $today): array
     {
         $pay = is_array($q['pay'] ?? null) ? $q['pay'] : [];
-        if (!array_key_exists('auto', $pay) || !empty($pay['auto'])) {
-            $pay['mode'] = self::suggestedMode($q, $today);
-            if ($pay['mode'] === 'deposit') {
-                $pay['pct'] = self::DEPOSIT_PCT;
-            }
-            $pay['auto'] = true;
-        }
+        // DEC-2026-037 : le mode choisi dans la proposition est respecté tel quel (intégral par défaut).
+        $pay['mode'] = ($pay['mode'] ?? 'full') === 'deposit' ? 'deposit' : 'full';
+        $pay['auto'] = false;
         $q['pay'] = $pay + ['pct' => self::DEPOSIT_PCT, 'methods' => ['card', 'transfer']];
         return $q;
     }

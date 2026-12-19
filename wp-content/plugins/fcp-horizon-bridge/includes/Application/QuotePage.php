@@ -319,7 +319,7 @@ final class QuotePage
     public static function conditions(): array
     {
         return [
-            ['Règlement', 'Jusqu’à 500 € TTC, ou pour une prestation à moins de 7 jours, le règlement est intégral à la réservation. Au-delà, un acompte de 30 % confirme la réservation ; le solde est à régler 3 jours avant la première prestation (7 jours pour un séjour ou un groupe). Les sommes versées constituent un acompte. Par carte, confirmation immédiate ; par virement, à réception des fonds. Aucune donnée de carte n’est conservée par la Maison.'],
+            ['Règlement', 'Le montant à régler pour confirmer figure sur cette proposition : le prix total, ou un acompte. Lorsqu’un acompte est demandé, le solde est à régler au plus tard 3 jours avant la première prestation (7 jours pour un séjour ou un groupe). Les sommes versées constituent un acompte. Par carte, confirmation immédiate ; par virement, à réception des fonds. Aucune donnée de carte n’est conservée par la Maison.'],
             ['Solde', 'Un rappel vous est adressé avant l’échéance. Si le solde n’est pas reçu la veille de la prestation, la Maison peut annuler la réservation ; l’acompte lui reste alors acquis, sans autres frais.'],
             ['Annulation', 'Sans frais jusqu’à 24 h avant un transfert, 48 h avant une mise à disposition ou un groupe. 50 % entre ce délai et 2 h avant ; 100 % à moins de 2 h ou en cas de non-présentation.'],
             ['Attente', 'Offerte : 60 min à l’aéroport dès l’atterrissage réel, 30 min en gare, 15 min à une adresse. Au-delà, au tarif horaire de la gamme, par tranche de 15 min.'],
