@@ -5,6 +5,7 @@ Toutes les évolutions notables du plugin et du socle Horizon.
 ## 0.66.60 — 19 décembre 2026
 
 - Conservation des données (politique de confidentialité, DEC-2026-042) : tâche quotidienne qui efface les invitations de plus de 3 ans, les demandes « Ouvrir un compte entreprise » de plus de 3 ans et les comptes entreprise restés « en attente » 3 ans après la demande. Un élément sans date lisible est gardé ; un compte validé n’est jamais touché.
+- Balises hreflang FR ↔ EN ajoutées pour Première Vision, Rétromobile, Contact, Mon espace et les trois pages légales.
 
 ## 0.66.59 — 19 décembre 2026
 

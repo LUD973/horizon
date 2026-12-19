@@ -31,6 +31,8 @@ final class Languages
         '/corporate/salons/paris-fashion-week/' => '/en/paris-trade-shows/paris-fashion-week/',
         '/corporate/salons/art-basel-paris/'    => '/en/paris-trade-shows/art-basel-paris/',
         '/corporate/salons/milipol/'            => '/en/paris-trade-shows/milipol/',
+        '/corporate/salons/premiere-vision/'    => '/en/paris-trade-shows/premiere-vision/',
+        '/corporate/salons/retromobile/'        => '/en/paris-trade-shows/retromobile/',
         // Excursions depuis Paris
         '/excursions-depuis-paris/versailles/'                       => '/en/versailles-tour-from-paris/',
         '/excursions-depuis-paris/giverny/'                          => '/en/giverny-tour-from-paris/',
@@ -59,6 +61,12 @@ final class Languages
         '/destinations/antilles/'  => '/en/destinations/french-west-indies/',
         '/destinations/europe/'    => '/en/destinations/europe/',
         '/questions-frequentes/'   => '/en/faq/',
+        '/contact/'                => '/en/contact/',
+        '/mon-espace/'             => '/en/my-space/',
+        // Pages légales (la version française prévaut)
+        '/mentions-legales/'             => '/en/legal-notice/',
+        '/conditions-de-reservation/'    => '/en/booking-terms/',
+        '/politique-de-confidentialite/' => '/en/privacy-policy/',
     ];
 
     public function register(): void
