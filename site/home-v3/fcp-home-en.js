@@ -1743,6 +1743,7 @@ function deepLink(inst) {
   if (q.guide === '1') st.bGuide = true;
   if (q.tickets === '1') st.bTickets = true;
   if (q.tour) st.bTour = q.tour;
+  if (q.dur) { var DM = { h: 'À l’heure', d: 'Demi-journée', j: 'Journée' }; if (DM[q.dur]) st.bDur = DM[q.dur]; }
   inst.comp.setState(st);
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 }
