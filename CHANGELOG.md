@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.61 — 19 décembre 2026
+
+- Bandeau cookies en anglais sur toutes les pages /en/ (texte, boutons et lien vers /en/privacy-policy/) : traduit côté serveur par le filtre de Cookie Notice, avec un petit script en filet de sécurité. Les pages françaises ne changent pas.
+
 ## 0.66.60 — 19 décembre 2026
 
 - Conservation des données (politique de confidentialité, DEC-2026-042) : tâche quotidienne qui efface les invitations de plus de 3 ans, les demandes « Ouvrir un compte entreprise » de plus de 3 ans et les comptes entreprise restés « en attente » 3 ans après la demande. Un élément sans date lisible est gardé ; un compte validé n’est jamais touché.

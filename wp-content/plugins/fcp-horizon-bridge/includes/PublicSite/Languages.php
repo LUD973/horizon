@@ -74,6 +74,9 @@ final class Languages
         add_filter('language_attributes', [$this, 'htmlLang'], 20);
         add_filter('wpseo_locale', [$this, 'ogLocale'], 20);
         add_action('wp_head', [$this, 'printAlternates'], 2);
+        // Bandeau cookies (Cookie Notice) en anglais sur les pages /en/ : traduit côté serveur, script en filet de sécurité.
+        add_filter('cn_cookie_notice_output', [$this, 'cookieNoticeEn'], 20);
+        add_action('wp_footer', [$this, 'cookieNoticeEnScript'], 99);
         // Divi impose « maximum-scale=1, user-scalable=0 », qui empêche de zoomer
         // sur mobile (accessibilité, pénalité Lighthouse). On remplace sa balise
         // par une balise viewport standard, seulement si celle de Divi a bien été retirée.
@@ -103,6 +106,46 @@ final class Languages
         $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
         $path = '/' . trim($path, '/') . '/';
         return $path === '//' ? '/' : $path;
+    }
+
+    /** Libellés du bandeau cookies : français => anglais. */
+    public const COOKIE_EN = [
+        'La Maison utilise des cookies pour mesurer l\'audience et améliorer votre visite. Vous pouvez les accepter ou les refuser, et modifier votre choix à tout moment.'
+            => 'The Maison uses cookies to measure audience and improve your visit. You can accept or decline them, and change your choice at any time.',
+        'Accepter' => 'Accept',
+        'Refuser' => 'Decline',
+        'Politique de confidentialité' => 'Privacy policy',
+    ];
+
+    /** Traduit le HTML du bandeau (filtre de Cookie Notice). */
+    public function cookieNoticeEn($output)
+    {
+        if (!is_string($output) || !$this->isEnglish()) {
+            return $output;
+        }
+        return self::translateCookieHtml($output);
+    }
+
+    public static function translateCookieHtml(string $html): string
+    {
+        foreach (self::COOKIE_EN as $fr => $en) {
+            $html = str_replace(['>' . $fr . '<', '>' . esc_html($fr) . '<', '"' . $fr . '"', '"' . esc_attr($fr) . '"'], ['>' . $en . '<', '>' . $en . '<', '"' . $en . '"', '"' . $en . '"'], $html);
+        }
+        return str_replace('/politique-de-confidentialite/', '/en/privacy-policy/', $html);
+    }
+
+    /** Filet : si le bandeau a été produit sans passer par le filtre (version du module, cache), on le traduit dans le navigateur. */
+    public function cookieNoticeEnScript(): void
+    {
+        if (!$this->isEnglish()) {
+            return;
+        }
+        $map = wp_json_encode(self::COOKIE_EN, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo '<script>(function(){var T=' . $map . ';function go(){var n=document.getElementById("cookie-notice");if(!n)return false;'
+            . 'var w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),x;while((x=w.nextNode())){var t=x.nodeValue.trim();if(T[t])x.nodeValue=x.nodeValue.replace(t,T[t]);}'
+            . '[].forEach.call(n.querySelectorAll("[aria-label]"),function(e){var t=e.getAttribute("aria-label");if(T[t])e.setAttribute("aria-label",T[t]);});'
+            . '[].forEach.call(n.querySelectorAll("a[href*=\"politique-de-confidentialite\"]"),function(e){e.setAttribute("href","/en/privacy-policy/");});return true;}'
+            . 'if(!go()){var k=0,i=setInterval(function(){if(go()||++k>40)clearInterval(i);},150);}})();</script>';
     }
 
     private function isEnglish(): bool
