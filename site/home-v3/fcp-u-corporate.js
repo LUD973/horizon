@@ -203,7 +203,7 @@ var API = {
       body._fcp_nonce = tk;
       return fetch(API_ROOT + 'company-account', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     }).then(function (r) { return r.json().catch(function () { return {}; }); })
-      .then(function (j) { if (j && j.ok) comp.setState({ caBusy: false, caDone: j.message }); else comp.setState({ caBusy: false, caErr: (j && j.message) || fail }); })
+      .then(function (j) { if (j && j.ok) comp.setState({ caBusy: false, caDone: j.message }); else comp.setState({ caBusy: false, caErr: (j && j.ok === false && j.message) || fail }); })
       .catch(function () { comp.setState({ caBusy: false, caErr: fail }); });
   },
   sendBooking: function (comp) {
