@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.60 — 19 décembre 2026
+
+- Conservation des données (politique de confidentialité, DEC-2026-042) : tâche quotidienne qui efface les invitations de plus de 3 ans, les demandes « Ouvrir un compte entreprise » de plus de 3 ans et les comptes entreprise restés « en attente » 3 ans après la demande. Un élément sans date lisible est gardé ; un compte validé n’est jamais touché.
+
 ## 0.66.59 — 19 décembre 2026
 
 - Compte entreprise (audit P1) : nouvelle route publique `POST /fcp/v1/company-account` (jeton, champ piège, 3 demandes par minute et par adresse IP). Elle crée ou retrouve la fiche « entreprise » dans la Console › Clients, garde la demande complète dans l’option `fcp_company_requests` (200 dernières), prévient la Maison par e-mail et accuse réception au demandeur, en français ou en anglais. Aucune condition tarifaire n’est promise.

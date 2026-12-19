@@ -180,6 +180,7 @@ final class Plugin
         (new \FCP\Horizon\Api\DemoPages())->register();
         (new \FCP\Horizon\PublicSite\NotFoundPage())->register();
         (new \FCP\Horizon\Api\CompanyAccount($this->config))->register();
+        (new \FCP\Horizon\Application\DataRetention($this->config))->register();
         \FCP\Horizon\Support\ThirdPartyTags::register();
         (new \FCP\Horizon\Api\DriverEngagement($this->config))->register();
         (new \FCP\Horizon\Console\PartnerHub($this->config))->register();
