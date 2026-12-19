@@ -891,7 +891,7 @@ class Component extends DCLogic {
       cgFree: MB.cgFree,
       hk: H[0], h1a: H[1], h1b: H[2], hp: H[3], ulab: SITE_EN ? 'FR' : 'EN', cycleLang: () => { window.FCP_LANGGO(SITE_EN ? 'fr' : 'en'); }, langD: [['FR', '/'], ['EN', '/en/']].map(x => ({ l: x[0], op: x[0] === ul ? '1' : '.5', line: x[0] === ul ? '#C6A15B' : 'transparent', pick: () => { if (x[0] !== ul) window.FCP_LANGGO(x[0].toLowerCase()); } })),
       addKid: MB.addKid, ageOpts: MB.ageOpts, bModesLight: MB.bModesLight, backToForm: MB.backToForm, backToRecap: MB.backToRecap, bags: MB.bags, bagsOver: MB.bagsOver, bigGroup: MB.bigGroup, booked: MB.booked, bookingForm: MB.bookingForm, bookingOpen: MB.bookingOpen, bookingPay: MB.bookingPay, bookingRecap: MB.bookingRecap, closeAll: MB.closeAll, confirmBooking: MB.confirmBooking, doneText: MB.doneText, doneTitle: MB.doneTitle, durs: MB.durs, forOther: MB.forOther, gKnob: MB.gKnob, gOn: MB.gOn, gTrack: MB.gTrack, isAirport: MB.isAirport, isDispo: MB.isDispo, isTour: MB.isTour, isExc: MB.isExc, tours: MB.tours, excs: MB.excs, xo: MB.xo, to: MB.to, showBags: MB.showBags, kmRule: MB.kmRule, isTransfer: MB.isTransfer, isVille: MB.isVille, kids: MB.kids, kidsKnob: MB.kidsKnob, kidsOn: MB.kidsOn, kidsOnStr: MB.kidsOnStr, kidsTrack: MB.kidsTrack, locLabel: MB.locLabel, opts: MB.opts, paxs: MB.paxs, pwaText: MB.pwaText, recap: MB.recap, recapAction: MB.recapAction, recapLabel: MB.recapLabel, retAir: MB.retAir, retAvail: MB.retAvail, retKnob: MB.retKnob, retNote: MB.retNote, retOn: MB.retOn, retShow: MB.retShow, retTrack: MB.retTrack, routes: MB.routes, routeEditT: MB.routeEditT, isVilleEdit: MB.isVilleEdit, routeEditStr: MB.routeEditStr, routeSeen: MB.routeSeen, toggleRouteEdit: MB.toggleRouteEdit, routeEditLabel: MB.routeEditLabel, tiers: MB.tiers, toRecap: MB.toRecap, toggleGreeter: MB.toggleGreeter, toggleKids: MB.toggleKids, toggleRet: MB.toggleRet, totalLabel: MB.totalLabel, useLoc: MB.useLoc, zones: MB.zones,
-      bkOpen: false, openBk: () => { const dsp = S.mode === 'dispo'; this.setState(Object.assign({ sheet: 'booking', bStep: 'form', requested: false, bMode: dsp ? 'dispo' : 'transfer', bRoute: 'ville', routeAuto: false, routeManual: false, routeEdit: false }, dsp ? { bDur: S.hDur || 'À l’heure' } : {})); setTimeout(() => { FCP_API.ensureCoords(this, 'qfrom'); FCP_API.ensureCoords(this, 'destination'); FCP_API.detectRoute(this); }, 0); }, closeBk: () => this.setState({ bk: false }), bkMode, bkAir, bkTiers, bkVanNote: vanOnlyD,
+      bkOpen: false, openBk: () => { const dsp = S.mode === 'dispo'; this.setState(Object.assign({ sheet: 'booking', bStep: 'form', requested: false, bMode: dsp ? 'dispo' : 'transfer', routeManual: false, routeEdit: false }, dsp ? {} : FCP_API.routeGuess('qfrom', 'destination'), dsp ? { bDur: S.hDur || 'À l’heure' } : {})); setTimeout(() => { FCP_API.ensureCoords(this, 'qfrom'); FCP_API.ensureCoords(this, 'destination'); FCP_API.detectRoute(this); }, 0); }, closeBk: () => this.setState({ bk: false }), bkMode, bkAir, bkTiers, bkVanNote: vanOnlyD,
       bkPax: stp2('bkPax', 2, 1, 7), bkBag: stp2('bkBag', 1, 0, 8), bkCab: stp2('bkCab', 1, 0, 8),
       toggleGreet: () => this.setState({ greet: !S.greet }), greetOn: greet ? 'true' : 'false', greetTrack: greet ? '#B08D4F' : 'rgba(11,31,58,.2)', greetKnob: greet ? '19px' : '3px',
       bkSummary: bkMode + ' · ' + TL[tIdxD][1] + ' · ' + bp + ' passager' + (bp > 1 ? 's' : '') + (retD ? ' · aller-retour' : '') + (greet ? ' · Greeter ' + (250 + 50 * (bp - 1)) + ' €' : ''),
@@ -939,7 +939,7 @@ function Instance(def, root) {
     root.querySelectorAll('[name]').forEach(function (el) {
       var v = VALS[el.name];
       if ((v == null || v === '') && MAP[el.name] && VALS[MAP[el.name]]) v = VALS[el.name] = VALS[MAP[el.name]];
-      if (v == null) return;
+      if (v == null) { if (el.type !== 'checkbox' && el.value && el.value !== el.defaultValue && el !== document.activeElement) el.value = ''; return; } // champ réutilisé par le morph : pas de valeur d’un autre champ
       if (el.type === 'checkbox') el.checked = !!v; else if (el.value !== v && el !== document.activeElement) el.value = v;
     });
     root.querySelectorAll('select[value]').forEach(function (el) { el.value = el.getAttribute('value'); });
@@ -1592,6 +1592,13 @@ function routeOf(na, nb) {
   var R = { paris: 0, petite: 1, grande: 2, hors: 3 }, K = ['paris', 'petite', 'grande', 'hors'], z = K[Math.max(R[za], R[zb])];
   return { z: z, t: ZONE_TXT[z] };
 }
+API.routeGuess = function (na, nb) {
+  if (!FCPV(na) || !FCPV(nb)) return { bRoute: 'ville', routeAuto: false };
+  var r = routeOf(na, nb);
+  if (r.k) return { bRoute: r.k, routeAuto: true };
+  if (r.z) return { bRoute: 'ville', bZone: r.z, routeAuto: true };
+  return { bRoute: 'ville', routeAuto: false };
+};
 API.routeSeen = function (S) {
   if (S.bMode !== 'transfer') return '';
   var na = FCPV('origin') ? 'origin' : 'qfrom';
