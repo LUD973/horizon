@@ -134,7 +134,74 @@ final class WelcomeEmail
             $ps = $wa !== '' ? 'P.-S. Vous voyagez bientôt ? Écrivez-nous sur WhatsApp : nous nous occupons de tout.' : 'P.-S. Vous voyagez bientôt ? Répondez simplement à ce message : nous nous occupons de tout.';
             $kicker = 'Bienvenue';
         }
+        // Membre d'un compte entreprise : la lettre parle de ce qu'il fera, selon sa place dans la société.
+        $role = $org !== '' ? self::roleParas((string) ($account['role'] ?? ''), $org, $en) : null;
+        if ($role !== null) {
+            array_splice($paras, 1, 1, $role);
+        }
         return self::render($hello, $paras, $btn, $how, $close, $sign, $ps, $kicker, $subject, $wa, $url, $en, $referrer, $referrer !== '' || $spont);
+    }
+
+    /**
+     * Paragraphes propres au rôle dans un compte entreprise (ils remplacent le paragraphe « votre espace »).
+     * Administrateur, travel manager, assistante, dirigeant, collaborateur, comptabilité : chacun lit ce qu'il fera.
+     * @return array<int,string>|null null pour un rôle inconnu (la lettre commune s'applique)
+     */
+    public static function roleParas(string $role, string $org, bool $en): ?array
+    {
+        $prefs = $en
+            ? 'Share how you like to travel — temperature on board, music, water, quiet or conversation: we pass your preferences on to every chauffeur, so you never have to repeat them.'
+            : 'Confiez-nous vos préférences — la température à bord, la musique, l’eau, le silence ou la conversation : nous les transmettons à chaque chauffeur, pour que vous n’ayez jamais à les répéter.';
+        $r = $en ? [
+            'admin' => [
+                'You are the administrator of the ' . $org . ' account. From your space, you book for yourself and for your team, follow each journey until arrival, and find the account’s statements and invoices.',
+                'To give a colleague access, simply send us their name, position and e-mail address: the Maison opens it the same day, and they receive their own welcome letter.',
+            ],
+            'travel_manager' => [
+                'You organise the journeys of ' . $org . '. From your space, you book for the members of your team, follow each chauffeur in real time and find the account’s statements and invoices.',
+                'Each chauffeur receives the traveller’s name and preferences: your colleagues are welcomed by name, without you having to brief anyone.',
+            ],
+            'assistant' => [
+                'You organise the journeys of the executives who have entrusted you with their diary. From your space, you book in their name, follow their chauffeur’s arrival and receive every confirmation.',
+                'Their preferences are passed on to every chauffeur: you never have to repeat them, and they are welcomed by name.',
+            ],
+            'executive' => [
+                'Your personal space is now open: book in a few moments, follow your chauffeur’s arrival and find each journey. ' . $prefs,
+                'Your journeys can also be arranged by your assistant: you receive each confirmation and your chauffeur’s details all the same.',
+            ],
+            'traveller' => [
+                'Your personal space is now open: book your business journeys in a few moments, follow your chauffeur’s arrival and find each journey. They are attached to the ' . $org . ' account.',
+                $prefs,
+            ],
+            'accounting' => [
+                'You follow the ' . $org . ' account. Your space brings together, each month, the statement of journeys completed and the account’s invoices, ready for your accounts.',
+            ],
+        ] : [
+            'admin' => [
+                'Vous administrez le compte ' . $org . '. Depuis votre espace, vous réservez pour vous et pour votre équipe, suivez chaque trajet jusqu’à l’arrivée et retrouvez les relevés et les factures du compte.',
+                'Pour ouvrir l’accès d’un collègue, envoyez-nous simplement son nom, sa fonction et son adresse e-mail : la Maison s’en occupe le jour même, et il reçoit à son tour sa lettre de bienvenue.',
+            ],
+            'travel_manager' => [
+                'Vous organisez les déplacements de ' . $org . '. Depuis votre espace, vous réservez pour les membres de votre équipe, suivez chaque chauffeur en temps réel et retrouvez les relevés et les factures du compte.',
+                'Chaque chauffeur reçoit le nom du voyageur et ses préférences : vos collaborateurs sont accueillis par leur nom, sans que vous ayez à briefer qui que ce soit.',
+            ],
+            'assistant' => [
+                'Vous organisez les déplacements des dirigeants qui vous ont confié leur agenda. Depuis votre espace, vous réservez en leur nom, suivez l’arrivée de leur chauffeur et recevez chaque confirmation.',
+                'Leurs préférences sont transmises à chaque chauffeur : vous n’avez jamais à les répéter, et ils sont accueillis par leur nom.',
+            ],
+            'executive' => [
+                'Votre espace personnel est désormais ouvert : réserver en quelques instants, suivre l’arrivée de votre chauffeur, retrouver chacun de vos trajets. ' . $prefs,
+                'Vos trajets peuvent aussi être organisés par votre assistante : vous recevez de la même façon chaque confirmation et les coordonnées de votre chauffeur.',
+            ],
+            'traveller' => [
+                'Votre espace personnel est désormais ouvert : réserver vos déplacements professionnels en quelques instants, suivre l’arrivée de votre chauffeur, retrouver chacun de vos trajets. Ils sont rattachés au compte de ' . $org . '.',
+                $prefs,
+            ],
+            'accounting' => [
+                'Vous suivez le compte ' . $org . '. Votre espace réunit chaque mois le relevé des trajets réalisés et les factures du compte, prêts pour votre comptabilité.',
+            ],
+        ];
+        return $r[$role] ?? null;
     }
 
     /**

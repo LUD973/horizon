@@ -101,6 +101,9 @@ final class CompanyProfile
         $add('Besoins', implode(', ', array_map(static fn (string $k): string => self::NEEDS[$k] ?? $k, is_array($p['needs'] ?? null) ? $p['needs'] : [])));
         $add('Prestataire actuel', self::PROVIDERS[(string) ($p['provider'] ?? '')] ?? '');
         $add('Budget mensuel', self::BUDGETS[(string) ($p['budget'] ?? '')] ?? '');
+        $add('Demande reçue', ($p['source'] ?? '') === 'corporate_form' ? 'Formulaire « Ouvrir un compte entreprise » de la page Corporate' : '');
+        $add('Facturation souhaitée', ['monthly' => 'Une facture par mois', 'ride' => 'À chaque trajet'][(string) ($p['billing_wish'] ?? '')] ?? '');
+        $add('Besoin exprimé', trim((string) ($p['request'] ?? '')));
         return $out;
     }
 

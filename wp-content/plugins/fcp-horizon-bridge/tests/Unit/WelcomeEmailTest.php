@@ -83,4 +83,20 @@ final class WelcomeEmailTest extends TestCase
         self::assertSame('C’est un plaisir de vous accueillir parmi les clients de la Maison, pour les déplacements de Maison Vendôme.', $c['paras'][0]);
         self::assertSame('Bienvenue chez French Class Prestige, Paul', $c['subject']);
     }
+
+    public function testCompanyMembersReadALetterWrittenForTheirRole(): void
+    {
+        $acc = static fn (string $r): array => ['kind' => 'company', 'name' => 'Maison Vendôme', 'role' => $r];
+        $admin = WelcomeEmail::compose('claire', 'fr', WelcomeEmail::INVITED, '', '', '', '', self::URL, $acc('admin'));
+        self::assertStringStartsWith('Vous administrez le compte Maison Vendôme.', $admin['paras'][1]);
+        self::assertStringContainsString('ouvrir l’accès d’un collègue', $admin['paras'][2]);
+        $assistant = WelcomeEmail::compose('claire', 'fr', WelcomeEmail::INVITED, '', '', '', '', self::URL, $acc('assistant'));
+        self::assertStringContainsString('vous réservez en leur nom', $assistant['paras'][1]);
+        $accounting = WelcomeEmail::compose('claire', 'fr', WelcomeEmail::INVITED, '', '', '', '', self::URL, $acc('accounting'));
+        self::assertStringContainsString('relevé des trajets réalisés', $accounting['paras'][1]);
+        self::assertStringNotContainsString('température à bord', $accounting['text']);
+        $traveller = WelcomeEmail::compose('john', 'en', WelcomeEmail::INVITED, '', '', '', '', self::URL, $acc('traveller'));
+        self::assertStringContainsString('attached to the Maison Vendôme account', $traveller['paras'][1]);
+        self::assertNull(WelcomeEmail::roleParas('unknown', 'X', false));
+    }
 }

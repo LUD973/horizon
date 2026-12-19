@@ -459,7 +459,7 @@
       if (o.kind === 'company' && (o.pending || (o.profile && o.profile.length))) {
         x += '<div style="margin-top:12px;padding:12px 14px;border-radius:6px;background:#F7F4EE"><div class="fcpc-sub" style="margin-bottom:6px"><b>Profil de l’entreprise</b>' + (o.profileDone ? '' : ' · pas encore complété par le client') + '</div>' +
           (o.profile && o.profile.length ? '<table class="fcpc-table" style="margin:0"><tbody>' + o.profile.map(function (l) { return '<tr><td style="width:40%">' + esc(l[0]) + '</td><td><b>' + esc(l[1]) + '</b></td></tr>'; }).join('') + '</tbody></table>' : '') +
-          (o.pending && CAN.manage ? '<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="fcpc-btn gold" data-accvalid="' + esc(o.id) + '">Valider ce compte entreprise</button><span class="fcpc-note" style="margin:0">Pour refuser une inscription, utilisez « Supprimer le compte » en bas de la fiche.</span></div>' : '') + '</div>';
+          (o.pending && CAN.manage ? '<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="fcpc-btn gold" data-accvalid="' + esc(o.id) + '">Valider ce compte entreprise</button><span class="fcpc-note" style="margin:0">La validation ouvre l’accès et envoie à chaque membre sa lettre de bienvenue. Pour refuser une inscription, utilisez « Supprimer le compte » en bas de la fiche.</span></div>' : '') + '</div>';
       }
       var execs = o.members.filter(function (m) { return m.status === 'active' && ['executive', 'traveller', 'travel_manager', 'admin'].indexOf(m.role) >= 0; });
       x += '<table class="fcpc-table" style="margin-top:12px"><thead><tr><th>Membre</th><th>Rôle</th><th>Contact</th><th>Mon espace</th><th></th></tr></thead><tbody>' + o.members.map(function (m) {
@@ -821,7 +821,7 @@
       api('accounts', b).then(function (r) { t.disabled = false; if (!r.ok) { toast(r.message || 'Ajout impossible.'); return; } toast('Membre ajouté' + (b.invite ? (r.sent ? ', invitation envoyée.' : ', mais l’invitation n’est pas partie.') : '.')); loadAccounts(); });
       return true;
     }
-    if ((a = t.getAttribute('data-accvalid'))) { t.disabled = true; api('accounts', { action: 'validate', org: a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Compte entreprise validé.' : (r.message || 'Validation impossible.')); if (r.ok) loadAccounts(); }); return true; }
+    if ((a = t.getAttribute('data-accvalid'))) { t.disabled = true; api('accounts', { action: 'validate', org: a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Compte entreprise validé' + (r.sent ? ' · ' + r.sent + (r.sent > 1 ? ' lettres de bienvenue envoyées' : ' lettre de bienvenue envoyée') : '') + (r.failed ? ' · ' + r.failed + ' lettre(s) non partie(s) : vérifiez Brevo' : '') + '.' : (r.message || 'Validation impossible.')); if (r.ok) loadAccounts(); }); return true; }
     if ((a = t.getAttribute('data-accdel'))) { t.disabled = true; api('accounts', { action: 'delegate', id: a, exec: t.getAttribute('data-exec'), on: t.getAttribute('data-on') === '1' }).then(function (r) { if (!r.ok) toast(r.message || 'Modification impossible.'); loadAccounts(); }); return true; }
     if ((a = t.getAttribute('data-accst'))) {
       var st = t.getAttribute('data-v');

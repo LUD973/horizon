@@ -478,7 +478,23 @@ final class ClientAccounts
                     }
                     $db->update('organizations', ['id' => 'eq.' . $org], ['status' => 'active', 'validated_at' => gmdate('c')]);
                     Logger::info('Compte entreprise validé', ['org' => $org, 'by' => get_current_user_id()]);
-                    return $this->out(['ok' => true], 200);
+                    // Chaque membre actif qui n'a pas encore été accueilli reçoit sa lettre, écrite pour son rôle.
+                    $sent = 0;
+                    $failed = 0;
+                    $orgRow = $db->select('organizations', ['id' => 'eq.' . $org, 'select' => 'name,kind', 'limit' => '1'])[0] ?? [];
+                    $ms = $db->select('account_members', ['organization_id' => 'eq.' . $org, 'status' => 'eq.active',
+                        'select' => 'role,contact:contacts(id,first_name,email,preferred_language)', 'limit' => '200']);
+                    foreach ($ms as $m) {
+                        $c = is_array($m['contact'] ?? null) ? $m['contact'] : [];
+                        $cid = (string) ($c['id'] ?? '');
+                        if ($cid === '' || !is_email((string) ($c['email'] ?? '')) || (string) get_option('fcp_inv_' . md5($cid), '') !== '') {
+                            continue;
+                        }
+                        $ok = $this->sendInvite($cid, (string) $c['email'], (string) ($c['first_name'] ?? ''), (string) ($c['preferred_language'] ?? 'fr'),
+                            ['kind' => 'company', 'name' => (string) ($orgRow['name'] ?? ''), 'role' => (string) $m['role']]);
+                        $ok ? $sent++ : $failed++;
+                    }
+                    return $this->out(['ok' => true, 'sent' => $sent, 'failed' => $failed], 200);
 
                 case 'billing':
                     // Mode de règlement du compte : facture mensuelle (défaut) ou carte à la réservation.

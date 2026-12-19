@@ -93,29 +93,32 @@ final class CompanyAccount
         $phone = (str_starts_with($d['phone'], '+') ? '+' : '') . $digits;
 
         $contact = '';
+        $org = '';
         try {
-            $contact = (new ContactRepository(new SupabaseClient($this->config)))->matchOrCreate([
+            $db = new SupabaseClient($this->config);
+            $contact = (new ContactRepository($db))->matchOrCreate([
                 'type' => 'company', 'first_name' => $d['first'], 'last_name' => $d['last'], 'email' => $d['email'], 'phone' => $phone,
                 'preferred_language' => $d['lang'], 'preferred_channel' => 'email', 'client_tier' => 'standard',
             ], false);
+            $org = $this->pendingAccount($db, $contact, $d);
         } catch (\Throwable $e) {
-            // La demande est gardée et la Maison prévenue même si la fiche n'a pas pu être créée.
-            Logger::error('Compte entreprise : fiche contact non créée', ['error' => $e->getMessage()]);
+            // La demande est gardée et la Maison prévenue même si le compte n'a pas pu être préparé.
+            Logger::error('Compte entreprise : compte non préparé', ['error' => $e->getMessage()]);
         }
 
         $list = get_option(self::OPTION, []);
         $list = is_array($list) ? $list : [];
-        array_unshift($list, $d + ['contact' => $contact, 'at' => gmdate('c'), 'status' => 'new']);
+        array_unshift($list, $d + ['contact' => $contact, 'org' => $org, 'at' => gmdate('c'), 'status' => 'new']);
         update_option(self::OPTION, array_slice($list, 0, 200), false);
         Logger::info('Demande de compte entreprise', ['contact' => $contact, 'company' => $d['company']]);
 
-        $this->mail($d, $contact);
+        $this->mail($d, $contact, $org);
         return $this->out(['ok' => true, 'message' => $en
             ? 'Thank you. The Maison will contact you within 2 hours, from 7 am to 9 pm, to set up your account.'
             : 'Merci. La Maison vous contacte sous 2 heures, de 7 h à 21 h, pour ouvrir votre compte.'], 200);
     }
 
-    private function mail(array $d, string $contact): void
+    private function mail(array $d, string $contact, string $org): void
     {
         try {
             $brevo = new BrevoClient($this->config);
@@ -138,7 +141,9 @@ final class CompanyAccount
                 $lines[] = $d['message'];
             }
             $lines[] = '';
-            $lines[] = 'Fiche client' . ($contact !== '' ? ' créée dans la Console (onglet Clients)' : ' à créer dans la Console') . ' : ' . home_url('/console/');
+            $lines[] = $org !== ''
+                ? 'Le compte attend votre validation en tête de la Console › Clients › Comptes. Un clic sur « Valider ce compte entreprise » ouvre l’accès et envoie la lettre de bienvenue : ' . home_url('/console/')
+                : 'Le compte n’a pas pu être préparé automatiquement : créez-le dans la Console › Clients › Comptes : ' . home_url('/console/');
             $txt = implode("\n", $lines);
             $to = $this->config->get('FCP_MAIL_INTERNAL') !== '' ? $this->config->get('FCP_MAIL_INTERNAL') : (string) get_option('admin_email');
             if ($to !== '') {
@@ -155,6 +160,40 @@ final class CompanyAccount
         } catch (\Throwable $e) {
             Logger::error('Compte entreprise : e-mail non envoyé', ['error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Compte « en attente de validation », comme une inscription depuis Mon espace : réglé par carte tant que
+     * le gérant n'a pas choisi la facture mensuelle, le demandeur en est l'administrateur. Aucune invitation
+     * ne part avant la validation : la lettre de bienvenue est envoyée au moment où le gérant valide.
+     * Jamais rattaché à un compte existant du même nom : quelqu'un pourrait se dire d'une société qui n'est pas la sienne.
+     */
+    private function pendingAccount(SupabaseClient $db, string $contact, array $d): string
+    {
+        if ($contact === '') {
+            return '';
+        }
+        $mine = $db->select('account_members', ['contact_id' => 'eq.' . $contact, 'role' => 'eq.admin', 'select' => 'organization:organizations(id,name,status)', 'limit' => '20']);
+        foreach ($mine as $m) {
+            $o = is_array($m['organization'] ?? null) ? $m['organization'] : [];
+            if (($o['status'] ?? '') === 'pending' && mb_strtolower((string) ($o['name'] ?? '')) === mb_strtolower($d['company'])) {
+                return (string) $o['id'];
+            }
+        }
+        $trips = ['1-5' => '<5', '6-20' => '5-20', '21-50' => '20-50', '50+' => '50+'][$d['volume']] ?? '';
+        $profile = ['signup_at' => gmdate('c'), 'source' => 'corporate_form', 'billing_wish' => $d['billing'], 'request' => $d['message']];
+        if ($trips !== '') {
+            $profile['trips'] = $trips;
+        }
+        $o = $db->insert('organizations', ['name' => $d['company'], 'kind' => 'company', 'status' => 'pending', 'profile' => $profile]);
+        $id = (string) ($o['id'] ?? '');
+        if ($id === '') {
+            return '';
+        }
+        \FCP\Horizon\Domain\Pricing\Negotiated::saveBilling($id, 'card');
+        $db->insert('account_members', ['organization_id' => $id, 'contact_id' => $contact, 'role' => 'admin', 'job_title' => $d['role'] !== '' ? $d['role'] : null,
+            'status' => 'active', 'can_see_prices' => true, 'can_see_invoices' => true]);
+        return $id;
     }
 
     private function out(array $data, int $status): WP_REST_Response

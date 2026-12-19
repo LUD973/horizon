@@ -5,6 +5,9 @@ Toutes les évolutions notables du plugin et du socle Horizon.
 ## 0.66.59 — 19 décembre 2026
 
 - Compte entreprise (audit P1) : nouvelle route publique `POST /fcp/v1/company-account` (jeton, champ piège, 3 demandes par minute et par adresse IP). Elle crée ou retrouve la fiche « entreprise » dans la Console › Clients, garde la demande complète dans l’option `fcp_company_requests` (200 dernières), prévient la Maison par e-mail et accuse réception au demandeur, en français ou en anglais. Aucune condition tarifaire n’est promise.
+- La demande prépare aussi le compte « en attente de validation » (réglé par carte tant que le gérant n’a pas choisi la facture mensuelle), avec le demandeur comme administrateur. Il apparaît en tête de la Console › Clients › Comptes, avec la facturation souhaitée et le besoin exprimé. Jamais rattaché à un compte existant du même nom.
+- « Valider ce compte entreprise » envoie désormais à chaque membre actif sa lettre de bienvenue, une seule fois.
+- Lettre de bienvenue selon le rôle dans un compte entreprise : administrateur, travel manager, assistante de direction, dirigeant, collaborateur, comptabilité (français et anglais). La même lettre part quand la Maison ajoute un membre avec invitation.
 
 ## [plugin 0.66.58] — Page 404 aux couleurs de la Maison
 
