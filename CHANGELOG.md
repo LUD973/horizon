@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.58] — Page 404 aux couleurs de la Maison
+
+Audit du 19 décembre 2026, P1. La 404 Divi par défaut était une page blanche, sans en-tête ni lien.
+- `PublicSite\NotFoundPage` : sur toute adresse introuvable, page sobre bleu nuit et ivoire (logo, « Réserver un chauffeur », WhatsApp, six pages les plus consultées : CDG, Orly, Corporate, Private, Partner Hub, Contact, e-mail contact@).
+- Anglais sous /en/, français ailleurs. Le statut HTTP reste 404 et la page porte `noindex` : rien n'est indexé.
+- Inclut 0.66.56 et 0.66.57.
+
 ## [plugin 0.66.57] — Acompte au choix du gérant
 
 DEC-2026-037 (révise DEC-2026-034). Ludovic décide de l'acompte devis par devis.
