@@ -20,6 +20,7 @@
     '#fcp-espace .es-bar{max-width:1080px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}',
     '#fcp-espace .es-bar img{display:block;width:150px;height:auto}',
     '#fcp-espace .es-bar a,#fcp-espace .es-link{color:var(--gold-l);font-size:13px;letter-spacing:.06em;text-decoration:none;background:none;border:0;cursor:pointer;font-family:inherit;padding:8px 0}',
+    '#fcp-espace .es-lng{display:inline-flex;align-items:center;gap:6px;margin-right:22px;color:var(--gold-l);font-size:13px}#fcp-espace .es-lng .es-link{min-height:44px;padding:0 4px}#fcp-espace .es-lng .es-link[aria-pressed=false]{opacity:.55}',
     '#fcp-espace .es-hero{max-width:1080px;margin:0 auto;padding:22px 24px 30px}',
     '#fcp-espace .es-eb{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-l)}',
     '#fcp-espace .es-k{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-t)}',
@@ -497,8 +498,17 @@
   var CL = (function () {
     var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'fr').slice(0, 2).toLowerCase(), st = '';
     try { st = localStorage.getItem('fcp_lang') || ''; } catch (e) {}
-    var l = st === 'fr' || st === 'en' ? st : (/^\/en(\/|$)/.test(location.pathname) ? 'en' : (nav === 'fr' ? 'fr' : 'en'));
+    // Audit P1 : sur le site, la langue de la page décide (/en/ = anglais, sinon français) ; la langue du téléphone ne compte que dans l'application installée.
+    var app = false; try { app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+    var l = st === 'fr' || st === 'en' ? st : (/^\/en(\/|$)/.test(location.pathname) ? 'en' : (app ? (nav === 'fr' ? 'fr' : 'en') : 'fr'));
     return { lang: l, en: l === 'en', chat: st === 'fr' || st === 'en' ? st : nav };
+  })();
+  var HOME = CL.en ? '/en/' : '/';
+  // Bandeau cookies (extension WordPress, en français) : traduit sur les pages en anglais.
+  if (CL.en) (function () {
+    var CK = { "La Maison utilise des cookies pour mesurer l'audience et améliorer votre visite. Vous pouvez les accepter ou les refuser, et modifier votre choix à tout moment.": 'The Maison uses cookies to measure audience and improve your visit. You can accept or decline them, and change your choice at any time.', 'Accepter': 'Accept', 'Refuser': 'Decline', 'Politique de confidentialité': 'Privacy policy' };
+    function run() { var b = document.getElementById('cookie-notice'); if (!b) return false; var w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) { var k = n.nodeValue.trim(); if (CK[k]) n.nodeValue = n.nodeValue.replace(k, CK[k]); } return true; }
+    var tries = 0, iv = setInterval(function () { if (run() || ++tries > 40) clearInterval(iv); }, 250);
   })();
   /* ---------- Langue du client ----------
      Choix enregistré (Profil) > adresse /en/ > langue du téléphone. Tout l'affichage suit : textes, dates, formulaires, messages.
@@ -773,7 +783,7 @@
   function viewLogin0() {
     if (S.view === 'deleted') {
       return '<div class="es-card es-login"><span class="es-serif">Votre compte a été supprimé.</span><p style="margin:0">Vos données personnelles ont été effacées. Merci de la confiance que vous avez accordée à la Maison : nos portes vous restent ouvertes.</p>' +
-        '<a class="es-btn ghost" href="/">Retour au site</a></div>';
+        '<a class="es-btn ghost" href="' + HOME + '">Retour au site</a></div>';
     }
     if (S.view === 'sent') {
       return '<form class="es-card es-login" data-form="code" novalidate><span class="es-serif">Votre code est parti.</span>' +
@@ -2976,8 +2986,8 @@
     if (!root) return;
     var dash = S.view === 'dash';
     document.body.classList.toggle('es-dash', dash);
-    var top = '<div class="es-top"><div class="es-bar"><a href="/" aria-label="French Class Prestige, accueil"><img src="' + LOGO + '" alt="French Class Prestige"></a>' +
-      (dash ? '<button type="button" class="es-link" data-act="logout">Se déconnecter</button>' : '<a href="/">Retour au site</a>') + '</div>';
+    var top = '<div class="es-top"><div class="es-bar"><a href="' + HOME + '" aria-label="French Class Prestige, accueil"><img src="' + LOGO + '" alt="French Class Prestige"></a>' +
+      (dash ? '<button type="button" class="es-link" data-act="logout">Se déconnecter</button>' : '<span style="display:flex;align-items:center"><span class="es-lng" role="group" aria-label="Langue"><button type="button" class="es-link" data-lang="fr" aria-pressed="' + (CL.en ? 'false' : 'true') + '">FR</button><span aria-hidden="true"> · </span><button type="button" class="es-link" data-lang="en" aria-pressed="' + (CL.en ? 'true' : 'false') + '">EN</button></span><a href="' + HOME + '">Retour au site</a></span>') + '</div>';
     var hero = '', body = '';
     if (dash) {
       var secs = sections(), a0 = acc();
@@ -3009,7 +3019,7 @@
         else if (S.sec === 'cards') body = '<div class="es-pg">' + back('profile', CL.en ? 'Profile' : 'Profil') + '<h1>' + (CL.en ? 'My cards' : 'Mes cartes') + '</h1>' + (S.cards ? cardsRow() : (cardsLoad(), '<p class="es-note">' + (CL.en ? 'Loading…' : 'Chargement…') + '</p>')) + '</div>';
         else body = '<div class="es-pg">' + back(tabOf[S.sec], S.sec === 'prefs' ? 'Profil' : S.sec === 'book' ? (organiser() ? 'Équipe' : 'Trajets') : 'Mon voyage') + (S.sec === 'book' ? '' : '<h1>' + (S.sec === 'prefs' ? 'Mes préférences' : 'Mes projets') + '</h1>') + (S.sec === 'book' ? secBook() : S.sec === 'projects' ? secProjects() : secPrefs()) + '</div>';
         var unread = trips().some(function (t) { return t.chatUnread && chatOk(t); }), cur = tabOf[S.sec];
-        body += '<nav class="es-tabs" aria-label="Navigation"><a class="es-dlogo" href="/" aria-label="French Class Prestige, accueil du site"><img src="' + LOGO + '" alt="French Class Prestige"></a><div style="--n:' + secs.length + '">' + secs.map(function (x) {
+        body += '<nav class="es-tabs" aria-label="Navigation"><a class="es-dlogo" href="' + HOME + '" aria-label="French Class Prestige, accueil du site"><img src="' + LOGO + '" alt="French Class Prestige"></a><div style="--n:' + secs.length + '">' + secs.map(function (x) {
           return '<button type="button" data-sec="' + x[0] + '"' + (cur === x[0] ? ' aria-current="page"' : '') + '>' + tsvg(x[0]) + x[1] + (x[0] === 'msg' && unread ? '<span class="es-cdot"></span>' : '') + '</button>';
         }).join('') + '</div><span class="es-dact">' + (canBook() ? '<button type="button" class="es-dbook" data-sec="book" data-newbk="1">Réserver</button>' : '') +
           '<button type="button" class="es-dout" data-act="logout" aria-label="Se déconnecter" title="Se déconnecter"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/></svg></button></span></nav>';
