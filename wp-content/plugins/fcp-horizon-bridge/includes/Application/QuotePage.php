@@ -5,6 +5,7 @@ namespace FCP\Horizon\Application;
 
 use FCP\Horizon\Domain\Quotes;
 use FCP\Horizon\Support\Config;
+use FCP\Horizon\Support\Mediation;
 use FCP\Horizon\Support\RateLimiter;
 use FCP\Horizon\Support\SimplePdf;
 use WP_REST_Request;
@@ -325,6 +326,7 @@ final class QuotePage
             ['Vols', 'Les retards sont suivis sans frais. Vol annulé : report sans frais ou avoir. Si le chauffeur est déjà sur place, 50 % restent dus.'],
             ['Mise à disposition', 'Toute heure commencée est due, avec une tolérance de 15 minutes. Les kilomètres au-delà du forfait sont relevés en fin de journée.'],
             ['Confidentialité', 'Vos trajets et vos informations restent strictement confidentiels. Nos chauffeurs sont liés par un engagement de discrétion.'],
+            ['Médiation', 'Toute réclamation est à adresser par écrit à la Maison. À défaut de solution amiable, le client consommateur peut saisir gratuitement le médiateur de la consommation ' . Mediation::NAME . ', ' . Mediation::ADDRESS . ' · ' . Mediation::SITE . '.'],
         ];
     }
 

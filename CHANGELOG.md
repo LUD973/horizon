@@ -2,6 +2,14 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## [plugin 0.66.56] — Médiateur de la consommation sur les propositions, les reçus et les confirmations de paiement
+
+DEC-2026-036 (audit du 19 décembre 2026, P0). Le Code de la consommation (art. L.616-1 et R.616-1) impose le nom, l'adresse et le site du médiateur sur le site, les conditions et les bons de commande.
+- `Support\Mediation` : coordonnées de CM2C (49 rue de Ponthieu, 75008 Paris, www.cm2c.net), en un seul endroit.
+- Proposition (page client et PDF) : rubrique « Médiation » ajoutée aux conditions de la réservation.
+- Reçu de course (page et PDF) : ligne « Médiateur de la consommation ».
+- E-mail « Paiement reçu » au client : paragraphe de médiation en fin de message.
+
 ## [plugin 0.66.55] — Trois assurances distinctes pour les chauffeurs
 
 (Remplace un premier paquet 0.66.54 diffusé avec deux assurances seulement.)

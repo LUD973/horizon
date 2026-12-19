@@ -182,6 +182,8 @@ final class EmailTemplateRegistry
         $lines[] = '';
         $lines[] = 'Nous restons à votre entière disposition.';
         $lines[] = 'French Class Prestige';
+        $lines[] = '';
+        $lines[] = $this->e(\FCP\Horizon\Support\Mediation::text());
         return $this->fromLines($subject, $lines);
     }
 

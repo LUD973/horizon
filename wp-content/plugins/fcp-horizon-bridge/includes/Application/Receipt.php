@@ -125,7 +125,7 @@ final class Receipt
         $h .= '<div class="acts"><a class="btn" href="' . $pdfUrl . '" download>Télécharger le reçu (PDF)</a><button class="btn g" onclick="try{window.print()}catch(e){}">Imprimer</button><a class="btn g" href="' . esc_url(Review::link($ref)) . '">Noter ce trajet</a></div>'
             . '<p class="legal">' . esc_html($L['company']) . ' · ' . esc_html($L['address']) . ' · SIRET ' . esc_html($L['siret'])
             . ($L['evtc'] !== '' ? ' · Registre VTC ' . esc_html($L['evtc']) : '') . '<br>Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : '
-            . esc_html($L['phone']) . '.' . ($co2 !== null ? '<br>' . esc_html(CarbonService::method()) : '') . '</p>';
+            . esc_html($L['phone']) . '.<br>' . esc_html(\FCP\Horizon\Support\Mediation::short()) . '.' . ($co2 !== null ? '<br>' . esc_html(CarbonService::method()) : '') . '</p>';
         return $h . $foot;
     }
 
@@ -236,6 +236,7 @@ final class Receipt
         }
         $legal = $L['company'] . ' · ' . $L['address'] . ' · SIRET ' . $L['siret'] . ($L['evtc'] !== '' ? ' · Registre VTC ' . $L['evtc'] : '');
         $p->text(60, 90, $legal, 8.5, 'R', $grey);
+        $p->text(60, 104, \FCP\Horizon\Support\Mediation::short() . '.', 8.5, 'R', $grey);
         $p->text(60, 76, 'Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : ' . $L['phone'] . '.', 8.5, 'R', $grey);
         if ($co2 !== null) {
             foreach (explode("\n", wordwrap(CarbonService::method(), 112, "\n", true)) as $i => $l) {
