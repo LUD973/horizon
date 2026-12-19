@@ -3031,7 +3031,9 @@
       body = '<div class="es-app es-preview">' + (S.sec === 'adr' ? secAdr() : secPdemo()) + '</div>';
     } else if (S.view === 'loading' || S.view === 'verify') {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>' + (S.view === 'verify' ? 'Connexion…' : 'Un instant.') + '</h1></div>';
-      body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>' : '';
+      var sk = function (w) { return '<span class="es-skel" style="width:' + w + '"></span>'; };
+      body = S.err ? '<div class="es-card es-login"><p class="es-err" role="alert">' + esc(S.err) + '</p><button type="button" class="es-btn" data-act="again">Recevoir un nouveau lien</button></div>'
+        : '<div class="es-card es-login" aria-busy="true" style="display:flex;flex-direction:column;gap:14px"><p class="es-note" style="margin:0">' + (CL.en ? 'Opening your space…' : 'Ouverture de votre espace…') + '</p>' + sk('100%') + sk('72%') + sk('48%') + '</div>';
     } else {
       hero = '<div class="es-hero"><span class="es-eb">Mon espace</span><h1>Vos trajets,<br><em>en un seul endroit.</em></h1></div>';
       body = viewLogin();
@@ -3142,8 +3144,10 @@
   function loadMe() {
     return api('me').then(function (j) {
       if (!j.ok) {
+        try { localStorage.removeItem('fcp_es_in'); } catch (x) {}
+        var was = S.view;
         if (REF && REF.fresh) { S.view = 'signup'; S.su = S.su || {}; } else S.view = 'login';
-        render();
+        if (was !== S.view || S.err) render(); // ne pas effacer une adresse déjà en cours de saisie
         if (REF && !REF.name && REF.inv) api('invitation?inv=' + REF.inv).then(function (r) {
           if (r.ok && r.name) {
             REF.name = r.name; REF.company = r.company || ''; REF.perk = r.perk || ''; REF.guest = { first: r.first, last: r.last, status: r.status || '', perks: r.perks || [], until: r.until || '', welcome: r.welcome || '' };
@@ -3160,6 +3164,7 @@
       var acct = ids.indexOf(saved) > -1 ? saved : (j.accounts.length > 1 && j.accounts[0].kind === 'personal' ? j.accounts[1].id : (j.accounts[0] || {}).id || 'perso');
       var stl = ''; try { stl = localStorage.getItem('fcp_lang') || ''; } catch (x) {}
       if (!stl && (j.lang === 'fr' || j.lang === 'en') && j.lang !== CL.lang) { try { localStorage.setItem('fcp_lang', j.lang); } catch (x) {} location.reload(); return; }
+      try { localStorage.setItem('fcp_es_in', '1'); } catch (x) {}
       S.me = j; S.account = acct; S.view = 'dash';
       var ca = j.accounts.filter(function (a) { return a.id === acct; })[0], later = '';
       try { later = localStorage.getItem('fcp_cp_later_' + acct) || ''; } catch (x) {}
@@ -3419,7 +3424,7 @@
     if (act === 'letter-ok') { S.letterDone = true; api('letter', { method: 'POST', body: {} }); render(); window.scrollTo(0, 0); return; }
     if (act === 'inv-own-hide') { S.invOwnHide = true; render(); return; }
     if (act === 'inv-own-out') { var u = location.pathname + '?de=' + REF.code + '&inv=' + REF.inv; api('logout', { method: 'POST', body: {} }).then(function () { location.href = u; }); return; }
-    if (act === 'logout') { api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
+    if (act === 'logout') { try { localStorage.removeItem('fcp_es_in'); } catch (x) {} api('logout', { method: 'POST', body: {} }).then(function () { set({ view: 'login', me: null, trips: null, prefs: null, choices: null }); }); return; }
     if (act === 'bk-new') { S.bk.pick = true; S.bk.ok = ''; S.bk.msg = ''; render(); window.scrollTo(0, 0); return; }
     if (act === 'bk-pick') { var bg = S.bk.trav[+t.dataset.i]; S.bk.pick = false; S.bk.err = {}; S.bk.msg = ''; S.bk.edit = { title: '', travellers: bg ? bg.traveller : '', cities: '', welcome: '', advisor: { name: cap((S.me.contact || {}).first_name || ''), phone: '' }, refs: bg ? bg.refs.slice() : [], pool: bg ? bg.refs.slice() : [], hotels: [], steps: [] }; render(); window.scrollTo(0, 0); return; }
     if (act === 'bk-edit') { var bkx = (S.bk.list || []).filter(function (x) { return x.id === t.dataset.id; })[0]; if (bkx) { var pool = []; (S.bk.trav || []).forEach(function (g) { if (g.refs.some(function (r) { return bkx.refs.indexOf(r) >= 0; }) || g.traveller === bkx.travellers) pool = pool.concat(g.refs); }); S.bk.edit = Object.assign(JSON.parse(JSON.stringify(bkx)), { pool: pool }); S.bk.err = {}; S.bk.msg = ''; S.bk.ok = ''; render(); window.scrollTo(0, 0); } return; }
@@ -3559,7 +3564,7 @@
     if (!holder) { holder = document.createElement('div'); holder.id = 'fcp-espace'; document.body.insertBefore(holder, document.body.firstChild); }
     holder.removeAttribute('style'); root = holder;
     document.body.classList.add('fcp-espace-page');
-    var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    var st = document.createElement('style'); st.textContent = CSS + '#fcp-espace .es-skel{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,rgba(11,31,58,.06) 0%,rgba(11,31,58,.13) 50%,rgba(11,31,58,.06) 100%);background-size:200% 100%;animation:esSk 1.3s ease-in-out infinite}@keyframes esSk{0%{background-position:100% 0}100%{background-position:-100% 0}}@media (prefers-reduced-motion:reduce){#fcp-espace .es-skel{animation:none}}'; document.head.appendChild(st);
     if (!document.querySelector('link[data-fcp-fonts]')) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = FONTS; l.setAttribute('data-fcp-fonts', ''); document.head.appendChild(l); }
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);
@@ -3598,6 +3603,8 @@
         if (j.ok) loadMe(); else set({ err: j.message || 'Ce lien n’est plus valable.' });
       }).catch(function () { set({ err: 'Connexion impossible pour le moment.' }); });
     } else {
+      var known = ''; try { known = localStorage.getItem('fcp_es_in') || ''; } catch (e) {}
+      if (!known && !REF) S.view = 'login'; // pas de session connue sur cet appareil : formulaire tout de suite, vérification en arrière-plan
       render(); loadMe();
     }
   }
