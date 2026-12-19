@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.62 — 20 décembre 2026
+
+- Balises hreflang FR ↔ EN pour la nouvelle page Mise à disposition (/chauffeur-mise-a-disposition-paris/ ↔ /en/paris-chauffeur-by-the-hour/), audit P3.
+
 ## 0.66.61 — 19 décembre 2026
 
 - Bandeau cookies en anglais sur toutes les pages /en/ (texte, boutons et lien vers /en/privacy-policy/) : traduit côté serveur par le filtre de Cookie Notice, avec un petit script en filet de sécurité. Les pages françaises ne changent pas.

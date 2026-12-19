@@ -22,6 +22,7 @@ final class Languages
         '/chauffeur-aeroport-orly/'       => '/en/paris-orly-airport-chauffeur/',
         '/chauffeur-aeroport-le-bourget/' => '/en/paris-le-bourget-airport-chauffeur/',
         '/chauffeur-aeroport-beauvais/'   => '/en/paris-beauvais-airport-chauffeur/',
+        '/chauffeur-mise-a-disposition-paris/' => '/en/paris-chauffeur-by-the-hour/',
         '/experiences/'                   => '/en/private-experiences/',
         // Salons professionnels
         '/corporate/salons/'                    => '/en/paris-trade-shows/',
