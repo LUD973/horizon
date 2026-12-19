@@ -21,7 +21,7 @@ class Component extends DCLogic {
       tiers: ['c', 'e', 's', 'v'].map(k => ({ n: N[k], p: P[k], img: TH[k], alt: { c: 'Tesla ou Mercedes Classe C', e: 'Mercedes Classe E', s: 'Mercedes Classe S', v: 'Mercedes Classe V' }[k], pick: () => this.setState({ tier: k }), ...on(S.tier === k) })),
       price: fmt(P[S.tier]), tierName: N[S.tier],
       steps: [
-        { n: '01', t: 'Réponse sous 2 heures', d: 'Vous envoyez votre demande en une minute. La Maison confirme le tarif, le chauffeur et le véhicule par WhatsApp et e-mail.' },
+        { n: '01', t: 'Réservé en une minute', d: 'Tarif fixe réglé en ligne, confirmation immédiate. Les coordonnées de votre chauffeur vous parviennent par WhatsApp et e-mail avant votre arrivée.' },
         { n: '02', t: 'Votre vol est suivi', d: 'Avance, retard, changement de terminal : votre chauffeur s’adapte à l’heure réelle d’atterrissage. Vous n’avez rien à signaler.' },
         { n: '03', t: 'Accueil nominatif', d: 'Contrôle des passeports, bagages, douane : à la sortie des portes d’arrivée, votre chauffeur vous attend, une pancarte à votre nom.' },
         { n: '04', t: 'Jusqu’à votre porte', d: 'Bagages pris en charge par un chauffeur bilingue. À bord : rafraîchissements, chargeurs et Wi-Fi. Votre chauffeur choisit l’itinéraire le plus fluide du moment.' }
