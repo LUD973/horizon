@@ -33,6 +33,10 @@ final class Languages
         '/corporate/salons/milipol/'            => '/en/paris-trade-shows/milipol/',
         '/corporate/salons/premiere-vision/'    => '/en/paris-trade-shows/premiere-vision/',
         '/corporate/salons/retromobile/'        => '/en/paris-trade-shows/retromobile/',
+        '/corporate/salons/salon-agriculture/'   => '/en/paris-trade-shows/salon-agriculture/',
+        '/corporate/salons/jec-world/'           => '/en/paris-trade-shows/jec-world/',
+        '/corporate/salons/eurosatory/'          => '/en/paris-trade-shows/eurosatory/',
+        '/corporate/salons/euronaval/'           => '/en/paris-trade-shows/euronaval/',
         // Excursions depuis Paris
         '/excursions-depuis-paris/versailles/'                       => '/en/versailles-tour-from-paris/',
         '/excursions-depuis-paris/giverny/'                          => '/en/giverny-tour-from-paris/',
