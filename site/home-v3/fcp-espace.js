@@ -787,7 +787,7 @@
     }
     if (S.view === 'sent') {
       return '<form class="es-card es-login" data-form="code" novalidate><span class="es-serif">Votre code est parti.</span>' +
-        '<p style="margin:0">' + (S.welcome ? 'Bienvenue à la Maison. Pour confirmer votre adresse <strong>' + esc(S.email) + '</strong>, nous venons de vous envoyer un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.' : 'Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail avec un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.') + '</p>' +
+        '<p style="margin:0">' + (S.paid ? (CL.lang === 'en' ? 'Your booking is already in your space. To open it, enter the 6-digit code we have just sent to <strong>' + esc(S.email) + '</strong>, without leaving this page.' : 'Votre réservation est déjà dans votre espace. Pour l’ouvrir, saisissez le code à 6 chiffres que nous venons d’envoyer à <strong>' + esc(S.email) + '</strong>, sans quitter cette page.') : S.welcome ? 'Bienvenue à la Maison. Pour confirmer votre adresse <strong>' + esc(S.email) + '</strong>, nous venons de vous envoyer un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.' : 'Si un compte existe pour <strong>' + esc(S.email) + '</strong>, vous venez de recevoir un e-mail avec un code à 6 chiffres. Saisissez-le ici, sans quitter cette page.') + '</p>' +
         '<label>Code reçu par e-mail<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" placeholder="123456" style="font-size:24px;letter-spacing:8px"></label>' +
         (S.err ? '<p class="es-err" role="alert">' + esc(S.err) + '</p>' : '') +
         '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Vérification…' : 'Me connecter') + '</button>' +
@@ -3147,6 +3147,16 @@
         try { localStorage.removeItem('fcp_es_in'); } catch (x) {}
         var was = S.view;
         if (REF && REF.fresh) { S.view = 'signup'; S.su = S.su || {}; } else S.view = 'login';
+        // Arrivée depuis l'écran « Votre réservation est confirmée » : l'adresse saisie avant le paiement (même onglet) envoie le code d'elle-même.
+        if (S.view === 'login' && location.hash === '#bienvenue') {
+          var pay = null; try { pay = JSON.parse(sessionStorage.getItem('fcp_pay') || 'null'); sessionStorage.removeItem('fcp_pay'); } catch (x) {}
+          try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {}
+          if (pay && pay.e && Date.now() - (pay.t || 0) < 6 * 3600e3) {
+            S.email = pay.e; S.paid = true; S.view = 'sent'; render();
+            api('login', { method: 'POST', body: { email: pay.e, locale: CL.lang } }).then(function (r) { if (!r.ok) set({ view: 'login', paid: false, err: r.message || '' }); }).catch(function () { set({ view: 'login', paid: false }); });
+            return;
+          }
+        }
         if (was !== S.view || S.err) render(); // ne pas effacer une adresse déjà en cours de saisie
         if (REF && !REF.name && REF.inv) api('invitation?inv=' + REF.inv).then(function (r) {
           if (r.ok && r.name) {
