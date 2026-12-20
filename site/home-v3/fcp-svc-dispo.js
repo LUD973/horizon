@@ -31,7 +31,7 @@ class Component extends DCLogic {
         { n: '03', t: 'Vous allez à votre rythme', d: 'Rendez-vous, boutiques, dîner : il vous dépose, attend à proximité et revient dès que vous l’appelez. Le programme peut changer en route.' },
         { n: '04', t: 'Rien à régler sur place', d: 'Une heure ou des kilomètres au-delà du forfait ? Le complément vous est présenté après la prestation, et se règle en ligne. Rien n’est à payer au chauffeur.' }
       ],
-      cards: ['c', 'e', 's', 'v'].map(k => ({ n: N[k], p: fmt(H[k]), half: fmt(HALF[k]), day: fmt(DAY[k]), img: IMG + { c: 'c-confort', e: 'c-business', s: 'c-signature', v: 'c-van' }[k] + '.webp', car: CAR[k], cap: k === 'v' ? '7 passagers' : '3 passagers', bag: k === 'v' ? '7 bagages' : '2 soute + 2 cabine', border: S.tier === k ? '#C6A15B' : 'rgba(11,31,58,.1)' })),
+      cards: ['c', 'e', 's', 'v'].map(k => ({ n: N[k], p: fmt(H[k]), half: fmt(HALF[k]), day: fmt(DAY[k]), img: IMG + { c: 'c-confort', e: 'c-business', s: 'c-signature', v: 'c-van' }[k] + '.webp', car: CAR[k], cap: k === 'v' ? '7 passagers' : '3 passagers', bag: k === 'v' ? '7 bagages' : '2 valises + 2 bagages cabine', border: S.tier === k ? '#C6A15B' : 'rgba(11,31,58,.1)' })),
       extras: ['Plusieurs jours : journées de 10 h et 200 km', 'Groupes dès 8 passagers : tarif sur mesure', 'Siège enfant sur demande'],
       uses: [
         { t: 'Une journée de rendez-vous', d: 'Entre deux réunions, votre chauffeur attend à proximité. Vous travaillez à bord, sans chercher de taxi ni de place.' },
