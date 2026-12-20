@@ -25,6 +25,7 @@ final class Languages
         '/chauffeur-mise-a-disposition-paris/' => '/en/paris-chauffeur-by-the-hour/',
         '/experiences/'                   => '/en/private-experiences/',
         // Salons professionnels
+        '/corporate/evenements/'                => '/en/corporate/events/',
         '/corporate/salons/'                    => '/en/paris-trade-shows/',
         '/corporate/salons/vivatech/'           => '/en/paris-trade-shows/vivatech/',
         '/corporate/salons/paris-air-show/'     => '/en/paris-trade-shows/paris-air-show/',
