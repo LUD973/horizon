@@ -500,6 +500,9 @@ final class ClientDesk
                 Logger::error('Alertes clients indisponibles', ['error' => $e->getMessage()]);
             }
         }
+        if (current_user_can(Roles::MANAGE) || current_user_can(ClientAccounts::VIEW)) {
+            $alerts = array_merge($alerts, \FCP\Horizon\Application\AbandonedBooking::alerts(self::money()));
+        }
         $rank = ['red' => 0, 'gold' => 1, 'navy' => 2];
         usort($alerts, static fn ($a, $b) => ($rank[$a['level']] ?? 3) <=> ($rank[$b['level']] ?? 3));
         return $this->out(['ok' => true, 'todo' => $todo, 'alerts' => array_slice($alerts, 0, 30), 'flights' => (new AeroDataBoxClient($this->config))->configured()], 200);
