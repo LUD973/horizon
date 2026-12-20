@@ -309,10 +309,10 @@ final class AbandonedBooking
                 }
             }
         }
-        $title = $en ? 'It is noted.' : 'C’est noté.';
+        $title = $ok ? ($en ? 'It is noted.' : 'C’est noté.') : ($en ? 'Link not valid.' : 'Lien non valide.');
         $msg = $ok
             ? ($en ? 'The Maison will not send you any more reminders.' : 'La Maison ne vous enverra plus de rappel.')
-            : ($en ? 'This link is not valid.' : 'Ce lien n’est pas valide.');
+            : ($en ? 'Please use the link in the message you received, or write to us on WhatsApp.' : 'Utilisez le lien du message reçu, ou écrivez-nous sur WhatsApp.');
         status_header($ok ? 200 : 400);
         nocache_headers();
         header('Content-Type: text/html; charset=utf-8');
