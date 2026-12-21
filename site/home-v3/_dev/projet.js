@@ -13,7 +13,13 @@ function farOf(n) {
   for (var i = 0; i < FAR_RX.length; i++) if (FAR_RX[i][0].test(t)) return FAR_RX[i][1];
   return '';
 }
-API.farDest = function () { return farOf('destination') || farOf(FCPV('origin') ? 'origin' : 'qfrom'); };
+API.farDest = function () {
+  var o = FCPV('origin') ? 'origin' : 'qfrom', f = farOf('destination') || farOf(o);
+  if (f) return f;
+  /* Réservation directe : Paris et Île-de-France (au moins une extrémité du trajet). Ailleurs : projet sur mesure (décision du 21/12/2026). */
+  if (zoneField(o) === 'hors' && zoneField('destination') === 'hors') return VALS['destination_pc'] ? 'france' : 'autre';
+  return '';
+};
 
 /* ---------- Organiser mon projet : parcours en cinq étapes (maquette du 21/12/2026) ---------- */
 var PJ_TXT = {
@@ -51,7 +57,7 @@ var PJ_TXT = {
     e1: 'Choisissez ce que la Maison organise.', e2d: 'Choisissez une destination.', e2o: 'Précisez la destination.', e2m: 'Indiquez le mois d’arrivée, ou « Dates à définir ».', e2p: 'La date doit être aujourd’hui ou ultérieure.', e3o: 'Indiquez le nom de votre société.', e3p: 'Indiquez le nombre de participants.', e3g: 'Indiquez le nombre d’invités.', e4: 'Indiquez où en est votre projet.',
     e5n: 'Indiquez votre prénom et votre nom.', e5m: 'Indiquez une adresse e-mail valide.', e5t: 'Indiquez un numéro de téléphone joignable.', e5c: 'Merci d’accepter le traitement de votre demande.', eNet: 'Connexion interrompue. Réessayez, ou écrivez-nous sur WhatsApp.', eSend: 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous sur WhatsApp.',
     origin: { private: 'Projet sur mesure · séjour ou voyage', corporate: 'Projet sur mesure · déplacement professionnel', event: 'Projet sur mesure · événement ou groupe', other: 'Projet sur mesure · autre demande' },
-    farSeen: 'Destination lointaine · projet sur mesure', farNote: 'Pour cette destination, un interlocuteur de la Maison prépare votre arrivée sur mesure.', farCta: 'Organiser mon projet'
+    farSeen: 'Destination lointaine · projet sur mesure', farSeenFr: 'Hors Île-de-France · projet sur mesure', farNote: 'Pour cette destination, un interlocuteur de la Maison prépare votre arrivée sur mesure.', farCta: 'Organiser mon projet'
   },
   en: {
     kicker: 'Plan my project', close: 'Close', step: 'Step {n} of 5', sent: 'Sent', back: '← Back', next: 'Continue', send: 'Send my request', sending: 'Sending…',
@@ -87,7 +93,7 @@ var PJ_TXT = {
     e1: 'Choose what the Maison should arrange.', e2d: 'Choose a destination.', e2o: 'Tell us the destination.', e2m: 'Choose the month of arrival, or “Dates to be decided”.', e2p: 'The date must be today or later.', e3o: 'Tell us your company name.', e3p: 'Tell us the number of travellers.', e3g: 'Tell us the number of guests.', e4: 'Tell us where your project stands.',
     e5n: 'Please give your first and last name.', e5m: 'Please give a valid email address.', e5t: 'Please give a phone number we can reach.', e5c: 'Please accept the processing of your request.', eNet: 'Connection lost. Please try again, or message us on WhatsApp.', eSend: 'Your request could not be sent. Please try again, or message us on WhatsApp.',
     origin: { private: 'Bespoke project · stay or trip', corporate: 'Bespoke project · business trip', event: 'Bespoke project · event or group', other: 'Bespoke project · other request' },
-    farSeen: 'Long-haul destination · bespoke project', farNote: 'For this destination, someone from the Maison prepares your arrival personally.', farCta: 'Plan my project'
+    farSeen: 'Long-haul destination · bespoke project', farSeenFr: 'Outside the Paris region · bespoke project', farNote: 'For this destination, someone from the Maison prepares your arrival personally.', farCta: 'Plan my project'
   }
 };
 function pjL() { return PJ_TXT[window.FCP_LANG === 'en' ? 'en' : 'fr']; }
