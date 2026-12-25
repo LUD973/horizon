@@ -27,6 +27,13 @@
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     return fetch(C.api + path, opt).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (j) { return j || { ok: false }; }, function () { return { ok: false, message: 'Connexion interrompue.' }; });
   }
+  // Copie de secours quand le navigateur refuse l'accès au presse-papiers.
+  function copyOld(v) {
+    var e = document.createElement('textarea'), ok = false; e.value = v; e.readOnly = true; e.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(e); e.focus(); e.select(); e.setSelectionRange(0, v.length);
+    try { ok = document.execCommand('copy'); } catch (x) {} e.remove();
+    return ok ? Promise.resolve() : Promise.reject();
+  }
   function toast(m) {
     var t = document.querySelector('.fcpc-toast');
     if (!t) { t = document.createElement('div'); t.className = 'fcpc-toast'; document.body.appendChild(t); }
@@ -71,7 +78,7 @@
       h += '<p class="fcpc-note" style="margin:0 0 8px;color:#8c2f2f"><b>Aucun chauffeur après ' + a.max + ' tentatives.</b> Affectez vous-même, partagez sur WhatsApp ou relancez.</p>';
     }
     h += '<div class="fcpc-acts">' + (a && a.state === 'offering' ? '<button class="fcpc-btn sm" data-auto="0" data-ref="' + esc(x.ref) + '">Arrêter la recherche</button>' : '<button class="fcpc-btn sm pri" data-auto="1" data-ref="' + esc(x.ref) + '">' + (a && a.state === 'failed' ? 'Relancer la recherche' : 'Solliciter les chauffeurs en service') + '</button>') +
-      (!(o && o.state === 'claimed') ? '<button class="fcpc-btn sm gold" data-share="' + esc(x.ref) + '">Partager sur WhatsApp</button>' : '') + '</div>';
+      (!(o && o.state === 'claimed') ? '<button class="fcpc-btn sm gold" data-share="' + esc(x.ref) + '">Partager sur WhatsApp</button><button class="fcpc-btn sm" data-sharetext="' + esc(x.ref) + '">Copier le lien de la course</button>' : '') + '</div>';
     if (CAN.manage || CAN.finance) {
       var cb = x.finance && x.finance.bonus > 0 ? x.finance.bonus : 0;
       h += '<div class="fcpc-acts" style="margin-top:6px"><span class="fcpc-note" style="margin:0 6px 0 0">Inciter les chauffeurs' + (cb ? ' (prime actuelle ' + eur(cb) + ')' : '') + ' :</span>' +
@@ -89,6 +96,20 @@
     if ((a = t.getAttribute('data-share'))) {
       var win = window.open('', '_blank');
       api('share', { ref: a }).then(function (r) { if (!r.ok) { if (win) win.close(); toast(r.message || 'Partage impossible.'); return; } if (win) win.location = r.wa; else location.href = r.wa; toast('Choisissez le groupe WhatsApp : le message est prêt.'); });
+      return true;
+    }
+    // Même message que le partage WhatsApp, affiché pour être copié (Safari n'autorise la copie qu'au toucher).
+    if ((a = t.getAttribute('data-sharetext'))) {
+      t.disabled = true;
+      api('share', { ref: a }).then(function (r) {
+        t.disabled = false;
+        if (!r.ok) { toast(r.message || 'Lien indisponible.'); return; }
+        var host = t.parentNode, old = host.parentNode.querySelector('.fcpc-sharebox'); if (old) old.remove();
+        var b = document.createElement('div'); b.className = 'fcpc-sharebox'; b.style.cssText = 'margin-top:10px;display:grid;gap:8px';
+        b.innerHTML = '<textarea readonly rows="9" aria-label="Message à envoyer aux chauffeurs" style="width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:10px;user-select:text;-webkit-user-select:text">' + esc(r.text) + '</textarea>' +
+          '<div class="fcpc-acts"><button class="fcpc-btn sm pri" data-copied="Message copié : collez-le dans WhatsApp." data-copy="' + esc(r.text) + '">Copier le message</button><button class="fcpc-btn sm" data-copied="Lien de la course copié." data-copy="' + esc(r.link) + '">Copier le lien seul</button><a class="fcpc-btn sm gold" href="' + esc(r.wa) + '" target="_blank" rel="noopener">Ouvrir WhatsApp</a></div>';
+        host.parentNode.insertBefore(b, host.nextSibling);
+      });
       return true;
     }
     if ((a = t.getAttribute('data-claim'))) {
@@ -1294,6 +1315,7 @@
     }).join('');
     var acts = '';
     if (x.pending && (CAN.manage || CAN.validate)) acts += '<button class="fcpc-btn sm pri" data-validate="' + esc(x.ref) + '">Valider la course</button>';
+    if (!x.dispatch && CAN.dispatch && x.category !== 'private' && cardClass(x) !== 'done' && ['rejected', 'expired', 'closed'].indexOf(x.status) < 0) acts += '<button class="fcpc-btn sm gold" data-open="' + esc(x.ref) + '">Trouver un chauffeur</button>';
     if (x.dispatch && x.dispatch.phone) acts += '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>';
     acts += '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>';
     if (x.phone) acts += '<a class="fcpc-btn sm" href="tel:' + esc(x.phone.replace(/\s/g, '')) + '">Appeler le client</a>';
@@ -3401,7 +3423,7 @@
     if ((a = t.getAttribute('data-team-del'))) { if (!confirm('Retirer ' + t.getAttribute('data-name') + ' de l’équipe ? Son accès à la Console est coupé immédiatement.')) return; return api('team/remove', { id: +a }).then(function (r) { if (r.ok) { S.team = r; renderTeam(); toast('Accès retiré.'); } else toast(r.message || 'Impossible.'); }); }
     if ((a = t.getAttribute('data-wa-client'))) return waClient(a);
     if ((a = t.getAttribute('data-pick'))) { var g = t.parentNode; g.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t); }); g.setAttribute('data-val', a); if (g.id === 'nc-sub') syncForm(); return; }
-    if ((a = t.getAttribute('data-copy'))) { (navigator.clipboard ? navigator.clipboard.writeText(a) : Promise.reject()).then(function () { toast(t.getAttribute('data-copied') || 'Lien chauffeur copié.'); }, function () { prompt('À copier :', a); }); return; }
+    if ((a = t.getAttribute('data-copy'))) { (navigator.clipboard ? navigator.clipboard.writeText(a) : Promise.reject()).catch(function () { return copyOld(a); }).then(function () { toast(t.getAttribute('data-copied') || 'Lien chauffeur copié.'); }, function () { prompt('À copier :', a); }); return; }
     switch (t.getAttribute('data-act')) {
       case 'prev': S.date = addDays(S.date, S.tab === 'week' ? -7 : -1); return loadBoard();
       case 'next': S.date = addDays(S.date, S.tab === 'week' ? 7 : 1); return loadBoard();
