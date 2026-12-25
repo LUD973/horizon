@@ -1306,6 +1306,7 @@
     if (x.pax) meta.push('<span class="fcpc-tag">' + x.pax + ' pass.</span>');
     if (x.bags) meta.push('<span class="fcpc-tag">' + x.bags + ' bag.</span>');
     if (x.flight) meta.push('<span class="fcpc-tag g">Vol ' + esc(x.flight) + '</span>');
+    if (x.greeter) meta.push('<span class="fcpc-tag gold">Greeter ' + ({ go: 'aller', back: 'retour', both: 'aller et retour' }[x.greeter] || '') + '</span>');
     if (x.train) meta.push('<span class="fcpc-tag g">Train ' + esc(x.train) + '</span>');
     if (CAN.finance && x.finance && x.finance.pct != null) meta.push('<span class="fcpc-tag ' + (x.finance.pct < 20 ? 'bad' : 'ok') + '">Marge ' + x.finance.pct + ' %</span>');
     if (x.paid) meta.push('<span class="fcpc-tag ok">Payé ' + money(x.paid.amount) + (x.paid.live ? '' : ' (test)') + '</span>');
@@ -1364,6 +1365,7 @@
       'Prise en charge : ' + x.origin + '\nDestination : ' + x.destination + '\n' +
       'Passager : ' + (x.client || '—') + (x.phone ? ' · ' + x.phone : '') + '\n' +
       (x.pax ? x.pax + ' passager(s)' : '') + (x.bags ? ' · ' + x.bags + ' bagage(s)' : '') + (x.flight ? ' · Vol ' + x.flight : '') + (x.train ? ' · Train ' + x.train : '') +
+      (x.greeter === 'go' || x.greeter === 'both' ? '\nService Greeter : un agent spécialisé prend en charge le client à l’aéroport.' : '') +
       '\n\nVotre lien de course (statuts : en route, sur place, à bord, terminée) :\n' + x.driverLink + '\n\nFrench Class Prestige — L’art d’accompagner';
     window.open('https://wa.me/' + waDigits(x.dispatch.phone) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
   }

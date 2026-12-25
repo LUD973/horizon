@@ -155,6 +155,7 @@ final class PartnerOffer
             . 'Départ : ' . $v['origin'] . "\n"
             . ($v['destination'] !== '' ? 'Arrivée : ' . $v['destination'] . "\n" : '')
             . 'Gamme : ' . trim($v['range'] . ($v['passengers'] ? ' · ' . $v['passengers'] . ' passager' . ($v['passengers'] > 1 ? 's' : '') : '') . ($v['luggage'] ? ' · ' . $v['luggage'] . ' bagage' . ($v['luggage'] > 1 ? 's' : '') : ''), ' ·') . "\n"
+            . (in_array(\FCP\Horizon\Domain\GreeterInfo::way((string) ($row['details']['notes'] ?? '')), ['go', 'both'], true) ? "Greeter : oui, un agent spécialisé prend en charge le client à l’aéroport\n" : '')
             . 'Rémunération : ' . $pay . "\n\n"
             . "Si vous êtes disponible, confirmez votre présence ici :\n" . self::link($ref);
         return $this->out(['ok' => true, 'link' => self::link($ref), 'text' => $text, 'wa' => 'https://wa.me/?text=' . rawurlencode($text)], 200);
@@ -296,7 +297,7 @@ final class PartnerOffer
             'passengers'  => (int) ($d['passengers'] ?? 0),
             'luggage'     => (int) ($d['luggage'] ?? 0),
             // Consigne de la Maison (jamais le nom, le téléphone, le vol ni les préférences du client).
-            'note'        => str_starts_with((string) ($d['notes'] ?? ''), '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', (string) $d['notes']) ?? '') : '',
+            'note'        => trim(\FCP\Horizon\Domain\GreeterInfo::forDriver((string) ($d['notes'] ?? ''), (string) ($d['origin'] ?? ''), (string) ($d['destination'] ?? '')) . ' ' . (str_starts_with((string) ($d['notes'] ?? ''), '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', (string) $d['notes']) ?? '') : '')),
             'pay'         => $pay,
             'payTxt'      => $pay !== null ? number_format((float) $pay, $pay == floor((float) $pay) ? 0 : 2, ',', ' ') . ' €' : '',
         ];

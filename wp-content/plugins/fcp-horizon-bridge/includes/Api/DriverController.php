@@ -290,7 +290,7 @@ final class DriverController
             'sub'         => (string) ($r['subcategory'] ?? ''),
             'range'       => is_string($flex['range'] ?? null) ? $flex['range'] : '',
             'hours'       => (float) ($flex['hours'] ?? 0),
-            'note'        => str_starts_with($notes, '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? '') : '',
+            'note'        => trim(\FCP\Horizon\Domain\GreeterInfo::forDriver($notes, (string) ($d['origin'] ?? ''), (string) ($d['destination'] ?? '')) . ' ' . (str_starts_with($notes, '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? '') : '')),
             'name'        => $pax !== null ? (string) $pax['name'] : trim((string) ($ct['first_name'] ?? '') . ' ' . (string) ($ct['last_name'] ?? '')),
             'prefs'       => $prefs,
             'status'      => (string) $r['status'],

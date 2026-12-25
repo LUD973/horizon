@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.68 — 25 décembre 2026
+
+- Le chauffeur est prévenu du Service Greeter : application chauffeur (« À savoir »), proposition de course, page et message partagés sur WhatsApp, bon de mission, message « WhatsApp au chauffeur ». Jamais le prix payé par le client. Étiquette « Greeter » sur la carte de la Console.
+
 ## 0.66.67 — 25 décembre 2026
 
 - Console : bouton « Copier le lien de la course » (message complet ou lien seul, sans aucune donnée client) à côté de « Partager sur WhatsApp », et raccourci « Trouver un chauffeur » sur les cartes sans chauffeur. Copie de secours quand le téléphone refuse l'accès au presse-papiers.

@@ -1171,6 +1171,7 @@ final class ConsoleController
             'hours'       => (float) ($flex['hours'] ?? 0),
             'co2'         => \FCP\Horizon\Application\CarbonService::view($flex),
             'note'        => trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? ''),
+            'greeter'     => \FCP\Horizon\Domain\GreeterInfo::way($notes),
             'driverLink'  => DriverController::link($ref),
             'detailUrl'   => admin_url('admin.php?page=fcp-horizon-enquiry&ref=' . rawurlencode($ref)),
         ];
