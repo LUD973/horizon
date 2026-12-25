@@ -113,8 +113,32 @@ final class ConsoleController
         $time = $s('time', 5);
         $origin = $s('origin');
         $dest = $s('destination');
-        if (mb_strlen($first) < 2) { $errors[] = 'Prénom du client'; }
-        if (strlen(preg_replace('/\D/', '', $phone) ?? '') < 8) { $errors[] = 'Téléphone du client'; }
+        // Depuis la fiche d'une course : même client (et même passager), sans ressaisie.
+        $from = null;
+        $isReturn = !empty($p['return']);
+        if (($p['from'] ?? '') !== '') {
+            try {
+                $from = PublicReference::isValid((string) $p['from']) ? $this->repo()->byReference((string) $p['from']) : null;
+            } catch (\Throwable $e) {
+                return $this->fail($e);
+            }
+            if ($from === null || empty($from['contact_id'])) {
+                return $this->out(['ok' => false, 'message' => 'Course d’origine introuvable.'], 404);
+            }
+        }
+        $fromFlex = is_array($from['details']['flexible_json'] ?? null) ? $from['details']['flexible_json'] : [];
+        $fromNotes = (string) ($from['details']['notes'] ?? '');
+        $isReturn = $isReturn && $from !== null;
+        if ($isReturn && !empty($fromFlex['return_ref'])) {
+            return $this->out(['ok' => false, 'message' => 'Le retour est déjà réservé : ' . $fromFlex['return_ref'] . '.'], 409);
+        }
+        if ($isReturn && $date . ' ' . $time <= (string) ($from['details']['service_date'] ?? '') . ' ' . substr((string) ($from['details']['service_time'] ?? ''), 0, 5)) {
+            $errors[] = 'Date et heure du retour (après l’aller)';
+        }
+        // Retour déjà compris dans le prix de l'aller : rien de plus à encaisser.
+        $included = $isReturn && \FCP\Horizon\Domain\ReturnRide::included($fromNotes);
+        if ($from === null && mb_strlen($first) < 2) { $errors[] = 'Prénom du client'; }
+        if ($from === null && strlen(preg_replace('/\D/', '', $phone) ?? '') < 8) { $errors[] = 'Téléphone du client'; }
         if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) { $errors[] = 'E-mail du client (format)'; }
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < wp_date('Y-m-d', time() - 7 * DAY_IN_SECONDS)) { $errors[] = 'Date'; }
         if (!preg_match('/^\d{2}:\d{2}$/', $time)) { $errors[] = 'Heure'; }
@@ -134,11 +158,18 @@ final class ConsoleController
         $channel = in_array($p['channel'] ?? '', ['phone', 'whatsapp', 'email', 'onsite', 'partner'], true) ? (string) $p['channel'] : 'phone';
         $note = trim(mb_substr(sanitize_textarea_field((string) ($p['note'] ?? '')), 0, 1000));
         $manager = current_user_can(Roles::MANAGE) || current_user_can(Roles::VALIDATE);
-        $status = $manager ? ($price > 0 ? 'accepted' : 'qualified') : 'qualified';
+        $price = $included ? 0.0 : $price;
+        $status = $manager && ($price > 0 || $included) ? 'accepted' : 'qualified';
 
         $notes = '[Console · ' . $this->actor() . '] ' . $note;
         if ($price > 0) {
             $notes .= ' • Total indicatif : ' . number_format($price, 2, ',', ' ') . ' € TTC';
+        }
+        if ($isReturn) {
+            $notes .= ' • Retour de la course ' . $from['public_reference'] . ($included ? ', compris dans son prix' : '');
+            if (\FCP\Horizon\Domain\ReturnRide::movesGreeter($fromNotes, $fromFlex)) {
+                $notes .= ' • Service Greeter : Oui';
+            }
         }
         $paxName = $s('pax_name', 120);
         $paxPhone = $norm($s('pax_phone', 30));
@@ -147,7 +178,7 @@ final class ConsoleController
             $client = new SupabaseClient($this->config);
             $contacts = new ContactRepository($client);
             $locale = ($p['locale'] ?? '') === 'en' ? 'en' : 'fr';
-            $bookerId = $contacts->matchOrCreatePassenger(['first_name' => $first, 'last_name' => $last, 'phone' => $phone, 'email' => $email], $locale);
+            $bookerId = $from !== null ? (string) $from['contact_id'] : $contacts->matchOrCreatePassenger(['first_name' => $first, 'last_name' => $last, 'phone' => $phone, 'email' => $email], $locale);
             $tripId = $bookerId;
             $enquiryRow = [
                 'category'          => 'mobility',
@@ -168,6 +199,15 @@ final class ConsoleController
                     $enquiryRow['booked_by_contact_id'] = $bookerId;
                 }
             }
+            if ($from !== null) {
+                $passenger = is_array($fromFlex['passenger'] ?? null) ? $fromFlex['passenger'] : null;
+                if (!empty($from['booked_by_contact_id'])) {
+                    $enquiryRow['booked_by_contact_id'] = $from['booked_by_contact_id'];
+                }
+                if (!empty($from['organization_id'])) {
+                    $enquiryRow['organization_id'] = $from['organization_id'];
+                }
+            }
             if ($tripId === null) {
                 throw new \RuntimeException('contact');
             }
@@ -178,6 +218,12 @@ final class ConsoleController
             ];
             if ($hours > 0) {
                 $flex['hours'] = $hours;
+            }
+            if ($isReturn) {
+                $flex['return_of'] = (string) $from['public_reference'];
+            }
+            if ($included) {
+                $flex['finance'] = ['price' => 0, 'by' => $this->actor(), 'at' => gmdate('c')];
             }
             $detailsRow = [
                 'service_date'   => $date,
@@ -195,6 +241,12 @@ final class ConsoleController
             $created = (new EnquiryRepository($client))->create($tripId, $enquiryRow, $detailsRow);
             $ref = $created['public_reference'];
             $this->audit('enquiry.created', $created['id'], ['ref' => $ref, 'source' => 'console_' . $channel, 'pending' => !$manager]);
+            if ($isReturn) {
+                $fresh = $this->repo()->byReference((string) $from['public_reference']) ?? $from;
+                $ff = is_array($fresh['details']['flexible_json'] ?? null) ? $fresh['details']['flexible_json'] : [];
+                $ff['return_ref'] = $ref;
+                $client->update('enquiry_details', ['id' => 'eq.' . $fresh['details']['id']], ['flexible_json' => $ff]);
+            }
 
             $driver = (string) ($p['driver'] ?? '');
             if ($driver !== '' && current_user_can(Roles::DISPATCH) && ($c = Chauffeurs::find($driver)) !== null && DriverDossier::check($c['dossier'])['state'] !== 'blocked') {
@@ -1175,6 +1227,7 @@ final class ConsoleController
             'co2'         => \FCP\Horizon\Application\CarbonService::view($flex),
             'note'        => trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? ''),
             'greeter'     => \FCP\Horizon\Domain\GreeterInfo::way($notes),
+            'ret'         => \FCP\Horizon\Domain\ReturnRide::present($flex, $notes),
             'greeters'    => (string) ($r['category'] ?? '') === 'private' ? null : \FCP\Horizon\Domain\Greeters::desk($flex, $d, \FCP\Horizon\Application\GreeterDesk::lead($r)),
             'driverLink'  => DriverController::link($ref),
             'detailUrl'   => admin_url('admin.php?page=fcp-horizon-enquiry&ref=' . rawurlencode($ref)),

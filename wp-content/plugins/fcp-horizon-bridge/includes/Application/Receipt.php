@@ -154,8 +154,15 @@ final class Receipt
                 $paid = $p;
             }
         }
+        // Retour compris dans le prix de l'aller : pas de « total 0 € » sur le reçu du client.
+        $of = (string) ($flex['return_of'] ?? '');
+        $within = $of !== '' && $fin['price'] !== null && (float) $fin['price'] === 0.0;
+        if ($within) {
+            $fin['price'] = null;
+        }
         $rows = array_filter([
             ['Référence', $ref],
+            $within ? ['Règlement', 'Compris dans la réservation ' . $of] : null,
             ['Client', $client . ($org !== '' ? ' · ' . $org : '')],
             ['Date', trim($when . ($time !== '' ? ' à ' . str_replace(':', ' h ', $time) : ''))],
             ['Départ', (string) ($d['origin'] ?? '')],

@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.73 — 25 décembre 2026
+
+- Fiche de la course : « Réserver le retour » et « Réserver une autre course » pour le même client, sans ressaisie (client, passager, compte, trajet inversé, gamme, passagers, bagages, date et vol du retour s'ils sont connus).
+- Un retour commandé avec l'aller devient une vraie course au planning, avec son chauffeur, sans nouvel encaissement ; un seul retour par course. Un Greeter prévu au retour suit la course de retour.
+
 ## 0.66.72 — 25 décembre 2026
 
 - Greeters : un numéro WhatsApp suffit. Depuis la fiche de la course, « + Nouveau numéro WhatsApp » crée la fiche et propose la mission d'un seul geste ; un numéro déjà connu retrouve sa fiche. Nom et e-mail facultatifs, à compléter ensuite.

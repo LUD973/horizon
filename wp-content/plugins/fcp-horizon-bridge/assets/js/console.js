@@ -119,6 +119,7 @@
     var h = '<h3>Greeter</h3><div class="fcpc-find" id="gr-block">', add = '';
     ['go', 'back'].forEach(function (k) {
       var l = D.legs[k], m = l.m, id = 'gm-' + k + '-', ref = ' data-ref="' + esc(x.ref) + '" data-leg="' + k + '"', shown = l.need || (S.grOpen === x.ref + k);
+      if (!shown && k === 'back' && x.ret && (x.ret.ref || x.ret.of)) return;
       if (!shown) { add += '<button class="fcpc-btn sm" data-gropen="' + k + '"' + ref + '>+ Greeter ' + GR_LEG[k].toLowerCase() + '</button>'; return; }
       h += '<div style="margin-bottom:14px"><b>' + GR_LEG[k] + '</b> ' + (m ? { sent: '<span class="fcpc-tag warn">Réponse attendue</span>', accepted: '<span class="fcpc-tag ok">Confirmé</span>', declined: '<span class="fcpc-tag bad">Refusé</span>' }[m.state] : '<span class="fcpc-tag bad">À confirmer</span>');
       if (m) h += '<div class="fcpc-note" style="margin:4px 0">' + esc([m.name, shortDate(m.date) + ' à ' + m.time, GR_AP[m.airport], m.flight ? 'Vol ' + m.flight : '', m.pax + ' pass.', eur(m.rate)].filter(Boolean).join(' · ')) + (m.state === 'accepted' ? '<br>Agent présent : <b>' + esc([m.agent, m.agent_phone].filter(Boolean).join(' · ') || 'à préciser') + '</b>' : '') + (m.paid && grMoney() ? '<br>Réglée : ' + eur(m.paid.amount) + ' · ' + esc(GR_HOW[m.paid.how] || '') : '') + '</div>';
@@ -145,6 +146,7 @@
   }
   function greeterClick(t) {
     var a, ref = t.getAttribute('data-ref'), leg = t.getAttribute('data-leg');
+    if ((a = t.getAttribute('data-rebook'))) { var xr = findItem(ref); if (xr) openRebook(xr, a === 'return'); return true; }
     if (t.hasAttribute('data-gredit')) { S.grEdit = t.getAttribute('data-gredit'); renderPartners(); return true; }
     if (t.hasAttribute('data-grsave')) {
       t.disabled = true;
@@ -1715,6 +1717,7 @@
     var due = f.price != null ? Math.round(f.price * 100) - paid : 0;
     var val = due > 0 ? String(due / 100).replace('.', ',') : '';
     if (f.offered) return '<h3>Encaisser</h3><p class="fcpc-note"><span class="fcpc-tag gold">Offerte au client</span> Rien à encaisser : la Maison règle le chauffeur (' + esc(f.cost != null ? money(Math.round(f.cost * 100)) : 'montant à saisir') + ').</p>';
+    if (x.ret && x.ret.of && f.price === 0) return '<h3>Encaisser</h3><p class="fcpc-note">Retour compris dans le prix de la course ' + esc(x.ret.of) + ' : rien à encaisser.</p>';
     var h = '<h3>Encaisser</h3>';
     if (P.length) {
       h += '<dl class="fcpc-kv">' + P.map(function (p) { var st = COL_ST[p.status] || [p.status, '']; return '<dt>' + esc(money(p.amount)) + '</dt><dd><span class="fcpc-tag ' + st[1] + '">' + esc(st[0]) + '</span> ' + esc(p.how) + (p.live ? '' : ' (test)') + (p.at ? ' · ' + esc(shortStamp(p.at)) : '') + '</dd>'; }).join('') + '</dl>';
@@ -1855,7 +1858,7 @@
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
       (x.dispatch ? '<span class="fcpc-note" style="margin:0 8px 0 0">' + (x.dispatch.accepted_at ? '✓ Acceptée par ' + esc(x.dispatch.name.split(' ')[0]) : 'En attente de l’acceptation de ' + esc(x.dispatch.name.split(' ')[0])) + '</span>' : '') +
       '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>' + (x.dispatch && CAN.dispatch ? '<button class="fcpc-btn sm" data-bon="' + esc(x.ref) + '">Renvoyer le bon de mission</button>' : '') + '</div></div>' +
-      (x.category === 'private' ? '' : findBlock(x) + greeterBlock(x)) + (x.category === 'private' ? '</div>' : '') + lostBlock(x) + extraBlock(x) +
+      (x.category === 'private' ? '' : findBlock(x) + greeterBlock(x)) + rebookBlock(x) + (x.category === 'private' ? '</div>' : '') + lostBlock(x) + extraBlock(x) +
       (x.review ? '<h3>Avis du client</h3><dl class="fcpc-kv">' + kv('Note', '★★★★★'.slice(0, x.review.n) + '☆☆☆☆☆'.slice(0, 5 - x.review.n) + ' · ' + x.review.n + '/5') + (x.review.comment ? kv('Commentaire', x.review.comment) : '') + '</dl>' : '') +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
       (x.arrival ? '<h3>Arrivée du chauffeur</h3><a href="' + esc(C.api + 'arrival?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '" target="_blank" rel="noopener"><img alt="Véhicule sur place" style="width:100%;max-height:260px;object-fit:cover;border-radius:6px;display:block" src="' + esc(C.api + 'arrival?ref=' + encodeURIComponent(x.ref) + '&_wpnonce=' + C.nonce) + '"></a><dl class="fcpc-kv">' +
@@ -2451,31 +2454,49 @@
     return '<div class="fcpc-pick" id="' + id + '" data-val="' + esc(val) + '">' + opts.map(function (o) { return '<button type="button" data-pick="' + o[0] + '"' + (o[0] === val ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>';
   }
   function field(id, label, type, extra) { return '<label class="fcpc-f"><span>' + label + '</span><input type="' + (type || 'text') + '" id="' + id + '"' + (extra || '') + '></label>'; }
-  function openNew() {
+  // Depuis la fiche d'une course : retour ou nouvelle course pour le même client.
+  function rebookBlock(x) {
+    if (!(CAN.manage || CAN.create) || x.category === 'private') return '';
+    var r = x.ret || {}, h = '<h3>Réserver pour ce client</h3>';
+    if (r.of) h += '<p class="fcpc-note">Ceci est le retour de la course <a href="#" data-open="' + esc(r.of) + '">' + esc(r.of) + '</a>.</p>';
+    if (r.ref) h += '<p class="fcpc-note"><span class="fcpc-tag ok">Retour réservé</span> <a href="#" data-open="' + esc(r.ref) + '">' + esc(r.ref) + '</a></p>';
+    else if (r.included) h += '<p class="fcpc-note"><span class="fcpc-tag warn">Retour à planifier</span> Le client l’a réservé avec l’aller, au même prix total. Rien de plus à encaisser.</p>';
+    return h + '<div class="fcpc-acts">' + (!r.ref && !r.of && (!x.sub || x.sub === 'transfer') ? '<button class="fcpc-btn sm' + (r.included ? ' pri' : '') + '" data-rebook="return" data-ref="' + esc(x.ref) + '">Réserver le retour</button>' : '') +
+      '<button class="fcpc-btn sm" data-rebook="new" data-ref="' + esc(x.ref) + '">Réserver une autre course</button></div>';
+  }
+  function openRebook(x, back) {
+    var r = x.ret || {}, L = back && x.greeters ? x.greeters.legs.back.def : {};
+    S.newFrom = { ref: x.ref, back: back, included: back && r.included, client: x.client, locale: x.locale, range: x.range, origin: back ? x.destination : '', destination: back ? x.origin : '', pax: x.pax, bags: x.bags, date: L.date || '', time: L.time || '', flight: L.flight || '' };
+    openNew(true);
+  }
+  function openNew(keep) {
+    if (keep !== true) S.newFrom = null;
+    var F = S.newFrom;
     S.open = null;
     var d = document.getElementById('fcpc-drawer');
     var drv = '<option value="">— Plus tard —</option>' + S.drivers.filter(function (x) { return x.active; }).map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name + (x.vehicle ? ' · ' + x.vehicle : '')) + '</option>'; }).join('');
-    d.innerHTML = '<button class="x" data-act="close">×</button><h2 style="font-size:30px;margin:0 0 4px">Nouvelle course</h2>' +
+    d.innerHTML = '<button class="x" data-act="close">×</button><h2 style="font-size:30px;margin:0 0 4px">' + (F && F.back ? 'Réserver le retour' : 'Nouvelle course') + '</h2>' +
       '<div class="fcpc-sub">' + ((CAN.manage || CAN.validate) ? 'Avec un tarif convenu, la course est confirmée directement.' : 'La course sera transmise au gérant pour validation.') + '</div>' +
+      (F ? '<p class="fcpc-note">Client : <b>' + esc(F.client || 'même client') + '</b> · repris de la course ' + esc(F.ref) + (F.included ? '<br>Retour compris dans le prix de l’aller : rien de plus à encaisser.' : '') + '</p>' : '') +
       '<h3>Reçue par</h3>' + pick('nc-ch', [['phone', 'Téléphone'], ['whatsapp', 'WhatsApp'], ['email', 'E-mail'], ['onsite', 'Sur place'], ['partner', 'Partenaire']], 'phone') +
-      '<h3>Client</h3><div class="fcpc-grid">' + field('nc-first', 'Prénom *') + field('nc-last', 'Nom') + field('nc-phone', 'Téléphone *', 'tel') + field('nc-email', 'E-mail', 'email') + '</div>' +
+      '<div' + (F ? ' hidden' : '') + '><h3>Client</h3><div class="fcpc-grid">' + field('nc-first', 'Prénom *') + field('nc-last', 'Nom') + field('nc-phone', 'Téléphone *', 'tel') + field('nc-email', 'E-mail', 'email') + '</div>' +
       '<label class="fcpc-chk"><input type="checkbox" id="nc-for"> Le passager est une autre personne</label>' +
-      '<div id="nc-other" hidden class="fcpc-grid">' + field('nc-pname', 'Nom du passager') + field('nc-pphone', 'Téléphone du passager', 'tel') + '</div>' +
+      '<div id="nc-other" hidden class="fcpc-grid">' + field('nc-pname', 'Nom du passager') + field('nc-pphone', 'Téléphone du passager', 'tel') + '</div></div>' +
       '<h3>La course</h3>' + pick('nc-sub', [['transfer', 'Transfert'], ['hourly', 'Mise à disposition'], ['city_tour', 'City tour'], ['excursion', 'Excursion']], 'transfer') +
-      '<div class="fcpc-grid" style="margin-top:10px">' + field('nc-date', 'Date *', 'date', ' value="' + esc(S.date || C.today) + '"') + field('nc-time', 'Heure *', 'time') + '</div>' +
-      field('nc-origin', 'Prise en charge *') + '<div id="nc-dwrap">' + field('nc-dest', 'Destination *') + '</div>' +
+      '<div class="fcpc-grid" style="margin-top:10px">' + field('nc-date', 'Date *', 'date', ' value="' + esc(F ? F.date : S.date || C.today) + '"') + field('nc-time', 'Heure *', 'time', F ? ' value="' + esc(F.time) + '"' : '') + '</div>' +
+      field('nc-origin', 'Prise en charge *', 'text', F ? ' value="' + esc(F.origin) + '"' : '') + '<div id="nc-dwrap">' + field('nc-dest', 'Destination *', 'text', F ? ' value="' + esc(F.destination) + '"' : '') + '</div>' +
       '<div id="nc-hwrap" hidden>' + field('nc-hours', 'Durée (heures, 3 minimum)', 'number', ' min="3" max="24" step="0.5" value="3"') + '</div>' +
-      '<div class="fcpc-grid">' + field('nc-pax', 'Passagers', 'number', ' min="1" max="60" value="1"') + field('nc-bags', 'Bagages', 'number', ' min="0" max="99" value="0"') +
-      field('nc-flight', 'Vol') + field('nc-train', 'Train') + '</div>' +
-      '<h3>Véhicule et tarif</h3>' + pick('nc-range', [['c', 'Confort'], ['e', 'Business'], ['s', 'First'], ['v', 'Van'], ['w', 'Van VIP'], ['p', 'Sprinter VIP']], 'e') +
-      '<div class="fcpc-grid" style="margin-top:10px">' + field('nc-price', 'Tarif convenu (€ TTC)', 'text', ' inputmode="decimal" placeholder="ex. 110"') +
+      '<div class="fcpc-grid">' + field('nc-pax', 'Passagers', 'number', ' min="1" max="60" value="' + (F && F.pax || 1) + '"') + field('nc-bags', 'Bagages', 'number', ' min="0" max="99" value="' + (F && F.bags || 0) + '"') +
+      field('nc-flight', 'Vol', 'text', F ? ' value="' + esc(F.flight) + '"' : '') + field('nc-train', 'Train') + '</div>' +
+      '<h3>Véhicule et tarif</h3>' + pick('nc-range', [['c', 'Confort'], ['e', 'Business'], ['s', 'First'], ['v', 'Van'], ['w', 'Van VIP'], ['p', 'Sprinter VIP']], F && F.range || 'e') +
+      '<div class="fcpc-grid" style="margin-top:10px">' + field('nc-price', 'Tarif convenu (€ TTC)', 'text', ' inputmode="decimal" ' + (F && F.included ? 'disabled placeholder="compris dans l’aller"' : 'placeholder="ex. 110"')) +
       (CAN.dispatch ? '<label class="fcpc-f"><span>Chauffeur</span><select id="nc-driver">' + drv + '</select></label>' : '') + '</div>' +
       '<label class="fcpc-f"><span>Note interne</span><textarea id="nc-note" rows="3" maxlength="1000" placeholder="Préférences, panneau, siège enfant…"></textarea></label>' +
       '<div class="fcpc-acts" style="margin-top:16px"><button class="fcpc-btn pri" data-act="create">Enregistrer la course</button><button class="fcpc-btn" data-act="close">Annuler</button></div>' +
       '<p class="fcpc-note" id="nc-err"></p>';
     d.classList.add('open');
-    if (!S.drivers.length) api('drivers').then(function (r) { S.drivers = (r && r.drivers) || []; var sel = document.getElementById('nc-driver'); if (sel && S.drivers.length) openNew(); });
-    setTimeout(function () { var f = document.getElementById('nc-first'); if (f) f.focus(); }, 50);
+    if (!S.drivers.length) api('drivers').then(function (r) { S.drivers = (r && r.drivers) || []; var sel = document.getElementById('nc-driver'); if (sel && S.drivers.length && sel.options.length < 2) S.drivers.filter(function (x) { return x.active; }).forEach(function (x) { sel.add(new Option(x.name + (x.vehicle ? ' · ' + x.vehicle : ''), x.id)); }); });
+    setTimeout(function () { var f = document.getElementById(F ? 'nc-date' : 'nc-first'); if (f) f.focus(); }, 50);
   }
   function syncForm() {
     var sub = document.getElementById('nc-sub').getAttribute('data-val');
@@ -2492,11 +2513,14 @@
       hours: document.getElementById('nc-hwrap').hidden ? '' : v('nc-hours'), pax: v('nc-pax'), bags: v('nc-bags'), flight: v('nc-flight'), train: v('nc-train'),
       range: document.getElementById('nc-range').getAttribute('data-val'), price: v('nc-price'), driver: v('nc-driver'), note: v('nc-note')
     };
+    var F = S.newFrom; if (F) { body.from = F.ref; body['return'] = !!F.back; body.locale = F.locale; }
     btn.disabled = true;
     api('create', body).then(function (r) {
       btn.disabled = false;
       if (!r.ok) { document.getElementById('nc-err').textContent = r.message || 'Enregistrement impossible.'; document.getElementById('nc-err').style.color = '#8c2f2f'; return; }
       var it = r.item; S.list.unshift(it);
+      if (F && F.back) [S.items, S.list].forEach(function (L) { L.forEach(function (y) { if (y.ref === F.ref && y.ret) y.ret.ref = it.ref; }); });
+      S.newFrom = null;
       if (it.date >= S.date && (S.tab === 'week' || it.date === S.date)) S.items.push(it);
       S.items.sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
       toast('Course ' + it.ref + ' enregistrée.');
@@ -3582,7 +3606,7 @@
       case 'cal-prev': calShift(-1); return loadCal();
       case 'cal-next': calShift(1); return loadCal();
       case 'cal-today': S.date = C.today; return loadCal();
-      case 'new': return openNew();
+      case 'new': return openNew(false);
       case 'team-add': return teamAdd(t);
       case 'chat-send': return sendChatMsg(t);
       case 'fin-save': return saveFin(t);

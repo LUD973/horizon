@@ -274,7 +274,7 @@ final class Greeters
     {
         $way = GreeterInfo::way($notes);
         $m = is_array($flex['greeter'] ?? null) ? $flex['greeter'] : [];
-        return array_values(array_filter(['go', 'back'], static fn (string $l): bool => $way === 'both' || $way === $l || !empty($m[$l])));
+        return array_values(array_filter(['go', 'back'], static fn (string $l): bool => !empty($m[$l]) || (($way === 'both' || $way === $l) && !($l === 'back' && !empty($flex['return_ref'])))));
     }
 
     /** Pour la Console. @param array<string,mixed> $flex @param array<string,mixed> $d @return array<string,mixed> */
