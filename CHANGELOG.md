@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.72 — 25 décembre 2026
+
+- Greeters : un numéro WhatsApp suffit. Depuis la fiche de la course, « + Nouveau numéro WhatsApp » crée la fiche et propose la mission d'un seul geste ; un numéro déjà connu retrouve sa fiche. Nom et e-mail facultatifs, à compléter ensuite.
+
 ## 0.66.71 — 25 décembre 2026
 
 - « Course en compte : rien à encaisser auprès du client, la Maison vous règle » : application chauffeur, proposition de course, page et message partagés sur WhatsApp, bon de mission, message « WhatsApp au chauffeur ».

@@ -111,12 +111,14 @@ final class GreeterDesk
         $extra = [];
         try {
             if ($do === 'send') {
-                $g = Greeters::find((string) ($in['greeter'] ?? ''));
-                if ($g === null) {
-                    throw new \InvalidArgumentException('Choisissez un Greeter.');
-                }
                 if ($cur !== null && $cur['state'] === 'accepted') {
                     throw new \InvalidArgumentException('Un Greeter a déjà accepté. Annulez d’abord sa mission.');
+                }
+                // Contrôle des champs avant de créer une fiche : une saisie incomplète ne laisse rien derrière elle.
+                Greeters::mission($in, ['id' => '', 'name' => '', 'rate' => Greeters::RATE], '');
+                $g = ($in['greeter'] ?? '') === 'new' ? Greeters::fromPhone((string) ($in['phone'] ?? '')) : Greeters::find((string) ($in['greeter'] ?? ''));
+                if ($g === null) {
+                    throw new \InvalidArgumentException('Choisissez un Greeter ou saisissez son numéro.');
                 }
                 $u = wp_get_current_user();
                 $m = Greeters::mission($in, $g, (string) ($u->display_name ?? ''));
@@ -194,7 +196,7 @@ final class GreeterDesk
         $link = self::missionLink($ref, $leg, $m['id']);
         $when = ucfirst(wp_date('l j F', (int) strtotime($m['date'] . ' 12:00:00'))) . ' à ' . str_replace(':', ' h ', $m['time']);
         $first = trim((string) ($g['contact'] ?? '')) !== '' ? (string) strtok((string) $g['contact'], ' ') : (string) $g['name'];
-        $text = 'Bonjour ' . $first . ",\n\nFrench Class Prestige vous propose une mission Greeter :\n"
+        $text = 'Bonjour' . (Greeters::isUnnamed($first) ? '' : ' ' . $first) . ",\n\nFrench Class Prestige vous propose une mission Greeter :\n"
             . $when . "\n" . Greeters::AIRPORTS[$m['airport']] . ' · ' . ($m['meet'] === 'dep' ? 'départ' : 'arrivée') . ($m['flight'] !== '' ? ' · vol ' . $m['flight'] : '') . "\n"
             . $m['pax'] . ' passager' . ($m['pax'] > 1 ? 's' : '') . ' · ' . $m['bags'] . ' bagage' . ($m['bags'] > 1 ? 's' : '') . "\n"
             . 'Rémunération : ' . self::eur((float) $m['rate']) . "\n\nAcceptez ou refusez ici (le nom du client s’affiche après votre accord) :\n" . $link;
@@ -250,6 +252,9 @@ final class GreeterDesk
             }
             $p = is_array($g['pending'] ?? null) ? $g['pending'] : $g;
             // Le moyen de paiement enregistré n'est jamais renvoyé : seulement s'il est renseigné.
+            if (Greeters::isUnnamed((string) $p['name'])) {
+                $p['name'] = ''; // nom provisoire : à lui de se présenter
+            }
             return $this->out(['ok' => true, 'profile' => array_intersect_key($p, array_flip(['name', 'kind', 'contact', 'phone', 'email', 'airports', 'langs'])) + ['hasPay' => ($p['pay'] ?? '') !== ''], 'pending' => is_array($g['pending'] ?? null)], 200);
         }
         $x = $this->missionFor($req);

@@ -46,6 +46,34 @@ final class Greeters
         return trim(mb_substr((string) preg_replace('/[^0-9+ ]/', '', is_scalar($v) ? (string) $v : ''), 0, 24));
     }
 
+    /** Un numéro joignable sur WhatsApp suffit pour enregistrer un Greeter. */
+    public static function hasPhone(string $phone): bool
+    {
+        return strlen((string) preg_replace('/\D/', '', $phone)) >= 8;
+    }
+
+    /** Nom provisoire d'un Greeter connu par son seul numéro. */
+    public static function isUnnamed(string $name): bool
+    {
+        return preg_match('/^Greeter [0-9+]/', $name) === 1;
+    }
+
+    /** Fiche existante pour ce numéro, sinon fiche créée avec le seul numéro. @return array<string,mixed> */
+    public static function fromPhone(string $raw): array
+    {
+        $phone = self::phone($raw);
+        if (!self::hasPhone($phone)) {
+            throw new \InvalidArgumentException('Indiquez un numéro WhatsApp valide.');
+        }
+        $end = substr((string) preg_replace('/\D/', '', $phone), -9);
+        foreach (self::all() as $g) {
+            if (substr((string) preg_replace('/\D/', '', (string) $g['phone']), -9) === $end) {
+                return $g;
+            }
+        }
+        return self::save(['phone' => $phone]);
+    }
+
     public static function rate($v, float $default = self::RATE): float
     {
         $s = str_replace([' ', "\u{00A0}", "\u{202F}", '€', ','], ['', '', '', '', '.'], is_scalar($v) ? (string) $v : '');
@@ -92,8 +120,11 @@ final class Greeters
             throw new \InvalidArgumentException('Ce Greeter n’existe plus.');
         }
         $p = self::profile($in);
-        if (mb_strlen($p['name']) < 2 || (strlen((string) preg_replace('/\D/', '', $p['phone'])) < 8 && $p['email'] === '')) {
-            throw new \InvalidArgumentException('Indiquez le nom et au moins un téléphone ou un e-mail valide.');
+        if (!self::hasPhone($p['phone']) && $p['email'] === '') {
+            throw new \InvalidArgumentException('Indiquez au moins un numéro WhatsApp ou un e-mail valide.');
+        }
+        if ($p['name'] === '') {
+            $p['name'] = $p['contact'] !== '' ? $p['contact'] : (self::hasPhone($p['phone']) ? 'Greeter ' . $p['phone'] : $p['email']);
         }
         $g = $p + [
             'id'      => $id !== '' ? $id : 'g' . substr(bin2hex(random_bytes(8)), 0, 10),
@@ -120,8 +151,8 @@ final class Greeters
             throw new \InvalidArgumentException('Lien invalide.');
         }
         $p = self::profile($in);
-        if (mb_strlen($p['name']) < 2 || strlen((string) preg_replace('/\D/', '', $p['phone'])) < 8 || $p['email'] === '') {
-            throw new \InvalidArgumentException('Indiquez votre nom, votre téléphone et votre e-mail.');
+        if (mb_strlen($p['name']) < 2 || !self::hasPhone($p['phone'])) {
+            throw new \InvalidArgumentException('Indiquez votre nom et votre téléphone.');
         }
         $g['pending'] = $p + ['at' => time()];
         self::put($g, self::all());
@@ -339,7 +370,7 @@ final class Greeters
         if (($m['state'] ?? '') !== 'accepted') {
             return '';
         }
-        $who = trim(((string) ($m['agent'] ?? '') !== '' ? $m['agent'] . ' (' . $m['name'] . ')' : (string) $m['name']));
+        $who = trim(((string) ($m['agent'] ?? '') !== '' ? $m['agent'] . (self::isUnnamed((string) $m['name']) ? '' : ' (' . $m['name'] . ')') : (string) $m['name']));
         return 'Greeter : ' . $who . ((string) ($m['agent_phone'] ?? '') !== '' ? ' · ' . $m['agent_phone'] : '') . '.';
     }
 }

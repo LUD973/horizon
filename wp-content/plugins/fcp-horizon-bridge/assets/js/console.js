@@ -68,15 +68,15 @@
     if (!S.gr) { grLoad(renderPartners); return '<div class="fcpc-loading">Chargement…</div>'; }
     var e = S.grEdit, c = e && e !== 'new' ? S.gr.filter(function (g) { return g.id === e; })[0] || {} : {};
     var h = grLedger() + '<p class="fcpc-note">Sociétés et indépendants qui accueillent vos clients à l’aéroport. Confiez-leur une mission depuis la fiche de la course.</p>' + (CAN.manage ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-gredit="new">+ Ajouter un Greeter</button></div>' : '');
-    if (e) h += '<div class="fcpc-atnew"><div class="fcpc-grid">' + grIn('gr-name', 'Société ou nom', c.name) +
+    if (e) h += '<div class="fcpc-atnew"><div class="fcpc-grid">' + grIn('gr-phone', 'Numéro WhatsApp · suffit pour commencer', c.phone, 'tel') + grIn('gr-name', 'Société ou nom (facultatif)', c.name) +
       '<label class="fcpc-f"><span>Type</span><select id="gr-kind">' + Object.keys(GR_KIND).map(function (k) { return '<option value="' + k + '"' + (c.kind === k ? ' selected' : '') + '>' + GR_KIND[k] + '</option>'; }).join('') + '</select></label>' +
-      grIn('gr-contact', 'Interlocuteur', c.contact) + grIn('gr-phone', 'Téléphone (WhatsApp)', c.phone, 'tel') + grIn('gr-email', 'E-mail', c.email, 'email') + grIn('gr-langs', 'Langues', c.langs) +
+      grIn('gr-contact', 'Interlocuteur', c.contact) + grIn('gr-email', 'E-mail (facultatif)', c.email, 'email') + grIn('gr-langs', 'Langues', c.langs) +
       grIn('gr-rate', 'Tarif par défaut (€)', c.rate != null ? c.rate : S.grRate) + grIn('gr-pay', 'PayPal ou lien de paiement', c.pay) + '</div>' +
       '<div class="fcpc-acts">' + Object.keys(GR_AP).map(function (k) { return '<label class="fcpc-ck"><input type="checkbox" data-grap="' + k + '"' + ((c.airports || []).indexOf(k) >= 0 || !c.id ? ' checked' : '') + '> ' + GR_AP[k] + '</label>'; }).join('') +
       '<label class="fcpc-ck"><input type="checkbox" id="gr-rib"' + (c.rib ? ' checked' : '') + '> RIB reçu (non conservé ici)</label></div>' +
       '<label class="fcpc-f"><span>Notes internes</span><textarea id="gr-notes" rows="2">' + esc(c.notes || '') + '</textarea></label>' +
       '<div class="fcpc-acts"><button class="fcpc-btn pri" data-grsave="' + esc(c.id || '') + '">Enregistrer</button><button class="fcpc-btn" data-gredit="">Annuler</button>' + (c.id ? '<button class="fcpc-btn sm" data-grdo="delete" data-id="' + esc(c.id) + '">Supprimer</button>' : '') + '</div></div>';
-    if (!S.gr.length) return h + (e ? '' : '<div class="fcpc-empty">Aucun Greeter pour l’instant. Ajoutez un nom et un téléphone : il complétera lui-même ses informations avec son lien.</div>');
+    if (!S.gr.length) return h + (e ? '' : '<div class="fcpc-empty">Aucun Greeter pour l’instant. Ajoutez son numéro WhatsApp : il complétera lui-même ses informations avec son lien.</div>');
     return h + S.gr.map(function (g) {
       var p = g.pending, d = '';
       if (p) d = '<div class="fcpc-claim"><b>Informations à valider</b><span>' + [['name', 'Nom'], ['kind', 'Type'], ['contact', 'Interlocuteur'], ['phone', 'Téléphone'], ['email', 'E-mail'], ['airports', 'Aéroports'], ['langs', 'Langues'], ['pay', 'Paiement']].map(function (f) { var fm = function (v) { return f[0] === 'kind' ? GR_KIND[v] : Array.isArray(v) ? v.map(function (a) { return GR_AP[a]; }).join(', ') : v || ''; }, a = fm(g[f[0]]), b = fm(p[f[0]]); return a === b ? '' : esc(f[1]) + ' : ' + (a ? esc(a) + ' → ' : '') + '<b>' + esc(b || 'vide') + '</b>'; }).filter(Boolean).join('<br>') + '</span>' +
@@ -127,9 +127,9 @@
       if (m && m.state !== 'declined') h += '<div class="fcpc-acts">' + (m.state === 'sent' ? '<button class="fcpc-btn sm pri" data-gract="confirm"' + ref + '>Marquer confirmé</button>' : '') + '<button class="fcpc-btn sm gold" data-gract="again"' + ref + '>' + (m.state === 'sent' ? 'Relancer sur WhatsApp' : 'Renvoyer sur WhatsApp') + '</button><button class="fcpc-btn sm" data-gract="cancel"' + ref + '>Retirer la mission</button></div>';
       if (!m || m.state === 'declined') {
         if (!S.gr) { grLoad(function () { if (S.open === x.ref) openDrawer(x.ref); }); h += '<div class="fcpc-loading">Chargement…</div></div>'; return; }
-        if (!S.gr.length) { h += '<p class="fcpc-note">Ajoutez d’abord vos Greeters : onglet Partenaires › Greeters.</p></div>'; return; }
         var v = m || l.def;
-        h += '<div class="fcpc-grid" style="margin-top:8px"><label class="fcpc-f"><span>Greeter</span><select id="' + id + 'greeter" data-grpick="' + k + '"><option value="">— Choisir —</option>' + S.gr.map(function (g) { return '<option value="' + esc(g.id) + '" data-rate="' + g.rate + '">' + esc(g.name) + ' · ' + eur(g.rate) + ((g.airports || []).length && g.airports.indexOf(v.airport) < 0 ? ' · autre aéroport' : '') + '</option>'; }).join('') + '</select></label>' +
+        h += '<div class="fcpc-grid" style="margin-top:8px"><label class="fcpc-f"><span>Greeter</span><select id="' + id + 'greeter" data-grpick="' + k + '">' + (S.gr.length ? '<option value="">— Choisir —</option>' : '') + '<option value="new" data-rate="' + S.grRate + '">+ Nouveau numéro WhatsApp</option>' + S.gr.map(function (g) { return '<option value="' + esc(g.id) + '" data-rate="' + g.rate + '">' + esc(g.name) + ' · ' + eur(g.rate) + ((g.airports || []).length && g.airports.indexOf(v.airport) < 0 ? ' · autre aéroport' : '') + '</option>'; }).join('') + '</select></label>' +
+          grIn(id + 'phone', 'Numéro WhatsApp', '', 'tel', '06 12 34 56 78').replace('<label', '<label data-grnew="' + k + '"' + (S.gr.length ? ' style="display:none"' : '')) +
           grIn(id + 'rate', 'Tarif de la mission (€)', v.rate) +
           '<label class="fcpc-f"><span>Aéroport</span><select id="' + id + 'airport"><option value="">— Choisir —</option>' + Object.keys(GR_AP).map(function (a) { return '<option value="' + a + '"' + (v.airport === a ? ' selected' : '') + '>' + GR_AP[a] + '</option>'; }).join('') + '</select></label>' +
           '<label class="fcpc-f"><span>Accueil</span><select id="' + id + 'meet"><option value="arr">À l’arrivée</option><option value="dep"' + (v.meet === 'dep' ? ' selected' : '') + '>Au départ</option></select></label>' +
@@ -176,13 +176,13 @@
     if ((a = t.getAttribute('data-gract'))) {
       if (a === 'cancel' && !confirm('Retirer cette mission ? Le lien du Greeter ne fonctionnera plus. Prévenez-le s’il avait accepté.')) return true;
       var p = 'gm-' + leg + '-', b = { ref: ref, leg: leg, do: a };
-      if (a === 'send') { ['greeter', 'rate', 'airport', 'meet', 'date', 'time', 'flight', 'lead', 'pax', 'bags', 'names', 'info'].forEach(function (f) { b[f] = grVal(p + f); }); if (!b.greeter) { toast('Choisissez un Greeter.'); return true; } }
+      if (a === 'send') { ['greeter', 'phone', 'rate', 'airport', 'meet', 'date', 'time', 'flight', 'lead', 'pax', 'bags', 'names', 'info'].forEach(function (f) { b[f] = grVal(p + f); }); if (!b.greeter) { toast('Choisissez un Greeter ou « Nouveau numéro WhatsApp ».'); return true; } if (b.greeter === 'new' && b.phone.replace(/\D/g, '').length < 8) { toast('Saisissez son numéro WhatsApp.'); return true; } }
       if (a === 'confirm') { b.agent = grVal(p + 'agent'); b.agent_phone = grVal(p + 'aphone'); }
       t.disabled = true;
       api('greeter', b).then(function (r) {
         t.disabled = false; if (!r.ok) { toast(r.message || 'Action impossible.'); return; }
         [S.items, S.list, S.finItems || []].forEach(function (L) { L.forEach(function (y) { if (y.ref === ref) { y.greeters = r.desk; if (r.finance) y.finance = r.finance; } }); });
-        S.grL = null;
+        S.grL = null; if (b.greeter === 'new') S.gr = null;
         S.grSent = r.wa ? { ref: ref, wa: r.wa, text: r.text, mailed: r.mailed } : null; S.grOpen = '';
         if (S.tab === 'today') loadBoard(true);
         openDrawer(ref); var k = document.getElementById('gr-block'); if (k) k.scrollIntoView({ block: 'center' });
@@ -192,7 +192,7 @@
     }
     return false;
   }
-  document.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-grpick'); if (!k) return; var o = e.target.options[e.target.selectedIndex], r = document.getElementById('gm-' + k + '-rate'); if (r && o.getAttribute('data-rate')) r.value = o.getAttribute('data-rate'); });
+  document.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-grpick'); if (!k) return; var o = e.target.options[e.target.selectedIndex], r = document.getElementById('gm-' + k + '-rate'); if (r && o.getAttribute('data-rate')) r.value = o.getAttribute('data-rate'); var n = document.querySelector('[data-grnew="' + k + '"]'); if (n) { n.style.display = o.value === 'new' ? '' : 'none'; if (o.value === 'new') n.querySelector('input').focus(); } });
 
   // Trouver un chauffeur : en service (automatique), partenaires WhatsApp.
   function findBlock(x) {

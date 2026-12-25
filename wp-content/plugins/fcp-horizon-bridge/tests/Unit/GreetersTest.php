@@ -74,6 +74,20 @@ final class GreetersTest extends TestCase
         self::assertTrue($this->refused(fn () => Greeters::mission(['date' => ''] + $in, $this->one(), '')));
     }
 
+    public function testPhoneAloneIsEnough(): void
+    {
+        $g = Greeters::fromPhone('06 12 34 56 78');
+        self::assertSame('Greeter 06 12 34 56 78', $g['name']);
+        self::assertSame(150.0, $g['rate']);
+        self::assertSame($g['id'], Greeters::fromPhone('+33612345678')['id']);
+        self::assertCount(1, Greeters::all());
+        self::assertTrue($this->refused(fn () => Greeters::fromPhone('06 12')));
+        Greeters::propose($g['id'], ['name' => 'Nadia Test', 'phone' => '0612345678']); // sans e-mail
+        Greeters::review($g['id'], true);
+        self::assertSame('Nadia Test', Greeters::find($g['id'])['name']);
+        self::assertSame('Greeter : Lina · 0600000000.', Greeters::contactForDriver(['greeter' => ['go' => ['state' => 'accepted', 'name' => $g['name'], 'agent' => 'Lina', 'agent_phone' => '0600000000']]]));
+    }
+
     public function testPaymentsAndMargin(): void
     {
         $m = Greeters::answer(Greeters::mission(['airport' => 'cdg', 'date' => '2026-12-26', 'time' => '16:45', 'rate' => '180'], $this->one(), ''), true, 'N', '0600000000');
