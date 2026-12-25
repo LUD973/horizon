@@ -66,12 +66,18 @@ final class ConsoleRepository
             throw new \RuntimeException('not_found');
         }
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+        $before = $flex;
+        if ($dispatch !== null && is_array($flex['open'] ?? null)) {
+            $flex['open']['state'] = 'closed'; // la Maison a choisi : plus personne ne peut prendre la course par le lien partagé
+        }
         if ($dispatch === null) {
             unset($flex['dispatch']);
         } else {
             $flex['dispatch'] = $dispatch;
         }
-        $this->client->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+        if (!\FCP\Horizon\Data\RideLock::take($this->client, (string) $row['details']['id'], $before, $flex)) {
+            throw new \RuntimeException('ride_changed');
+        }
     }
 
     public function setStatus(string $enquiryId, string $status): void

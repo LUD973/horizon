@@ -301,11 +301,13 @@ final class Finance
             $costSource = trim($costSource . ' + prime ' . rtrim(rtrim(number_format($bonus, 2, ',', ''), '0'), ',') . ' €');
         }
         $ht = $price !== null ? round($price / (1 + self::VAT), 2) : null;
-        $margin = ($ht !== null && $cost !== null) ? round($ht - $cost, 2) : null;
+        // Greeters confirmés : à la charge de la Maison, sans changer la part du chauffeur.
+        $greeter = \FCP\Horizon\Domain\Greeters::cost($flex);
+        $margin = ($ht !== null && $cost !== null) ? round($ht - $cost - $greeter, 2) : null;
         $pct = ($margin !== null && $ht > 0) ? round($margin / $ht * 100, 1) : null;
         // Ce qui reste à la Maison sur le prix payé par le client (TVA comprise), et ce qu'elle garde après la TVA à reverser.
-        $marginTtc = ($price !== null && $cost !== null) ? round($price - $cost, 2) : null;
-        return ['offered' => !empty($f['offered']), 'price' => $price, 'cost' => $cost, 'ht' => $ht, 'margin' => $margin, 'pct' => $pct, 'marginTtc' => $marginTtc, 'bonus' => $bonus, 'vat' => $price !== null ? round($price - (float) $ht, 2) : null, 'source' => $source, 'costSource' => $costSource];
+        $marginTtc = ($price !== null && $cost !== null) ? round($price - $cost - $greeter, 2) : null;
+        return ['greeter' => $greeter, 'offered' => !empty($f['offered']), 'price' => $price, 'cost' => $cost, 'ht' => $ht, 'margin' => $margin, 'pct' => $pct, 'marginTtc' => $marginTtc, 'bonus' => $bonus, 'vat' => $price !== null ? round($price - (float) $ht, 2) : null, 'source' => $source, 'costSource' => $costSource];
     }
 
     /**

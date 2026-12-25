@@ -329,6 +329,9 @@ final class ConsoleController
                 do_action('fcp_dispatch', $ref);
             }
         } catch (\Throwable $e) {
+            if ($e->getMessage() === 'ride_changed') {
+                return $this->out(['ok' => false, 'message' => 'Un chauffeur vient de prendre cette course. Actualisez, puis choisissez.'], 409);
+            }
             return $this->fail($e);
         }
         return $this->out(['ok' => true, 'item' => $row ? $this->present($row) : null]);

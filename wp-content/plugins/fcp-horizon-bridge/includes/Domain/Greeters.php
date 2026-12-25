@@ -261,6 +261,77 @@ final class Greeters
         return ['air' => $air, 'legs' => $legs, 'todo' => $todo];
     }
 
+    public const PAID_BY = ['paypal' => 'PayPal', 'transfer' => 'Virement', 'cash' => 'Espèces', 'other' => 'Autre'];
+
+    /** Coût des Greeters confirmés sur une course. @param array<string,mixed> $flex */
+    public static function cost(array $flex): float
+    {
+        $n = 0.0;
+        foreach (['go', 'back'] as $l) {
+            $m = $flex['greeter'][$l] ?? null;
+            if (is_array($m) && ($m['state'] ?? '') === 'accepted') {
+                $n += self::amount($m);
+            }
+        }
+        return round($n, 2);
+    }
+
+    /** Montant réglé, sinon tarif convenu. @param array<string,mixed> $m */
+    public static function amount(array $m): float
+    {
+        return (float) ($m['paid']['amount'] ?? $m['rate'] ?? 0);
+    }
+
+    /** @param array<string,mixed> $m @return array<string,mixed> */
+    public static function pay(array $m, bool $paid, string $how, $amount, string $who): array
+    {
+        if (($m['state'] ?? '') !== 'accepted') {
+            throw new \InvalidArgumentException('Seule une mission confirmée peut être réglée.');
+        }
+        if (!$paid) {
+            unset($m['paid']);
+            return $m;
+        }
+        if (!empty($m['paid'])) {
+            throw new \InvalidArgumentException('Cette mission est déjà marquée réglée.');
+        }
+        $m['paid'] = ['at' => time(), 'how' => isset(self::PAID_BY[$how]) ? $how : 'other', 'amount' => self::rate($amount, (float) $m['rate']), 'by' => $who];
+        return $m;
+    }
+
+    /**
+     * Règlements : missions confirmées, réparties entre à régler (passées), à venir et réglées.
+     *
+     * @param array<int,array{ref:string,greeter:mixed}> $rows
+     * @return array<string,mixed>
+     */
+    public static function ledger(array $rows, string $now): array
+    {
+        $out = ['due' => [], 'next' => [], 'paid' => [], 'dueTotal' => 0.0, 'nextTotal' => 0.0, 'paidMonth' => 0.0];
+        foreach ($rows as $r) {
+            foreach (self::LEGS as $l => $label) {
+                $m = is_array($r['greeter'] ?? null) ? ($r['greeter'][$l] ?? null) : null;
+                if (!is_array($m) || ($m['state'] ?? '') !== 'accepted') {
+                    continue;
+                }
+                $k = !empty($m['paid']) ? 'paid' : ($m['date'] . ' ' . $m['time'] <= $now ? 'due' : 'next');
+                $a = self::amount($m);
+                $out[$k][] = ['ref' => $r['ref'], 'leg' => $l, 'greeter' => $m['greeter'], 'name' => $m['name'], 'date' => $m['date'], 'time' => $m['time'], 'amount' => $a, 'how' => self::PAID_BY[$m['paid']['how'] ?? ''] ?? '', 'paidAt' => !empty($m['paid']) ? wp_date('Y-m-d', (int) $m['paid']['at']) : ''];
+                if ($k === 'paid') {
+                    $out['paidMonth'] += wp_date('Y-m', (int) $m['paid']['at']) === substr($now, 0, 7) ? $a : 0;
+                } else {
+                    $out[$k . 'Total'] += $a;
+                }
+            }
+        }
+        $by = static fn (string $f, int $s) => static fn (array $x, array $y): int => $s * strcmp($x[$f] . $x['time'], $y[$f] . $y['time']);
+        usort($out['due'], $by('date', 1));
+        usort($out['next'], $by('date', 1));
+        usort($out['paid'], $by('paidAt', -1));
+        $out['paid'] = array_slice($out['paid'], 0, 60);
+        return $out;
+    }
+
     /** Pour le chauffeur de l'aller, une fois la course acceptée : qui lui remet le client. @param array<string,mixed> $flex */
     public static function contactForDriver(array $flex): string
     {

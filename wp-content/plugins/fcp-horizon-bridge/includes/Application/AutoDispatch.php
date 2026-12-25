@@ -396,7 +396,9 @@ final class AutoDispatch
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
         $auto = is_array($flex['auto'] ?? null) ? $flex['auto'] : null;
         $offer = $auto['offer'] ?? null;
-        if (!empty($flex['dispatch'])) {
+        $before = $flex;
+        // Déjà confiée, ou réservée par un partenaire WhatsApp en attente de confirmation.
+        if (!empty($flex['dispatch']) || ($accept && ($flex['open']['state'] ?? '') === 'claimed')) {
             return ['ok' => false, 'message' => 'Cette course a déjà été confiée à un autre chauffeur.'];
         }
         if ($auto === null || ($auto['state'] ?? '') !== 'offering' || !is_array($offer) || ($offer['driver'] ?? '') !== $driverId || (int) $offer['until'] < time() - 15) {
@@ -429,7 +431,12 @@ final class AutoDispatch
             $auto['log'][] = ['at' => time(), 'txt' => 'Surclassement ' . VehicleRange::label($rideTier) . ' → ' . VehicleRange::label(VehicleRange::of($c)) . ' (au prix de la gamme réservée)'];
             $flex['auto'] = $auto;
         }
-        (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $d['id']], ['flexible_json' => $flex]);
+        if (is_array($flex['open'] ?? null)) {
+            $flex['open']['state'] = 'closed'; // le lien partagé sur WhatsApp affiche aussitôt « déjà prise »
+        }
+        if (!\FCP\Horizon\Data\RideLock::take(new SupabaseClient($this->config), (string) $d['id'], $before, $flex)) {
+            return ['ok' => false, 'message' => 'Cette course a déjà été confiée à un autre chauffeur.'];
+        }
         // Le chauffeur vient d'accepter : pas de seconde sonnerie « nouvelle course ».
         set_transient('fcp_pdrv_' . md5($ref . '|' . $c['id'] . '|' . ($d['service_date'] ?? '') . ($d['service_time'] ?? '')), 1, 30 * DAY_IN_SECONDS);
         do_action('fcp_dispatch', $ref);

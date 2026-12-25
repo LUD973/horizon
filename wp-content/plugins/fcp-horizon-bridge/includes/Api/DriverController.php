@@ -172,6 +172,7 @@ final class DriverController
             if ($row === null || ($flex['dispatch']['driver_id'] ?? '') !== $c['id']) {
                 return $this->out(['ok' => false, 'message' => 'Cette course ne vous est plus confiée.'], 409);
             }
+            $before = $flex;
             if ($accept) {
                 $flex['dispatch']['accepted_at'] = gmdate('c');
             } else {
@@ -179,7 +180,9 @@ final class DriverController
                 unset($flex['auto']); // la recherche automatique repart de zéro
                 $flex['declined'][] = ['driver' => $c['id'], 'name' => $c['name'], 'at' => gmdate('c')];
             }
-            $client->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+            if (!\FCP\Horizon\Data\RideLock::take($client, (string) $row['details']['id'], $before, $flex)) {
+                return $this->out(['ok' => false, 'message' => 'Cette course ne vous est plus confiée.'], 409);
+            }
             (new AuditLogRepository($client))->record($accept ? 'ride.accepted' : 'ride.declined', 'enquiries', (string) $row['id'], ['ref' => $ref, 'driver' => $c['id']]);
         } catch (\Throwable $e) {
             Logger::error('Réponse du chauffeur impossible', ['error' => $e->getMessage()]);

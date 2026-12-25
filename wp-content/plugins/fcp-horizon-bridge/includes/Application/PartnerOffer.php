@@ -102,7 +102,7 @@ final class PartnerOffer
             'vehicle' => $t('vehicle', 60),
             'plate'   => strtoupper(preg_replace('/[^A-Za-z0-9\- ]/', '', $t('plate', 16)) ?? ''),
             'company' => $t('company', 120),
-            'at'      => gmdate('c'),
+            'at'      => gmdate('Y-m-d\TH:i:s\Z') . '-' . bin2hex(random_bytes(4)), // unique : départage deux demandes à la même seconde
         ];
         if (mb_strlen($claim['name']) < 3 || strlen(preg_replace('/\D/', '', $claim['phone']) ?? '') < 9 || !is_email($claim['email']) || mb_strlen($claim['vehicle']) < 3 || strlen($claim['plate']) < 5) {
             return $this->out(['ok' => false, 'message' => 'Indiquez votre nom, votre téléphone, votre e-mail, votre véhicule et son immatriculation.'], 422);
@@ -117,12 +117,15 @@ final class PartnerOffer
             return $this->out(['ok' => false, 'taken' => true, 'message' => 'Cette course vient d’être prise. Merci, et à très vite pour la prochaine.'], 409);
         }
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+        $before = $flex;
         $open = is_array($flex['open'] ?? null) ? $flex['open'] : [];
         $open['state'] = 'claimed';
         $open['claim'] = $claim;
         $open['log'][] = ['at' => time(), 'txt' => 'Prise par ' . $claim['name'] . ' (' . $claim['phone'] . ')'];
         $flex['open'] = $open;
-        (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+        if (!\FCP\Horizon\Data\RideLock::take(new SupabaseClient($this->config), (string) $row['details']['id'], $before, $flex)) {
+            return $this->out(['ok' => false, 'taken' => true, 'message' => 'Cette course vient d’être prise. Merci, et à très vite pour la prochaine.'], 409);
+        }
         $this->alertMaison($row, $claim);
         return $this->out(['ok' => true, 'message' => 'Merci ' . strtok($claim['name'], ' ') . ' ! La course vous est réservée. La Maison vous confirme sous quelques minutes par WhatsApp, avec votre bon de mission.'], 200);
     }
@@ -137,6 +140,7 @@ final class PartnerOffer
             return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
         }
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+        $before = $flex;
         if (!empty($flex['dispatch'])) {
             return $this->out(['ok' => false, 'message' => 'Cette course a déjà un chauffeur.'], 409);
         }
@@ -147,7 +151,9 @@ final class PartnerOffer
         $open['shared_at'] = time();
         $open['log'][] = ['at' => time(), 'txt' => 'Lien partagé sur WhatsApp'];
         $flex['open'] = $open;
-        (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+        if (!\FCP\Horizon\Data\RideLock::take(new SupabaseClient($this->config), (string) $row['details']['id'], $before, $flex)) {
+            return $this->out(['ok' => false, 'message' => 'Cette course vient de changer. Rouvrez la fiche.'], 409);
+        }
         $v = self::publicView($row);
         $pay = $v['pay'] !== null ? number_format((float) $v['pay'], 0, ',', ' ') . ' €' : 'à convenir';
         $text = "*French Class Prestige · Course à pourvoir*\n"
@@ -171,8 +177,12 @@ final class PartnerOffer
             return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
         }
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+        $before = $flex;
         $open = is_array($flex['open'] ?? null) ? $flex['open'] : [];
         $claim = is_array($open['claim'] ?? null) ? $open['claim'] : null;
+        if (!empty($flex['dispatch'])) {
+            return $this->out(['ok' => false, 'message' => 'Cette course a déjà un chauffeur : ' . (string) ($flex['dispatch']['name'] ?? '') . '.'], 409);
+        }
         if (($open['state'] ?? '') !== 'claimed' || $claim === null) {
             return $this->out(['ok' => false, 'message' => 'Aucune demande en attente sur cette course.'], 409);
         }
@@ -182,7 +192,9 @@ final class PartnerOffer
             $open['log'][] = ['at' => time(), 'txt' => 'Proposition de ' . $claim['name'] . ' refusée par ' . $who . ' : course de nouveau ouverte'];
             unset($open['claim']);
             $flex['open'] = $open;
-            (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+            if (!\FCP\Horizon\Data\RideLock::take(new SupabaseClient($this->config), (string) $row['details']['id'], $before, $flex)) {
+                return $this->out(['ok' => false, 'message' => 'Cette course vient de changer. Rouvrez la fiche.'], 409);
+            }
             $text = 'Bonjour ' . strtok($claim['name'], ' ') . ', merci pour votre réactivité. La course ' . $ref . ' a finalement été confiée autrement. À très vite pour la prochaine. French Class Prestige';
             return $this->out(['ok' => true, 'wa' => 'https://wa.me/' . preg_replace('/\D/', '', self::intl($claim['phone'])) . '?text=' . rawurlencode($text), 'item' => null], 200);
         }
@@ -209,13 +221,15 @@ final class PartnerOffer
         $flex['open'] = $open;
         $flex['dispatch'] = [
             'driver_id' => $c['id'], 'name' => $c['name'], 'phone' => $c['phone'], 'vehicle' => $claim['vehicle'] ?: $c['vehicle'], 'plate' => $claim['plate'] ?: $c['plate'],
-            'assigned_at' => gmdate('c'), 'assigned_by' => $who . ' (partenaire WhatsApp)', 'accepted_at' => (string) ($claim['at'] ?? gmdate('c')),
+            'assigned_at' => gmdate('c'), 'assigned_by' => $who . ' (partenaire WhatsApp)', 'accepted_at' => gmdate('c'),
         ];
         if (is_array($flex['auto'] ?? null)) {
             $flex['auto']['state'] = 'done';
             $flex['auto']['offer'] = null;
         }
-        (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+        if (!\FCP\Horizon\Data\RideLock::take(new SupabaseClient($this->config), (string) $row['details']['id'], $before, $flex)) {
+            return $this->out(['ok' => false, 'message' => 'Cette course vient d’être confiée à un autre chauffeur. Rouvrez la fiche.'], 409);
+        }
         do_action('fcp_dispatch', $ref);
         $app = DriverController::appLink($c);
         $text = 'Bonjour ' . strtok($c['name'], ' ') . ", la course $ref est confirmée pour vous. Votre bon de mission vient de partir par e-mail.\n\n"
@@ -272,6 +286,7 @@ final class PartnerOffer
     public static function state(array $row): string
     {
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+        $before = $flex;
         if (!empty($flex['dispatch']) || !in_array((string) $row['status'], ['accepted', 'mission', 'qualified', 'quote_sent', 'quote_draft', 'new'], true)) {
             return 'closed';
         }

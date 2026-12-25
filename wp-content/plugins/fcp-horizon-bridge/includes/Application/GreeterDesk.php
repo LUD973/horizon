@@ -46,6 +46,11 @@ final class GreeterDesk
             ['methods' => 'GET', 'callback' => [$this, 'index'], 'permission_callback' => $team],
             ['methods' => 'POST', 'callback' => [$this, 'store'], 'permission_callback' => $boss],
         ]);
+        $money = static fn (): bool => current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE);
+        register_rest_route(self::NS, '/console/greeter-pay', [
+            ['methods' => 'GET', 'callback' => [$this, 'ledger'], 'permission_callback' => $money],
+            ['methods' => 'POST', 'callback' => [$this, 'settle'], 'permission_callback' => $money],
+        ]);
         register_rest_route(self::NS, '/console/greeter', ['methods' => 'POST', 'callback' => [$this, 'act'], 'permission_callback' => $team]);
     }
 
@@ -126,6 +131,9 @@ final class GreeterDesk
                 $this->log($flex, Greeters::LEGS[$leg] . ' : confirmée par la Maison pour ' . $cur['name']);
                 $this->write($row, $flex);
             } elseif ($do === 'cancel' && $cur !== null) {
+                if (!empty($cur['paid'])) {
+                    throw new \InvalidArgumentException('Cette mission est déjà réglée : annulez d’abord le règlement.');
+                }
                 $this->log($flex, Greeters::LEGS[$leg] . ' : mission retirée à ' . $cur['name']);
                 unset($flex['greeter'][$leg]);
                 $this->write($row, $flex);
@@ -135,7 +143,49 @@ final class GreeterDesk
         } catch (\InvalidArgumentException $e) {
             return $this->out(['ok' => false, 'message' => $e->getMessage()], 422);
         }
-        return $this->out(['ok' => true, 'desk' => Greeters::desk($flex, $row['details'], self::lead($row))] + $extra, 200);
+        return $this->out(['ok' => true, 'desk' => Greeters::desk($flex, $row['details'], self::lead($row)), 'finance' => self::finance($row, $flex)] + $extra, 200);
+    }
+
+    /** Règlements dus, à venir et effectués. */
+    public function ledger(): WP_REST_Response
+    {
+        try {
+            $rows = (new SupabaseClient($this->config))->select('enquiry_details', [
+                'flexible_json->greeter' => 'not.is.null',
+                'select' => 'flexible_json,enquiry:enquiries(public_reference,status)',
+                'order'  => 'service_date.desc',
+                'limit'  => '1000',
+            ]);
+        } catch (\Throwable $e) {
+            Logger::error('Règlements Greeters illisibles', ['error' => $e->getMessage()]);
+            return $this->out(['ok' => false, 'message' => 'Règlements momentanément indisponibles.'], 502);
+        }
+        $list = array_map(static fn (array $r): array => ['ref' => (string) ($r['enquiry']['public_reference'] ?? ''), 'greeter' => $r['flexible_json']['greeter'] ?? null], $rows);
+        return $this->out(['ok' => true] + Greeters::ledger($list, wp_date('Y-m-d H:i')), 200);
+    }
+
+    /** Marquer une mission réglée, ou annuler ce règlement. Aucun argent n'est envoyé d'ici. */
+    public function settle(WP_REST_Request $req): WP_REST_Response
+    {
+        $in = (array) $req->get_json_params();
+        $ref = (string) ($in['ref'] ?? '');
+        $leg = (string) ($in['leg'] ?? '');
+        $row = PublicReference::isValid($ref) && isset(Greeters::LEGS[$leg]) ? $this->repo()->byReference($ref) : null;
+        $flex = $row !== null ? self::flex($row) : [];
+        $m = $flex['greeter'][$leg] ?? null;
+        if (!is_array($m) || empty($row['details']['id'])) {
+            return $this->out(['ok' => false, 'message' => 'Mission introuvable.'], 404);
+        }
+        try {
+            $paid = !empty($in['paid']);
+            $u = wp_get_current_user();
+            $flex['greeter'][$leg] = Greeters::pay($m, $paid, (string) ($in['how'] ?? ''), $in['amount'] ?? '', (string) ($u->display_name ?? ''));
+            $this->log($flex, Greeters::LEGS[$leg] . ' : ' . ($paid ? 'réglée à ' . $m['name'] . ' · ' . self::eur(Greeters::amount($flex['greeter'][$leg])) : 'règlement annulé'));
+            $this->write($row, $flex);
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+        return $this->out(['ok' => true, 'desk' => Greeters::desk($flex, $row['details'], self::lead($row)), 'finance' => self::finance($row, $flex)], 200);
     }
 
     /** @param array<string,mixed> $g @param array<string,mixed> $m @return array<string,mixed> */
@@ -306,6 +356,13 @@ final class GreeterDesk
         $p = self::flex($row)['passenger'] ?? null;
         $c = is_array($row['contact'] ?? null) ? $row['contact'] : [];
         return is_array($p) && !empty($p['name']) ? (string) $p['name'] : trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? ''));
+    }
+
+    /** Marge à jour, réservée au gérant et à qui voit les finances. @param array<string,mixed> $row @param array<string,mixed> $flex @return array<string,mixed>|null */
+    private static function finance(array $row, array $flex): ?array
+    {
+        return current_user_can(Roles::MANAGE) || current_user_can(Roles::FINANCE)
+            ? \FCP\Horizon\Console\Finance::course($flex, is_array($row['payments'] ?? null) ? $row['payments'] : [], (string) ($row['details']['notes'] ?? ''), $row['details']) : null;
     }
 
     /** @param array<string,mixed> $flex */

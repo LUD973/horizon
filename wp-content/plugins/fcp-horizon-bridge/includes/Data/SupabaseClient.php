@@ -81,6 +81,18 @@ final class SupabaseClient implements SupabaseGateway
         if (isset(self::LIVE_TABLES[$table])) {
             \FCP\Horizon\Support\Live::console();
         }
+        // Une course garde son chauffeur, quel que soit l'écran qui écrit (voir RideLock).
+        if ($table === RideLock::TABLE && is_array($patch['flexible_json'] ?? null) && isset($filters['id'])) {
+            try {
+                RideLock::keep($this, $filters, $patch);
+                return;
+            } catch (SupabaseException $e) {
+                if ($e->getCode() !== 400) {
+                    throw $e;
+                }
+                Logger::error('Filtre de protection refusé : écriture simple', []);
+            }
+        }
         $url = add_query_arg(self::encodeQuery($filters), $this->restUrl($table));
         $this->request('PATCH', $url, $patch, ['Prefer' => 'return=minimal']);
     }

@@ -74,6 +74,24 @@ final class GreetersTest extends TestCase
         self::assertTrue($this->refused(fn () => Greeters::mission(['date' => ''] + $in, $this->one(), '')));
     }
 
+    public function testPaymentsAndMargin(): void
+    {
+        $m = Greeters::answer(Greeters::mission(['airport' => 'cdg', 'date' => '2026-12-26', 'time' => '16:45', 'rate' => '180'], $this->one(), ''), true, 'N', '0600000000');
+        $f = ['greeter' => ['go' => $m]];
+        self::assertSame(180.0, Greeters::cost($f));
+        self::assertSame(0.0, Greeters::cost(['greeter' => ['go' => ['state' => 'sent'] + $m]]));
+        $fin = \FCP\Horizon\Console\Finance::course($f + ['finance' => ['price' => 690, 'cost' => 140]], [], '');
+        self::assertSame([140.0, 370.0, 180.0], [$fin['cost'], $fin['marginTtc'], $fin['greeter']]);
+        $row = static fn (array $x): array => [['ref' => 'R', 'greeter' => ['go' => $x]]];
+        self::assertSame(180.0, Greeters::ledger($row($m), '2026-12-27 10:00')['dueTotal']);
+        self::assertSame(180.0, Greeters::ledger($row($m), '2026-12-26 10:00')['nextTotal']);
+        $p = Greeters::pay($m, true, 'paypal', '170,50', 'L');
+        self::assertSame(170.5, Greeters::cost(['greeter' => ['go' => $p]]));
+        self::assertCount(1, Greeters::ledger($row($p), '2026-12-27 10:00')['paid']);
+        self::assertTrue($this->refused(fn () => Greeters::pay($p, true, 'paypal', '', 'L')));
+        self::assertSame($m, Greeters::pay($p, false, '', '', 'L'));
+    }
+
     public function testDeskFollowsTheBooking(): void
     {
         $d = ['origin' => 'Aéroport Paris-Charles de Gaulle (CDG)', 'destination' => 'Paris', 'service_date' => '2027-01-10', 'service_time' => '17:15:00', 'passengers' => 3,

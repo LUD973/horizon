@@ -73,6 +73,9 @@ if (!function_exists('wp_strip_all_tags')) {
 if (!function_exists('is_email')) {
     function is_email($e) { return filter_var((string) $e, FILTER_VALIDATE_EMAIL) !== false ? (string) $e : false; }
 }
+if (!function_exists('sanitize_key')) {
+    function sanitize_key($k) { return (string) preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $k)); }
+}
 if (!function_exists('wp_salt')) {
     function wp_salt($s = 'auth') { return 'test-salt'; }
 }

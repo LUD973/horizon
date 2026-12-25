@@ -67,7 +67,7 @@
   function greeterDirectory() {
     if (!S.gr) { grLoad(renderPartners); return '<div class="fcpc-loading">Chargement…</div>'; }
     var e = S.grEdit, c = e && e !== 'new' ? S.gr.filter(function (g) { return g.id === e; })[0] || {} : {};
-    var h = '<p class="fcpc-note">Sociétés et indépendants qui accueillent vos clients à l’aéroport. Confiez-leur une mission depuis la fiche de la course.</p>' + (CAN.manage ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-gredit="new">+ Ajouter un Greeter</button></div>' : '');
+    var h = grLedger() + '<p class="fcpc-note">Sociétés et indépendants qui accueillent vos clients à l’aéroport. Confiez-leur une mission depuis la fiche de la course.</p>' + (CAN.manage ? '<div class="fcpc-acts"><button class="fcpc-btn pri" data-gredit="new">+ Ajouter un Greeter</button></div>' : '');
     if (e) h += '<div class="fcpc-atnew"><div class="fcpc-grid">' + grIn('gr-name', 'Société ou nom', c.name) +
       '<label class="fcpc-f"><span>Type</span><select id="gr-kind">' + Object.keys(GR_KIND).map(function (k) { return '<option value="' + k + '"' + (c.kind === k ? ' selected' : '') + '>' + GR_KIND[k] + '</option>'; }).join('') + '</select></label>' +
       grIn('gr-contact', 'Interlocuteur', c.contact) + grIn('gr-phone', 'Téléphone (WhatsApp)', c.phone, 'tel') + grIn('gr-email', 'E-mail', c.email, 'email') + grIn('gr-langs', 'Langues', c.langs) +
@@ -86,6 +86,25 @@
         '<div class="fcpc-acts">' + (g.phone ? '<button class="fcpc-btn sm gold" data-grinvite="' + esc(g.id) + '">Lui demander ses informations</button>' : '') + '<button class="fcpc-btn sm" data-copy="' + esc(g.link) + '" data-copied="Lien personnel copié.">Copier son lien</button>' + (CAN.manage ? '<button class="fcpc-btn sm" data-gredit="' + esc(g.id) + '">Modifier</button>' : '') + '</div></div>';
     }).join('');
   }
+  var GR_HOW = { paypal: 'PayPal', transfer: 'Virement', cash: 'Espèces', other: 'Autre' };
+  function grMoney() { return CAN.manage || CAN.finance; }
+  function grPayForm(ref, leg, amount) {
+    return '<div class="fcpc-grid" data-grpf="' + esc(ref + leg) + '"><label class="fcpc-f"><span>Montant réglé (€)</span><input inputmode="decimal" data-grpa value="' + esc(String(amount).replace('.', ',')) + '"></label><label class="fcpc-f"><span>Moyen</span><select data-grph>' + Object.keys(GR_HOW).map(function (k) { return '<option value="' + k + '">' + GR_HOW[k] + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="fcpc-acts"><button class="fcpc-btn sm pri" data-grpay="1" data-ref="' + esc(ref) + '" data-leg="' + leg + '">Marquer réglée</button></div>';
+  }
+  function grLedger() {
+    if (!grMoney()) return '';
+    if (!S.grL) { api('greeter-pay').then(function (r) { S.grL = r.ok ? r : { due: [], next: [], paid: [], err: r.message || 'Règlements indisponibles.' }; if (S.tab === 'partners' && S.pSeg === 'gre') renderPartners(); }); return '<div class="fcpc-loading">Chargement des règlements…</div>'; }
+    var L = S.grL; if (L.err) return '<p class="fcpc-note">' + esc(L.err) + '</p>';
+    var pay = function (id) { var g = (S.gr || []).filter(function (y) { return y.id === id; })[0]; return g ? (g.pay || (g.rib ? 'virement, RIB reçu' : 'moyen de paiement à compléter')) : 'fiche supprimée'; };
+    var row = function (m, k) { return '<div class="fcpc-atnew"><div><b>' + esc(m.name) + '</b> · ' + esc(shortDate(m.date)) + ' · ' + GR_LEG[m.leg] + ' <span class="fcpc-tag ' + (k === 'due' ? 'bad' : k === 'paid' ? 'ok' : 'g') + '">' + eur(m.amount) + '</span></div><div class="fcpc-note" style="margin:0">' + esc(m.ref) + ' · ' + esc(k === 'paid' ? 'Réglé le ' + shortDate(m.paidAt) + ' · ' + m.how : pay(m.greeter)) + '</div>' +
+      (k === 'due' ? grPayForm(m.ref, m.leg, m.amount) : k === 'paid' ? '<div class="fcpc-acts"><button class="fcpc-btn sm" data-grpay="0" data-ref="' + esc(m.ref) + '" data-leg="' + m.leg + '">Annuler ce règlement</button></div>' : '') + '</div>'; };
+    var h = '<div class="fcpc-kpis">' + kpi(eur(L.dueTotal), 'À régler', L.dueTotal > 0) + kpi(eur(L.nextTotal), 'Missions à venir') + kpi(eur(L.paidMonth), 'Réglé ce mois') + '</div>';
+    if (L.due.length) h += '<h3>À régler</h3>' + L.due.map(function (m) { return row(m, 'due'); }).join('') + '<p class="fcpc-note">Payez d’abord depuis votre PayPal ou votre banque : la Console note le règlement, elle n’envoie pas d’argent.</p>';
+    if (L.next.length) h += '<details><summary>Missions à venir · ' + L.next.length + '</summary>' + L.next.map(function (m) { return row(m, 'next'); }).join('') + '</details>';
+    if (L.paid.length) h += '<details><summary>Réglées · ' + L.paid.length + '</summary>' + L.paid.map(function (m) { return row(m, 'paid'); }).join('') + '</details>';
+    return h + '<h3>Annuaire</h3>';
+  }
   function grTag(x) {
     var L = x.greeters && x.greeters.legs, o = ''; if (!L) return '';
     ['go', 'back'].forEach(function (k) {
@@ -102,7 +121,8 @@
       var l = D.legs[k], m = l.m, id = 'gm-' + k + '-', ref = ' data-ref="' + esc(x.ref) + '" data-leg="' + k + '"', shown = l.need || (S.grOpen === x.ref + k);
       if (!shown) { add += '<button class="fcpc-btn sm" data-gropen="' + k + '"' + ref + '>+ Greeter ' + GR_LEG[k].toLowerCase() + '</button>'; return; }
       h += '<div style="margin-bottom:14px"><b>' + GR_LEG[k] + '</b> ' + (m ? { sent: '<span class="fcpc-tag warn">Réponse attendue</span>', accepted: '<span class="fcpc-tag ok">Confirmé</span>', declined: '<span class="fcpc-tag bad">Refusé</span>' }[m.state] : '<span class="fcpc-tag bad">À confirmer</span>');
-      if (m) h += '<div class="fcpc-note" style="margin:4px 0">' + esc([m.name, shortDate(m.date) + ' à ' + m.time, GR_AP[m.airport], m.flight ? 'Vol ' + m.flight : '', m.pax + ' pass.', eur(m.rate)].filter(Boolean).join(' · ')) + (m.state === 'accepted' ? '<br>Agent présent : <b>' + esc([m.agent, m.agent_phone].filter(Boolean).join(' · ') || 'à préciser') + '</b>' : '') + '</div>';
+      if (m) h += '<div class="fcpc-note" style="margin:4px 0">' + esc([m.name, shortDate(m.date) + ' à ' + m.time, GR_AP[m.airport], m.flight ? 'Vol ' + m.flight : '', m.pax + ' pass.', eur(m.rate)].filter(Boolean).join(' · ')) + (m.state === 'accepted' ? '<br>Agent présent : <b>' + esc([m.agent, m.agent_phone].filter(Boolean).join(' · ') || 'à préciser') + '</b>' : '') + (m.paid && grMoney() ? '<br>Réglée : ' + eur(m.paid.amount) + ' · ' + esc(GR_HOW[m.paid.how] || '') : '') + '</div>';
+      if (m && m.state === 'accepted' && !m.paid && grMoney() && m.date <= C.today) h += grPayForm(x.ref, k, m.rate);
       if (m && m.state === 'sent') h += '<div class="fcpc-grid">' + grIn(id + 'agent', 'Agent présent', '') + grIn(id + 'aphone', 'Son téléphone', '', 'tel') + '</div><p class="fcpc-note" style="margin:0 0 6px">À remplir seulement s’il vous a confirmé par téléphone.</p>';
       if (m && m.state !== 'declined') h += '<div class="fcpc-acts">' + (m.state === 'sent' ? '<button class="fcpc-btn sm pri" data-gract="confirm"' + ref + '>Marquer confirmé</button>' : '') + '<button class="fcpc-btn sm gold" data-gract="again"' + ref + '>' + (m.state === 'sent' ? 'Relancer sur WhatsApp' : 'Renvoyer sur WhatsApp') + '</button><button class="fcpc-btn sm" data-gract="cancel"' + ref + '>Retirer la mission</button></div>';
       if (!m || m.state === 'declined') {
@@ -140,6 +160,18 @@
       var g = S.gr.filter(function (y) { return y.id === a; })[0]; if (!g) return true;
       window.open('https://wa.me/' + waDigits(g.phone) + '?text=' + encodeURIComponent('Bonjour' + (g.contact ? ' ' + g.contact.split(' ')[0] : '') + ',\n\nPour vous confier nos missions Greeter et vous régler plus simplement, merci de compléter vos informations ici :\n' + g.link + '\n\nCe lien est personnel.\nFrench Class Prestige'), '_blank', 'noopener'); return true;
     }
+    if ((a = t.getAttribute('data-grpay'))) {
+      if (a === '0' && !confirm('Annuler ce règlement ? La mission redevient à régler.')) return true;
+      var f = document.querySelectorAll('[data-grpf="' + ref + leg + '"]'), fm = f.length ? t.parentNode.previousElementSibling : null;
+      t.disabled = true;
+      api('greeter-pay', { ref: ref, leg: leg, paid: a === '1', amount: fm ? fm.querySelector('[data-grpa]').value : '', how: fm ? fm.querySelector('[data-grph]').value : '' }).then(function (r) {
+        t.disabled = false; if (!r.ok) { toast(r.message || 'Action impossible.'); return; }
+        [S.items, S.list, S.finItems || []].forEach(function (L) { L.forEach(function (y) { if (y.ref === ref) { y.greeters = r.desk; if (r.finance) y.finance = r.finance; } }); });
+        S.grL = null; if (S.tab === 'partners' && S.pSeg === 'gre') renderPartners(); else openDrawer(ref);
+        toast(a === '1' ? 'Règlement noté.' : 'Règlement annulé.');
+      });
+      return true;
+    }
     if ((a = t.getAttribute('data-gropen'))) { S.grOpen = ref + a; openDrawer(ref); return true; }
     if ((a = t.getAttribute('data-gract'))) {
       if (a === 'cancel' && !confirm('Retirer cette mission ? Le lien du Greeter ne fonctionnera plus. Prévenez-le s’il avait accepté.')) return true;
@@ -149,7 +181,8 @@
       t.disabled = true;
       api('greeter', b).then(function (r) {
         t.disabled = false; if (!r.ok) { toast(r.message || 'Action impossible.'); return; }
-        [S.items, S.list, S.finItems || []].forEach(function (L) { L.forEach(function (y) { if (y.ref === ref) y.greeters = r.desk; }); });
+        [S.items, S.list, S.finItems || []].forEach(function (L) { L.forEach(function (y) { if (y.ref === ref) { y.greeters = r.desk; if (r.finance) y.finance = r.finance; } }); });
+        S.grL = null;
         S.grSent = r.wa ? { ref: ref, wa: r.wa, text: r.text, mailed: r.mailed } : null; S.grOpen = '';
         if (S.tab === 'today') loadBoard(true);
         openDrawer(ref); var k = document.getElementById('gr-block'); if (k) k.scrollIntoView({ block: 'center' });
@@ -674,7 +707,7 @@
     if ((S.pSeg === 'off') && agencyOffersClick(t)) return true;
     if ((S.pSeg === 'tbk') && travelBooksClick(t)) return true;
     if ((a = t.getAttribute('data-pnote'))) { if (t.getAttribute('data-pseg')) S.pSeg = t.getAttribute('data-pseg'); S.pNote = S.pNote === a ? '' : a; renderPartners(); var x = document.getElementById('pn-text'); if (x) x.focus(); return true; }
-    if ((a = t.getAttribute('data-pseg'))) { S.pSeg = a; renderPartners(); return true; }
+    if ((a = t.getAttribute('data-pseg'))) { S.pSeg = a; S.grL = null; renderPartners(); return true; }
     if ((a = t.getAttribute('data-pnsave'))) {
       var tx = document.getElementById('pn-text'), nx = document.getElementById('pn-next');
       if (!tx || !tx.value.trim()) { toast('Écrivez la note de suivi.'); return true; }
@@ -2483,10 +2516,11 @@
       '<label class="fcpc-ck" style="margin:0 0 10px"><input type="checkbox" id="fin-off"' + (f.offered ? ' checked' : '') + '> Course offerte au client (geste commercial) : il ne paie rien, la Maison règle le chauffeur</label>' +
       '<div class="fcpc-meta" style="margin:0 0 8px">' +
       (f.cost != null ? '<span class="fcpc-tag g">Chauffeur ' + eur(f.cost) + (auto ? ' · ' + esc(f.costSource) : '') + '</span>' : '') +
+      (f.greeter > 0 ? '<span class="fcpc-tag g">Greeter ' + eur(f.greeter) + '</span>' : x.greeters && x.greeters.todo ? '<span class="fcpc-tag warn">Greeter non déduit : pas encore confirmé</span>' : '') +
       (f.marginTtc != null ? '<span class="fcpc-tag ' + cls + '">Maison ' + eur(f.marginTtc) + ' TTC</span>' : '') +
       (f.offered ? '<span class="fcpc-tag gold">Offerte au client · geste commercial</span>' : f.margin != null ? '<span class="fcpc-tag">Après TVA ' + eur(f.margin) + ' · ' + f.pct + ' %</span>' : '<span class="fcpc-tag warn">Marge non calculée</span>') +
       (f.source && f.source !== 'saisi' ? '<span class="fcpc-tag">Prix ' + esc(f.source) + '</span>' : '') + '</div>' +
-      (f.marginTtc != null && f.vat != null ? '<p class="fcpc-note" style="margin:0 0 8px">Sur ' + eur(f.price) + ' payés par le client : ' + eur(f.cost) + ' pour le chauffeur, ' + eur(f.marginTtc) + ' pour la Maison, dont ' + eur(f.vat) + ' de TVA (10 %) à reverser. Il reste ' + eur(f.margin) + '.</p>' : '') +
+      (f.marginTtc != null && f.vat != null ? '<p class="fcpc-note" style="margin:0 0 8px">Sur ' + eur(f.price) + ' payés par le client : ' + eur(f.cost) + ' pour le chauffeur, ' + (f.greeter > 0 ? eur(f.greeter) + ' pour le Greeter, ' : '') + eur(f.marginTtc) + ' pour la Maison, dont ' + eur(f.vat) + ' de TVA (10 %) à reverser. Il reste ' + eur(f.margin) + '.</p>' : '') +
       (auto ? '<p class="fcpc-note" style="margin:0 0 8px">Montant calculé par votre règle de sous-traitance (onglet Finances). Saisissez un montant pour cette course seulement si elle fait exception.</p>' : '') +
       (f.pct != null && f.pct < 20 ? '<p class="fcpc-note" style="color:#8c2f2f">Marge sous le seuil de 20 %.</p>' : '') +
       '<div class="fcpc-acts"><button class="fcpc-btn sm pri" data-act="fin-save" data-ref="' + esc(x.ref) + '">Enregistrer les montants</button></div>';

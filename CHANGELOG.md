@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.70 — 25 décembre 2026
+
+- Une course, un seul chauffeur : la prise d'une course (lien WhatsApp, application, choix de la Maison) est vérifiée par la base au moment même de l'écriture. Deux demandes simultanées : une seule réussit, l'autre voit « déjà prise ».
+- Un chauffeur de l'application ne peut plus accepter une course réservée par un partenaire WhatsApp. Le lien partagé se ferme dès que la course est confiée. Une autre écriture (message, statut, Greeter) ne peut plus effacer l'attribution.
+- Greeters : règlements à faire, à venir et effectués (Partenaires › Greeters) ; la marge de chaque course déduit les Greeters confirmés. La part du chauffeur ne change pas.
+
 ## 0.66.69 — 25 décembre 2026
 
 - Greeters (sociétés et indépendants) : annuaire dans Partenaires › Greeters, tarif par défaut 150 € modifiable par Greeter et par mission. Lien personnel où chacun complète ses informations et son PayPal ; toute saisie est validée par la Maison. Aucun IBAN enregistré.
