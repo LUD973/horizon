@@ -2021,6 +2021,7 @@ final class PortalController
             'bag_c'     => max(0, min(20, (int) ($p['bag_c'] ?? 0))),
             'ret'       => !empty($p['ret']),
             'greeter'   => !empty($p['greeter']),
+            'greeter_ret' => !empty($p['greeter_ret']),
             'dur'       => in_array($p['dur'] ?? '', ['hour', 'half', 'day', 'days'], true) ? (string) $p['dur'] : '',
             'mad_h'     => max(3, min(12, (int) ($p['mad_h'] ?? 3))),
             'mad_d'     => max(2, min(21, (int) ($p['mad_d'] ?? 2))),

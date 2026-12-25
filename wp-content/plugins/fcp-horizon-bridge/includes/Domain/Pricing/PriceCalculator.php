@@ -224,9 +224,18 @@ final class PriceCalculator
                     $amount *= 2;
                     $lines[] = 'Aller et retour';
                 }
-                if (!empty($p['greeter']) && in_array($t[3], ['airport', 'cdgorly'], true)) {
-                    $amount += self::greeterFee($paxN);
-                    $lines[] = 'Service Greeter' . ($paxN > 0 ? ' (' . $paxN . ' voyageur' . ($paxN > 1 ? 's' : '') . ($ret ? ', aller uniquement' : '') . ')' : '');
+                // Service Greeter : à l'aller, au retour ou aux deux, au même tarif par passage à l'aéroport.
+                if (in_array($t[3], ['airport', 'cdgorly'], true)) {
+                    $go = !empty($p['greeter']);
+                    $back = $ret && !empty($p['greeter_ret']);
+                    if ($go || $back) {
+                        $amount += self::greeterFee($paxN) * ((int) $go + (int) $back);
+                        $what = array_filter([
+                            $paxN > 0 ? $paxN . ' voyageur' . ($paxN > 1 ? 's' : '') : '',
+                            $go && $back ? 'aller et retour' : ($back ? 'retour uniquement' : ($ret ? 'aller uniquement' : '')),
+                        ]);
+                        $lines[] = 'Service Greeter' . ($what !== [] ? ' (' . implode(', ', $what) . ')' : '');
+                    }
                 }
                 break;
 

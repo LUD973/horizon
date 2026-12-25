@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.66 — 25 décembre 2026
+
+- Service Greeter en option pour le retour (accueil FR/EN, Mon espace) : même tarif que l'aller, 250 € + 50 € par voyageur supplémentaire. Aller, retour ou les deux ; calculé côté serveur (`greeter_ret`).
+- Inclut 0.66.65.
+
 ## 0.66.65 — 25 décembre 2026
 
 - Nombre exact de voyageurs (réservation FCP-2026-000031) : la page d'accueil (FR/EN) et Mon espace demandent 1 à 7 ou « 8 et + », plus de tranche « 1 – 3 ». Obligatoire avant paiement.

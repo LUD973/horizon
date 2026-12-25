@@ -551,6 +551,7 @@
     'Mercedes Classe S récente · 3 passagers · 2 valises + 2 bagages cabine': 'Latest Mercedes S-Class · 3 passengers · 2 suitcases + 2 carry-ons', 'Mercedes Classe V · jusqu’à 7 passagers · bagages volumineux': 'Mercedes V-Class · up to 7 passengers · bulky luggage',
     'Mercedes Classe V aménagée VIP · jusqu’à 7 passagers · tarif sur mesure': 'VIP-fitted Mercedes V-Class · up to 7 passengers · bespoke rate', 'Mercedes Sprinter aménagé VIP · groupes et délégations · tarif sur mesure': 'VIP-fitted Mercedes Sprinter · groups and delegations · bespoke rate',
     'Tarif sur mesure': 'Bespoke rate', 'Tarif sur mesure, confirmé par la Maison.': 'Bespoke rate, confirmed by the Maison.', 'Retour au tarif sur mesure.': 'Back to bespoke rate.', 'Tarif fixe dès que l’adresse est reconnue. Sinon, la Maison vous adresse un tarif sur mesure.': 'Fixed rate as soon as the address is recognised. Otherwise, the Maison sends you a bespoke rate.',
+    'Service Greeter pour le retour': 'Greeter Service for the return', 'La même assistance à l’aéroport pour votre trajet retour. 250 € + 50 € par personne supplémentaire.': 'The same airport assistance for your return journey. €250 + €50 per additional person.',
     'Nombre exact de voyageurs, enfants compris.': 'Exact number of travellers, children included.', 'Indiquez le nombre exact de passagers.': 'Select the exact number of passengers.', 'Indiquez la date et l’heure de votre retour.': 'Enter the date and time of your return.', 'Le retour doit être postérieur à l’aller.': 'The return must be later than the outbound journey.',
     'Et votre retour ?': 'And your return?', 'Réservez-le maintenant : même gamme, votre chauffeur si disponible, prix garanti. Une seule réservation, l’esprit libre.': 'Book it now: same class, your chauffeur if available, guaranteed price. One booking, peace of mind.',
     'Date du retour': 'Return date', 'Vol retour': 'Return flight', 'Numéro de vol': 'Flight number', 'Votre chauffeur suit votre vol et s’adapte à l’heure réelle d’arrivée.': 'Your chauffeur follows your flight and adapts to the actual arrival time.',
@@ -664,6 +665,7 @@
     [/^(\d+) autres? trajets? à venir ›$/, function (m, n) { return n + ' more upcoming journey' + (+n > 1 ? 's' : '') + ' ›'; }],
     [/^À venir · (\d+)$/, 'Upcoming · $1'], [/^Passées · (\d+)$/, 'Past · $1'], [/^À venir$/, 'Upcoming'], [/^Passées$/, 'Past'],
     [/^(.+), votre chauffeur$/, 'Your chauffeur, $1'], [/^Chauffeur : (.+)$/, 'Chauffeur: $1'], [/^Votre dernier trajet · (.+)$/, 'Your last journey · $1'], [/^Votre chauffeur · (.+)$/, 'Your chauffeur · $1'],
+    [/^Pour vous : (\d+) € · trajet aller$/, 'For you: €$1 · outbound journey'], [/^Pour vous : (\d+) € · trajet retour$/, 'For you: €$1 · return journey'], [/^Oui · (\d+) € · aller et retour$/, 'Yes · €$1 · outbound and return'], [/^Oui · (\d+) € · retour uniquement$/, 'Yes · €$1 · return only'],
     [/^Pour vous : (\d+) €$/, 'For you: €$1'], [/^Pour vous : (\d+) € · trajet aller uniquement, le retour n’est pas compris\.$/, 'For you: €$1 · outbound journey only, the return is not included.'], [/^Oui · (\d+) €$/, 'Yes · €$1'], [/^Oui · (\d+) € · aller uniquement$/, 'Yes · €$1 · outbound only'],
     [/^(\d+) passagers?$/, function (m, n) { return n + ' passenger' + (+n > 1 ? 's' : ''); }], [/^(\d+) personnes?$/, function (m, n) { return n + ' guest' + (+n > 1 ? 's' : ''); }], [/^(\d+) pers\.$/, '$1 guests'],
     [/^Vol (.+)$/, 'Flight $1'], [/^Train (.+)$/, 'Train $1'], [/^Pour (.+)$/, 'For $1'], [/^avec (.+)$/, 'with $1'], [/^dès (.+)$/, 'from $1'], [/^Enfant (\d+)$/, 'Child $1'], [/^(\d+) ans$/, '$1 years'], [/^(\d+) ans et \+$/, '$1 and over'],
@@ -2126,7 +2128,7 @@
   function newBk() {
     return { step: 'form', mode: 'transfer', route: '', date: '', time: '', origin: '', destination: '', origin_ll: null, origin_pc: null, destination_ll: null, destination_pc: null,
       flight: '', train: '', dur: 'half', madH: 3, madD: 2, pax: '1-3', nPax: 0, gPax: 12, gOpt: 'one', gBer: 'e', bagS: 1, bagC: 1, ret: false, ret_date: '', ret_time: '', ret_flight: '',
-      greeter: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', traveller: '', note: '', phone: '', exc: '', guide: false,
+      greeter: false, greeterRet: false, kidsOn: false, kids: [], other: false, sign: false, pax_name: '', pax_phone: '', pax_email: '', traveller: '', note: '', phone: '', exc: '', guide: false,
       tier: prefRange() || 'e', allTiers: false };
   }
   // Gamme habituelle choisie dans « Mes préférences » : proposée seule, les autres restent accessibles.
@@ -2181,7 +2183,7 @@
   function excOf(B) { return catalog().filter(function (x) { return x.kind + ':' + x.k === B.exc; })[0] || null; }
   function pricingOf(B, d) {
     if (B.mode === 'tour') { var X = excOf(B) || {}; return { mode: X.kind === 'excursion' ? 'excursion' : 'tour', tour: X.k || '', exc: X.k || '', guide: !!B.guide && !!X.guide, tier: d.tier, pax: B.pax, pax_n: d.big ? B.gPax : B.nPax || 0, bag_s: B.bagS, bag_c: B.bagC }; }
-    return { mode: B.mode === 'dispo' ? 'dispo' : 'transfer', tier: d.tier, pax: B.pax, pax_n: d.big ? B.gPax : B.nPax || 0, bag_s: B.bagS, bag_c: B.bagC, ret: B.mode === 'transfer' && !!B.ret, ret_date: B.ret ? B.ret_date : '', ret_time: B.ret ? B.ret_time : '', greeter: !!B.greeter && d.greeterOk,
+    return { mode: B.mode === 'dispo' ? 'dispo' : 'transfer', tier: d.tier, pax: B.pax, pax_n: d.big ? B.gPax : B.nPax || 0, bag_s: B.bagS, bag_c: B.bagC, ret: B.mode === 'transfer' && !!B.ret, ret_date: B.ret ? B.ret_date : '', ret_time: B.ret ? B.ret_time : '', greeter: !!B.greeter && d.greeterOk, greeter_ret: !!B.greeterRet && !!B.ret && d.greeterOk,
       dur: B.dur, mad_h: B.madH, mad_d: B.madD, origin_ll: B.origin_ll, dest_ll: B.destination_ll, origin_pc: B.origin_pc, dest_pc: B.destination_pc };
   }
   var qTimer = null;
@@ -2387,7 +2389,7 @@
     var tv = organiser() && !B.other ? team().filter(function (m) { return m.id === (B.traveller || team()[0].id); })[0] : null;
     if (tv) rows.push(['Voyageur', tv.me ? 'Vous-même' : memberName(tv) + (tv.job ? ' · ' + tv.job : '')]);
     else rows.push(['Pour un tiers', B.other ? 'Oui · ' + (B.pax_name || 'passager indiqué') : 'Non']);
-    if (d.greeterOk) rows.push(['Service Greeter', B.greeter ? 'Oui · ' + (d.big ? 'tarif sur mesure' : greeterFee(B) + ' €') + (B.ret ? ' · aller uniquement' : '') : 'Non']);
+    if (d.greeterOk) rows.push(['Service Greeter', B.greeter || (B.ret && B.greeterRet) ? 'Oui · ' + (d.big ? 'tarif sur mesure' : greeterFee(B) * ((B.greeter ? 1 : 0) + (B.ret && B.greeterRet ? 1 : 0)) + ' €') + (!B.ret ? '' : B.greeter && B.greeterRet ? ' · aller et retour' : B.greeter ? ' · aller uniquement' : ' · retour uniquement') : 'Non']);
     rows.push(['Sièges enfants', B.kidsOn && B.kids.length ? B.kids.map(seatFor).join(', ') : 'Aucun']);
     return rows;
   }
@@ -2443,7 +2445,7 @@
       (d.air ? '<label class="full">Numéro de vol<input name="flight" value="' + esc(B.flight) + '" placeholder="Ex. AF 007"><span class="es-note" style="font-size:12px;letter-spacing:0;text-transform:none">Votre chauffeur suit votre vol et s’adapte à l’heure réelle d’arrivée.</span></label>' : '') +
       (d.gare ? '<label class="full">Numéro de train (facultatif)<input name="train" value="' + esc(B.train) + '" placeholder="Ex. TGV 6201"></label>' : '') +
       '</div>';
-    if (d.greeterOk) h += '<button type="button" class="es-tg gold" data-bk="greeter" aria-pressed="' + !!B.greeter + '"><span class="tx"><span>Service Greeter · CDG &amp; Orly</span><span class="sub">Un agent d’accueil spécialisé vous attend à la porte de l’avion : passage accéléré des contrôles, bagages, remise à votre chauffeur. 250 € + 50 € par personne supplémentaire.</span>' + (B.greeter && !d.big && B.nPax ? '<span class="sub">Pour vous : ' + greeterFee(B) + ' €' + (B.ret ? ' · trajet aller uniquement, le retour n’est pas compris.' : '') + '</span>' : '') + '</span><span class="sw"><i></i></span></button>';
+    if (d.greeterOk) h += '<button type="button" class="es-tg gold" data-bk="greeter" aria-pressed="' + !!B.greeter + '"><span class="tx"><span>Service Greeter · CDG &amp; Orly</span><span class="sub">Un agent d’accueil spécialisé vous attend à la porte de l’avion : passage accéléré des contrôles, bagages, remise à votre chauffeur. 250 € + 50 € par personne supplémentaire.</span>' + (B.greeter && !d.big && B.nPax ? '<span class="sub">Pour vous : ' + greeterFee(B) + ' €' + (B.ret ? (B.greeterRet ? ' · trajet aller' : ' · trajet aller uniquement, le retour n’est pas compris.') : '') + '</span>' : '') + '</span><span class="sw"><i></i></span></button>';
     if (B.mode === 'dispo') {
       h += '<div class="es-grp"><span class="es-lb">Durée</span><div class="es-dur">' + DURS.map(function (x) { return '<button type="button" data-bk="dur" data-v="' + x[0] + '" aria-pressed="' + (B.dur === x[0]) + '"><span>' + x[1] + '</span><span class="sub">' + x[2] + '</span></button>'; }).join('') + '</div>' +
         (B.dur === 'hour' ? stepper('madH', B.madH + ' h', 'Nombre d’heures') : '') + (B.dur === 'days' ? stepper('madD', B.madD + ' j', 'Nombre de jours') : '') +
@@ -2482,7 +2484,7 @@
     if (tr) {
       h += '<div class="es-ret">' + tg('ret', B.ret, 'Et votre retour ?', 'Réservez-le maintenant : même gamme, votre chauffeur si disponible, prix garanti. Une seule réservation, l’esprit libre.') +
         (B.ret ? '<div class="es-form"><label>Date du retour<input type="date" name="ret_date" min="' + min + '" value="' + esc(B.ret_date) + '"></label><label>Heure<input type="time" name="ret_time" value="' + esc(B.ret_time) + '"></label>' +
-          (d.air ? '<label class="full">Vol retour<input name="ret_flight" value="' + esc(B.ret_flight) + '" placeholder="AF 006 · nous suivons votre vol"></label>' : '') + (E.ret ? '<span class="es-err full">' + esc(E.ret) + '</span>' : '') + '<span class="es-note full" style="font-size:12px;color:var(--gold-t)">' + (d.total ? 'Retour au même tarif, garanti : ' + fmtE(((S.bkQ && S.bkQ.tiers) || {})[d.tier] || 0) + '.' : 'Retour au tarif sur mesure.') + '</span></div>' : '') + '</div>';
+          (d.air ? '<label class="full">Vol retour<input name="ret_flight" value="' + esc(B.ret_flight) + '" placeholder="AF 006 · nous suivons votre vol"></label>' : '') + (E.ret ? '<span class="es-err full">' + esc(E.ret) + '</span>' : '') + '<span class="es-note full" style="font-size:12px;color:var(--gold-t)">' + (d.total ? 'Retour au même tarif, garanti : ' + fmtE(((S.bkQ && S.bkQ.tiers) || {})[d.tier] || 0) + '.' : 'Retour au tarif sur mesure.') + '</span></div>' + (d.greeterOk ? '<button type="button" class="es-tg gold" style="margin-top:12px" data-bk="greeterRet" aria-pressed="' + !!B.greeterRet + '"><span class="tx"><span>Service Greeter pour le retour</span><span class="sub">La même assistance à l’aéroport pour votre trajet retour. 250 € + 50 € par personne supplémentaire.</span>' + (B.greeterRet && !d.big && B.nPax ? '<span class="sub">Pour vous : ' + greeterFee(B) + ' € · trajet retour</span>' : '') + '</span><span class="sw"><i></i></span></button>' : '') : '') + '</div>';
     }
     h += '<div class="es-grp">' + tg('kidsOn', B.kidsOn, 'Je voyage avec des enfants');
     if (B.kidsOn) {

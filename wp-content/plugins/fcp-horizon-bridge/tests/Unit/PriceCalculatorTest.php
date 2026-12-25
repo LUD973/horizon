@@ -36,6 +36,15 @@ final class PriceCalculatorTest extends TestCase
         self::assertNull($this->q(['pax_n' => 9] + $p, 'CDG', '75003 Paris'));
     }
 
+    public function testGreeterOnReturn(): void
+    {
+        $p = ['mode' => 'transfer', 'tier' => 's', 'ret' => 1, 'pax_n' => 3];
+        self::assertSame(1140, $this->q($p + ['greeter' => 1, 'greeter_ret' => 1], 'CDG', '75003 Paris')['amount']);
+        self::assertSame(790, $this->q($p + ['greeter_ret' => 1], 'CDG', '75003 Paris')['amount']);
+        self::assertContains('Service Greeter (3 voyageurs, retour uniquement)', $this->q($p + ['greeter_ret' => 1], 'CDG', '75003 Paris')['lines']);
+        self::assertSame(220, $this->q(['ret' => 0, 'greeter_ret' => 1] + $p, 'CDG', '75003 Paris')['amount']); // sans retour, l'option est ignorée
+    }
+
     public function testReturnMustBeDated(): void
     {
         $p = ['mode' => 'transfer', 'ret' => true];
