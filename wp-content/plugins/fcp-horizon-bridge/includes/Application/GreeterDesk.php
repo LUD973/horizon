@@ -32,6 +32,11 @@ final class GreeterDesk
     {
         add_action('rest_api_init', [$this, 'routes']);
         add_action('init', [$this, 'serve'], 1);
+        foreach (['fcp_dispatch', 'fcp_mission_accepted'] as $hook) {
+            add_action($hook, function (string $ref): void {
+                $this->introduce($ref);
+            }, 30, 1);
+        }
     }
 
     public function routes(): void
@@ -132,6 +137,7 @@ final class GreeterDesk
                 $flex['greeter'][$leg] = Greeters::answer($cur, true, Greeters::txt($in['agent'] ?? '', 80), Greeters::phone($in['agent_phone'] ?? ''));
                 $this->log($flex, Greeters::LEGS[$leg] . ' : confirmée par la Maison pour ' . $cur['name']);
                 $this->write($row, $flex);
+                $this->introduceLeg($ref, $flex, $leg);
             } elseif ($do === 'cancel' && $cur !== null) {
                 if (!empty($cur['paid'])) {
                     throw new \InvalidArgumentException('Cette mission est déjà réglée : annulez d’abord le règlement.');
@@ -231,9 +237,14 @@ final class GreeterDesk
     private function view(array $row, array $m, string $leg): array
     {
         $v = Greeters::publicView($m) + ['driver' => '', 'maison' => DriverController::MAISON_PHONE];
-        $c = self::flex($row)['dispatch'] ?? null;
-        if ($leg === 'go' && $v['state'] === 'accepted' && is_array($c) && !empty($c['accepted_at'])) {
-            $v['driver'] = trim((string) ($c['name'] ?? '') . ' · ' . (string) ($c['phone'] ?? '') . ' · ' . trim((string) ($c['vehicle'] ?? '') . ' ' . (string) ($c['plate'] ?? '')), ' ·');
+        if ($v['state'] === 'accepted') {
+            $flex = self::flex($row);
+            if ($leg === 'back') { // le chauffeur du retour est celui de la course de retour
+                $back = !empty($flex['return_ref']) ? $this->repo()->byReference((string) $flex['return_ref']) : null;
+                $flex = $back !== null ? self::flex($back) : [];
+            }
+            $v['driver'] = Greeters::driverForGreeter($flex);
+            $v['driver_phone'] = $v['driver'] !== '' ? (string) ($flex['dispatch']['phone'] ?? '') : '';
         }
         $v['when'] = ucfirst(wp_date('l j F', (int) strtotime($m['date'] . ' 12:00:00'))) . ' · ' . str_replace(':', ' h ', (string) $m['time']);
         $v['pay'] = self::eur((float) $m['rate']);
@@ -290,6 +301,7 @@ final class GreeterDesk
         $this->log($flex, Greeters::LEGS[$leg] . ' : ' . ($yes ? 'acceptée par ' . $m['name'] . ' · agent ' . $agent . ' (' . $phone . ')' : 'refusée par ' . $m['name']));
         $this->write($row, $flex);
         $ref = (string) $row['public_reference'];
+        $this->introduceLeg($ref, $flex, $leg);
         $this->alert(($yes ? 'Greeter confirmé' : 'Greeter à remplacer') . ' · ' . $ref, $m['name'] . ($yes ? ' a accepté la mission ' : ' a refusé la mission ') . $ref . ' (' . mb_strtolower(Greeters::LEGS[$leg]) . ', ' . $m['date'] . ' ' . $m['time'] . ').' . ($yes ? "\nAgent présent : " . $agent . ' · ' . $phone : "\nConfiez-la à un autre Greeter dans la Console."));
         return $this->out(['ok' => true, 'mission' => $this->view($row, $new, $leg)], 200);
     }
@@ -381,7 +393,61 @@ final class GreeterDesk
     /** @param array<string,mixed> $row @param array<string,mixed> $flex */
     private function write(array $row, array $flex): void
     {
-        (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+        $db = new SupabaseClient($this->config);
+        $db->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+        // Retour réservé comme une course à part : son chauffeur doit connaître le Greeter confié depuis l'aller.
+        $back = !empty($flex['return_ref']) ? $this->repo()->byReference((string) $flex['return_ref']) : null;
+        if ($back !== null && !empty($back['details']['id'])) {
+            $bf = self::flex($back);
+            if (($bf['greeter_link'] ?? null) !== ($flex['greeter']['back'] ?? null)) {
+                $bf['greeter_link'] = $flex['greeter']['back'] ?? null;
+                $db->update('enquiry_details', ['id' => 'eq.' . $back['details']['id']], ['flexible_json' => $bf]);
+            }
+        }
+    }
+
+    /** @param array<string,mixed> $flex */
+    private function introduceLeg(string $ref, array $flex, string $leg): void
+    {
+        $r = $leg === 'go' ? $ref : (string) ($flex['return_ref'] ?? '');
+        if ($r !== '') {
+            $this->introduce($r);
+        }
+    }
+
+    /** Chauffeur et Greeter tous deux confirmés : chacun reçoit les coordonnées de l'autre, une fois par binôme. */
+    public function introduce(string $ref): void
+    {
+        try {
+            $row = $this->repo()->byReference($ref);
+            if ($row === null || in_array((string) $row['status'], ['rejected', 'expired', 'closed'], true) || (string) ($row['details']['service_date'] ?? '') < wp_date('Y-m-d')) {
+                return;
+            }
+            $flex = self::flex($row);
+            $g = Greeters::meets($flex);
+            $driver = Greeters::driverForGreeter($flex);
+            $once = 'fcp_meet_' . md5($ref . '|' . $driver . '|' . implode('|', $g ?? []));
+            if ($g === null || $driver === '' || get_transient($once)) {
+                return;
+            }
+            set_transient($once, 1, 60 * DAY_IN_SECONDS);
+            $when = wp_date('j F', (int) strtotime($row['details']['service_date'] . ' 12:00:00')) . ' à ' . str_replace(':', ' h ', substr((string) $row['details']['service_time'], 0, 5));
+            $who = implode(' · ', array_filter([$g['who'], $g['phone']]));
+            $c = \FCP\Horizon\Domain\Chauffeurs::find((string) ($flex['dispatch']['driver_id'] ?? ''));
+            if ($c !== null) {
+                (new PushNotifier($this->config))->notify('d:' . $c['id'], ['title' => 'Greeter confirmé · ' . $when, 'body' => $who, 'url' => DriverController::appLink($c) . '&m=' . rawurlencode($ref), 'tag' => 'greeter-' . $ref, 'ref' => $ref], DAY_IN_SECONDS);
+                if (is_email($c['email'] ?? '')) {
+                    $this->mail((string) $c['email'], 'Votre Greeter · ' . $when, 'Bonjour ' . strtok((string) $c['name'], ' ') . ",\n\nCourse " . $ref . ', ' . $when . ".\nGreeter : " . $who . "\n\nContactez-le directement pour convenir du point de rencontre. Il a également vos coordonnées.\n\nFrench Class Prestige");
+                }
+            }
+            $m = is_array($flex['greeter']['go'] ?? null) ? $flex['greeter']['go'] : $flex['greeter_link'];
+            $email = (string) (Greeters::find((string) $m['greeter'])['email'] ?? '');
+            if ($email !== '') {
+                $this->mail($email, 'Votre chauffeur · ' . $when, "Bonjour,\n\nMission du " . $when . ($m['flight'] !== '' ? ', vol ' . $m['flight'] : '') . ".\nChauffeur : " . $driver . "\n\nContactez-le directement pour convenir du point de rencontre. Il a également vos coordonnées.\n\nFrench Class Prestige");
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Mise en relation Greeter et chauffeur non envoyée', ['ref' => $ref, 'error' => $e->getMessage()]);
+        }
     }
 
     private static function eur(float $n): string

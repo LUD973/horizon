@@ -289,7 +289,7 @@ final class Greeters
         }
         $air = self::airportOf((string) ($d['origin'] ?? '')) !== '' || self::airportOf((string) ($d['destination'] ?? '')) !== '';
         $todo = count(array_filter($legs, static fn ($x) => $x['need'] && ($x['m']['state'] ?? '') !== 'accepted'));
-        return ['air' => $air, 'legs' => $legs, 'todo' => $todo];
+        return ['air' => $air, 'legs' => $legs, 'todo' => $todo, 'meets' => self::meets($flex)];
     }
 
     public const PAID_BY = ['paypal' => 'PayPal', 'transfer' => 'Virement', 'cash' => 'Espèces', 'other' => 'Autre'];
@@ -363,14 +363,37 @@ final class Greeters
         return $out;
     }
 
-    /** Pour le chauffeur de l'aller, une fois la course acceptée : qui lui remet le client. @param array<string,mixed> $flex */
+    /** Greeter confirmé que le chauffeur de cette course rencontre : à l'aller, ou au retour quand celui-ci est une course à part. @param array<string,mixed> $flex @return array{who:string,phone:string}|null */
+    public static function meets(array $flex): ?array
+    {
+        $m = is_array($flex['greeter']['go'] ?? null) ? $flex['greeter']['go'] : ($flex['greeter_link'] ?? null);
+        if (!is_array($m) || ($m['state'] ?? '') !== 'accepted') {
+            return null;
+        }
+        $org = self::isUnnamed((string) ($m['name'] ?? '')) ? '' : (string) ($m['name'] ?? '');
+        $agent = (string) ($m['agent'] ?? '');
+        $phone = (string) ($m['agent_phone'] ?? '');
+        if ($phone === '') {
+            $phone = (string) (self::find((string) ($m['greeter'] ?? ''))['phone'] ?? '');
+        }
+        return ['who' => $agent !== '' ? $agent . ($org !== '' && $org !== $agent ? ' (' . $org . ')' : '') : $org, 'phone' => $phone];
+    }
+
+    /** Pour le chauffeur, une fois la course acceptée : qui lui remet le client. @param array<string,mixed> $flex */
     public static function contactForDriver(array $flex): string
     {
-        $m = is_array($flex['greeter']['go'] ?? null) ? $flex['greeter']['go'] : [];
-        if (($m['state'] ?? '') !== 'accepted') {
+        $c = self::meets($flex);
+        $t = $c === null ? '' : implode(' · ', array_filter([$c['who'], $c['phone']], static fn (string $x): bool => $x !== ''));
+        return $t !== '' ? 'Greeter : ' . $t . '.' : '';
+    }
+
+    /** Pour le Greeter confirmé : le chauffeur, seulement s'il a accepté la course. @param array<string,mixed> $flex */
+    public static function driverForGreeter(array $flex): string
+    {
+        $c = $flex['dispatch'] ?? null;
+        if (!is_array($c) || empty($c['accepted_at'])) {
             return '';
         }
-        $who = trim(((string) ($m['agent'] ?? '') !== '' ? $m['agent'] . (self::isUnnamed((string) $m['name']) ? '' : ' (' . $m['name'] . ')') : (string) $m['name']));
-        return 'Greeter : ' . $who . ((string) ($m['agent_phone'] ?? '') !== '' ? ' · ' . $m['agent_phone'] : '') . '.';
+        return implode(' · ', array_filter(array_map(static fn ($k): string => trim((string) ($c[$k] ?? '')), ['name', 'phone', 'vehicle', 'plate'])));
     }
 }

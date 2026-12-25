@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.74 — 25 décembre 2026
+
+- Mise en relation du Greeter et du chauffeur : dès que les deux ont accepté, chacun voit le nom et le téléphone de l'autre (plus véhicule et plaque pour le Greeter). Notification et e-mail automatiques quand l'adresse est connue ; deux boutons WhatsApp dans la fiche de la course.
+- Vaut aussi pour le retour réservé comme une course à part. Un Greeter connu par son seul numéro est joignable à ce numéro.
+
 ## 0.66.73 — 25 décembre 2026
 
 - Fiche de la course : « Réserver le retour » et « Réserver une autre course » pour le même client, sans ressaisie (client, passager, compte, trajet inversé, gamme, passagers, bagages, date et vol du retour s'ils sont connus).

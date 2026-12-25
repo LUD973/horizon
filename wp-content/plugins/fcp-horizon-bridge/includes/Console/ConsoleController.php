@@ -221,6 +221,9 @@ final class ConsoleController
             }
             if ($isReturn) {
                 $flex['return_of'] = (string) $from['public_reference'];
+                if (!empty($fromFlex['greeter']['back'])) {
+                    $flex['greeter_link'] = $fromFlex['greeter']['back']; // le chauffeur du retour connaîtra le Greeter déjà confié
+                }
             }
             if ($included) {
                 $flex['finance'] = ['price' => 0, 'by' => $this->actor(), 'at' => gmdate('c')];

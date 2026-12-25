@@ -74,6 +74,18 @@ final class GreetersTest extends TestCase
         self::assertTrue($this->refused(fn () => Greeters::mission(['date' => ''] + $in, $this->one(), '')));
     }
 
+    public function testGreeterAndDriverExchangeContactsOnceBothAccepted(): void
+    {
+        $g = Greeters::fromPhone('06 12 34 56 78');
+        $m = ['state' => 'accepted', 'greeter' => $g['id'], 'name' => $g['name'], 'agent' => '', 'agent_phone' => ''];
+        self::assertSame('Greeter : 06 12 34 56 78.', Greeters::contactForDriver(['greeter' => ['go' => $m]]));
+        self::assertSame('Greeter : 06 12 34 56 78.', Greeters::contactForDriver(['greeter_link' => $m])); // retour, course à part
+        self::assertSame('', Greeters::contactForDriver(['greeter_link' => ['state' => 'sent'] + $m]));
+        $d = ['name' => 'Karim', 'phone' => '0611111111', 'vehicle' => 'Classe S', 'plate' => 'AA'];
+        self::assertSame('', Greeters::driverForGreeter(['dispatch' => $d]));
+        self::assertSame('Karim · 0611111111 · Classe S · AA', Greeters::driverForGreeter(['dispatch' => $d + ['accepted_at' => 'x']]));
+    }
+
     public function testPhoneAloneIsEnough(): void
     {
         $g = Greeters::fromPhone('06 12 34 56 78');

@@ -113,9 +113,20 @@
     });
     return o;
   }
+  // Greeter et chauffeur confirmés : chacun reçoit les coordonnées de l'autre.
+  function meetBlock(x) {
+    var g = x.greeters.meets, d = x.dispatch; if (!g) return '';
+    if (!d || !d.accepted_at) return '<p class="fcpc-note">Leurs coordonnées seront échangées dès qu’un chauffeur aura accepté la course.</p>';
+    var W = longDate(x.date) + ' à ' + x.time, end = '\n\nContactez-vous directement pour convenir du point de rencontre.\n\nFrench Class Prestige',
+      who = [g.who, g.phone].filter(Boolean).join(' · '), car = [d.vehicle, d.plate].filter(Boolean).join(' · '),
+      tg = 'Bonjour,\n\nVoici le chauffeur de votre client ' + (x.client || '') + ' (' + W + (x.flight ? ', vol ' + x.flight : '') + ') :\n' + d.name + (d.phone ? ' · ' + d.phone : '') + (car ? '\n' + car : '') + end,
+      td = 'Bonjour ' + d.name.split(' ')[0] + ',\n\nVoici le Greeter de votre course ' + x.ref + ' (' + W + (x.flight ? ', vol ' + x.flight : '') + ') :\n' + who + end,
+      b = function (p, t, l) { return p ? '<a class="fcpc-btn sm gold" target="_blank" rel="noopener" data-meet href="https://wa.me/' + waDigits(p) + '?text=' + encodeURIComponent(t) + '">' + l + '</a>' : ''; };
+    return '<div class="fcpc-claim"><b>Mise en relation</b><div class="fcpc-note" style="margin:4px 0">Greeter : ' + esc(who) + '<br>Chauffeur : ' + esc([d.name, d.phone, car].filter(Boolean).join(' · ')) + '</div><div class="fcpc-acts">' + b(g.phone, tg, 'Prévenir le Greeter') + b(d.phone, td, 'Prévenir le chauffeur') + '</div></div>';
+  }
   function greeterBlock(x) {
     var D = x.greeters; if (!D || !CAN.dispatch && !CAN.manage) return '';
-    if (!D.air && !D.todo && !D.legs.go.m && !D.legs.back.m) return '';
+    if (!D.air && !D.todo && !D.legs.go.m && !D.legs.back.m && !D.meets) return '';
     var h = '<h3>Greeter</h3><div class="fcpc-find" id="gr-block">', add = '';
     ['go', 'back'].forEach(function (k) {
       var l = D.legs[k], m = l.m, id = 'gm-' + k + '-', ref = ' data-ref="' + esc(x.ref) + '" data-leg="' + k + '"', shown = l.need || (S.grOpen === x.ref + k);
@@ -141,6 +152,7 @@
       }
       h += '</div>';
     });
+    h += meetBlock(x);
     var s = S.grSent; if (s && s.ref === x.ref) h += '<div class="fcpc-claim"><b>' + (s.mailed ? 'E-mail envoyé. ' : '') + 'Envoyez aussi la mission sur WhatsApp</b><div class="fcpc-acts"><a class="fcpc-btn sm gold" href="' + esc(s.wa) + '" target="_blank" rel="noopener">Ouvrir WhatsApp</a><button class="fcpc-btn sm" data-copied="Message copié." data-copy="' + esc(s.text) + '">Copier le message</button></div></div>';
     return h + (add ? '<div class="fcpc-acts">' + add + '</div>' : '') + '</div>';
   }
@@ -1506,6 +1518,7 @@
       'Passager : ' + (x.client || '—') + (x.phone ? ' · ' + x.phone : '') + '\n' +
       (x.pax ? x.pax + ' passager(s)' : '') + (x.bags ? ' · ' + x.bags + ' bagage(s)' : '') + (x.flight ? ' · Vol ' + x.flight : '') + (x.train ? ' · Train ' + x.train : '') +
       (x.greeter === 'go' || x.greeter === 'both' ? '\nService Greeter : un agent spécialisé prend en charge le client à l’aéroport.' : '') +
+      (x.greeters && x.greeters.meets && x.dispatch.accepted_at ? '\nGreeter : ' + [x.greeters.meets.who, x.greeters.meets.phone].filter(Boolean).join(' · ') : '') +
       '\nCourse en compte : rien à encaisser auprès du client, la Maison vous règle.' +
       '\n\nVotre lien de course (statuts : en route, sur place, à bord, terminée) :\n' + x.driverLink + '\n\nFrench Class Prestige — L’art d’accompagner';
     window.open('https://wa.me/' + waDigits(x.dispatch.phone) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
