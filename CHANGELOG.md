@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.75 — 25 décembre 2026
+
+- Première réservation payée sur le site : l'invitation à l'espace client part automatiquement, environ dix minutes après le paiement, en français ou en anglais. Une seule fois ; jamais à un client déjà invité ou déjà connecté, ni aux membres d'un compte entreprise ou partenaire.
+
 ## 0.66.74 — 25 décembre 2026
 
 - Mise en relation du Greeter et du chauffeur : dès que les deux ont accepté, chacun voit le nom et le téléphone de l'autre (plus véhicule et plaque pour le Greeter). Notification et e-mail automatiques quand l'adresse est connue ; deux boutons WhatsApp dans la fiche de la course.

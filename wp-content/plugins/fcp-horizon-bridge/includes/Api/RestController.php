@@ -583,6 +583,9 @@ final class RestController
                             admin_url('admin.php?page=fcp-horizon-enquiry&ref=')
                         );
                     $this->triggerOutbox();
+                    if (!empty($event['livemode'])) {
+                        \FCP\Horizon\Application\BookingWelcome::schedule((string) ($row['public_reference'] ?? ''));
+                    }
                 }
             } elseif ($type === 'charge.refunded' && is_string($obj['payment_intent'] ?? null)) {
                 // Remboursement fait depuis Stripe : la Console, les finances et le reçu le reflètent.

@@ -35,6 +35,22 @@ final class WelcomeEmailTest extends TestCase
         self::assertStringContainsString('Ludovic, fondateur', $c['text']);
     }
 
+    public function testFirstPaidBookingInvitesOnce(): void
+    {
+        $en = WelcomeEmail::compose('scott', 'en', WelcomeEmail::BOOKED, '', '', '', '33600000000', self::URL);
+        self::assertStringStartsWith('Thank you for your booking', $en['paras'][0]);
+        self::assertStringContainsString('6-digit code', $en['text']);
+        self::assertStringNotContainsString('Travelling soon', $en['text']);
+        self::assertStringStartsWith('Merci pour votre réservation', WelcomeEmail::compose('', 'fr', WelcomeEmail::BOOKED, '', '', '', '', self::URL)['paras'][0]);
+        $due = [\FCP\Horizon\Application\BookingWelcome::class, 'due'];
+        self::assertTrue($due('new', 'a@example.com', false, false, false));
+        self::assertFalse($due('new', 'a@example.com', true, false, false));
+        self::assertFalse($due('new', 'a@example.com', false, true, false));
+        self::assertFalse($due('new', 'a@example.com', false, false, true));
+        self::assertFalse($due('rejected', 'a@example.com', false, false, false));
+        self::assertFalse($due('new', '', false, false, false));
+    }
+
     public function testInvitedWithoutReferrerAndEnglish(): void
     {
         self::assertStringStartsWith('C’est un plaisir de vous accueillir', WelcomeEmail::compose('', 'fr', WelcomeEmail::INVITED, '', '', '', '', self::URL)['paras'][0]);

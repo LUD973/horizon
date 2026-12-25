@@ -133,6 +133,7 @@ final class Plugin
         (new \FCP\Horizon\Application\MissionOrder($this->config))->register();
         (new \FCP\Horizon\Application\PartnerOffer($this->config))->register();
         (new \FCP\Horizon\Application\GreeterDesk($this->config))->register();
+        (new \FCP\Horizon\Application\BookingWelcome($this->config))->register();
         // Applications (chauffeur, Mon espace) : jamais la barre d'administration WordPress, même connecté.
         add_filter('show_admin_bar', static function (bool $show): bool {
             $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);

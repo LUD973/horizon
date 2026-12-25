@@ -22,6 +22,8 @@ final class WelcomeEmail
 {
     public const INVITED = 'invited';
     public const SPONTANEOUS = 'spontaneous';
+    /** Première réservation payée sur le site. */
+    public const BOOKED = 'booked';
 
     public function __construct(private Config $config)
     {
@@ -78,6 +80,7 @@ final class WelcomeEmail
         $org = ($account['kind'] ?? '') === 'company' ? trim((string) ($account['name'] ?? '')) : '';
         $first = PersonName::first($first);
         $spont = $origin === self::SPONTANEOUS;
+        $booked = $origin === self::BOOKED;
         $company = trim($company);
         // « Claire Durand, de Maison Vendôme, nous a fait l'honneur… » : virgule de fermeture dans la phrase.
         $refSubj = $referrer !== '' && (str_contains($referrer, ', de ')) ? $referrer . ',' : $referrer;
@@ -89,7 +92,7 @@ final class WelcomeEmail
                     ? ($company !== ''
                         ? 'Thank you for choosing French Class Prestige for the journeys of ' . $company . '. We are delighted to welcome you, and grateful for the trust you are placing in us.'
                         : 'You chose to join us, and we are truly delighted. Thank you for the trust you are placing in the Maison.')
-                    : ($org !== '' ? 'It is a pleasure to welcome you to French Class Prestige, for the journeys of ' . $org . '.' : 'It is a pleasure to welcome you to French Class Prestige.'));
+                    : ($booked ? 'Thank you for your booking, and for the trust you are placing in the Maison. We look forward to welcoming you.' : ($org !== '' ? 'It is a pleasure to welcome you to French Class Prestige, for the journeys of ' . $org . '.' : 'It is a pleasure to welcome you to French Class Prestige.')));
             $paras = [
                 $open,
                 'Your personal space is now open. It will accompany you before, during and after each journey: book in a few moments, follow your chauffeur’s arrival, find your receipts, and share how you like to travel — temperature on board, music, water, quiet or conversation. We pass your preferences on to every chauffeur, so you never have to repeat them.',
@@ -106,6 +109,9 @@ final class WelcomeEmail
             $sign = $signer !== '' ? $signer : 'The French Class Prestige team';
             $subject = $referrer !== '' ? 'Recommended by ' . $referrer . ' — welcome to French Class Prestige' : 'Welcome to French Class Prestige' . ($first !== '' ? ', ' . $first : '');
             $ps = $wa !== '' ? 'P.S. Travelling soon? Write to us on WhatsApp and we will take care of everything.' : 'P.S. Travelling soon? Simply reply to this message and we will take care of everything.';
+            if ($booked) {
+                $ps = $wa !== '' ? 'P.S. A question about your booking? Write to us on WhatsApp and we will take care of everything.' : 'P.S. A question about your booking? Simply reply to this message.';
+            }
             $kicker = 'Welcome';
         } else {
             $hello = $first !== '' ? 'Bonjour ' . $first . ',' : 'Bonjour,';
@@ -115,7 +121,7 @@ final class WelcomeEmail
                     ? ($company !== ''
                         ? 'Merci d’avoir choisi French Class Prestige pour les déplacements de ' . $company . '. Nous sommes heureux de vous accueillir, et sensibles à la confiance que vous nous accordez.'
                         : 'Vous avez choisi de nous rejoindre, et nous en sommes sincèrement heureux. Merci pour la confiance que vous accordez à la Maison.')
-                    : ($org !== '' ? 'C’est un plaisir de vous accueillir parmi les clients de la Maison, pour les déplacements de ' . $org . '.' : 'C’est un plaisir de vous accueillir parmi les clients de la Maison.'));
+                    : ($booked ? 'Merci pour votre réservation et pour la confiance que vous accordez à la Maison. Nous nous réjouissons de vous accueillir.' : ($org !== '' ? 'C’est un plaisir de vous accueillir parmi les clients de la Maison, pour les déplacements de ' . $org . '.' : 'C’est un plaisir de vous accueillir parmi les clients de la Maison.')));
             $paras = [
                 $open,
                 'Votre espace personnel est désormais ouvert. Il vous accompagnera avant, pendant et après chacun de vos déplacements : réserver en quelques instants, suivre l’arrivée de votre chauffeur, retrouver vos reçus, et nous confier vos préférences — la température à bord, la musique, l’eau, le silence ou la conversation. Nous les transmettons à chaque chauffeur, pour que vous n’ayez jamais à les répéter.',
@@ -132,6 +138,9 @@ final class WelcomeEmail
             $sign = $signer !== '' ? $signer : 'La Maison French Class Prestige';
             $subject = $referrer !== '' ? 'De la part de ' . $referrer . ' — bienvenue chez French Class Prestige' : 'Bienvenue chez French Class Prestige' . ($first !== '' ? ', ' . $first : '');
             $ps = $wa !== '' ? 'P.-S. Vous voyagez bientôt ? Écrivez-nous sur WhatsApp : nous nous occupons de tout.' : 'P.-S. Vous voyagez bientôt ? Répondez simplement à ce message : nous nous occupons de tout.';
+            if ($booked) {
+                $ps = $wa !== '' ? 'P.-S. Une question sur votre réservation ? Écrivez-nous sur WhatsApp : nous nous occupons de tout.' : 'P.-S. Une question sur votre réservation ? Répondez simplement à ce message.';
+            }
             $kicker = 'Bienvenue';
         }
         // Membre d'un compte entreprise : la lettre parle de ce qu'il fera, selon sa place dans la société.
