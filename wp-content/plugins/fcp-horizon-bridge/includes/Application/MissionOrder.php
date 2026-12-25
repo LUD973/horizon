@@ -179,6 +179,7 @@ final class MissionOrder
             ['Passagers', (string) (int) ($d['passengers'] ?? 0)],
             ['Bagages', (string) (int) ($d['luggage'] ?? 0)],
             !empty($d['flight_number']) ? ['Vol', (string) $d['flight_number'] . ' (le chauffeur suit l’heure réelle d’arrivée)'] : null,
+            ['Règlement', \FCP\Horizon\Domain\RideStatus::ON_ACCOUNT],
             $greeter !== '' ? ['Greeter', $greeter] : null,
             !empty($d['train_number']) ? ['Train', (string) $d['train_number']] : null,
             \FCP\Horizon\Domain\ClientTier::hint($ct['client_tier'] ?? null) !== '' ? ['Attention', \FCP\Horizon\Domain\ClientTier::hint($ct['client_tier'] ?? null)] : null,

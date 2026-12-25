@@ -162,7 +162,8 @@ final class PartnerOffer
             . ($v['destination'] !== '' ? 'Arrivée : ' . $v['destination'] . "\n" : '')
             . 'Gamme : ' . trim($v['range'] . ($v['passengers'] ? ' · ' . $v['passengers'] . ' passager' . ($v['passengers'] > 1 ? 's' : '') : '') . ($v['luggage'] ? ' · ' . $v['luggage'] . ' bagage' . ($v['luggage'] > 1 ? 's' : '') : ''), ' ·') . "\n"
             . (in_array(\FCP\Horizon\Domain\GreeterInfo::way((string) ($row['details']['notes'] ?? '')), ['go', 'both'], true) ? "Greeter : oui, un agent spécialisé prend en charge le client à l’aéroport\n" : '')
-            . 'Rémunération : ' . $pay . "\n\n"
+            . 'Rémunération : ' . $pay . "\n"
+            . \FCP\Horizon\Domain\RideStatus::ON_ACCOUNT . "\n\n"
             . "Si vous êtes disponible, confirmez votre présence ici :\n" . self::link($ref);
         return $this->out(['ok' => true, 'link' => self::link($ref), 'text' => $text, 'wa' => 'https://wa.me/?text=' . rawurlencode($text)], 200);
     }
@@ -270,7 +271,7 @@ final class PartnerOffer
             . 'function e(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c];});}'
             . 'function view(j){if(!j.ok){m.innerHTML="<span class=k>French Class Prestige</span><h1>Lien indisponible</h1><p>"+e(j.message||"")+"</p>";return;}var c=j.course,t=j.state!=="open";'
             . 'var h="<span class=k>French Class Prestige · Course à pourvoir</span><h1>"+e(c.when)+"</h1><div class=c>"+[["Départ",c.origin],["Arrivée",c.destination],["Gamme",c.range],["Passagers",c.passengers],["Bagages",c.luggage],["Consigne de la Maison",c.note]].filter(function(x){return x[1];}).map(function(x){return"<div class=r><span>"+x[0]+"</span><span>"+e(x[1])+"</span></div>";}).join("")+"</div>";'
-            . 'h+="<div class=pay>"+(c.pay!=null?"Rémunération : "+e(c.payTxt):"Rémunération à convenir avec la Maison")+"</div>";'
+            . 'h+="<div class=pay>"+(c.pay!=null?"Rémunération : "+e(c.payTxt):"Rémunération à convenir avec la Maison")+"</div><p>' . esc_html(\FCP\Horizon\Domain\RideStatus::ON_ACCOUNT) . '</p>";'
             . 'if(t){h+="<div class=msg>Cette course a déjà été prise. Merci, et à très vite pour la prochaine.</div>";m.innerHTML=h;return;}'
             . 'h+="<form id=f><label>Nom et prénom<input name=name required autocomplete=name></label><label>Téléphone (WhatsApp)<input name=phone type=tel required autocomplete=tel></label><label>E-mail (bon de mission)<input name=email type=email required autocomplete=email></label><label>Société (facultatif)<input name=company></label><label>Véhicule<input name=vehicle required placeholder=\"Mercedes Classe E\"></label><label>Immatriculation<input name=plate required placeholder=\"AB-123-CD\"></label>";'
             . 'h+="<label class=ck><input type=checkbox name=ok_rules required> Je suis chauffeur VTC en règle : carte professionnelle, assurance et véhicule à jour.</label><button>Je prends la course</button><div id=o></div></form><p class=note>Dès votre envoi, la course vous est réservée et la Maison vous confirme par WhatsApp. Après la course, vous déposerez vos documents et votre RIB dans votre application.</p>";m.innerHTML=h;'

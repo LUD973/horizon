@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.71 — 25 décembre 2026
+
+- « Course en compte : rien à encaisser auprès du client, la Maison vous règle » : application chauffeur, proposition de course, page et message partagés sur WhatsApp, bon de mission, message « WhatsApp au chauffeur ».
+
 ## 0.66.70 — 25 décembre 2026
 
 - Une course, un seul chauffeur : la prise d'une course (lien WhatsApp, application, choix de la Maison) est vérifiée par la base au moment même de l'écriture. Deux demandes simultanées : une seule réussit, l'autre voit « déjà prise ».

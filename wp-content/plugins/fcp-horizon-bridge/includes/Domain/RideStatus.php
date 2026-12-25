@@ -9,6 +9,9 @@ namespace FCP\Horizon\Domain;
  */
 final class RideStatus
 {
+    /** Toutes les courses de la Maison sont « en compte » : le client ne paie jamais le chauffeur. */
+    public const ON_ACCOUNT = 'Course en compte : rien à encaisser auprès du client, la Maison vous règle.';
+
     public const ORDER = ['en_route', 'on_site', 'on_board', 'done'];
 
     private const LABELS = [

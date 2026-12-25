@@ -1504,6 +1504,7 @@
       'Passager : ' + (x.client || '—') + (x.phone ? ' · ' + x.phone : '') + '\n' +
       (x.pax ? x.pax + ' passager(s)' : '') + (x.bags ? ' · ' + x.bags + ' bagage(s)' : '') + (x.flight ? ' · Vol ' + x.flight : '') + (x.train ? ' · Train ' + x.train : '') +
       (x.greeter === 'go' || x.greeter === 'both' ? '\nService Greeter : un agent spécialisé prend en charge le client à l’aéroport.' : '') +
+      '\nCourse en compte : rien à encaisser auprès du client, la Maison vous règle.' +
       '\n\nVotre lien de course (statuts : en route, sur place, à bord, terminée) :\n' + x.driverLink + '\n\nFrench Class Prestige — L’art d’accompagner';
     window.open('https://wa.me/' + waDigits(x.dispatch.phone) + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
   }
