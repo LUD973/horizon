@@ -1,0 +1,274 @@
+<?php
+declare(strict_types=1);
+
+namespace FCP\Horizon\Domain;
+
+/**
+ * Greeters : sociétés et indépendants qui accueillent les clients à l'aéroport pour la Maison.
+ *
+ * Annuaire : option fcp_greeters. Missions : enquiry_details.flexible_json.greeter.{go|back}.
+ * Règles : aucun IBAN enregistré ; le nom du client n'est visible qu'après acceptation ; jamais le prix payé
+ * par le client ; ce que le Greeter saisit lui-même est à valider par la Maison (surtout le moyen de paiement).
+ */
+final class Greeters
+{
+    public const OPTION = 'fcp_greeters';
+    public const RATE = 150.0;
+    public const KINDS = ['company' => 'Société', 'solo' => 'Indépendant'];
+    public const AIRPORTS = ['cdg' => 'Paris-Charles de Gaulle', 'orly' => 'Paris-Orly'];
+    public const LEGS = ['go' => 'Aller', 'back' => 'Retour'];
+
+    /** @return array<int,array<string,mixed>> */
+    public static function all(): array
+    {
+        $l = get_option(self::OPTION);
+        return is_array($l) ? array_values(array_filter($l, static fn ($g) => is_array($g) && !empty($g['id']))) : [];
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function find(string $id): ?array
+    {
+        foreach (self::all() as $g) {
+            if ($g['id'] === $id) {
+                return $g;
+            }
+        }
+        return null;
+    }
+
+    public static function txt($v, int $n): string
+    {
+        return trim(mb_substr((string) preg_replace('/[ \t]+/u', ' ', strip_tags(is_scalar($v) ? (string) $v : '')), 0, $n));
+    }
+
+    public static function phone($v): string
+    {
+        return trim(mb_substr((string) preg_replace('/[^0-9+ ]/', '', is_scalar($v) ? (string) $v : ''), 0, 24));
+    }
+
+    public static function rate($v, float $default = self::RATE): float
+    {
+        $s = str_replace([' ', "\u{00A0}", "\u{202F}", '€', ','], ['', '', '', '', '.'], is_scalar($v) ? (string) $v : '');
+        return is_numeric($s) && (float) $s >= 0 && (float) $s <= 5000 ? round((float) $s, 2) : $default;
+    }
+
+    public static function looksLikeIban(string $v): bool
+    {
+        return preg_match('/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{2,4}){3,8}\b/i', $v) === 1;
+    }
+
+    /**
+     * Coordonnées communes à la fiche (Maison) et au formulaire (Greeter).
+     *
+     * @param array<string,mixed> $in
+     * @return array<string,mixed>
+     */
+    public static function profile(array $in): array
+    {
+        $pay = self::txt($in['pay'] ?? '', 160);
+        if (self::looksLikeIban($pay)) {
+            throw new \InvalidArgumentException('N’indiquez pas d’IBAN ici : seulement une adresse PayPal ou un lien de paiement. Le RIB se transmet directement à la Maison.');
+        }
+        $email = self::txt($in['email'] ?? '', 120);
+        return [
+            'name'     => self::txt($in['name'] ?? '', 120),
+            'kind'     => isset(self::KINDS[$in['kind'] ?? '']) ? (string) $in['kind'] : 'company',
+            'contact'  => self::txt($in['contact'] ?? '', 80),
+            'phone'    => self::phone($in['phone'] ?? ''),
+            'email'    => $email !== '' && is_email($email) ? $email : '',
+            'airports' => array_values(array_intersect(array_keys(self::AIRPORTS), is_array($in['airports'] ?? null) ? $in['airports'] : [])),
+            'langs'    => self::txt($in['langs'] ?? '', 80),
+            'pay'      => $pay,
+        ];
+    }
+
+    /** Fiche enregistrée par la Maison. @param array<string,mixed> $in @return array<string,mixed> */
+    public static function save(array $in): array
+    {
+        $list = self::all();
+        $id = preg_match('/^g[a-f0-9]{10}$/', (string) ($in['id'] ?? '')) ? (string) $in['id'] : '';
+        $old = $id !== '' ? self::find($id) : null;
+        if ($id !== '' && $old === null) {
+            throw new \InvalidArgumentException('Ce Greeter n’existe plus.');
+        }
+        $p = self::profile($in);
+        if (mb_strlen($p['name']) < 2 || (strlen((string) preg_replace('/\D/', '', $p['phone'])) < 8 && $p['email'] === '')) {
+            throw new \InvalidArgumentException('Indiquez le nom et au moins un téléphone ou un e-mail valide.');
+        }
+        $g = $p + [
+            'id'      => $id !== '' ? $id : 'g' . substr(bin2hex(random_bytes(8)), 0, 10),
+            'rate'    => self::rate($in['rate'] ?? ''),
+            'rib'     => !empty($in['rib']),
+            'notes'   => self::txt($in['notes'] ?? '', 500),
+            'active'  => !array_key_exists('active', $in) || !empty($in['active']),
+            'pending' => $old['pending'] ?? null,
+        ];
+        self::put($g, $list);
+        return $g;
+    }
+
+    public static function delete(string $id): void
+    {
+        update_option(self::OPTION, array_values(array_filter(self::all(), static fn ($g) => $g['id'] !== $id)), false);
+    }
+
+    /** Informations saisies par le Greeter : en attente de validation. @param array<string,mixed> $in */
+    public static function propose(string $id, array $in): void
+    {
+        $g = self::find($id);
+        if ($g === null) {
+            throw new \InvalidArgumentException('Lien invalide.');
+        }
+        $p = self::profile($in);
+        if (mb_strlen($p['name']) < 2 || strlen((string) preg_replace('/\D/', '', $p['phone'])) < 8 || $p['email'] === '') {
+            throw new \InvalidArgumentException('Indiquez votre nom, votre téléphone et votre e-mail.');
+        }
+        $g['pending'] = $p + ['at' => time()];
+        self::put($g, self::all());
+    }
+
+    public static function review(string $id, bool $accept): void
+    {
+        $g = self::find($id);
+        if ($g === null || !is_array($g['pending'] ?? null)) {
+            throw new \InvalidArgumentException('Rien à valider.');
+        }
+        if ($accept) {
+            $p = $g['pending'];
+            unset($p['at']);
+            $g = array_merge($g, $p);
+        }
+        $g['pending'] = null;
+        self::put($g, self::all());
+    }
+
+    /** @param array<string,mixed> $g @param array<int,array<string,mixed>> $list */
+    private static function put(array $g, array $list): void
+    {
+        $done = false;
+        foreach ($list as $i => $x) {
+            if ($x['id'] === $g['id']) {
+                $list[$i] = $g;
+                $done = true;
+            }
+        }
+        if (!$done) {
+            $list[] = $g;
+        }
+        update_option(self::OPTION, array_values($list), false);
+    }
+
+    /* ---------- Missions ---------- */
+
+    public static function airportOf(string $place): string
+    {
+        $k = Pricing\PriceCalculator::kindOf($place);
+        return isset(self::AIRPORTS[$k ?? '']) ? (string) $k : '';
+    }
+
+    /** Valeurs proposées à la Maison avant l'envoi. @param array<string,mixed> $d détails de la course @return array<string,mixed> */
+    public static function defaults(array $d, string $lead, string $leg): array
+    {
+        $notes = (string) ($d['notes'] ?? '');
+        $from = self::airportOf((string) ($d['origin'] ?? ''));
+        $to = self::airportOf((string) ($d['destination'] ?? ''));
+        $arrival = $from !== '';
+        $out = [
+            'airport' => $from !== '' ? $from : $to, 'meet' => $arrival ? 'arr' : 'dep',
+            'date' => (string) ($d['service_date'] ?? ''), 'time' => substr((string) ($d['service_time'] ?? ''), 0, 5), 'flight' => (string) ($d['flight_number'] ?? ''),
+            'pax' => max(1, (int) ($d['passengers'] ?? 1)), 'bags' => max(0, (int) ($d['luggage'] ?? 0)), 'lead' => $lead, 'names' => '', 'info' => '', 'rate' => self::RATE,
+        ];
+        if ($leg === 'back') {
+            $out['meet'] = $arrival ? 'dep' : 'arr';
+            $out['date'] = $out['time'] = $out['flight'] = '';
+            if (preg_match('/Retour : Oui[^•\n]*?(\d{2})\/(\d{2})\/(\d{4})(?: · (\d{2}:\d{2}))?/u', $notes, $m)) {
+                $out['date'] = $m[3] . '-' . $m[2] . '-' . $m[1];
+                $out['time'] = $m[4] ?? '';
+            } elseif (preg_match('/Retour : (?:Oui · )?(\d{4}-\d{2}-\d{2})(?: · (\d{2}:\d{2}))?/u', $notes, $m)) {
+                $out['date'] = $m[1];
+                $out['time'] = $m[2] ?? '';
+            }
+            if (preg_match('/Vol retour : ([A-Z0-9]{2} ?\d{1,4})/u', $notes, $m)) {
+                $out['flight'] = str_replace(' ', '', $m[1]);
+            }
+        }
+        return $out;
+    }
+
+    /** @param array<string,mixed> $in @param array<string,mixed> $g @return array<string,mixed> */
+    public static function mission(array $in, array $g, string $who): array
+    {
+        $date = (string) ($in['date'] ?? '');
+        $time = (string) ($in['time'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !preg_match('/^\d{2}:\d{2}$/', $time) || !isset(self::AIRPORTS[$in['airport'] ?? ''])) {
+            throw new \InvalidArgumentException('Indiquez l’aéroport, la date et l’heure de l’accueil.');
+        }
+        return [
+            'id' => bin2hex(random_bytes(6)), 'greeter' => $g['id'], 'name' => $g['name'], 'rate' => self::rate($in['rate'] ?? '', (float) $g['rate']),
+            'state' => 'sent', 'sent_at' => time(), 'by' => $who, 'answered_at' => null, 'agent' => '', 'agent_phone' => '',
+            'airport' => (string) $in['airport'], 'meet' => ($in['meet'] ?? '') === 'dep' ? 'dep' : 'arr', 'date' => $date, 'time' => $time,
+            'flight' => strtoupper(self::txt($in['flight'] ?? '', 12)), 'pax' => max(1, min(60, (int) ($in['pax'] ?? 1))), 'bags' => max(0, min(99, (int) ($in['bags'] ?? 0))),
+            'lead' => self::txt($in['lead'] ?? '', 100), 'names' => self::txt($in['names'] ?? '', 600), 'info' => self::txt($in['info'] ?? '', 800),
+        ];
+    }
+
+    /** Réponse du Greeter (ou de la Maison, quand il a confirmé par téléphone). @param array<string,mixed> $m @return array<string,mixed> */
+    public static function answer(array $m, bool $yes, string $agent, string $phone): array
+    {
+        if (($m['state'] ?? '') === 'accepted' && $yes) {
+            $m['agent'] = $agent !== '' ? $agent : $m['agent'];
+            $m['agent_phone'] = $phone !== '' ? $phone : $m['agent_phone'];
+            return $m;
+        }
+        if (($m['state'] ?? '') !== 'sent') {
+            throw new \InvalidArgumentException('Cette mission n’est plus disponible.');
+        }
+        return ['state' => $yes ? 'accepted' : 'declined', 'answered_at' => time(), 'agent' => $yes ? $agent : '', 'agent_phone' => $yes ? $phone : ''] + $m;
+    }
+
+    /** Vue du Greeter : nom du client et consignes seulement après acceptation, jamais le prix du client. @param array<string,mixed> $m @return array<string,mixed> */
+    public static function publicView(array $m): array
+    {
+        $ok = ($m['state'] ?? '') === 'accepted';
+        $v = array_intersect_key($m, array_flip(['state', 'rate', 'date', 'time', 'flight', 'meet', 'pax', 'bags', 'agent', 'agent_phone']));
+        $v['airport'] = self::AIRPORTS[$m['airport'] ?? ''] ?? '';
+        $v['lead'] = $ok ? (string) ($m['lead'] ?? '') : '';
+        $v['names'] = $ok ? (string) ($m['names'] ?? '') : '';
+        $v['info'] = $ok ? (string) ($m['info'] ?? '') : '';
+        return $v;
+    }
+
+    /** Sens où un Greeter est prévu : demandé par le client ou déjà confié. @param array<string,mixed> $flex @return array<int,string> */
+    public static function needed(array $flex, string $notes): array
+    {
+        $way = GreeterInfo::way($notes);
+        $m = is_array($flex['greeter'] ?? null) ? $flex['greeter'] : [];
+        return array_values(array_filter(['go', 'back'], static fn (string $l): bool => $way === 'both' || $way === $l || !empty($m[$l])));
+    }
+
+    /** Pour la Console. @param array<string,mixed> $flex @param array<string,mixed> $d @return array<string,mixed> */
+    public static function desk(array $flex, array $d, string $lead): array
+    {
+        $notes = (string) ($d['notes'] ?? '');
+        $need = self::needed($flex, $notes);
+        $legs = [];
+        foreach (['go', 'back'] as $l) {
+            $m = is_array($flex['greeter'][$l] ?? null) ? $flex['greeter'][$l] : null;
+            $legs[$l] = ['need' => in_array($l, $need, true), 'm' => $m, 'def' => self::defaults($d, $lead, $l)];
+        }
+        $air = self::airportOf((string) ($d['origin'] ?? '')) !== '' || self::airportOf((string) ($d['destination'] ?? '')) !== '';
+        $todo = count(array_filter($legs, static fn ($x) => $x['need'] && ($x['m']['state'] ?? '') !== 'accepted'));
+        return ['air' => $air, 'legs' => $legs, 'todo' => $todo];
+    }
+
+    /** Pour le chauffeur de l'aller, une fois la course acceptée : qui lui remet le client. @param array<string,mixed> $flex */
+    public static function contactForDriver(array $flex): string
+    {
+        $m = is_array($flex['greeter']['go'] ?? null) ? $flex['greeter']['go'] : [];
+        if (($m['state'] ?? '') !== 'accepted') {
+            return '';
+        }
+        $who = trim(((string) ($m['agent'] ?? '') !== '' ? $m['agent'] . ' (' . $m['name'] . ')' : (string) $m['name']));
+        return 'Greeter : ' . $who . ((string) ($m['agent_phone'] ?? '') !== '' ? ' · ' . $m['agent_phone'] : '') . '.';
+    }
+}

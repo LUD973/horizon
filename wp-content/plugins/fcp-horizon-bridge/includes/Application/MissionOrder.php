@@ -159,6 +159,7 @@ final class MissionOrder
         $notes = (string) ($d['notes'] ?? '');
         $notes = trim((string) preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes));
         $greeter = \FCP\Horizon\Domain\GreeterInfo::forDriver($notes, (string) ($d['origin'] ?? ''), (string) ($d['destination'] ?? ''));
+        $greeter = trim($greeter . ' ' . \FCP\Horizon\Domain\Greeters::contactForDriver($flex));
         $notes = \FCP\Horizon\Domain\GreeterInfo::strip($notes);
         $app = DriverController::appLink($c);
 

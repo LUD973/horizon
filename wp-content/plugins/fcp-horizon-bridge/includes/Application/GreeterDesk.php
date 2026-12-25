@@ -1,0 +1,364 @@
+<?php
+declare(strict_types=1);
+
+namespace FCP\Horizon\Application;
+
+use FCP\Horizon\Api\DriverController;
+use FCP\Horizon\Console\ConsoleRepository;
+use FCP\Horizon\Console\Roles;
+use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
+use FCP\Horizon\Data\SupabaseClient;
+use FCP\Horizon\Domain\Greeters;
+use FCP\Horizon\Domain\PublicReference;
+use FCP\Horizon\Support\Config;
+use FCP\Horizon\Support\Logger;
+use FCP\Horizon\Support\RateLimiter;
+use WP_REST_Request;
+use WP_REST_Response;
+
+/**
+ * Greeters : annuaire et missions (Console), page personnelle du Greeter (/mission-greeter/), par lien signé.
+ */
+final class GreeterDesk
+{
+    private const NS = 'fcp/v1';
+    private const PATH = '/mission-greeter';
+
+    public function __construct(private Config $config)
+    {
+    }
+
+    public function register(): void
+    {
+        add_action('rest_api_init', [$this, 'routes']);
+        add_action('init', [$this, 'serve'], 1);
+    }
+
+    public function routes(): void
+    {
+        $open = '__return_true';
+        $team = static fn (): bool => current_user_can(Roles::DISPATCH) || current_user_can(Roles::MANAGE);
+        $boss = static fn (): bool => current_user_can(Roles::MANAGE);
+        register_rest_route(self::NS, '/greeter', ['methods' => 'GET', 'callback' => [$this, 'show'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/greeter/answer', ['methods' => 'POST', 'callback' => [$this, 'answer'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/greeter/profile', ['methods' => 'POST', 'callback' => [$this, 'profile'], 'permission_callback' => $open]);
+        register_rest_route(self::NS, '/console/greeters', [
+            ['methods' => 'GET', 'callback' => [$this, 'index'], 'permission_callback' => $team],
+            ['methods' => 'POST', 'callback' => [$this, 'store'], 'permission_callback' => $boss],
+        ]);
+        register_rest_route(self::NS, '/console/greeter', ['methods' => 'POST', 'callback' => [$this, 'act'], 'permission_callback' => $team]);
+    }
+
+    /* ---------- Liens ---------- */
+
+    private static function sig(string $data): string
+    {
+        return substr(hash_hmac('sha256', 'greeter|' . $data, DriverController::secret()), 0, 24);
+    }
+
+    public static function missionLink(string $ref, string $leg, string $id): string
+    {
+        return home_url(self::PATH . '/?r=' . rawurlencode($ref) . '&l=' . $leg . '&m=' . $id . '&s=' . self::sig($ref . '|' . $leg . '|' . $id));
+    }
+
+    public static function profileLink(string $gid): string
+    {
+        return home_url(self::PATH . '/?g=' . rawurlencode($gid) . '&s=' . self::sig('profile|' . $gid));
+    }
+
+    /* ---------- Console ---------- */
+
+    public function index(): WP_REST_Response
+    {
+        return $this->out(['ok' => true, 'greeters' => array_map(static fn (array $g): array => $g + ['link' => self::profileLink($g['id'])], Greeters::all()), 'rate' => Greeters::RATE], 200);
+    }
+
+    public function store(WP_REST_Request $req): WP_REST_Response
+    {
+        $in = (array) $req->get_json_params();
+        try {
+            $id = (string) ($in['id'] ?? '');
+            match ((string) ($in['do'] ?? 'save')) {
+                'delete' => Greeters::delete($id),
+                'accept' => Greeters::review($id, true),
+                'refuse' => Greeters::review($id, false),
+                default  => Greeters::save($in),
+            };
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+        return $this->index();
+    }
+
+    /** Confier, annuler ou marquer confirmée une mission. */
+    public function act(WP_REST_Request $req): WP_REST_Response
+    {
+        $in = (array) $req->get_json_params();
+        $ref = (string) ($in['ref'] ?? '');
+        $leg = (string) ($in['leg'] ?? '');
+        $do = (string) ($in['do'] ?? '');
+        $row = PublicReference::isValid($ref) && isset(Greeters::LEGS[$leg]) ? $this->repo()->byReference($ref) : null;
+        if ($row === null || empty($row['details']['id'])) {
+            return $this->out(['ok' => false, 'message' => 'Course introuvable.'], 404);
+        }
+        $flex = self::flex($row);
+        $cur = is_array($flex['greeter'][$leg] ?? null) ? $flex['greeter'][$leg] : null;
+        $extra = [];
+        try {
+            if ($do === 'send') {
+                $g = Greeters::find((string) ($in['greeter'] ?? ''));
+                if ($g === null) {
+                    throw new \InvalidArgumentException('Choisissez un Greeter.');
+                }
+                if ($cur !== null && $cur['state'] === 'accepted') {
+                    throw new \InvalidArgumentException('Un Greeter a déjà accepté. Annulez d’abord sa mission.');
+                }
+                $u = wp_get_current_user();
+                $m = Greeters::mission($in, $g, (string) ($u->display_name ?? ''));
+                $flex['greeter'][$leg] = $m;
+                $this->log($flex, Greeters::LEGS[$leg] . ' : proposée à ' . $g['name'] . ' (' . $m['rate'] . ' €)');
+                $this->write($row, $flex);
+                $extra = $this->message($g, $m, $ref, $leg);
+            } elseif ($do === 'again' && $cur !== null && in_array($cur['state'], ['sent', 'accepted'], true)) {
+                $extra = $this->message(Greeters::find($cur['greeter']) ?? ['name' => $cur['name'], 'phone' => '', 'email' => '', 'contact' => ''], $cur, $ref, $leg, false);
+            } elseif ($do === 'confirm' && $cur !== null) {
+                $flex['greeter'][$leg] = Greeters::answer($cur, true, Greeters::txt($in['agent'] ?? '', 80), Greeters::phone($in['agent_phone'] ?? ''));
+                $this->log($flex, Greeters::LEGS[$leg] . ' : confirmée par la Maison pour ' . $cur['name']);
+                $this->write($row, $flex);
+            } elseif ($do === 'cancel' && $cur !== null) {
+                $this->log($flex, Greeters::LEGS[$leg] . ' : mission retirée à ' . $cur['name']);
+                unset($flex['greeter'][$leg]);
+                $this->write($row, $flex);
+            } else {
+                throw new \InvalidArgumentException('Action impossible.');
+            }
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+        return $this->out(['ok' => true, 'desk' => Greeters::desk($flex, $row['details'], self::lead($row))] + $extra, 200);
+    }
+
+    /** @param array<string,mixed> $g @param array<string,mixed> $m @return array<string,mixed> */
+    private function message(array $g, array $m, string $ref, string $leg, bool $mail = true): array
+    {
+        $link = self::missionLink($ref, $leg, $m['id']);
+        $when = ucfirst(wp_date('l j F', (int) strtotime($m['date'] . ' 12:00:00'))) . ' à ' . str_replace(':', ' h ', $m['time']);
+        $first = trim((string) ($g['contact'] ?? '')) !== '' ? (string) strtok((string) $g['contact'], ' ') : (string) $g['name'];
+        $text = 'Bonjour ' . $first . ",\n\nFrench Class Prestige vous propose une mission Greeter :\n"
+            . $when . "\n" . Greeters::AIRPORTS[$m['airport']] . ' · ' . ($m['meet'] === 'dep' ? 'départ' : 'arrivée') . ($m['flight'] !== '' ? ' · vol ' . $m['flight'] : '') . "\n"
+            . $m['pax'] . ' passager' . ($m['pax'] > 1 ? 's' : '') . ' · ' . $m['bags'] . ' bagage' . ($m['bags'] > 1 ? 's' : '') . "\n"
+            . 'Rémunération : ' . self::eur((float) $m['rate']) . "\n\nAcceptez ou refusez ici (le nom du client s’affiche après votre accord) :\n" . $link;
+        $mailed = false;
+        if ($mail && ($g['email'] ?? '') !== '') {
+            $mailed = $this->mail((string) $g['email'], 'Mission Greeter · ' . $when, $text);
+        }
+        $d = preg_replace('/\D/', '', (string) ($g['phone'] ?? '')) ?? '';
+        $d = str_starts_with($d, '00') ? substr($d, 2) : (strlen($d) === 10 && $d[0] === '0' ? '33' . substr($d, 1) : $d);
+        return ['link' => $link, 'text' => $text, 'mailed' => $mailed, 'wa' => 'https://wa.me/' . $d . '?text=' . rawurlencode($text)];
+    }
+
+    /* ---------- Page du Greeter ---------- */
+
+    /** @return array{0:array<string,mixed>,1:array<string,mixed>,2:string}|null [course, mission, sens] */
+    private function missionFor(WP_REST_Request $req): ?array
+    {
+        [$ref, $leg, $id] = [(string) $req->get_param('r'), (string) $req->get_param('l'), (string) $req->get_param('m')];
+        if (!PublicReference::isValid($ref) || !isset(Greeters::LEGS[$leg]) || !hash_equals(self::sig($ref . '|' . $leg . '|' . $id), (string) $req->get_param('s'))) {
+            return null;
+        }
+        $row = $this->repo()->byReference($ref);
+        $m = $row !== null ? (self::flex($row)['greeter'][$leg] ?? null) : null;
+        // Mission retirée, confiée à un autre, course annulée ou passée depuis plus de deux jours : le lien ne montre plus rien.
+        if (!is_array($m) || !hash_equals((string) $m['id'], $id) || in_array((string) ($row['status'] ?? ''), ['rejected', 'expired'], true) || $m['date'] < wp_date('Y-m-d', time() - 2 * DAY_IN_SECONDS)) {
+            return null;
+        }
+        return [$row, $m, $leg];
+    }
+
+    /** @param array<string,mixed> $row @param array<string,mixed> $m @return array<string,mixed> */
+    private function view(array $row, array $m, string $leg): array
+    {
+        $v = Greeters::publicView($m) + ['driver' => '', 'maison' => DriverController::MAISON_PHONE];
+        $c = self::flex($row)['dispatch'] ?? null;
+        if ($leg === 'go' && $v['state'] === 'accepted' && is_array($c) && !empty($c['accepted_at'])) {
+            $v['driver'] = trim((string) ($c['name'] ?? '') . ' · ' . (string) ($c['phone'] ?? '') . ' · ' . trim((string) ($c['vehicle'] ?? '') . ' ' . (string) ($c['plate'] ?? '')), ' ·');
+        }
+        $v['when'] = ucfirst(wp_date('l j F', (int) strtotime($m['date'] . ' 12:00:00'))) . ' · ' . str_replace(':', ' h ', (string) $m['time']);
+        $v['pay'] = self::eur((float) $m['rate']);
+        return $v;
+    }
+
+    public function show(WP_REST_Request $req): WP_REST_Response
+    {
+        if (!(new RateLimiter(60))->allow('greeter_' . md5((string) ($_SERVER['REMOTE_ADDR'] ?? '')))) {
+            return $this->out(['ok' => false, 'message' => 'Trop de requêtes. Réessayez dans une minute.'], 429);
+        }
+        if ((string) $req->get_param('g') !== '') {
+            $g = $this->greeterFor($req);
+            if ($g === null) {
+                return $this->out(['ok' => false, 'message' => 'Ce lien n’est plus valable. Contactez la Maison.'], 404);
+            }
+            $p = is_array($g['pending'] ?? null) ? $g['pending'] : $g;
+            // Le moyen de paiement enregistré n'est jamais renvoyé : seulement s'il est renseigné.
+            return $this->out(['ok' => true, 'profile' => array_intersect_key($p, array_flip(['name', 'kind', 'contact', 'phone', 'email', 'airports', 'langs'])) + ['hasPay' => ($p['pay'] ?? '') !== ''], 'pending' => is_array($g['pending'] ?? null)], 200);
+        }
+        $x = $this->missionFor($req);
+        if ($x === null) {
+            return $this->out(['ok' => false, 'message' => 'Cette mission n’est plus disponible. Merci, et à très vite pour la prochaine.'], 404);
+        }
+        return $this->out(['ok' => true, 'mission' => $this->view(...$x)], 200);
+    }
+
+    public function answer(WP_REST_Request $req): WP_REST_Response
+    {
+        if (!(new RateLimiter(10))->allow('greeter_a_' . md5((string) ($_SERVER['REMOTE_ADDR'] ?? '')))) {
+            return $this->out(['ok' => false, 'message' => 'Trop de tentatives. Réessayez dans une minute.'], 429);
+        }
+        $x = $this->missionFor($req);
+        if ($x === null) {
+            return $this->out(['ok' => false, 'message' => 'Cette mission n’est plus disponible.'], 404);
+        }
+        [$row, $m, $leg] = $x;
+        $yes = (bool) $req->get_param('yes');
+        $agent = Greeters::txt($req->get_param('agent'), 80);
+        $phone = Greeters::phone($req->get_param('agent_phone'));
+        if ($yes && (mb_strlen($agent) < 2 || strlen((string) preg_replace('/\D/', '', $phone)) < 8)) {
+            return $this->out(['ok' => false, 'message' => 'Indiquez le nom et le téléphone de l’agent présent.'], 422);
+        }
+        try {
+            $new = Greeters::answer($m, $yes, $agent, $phone);
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => $e->getMessage()], 409);
+        }
+        $flex = self::flex($row);
+        $flex['greeter'][$leg] = $new;
+        $this->log($flex, Greeters::LEGS[$leg] . ' : ' . ($yes ? 'acceptée par ' . $m['name'] . ' · agent ' . $agent . ' (' . $phone . ')' : 'refusée par ' . $m['name']));
+        $this->write($row, $flex);
+        $ref = (string) $row['public_reference'];
+        $this->alert(($yes ? 'Greeter confirmé' : 'Greeter à remplacer') . ' · ' . $ref, $m['name'] . ($yes ? ' a accepté la mission ' : ' a refusé la mission ') . $ref . ' (' . mb_strtolower(Greeters::LEGS[$leg]) . ', ' . $m['date'] . ' ' . $m['time'] . ').' . ($yes ? "\nAgent présent : " . $agent . ' · ' . $phone : "\nConfiez-la à un autre Greeter dans la Console."));
+        return $this->out(['ok' => true, 'mission' => $this->view($row, $new, $leg)], 200);
+    }
+
+    /** @return array<string,mixed>|null */
+    private function greeterFor(WP_REST_Request $req): ?array
+    {
+        $gid = (string) $req->get_param('g');
+        return hash_equals(self::sig('profile|' . $gid), (string) $req->get_param('s')) ? Greeters::find($gid) : null;
+    }
+
+    public function profile(WP_REST_Request $req): WP_REST_Response
+    {
+        if (!(new RateLimiter(6))->allow('greeter_p_' . md5((string) ($_SERVER['REMOTE_ADDR'] ?? '')))) {
+            return $this->out(['ok' => false, 'message' => 'Trop de tentatives. Réessayez dans une minute.'], 429);
+        }
+        $g = $this->greeterFor($req);
+        if ($g === null) {
+            return $this->out(['ok' => false, 'message' => 'Ce lien n’est plus valable. Contactez la Maison.'], 404);
+        }
+        $in = (array) $req->get_json_params();
+        if (trim((string) ($in['pay'] ?? '')) === '') {
+            $in['pay'] = (string) (($g['pending']['pay'] ?? '') ?: ($g['pay'] ?? '')); // laissé vide : inchangé
+        }
+        try {
+            Greeters::propose($g['id'], $in);
+        } catch (\InvalidArgumentException $e) {
+            return $this->out(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+        $this->alert('Greeter à valider · ' . $g['name'], $g['name'] . " a transmis ses informations.\nVérifiez-les dans la Console, onglet Partenaires › Greeters. Si le moyen de paiement a changé, confirmez-le par téléphone avant de payer.");
+        return $this->out(['ok' => true, 'message' => 'Merci. La Maison vérifie vos informations et vous adressera vos prochaines missions.'], 200);
+    }
+
+    public function serve(): void
+    {
+        $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $home = rtrim((string) wp_parse_url(home_url('/'), PHP_URL_PATH), '/');
+        if (rtrim($path, '/') !== $home . self::PATH) {
+            return;
+        }
+        if (!defined('DONOTCACHEPAGE')) {
+            define('DONOTCACHEPAGE', true);
+        }
+        nocache_headers();
+        status_header(200);
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Referrer-Policy: no-referrer');
+        header('Content-Type: text/html; charset=utf-8');
+        echo self::page(esc_url_raw(rest_url(self::NS . '/')));
+        exit;
+    }
+
+    public static function page(string $api): string
+    {
+        return str_replace('__API__', (string) json_encode($api), (string) file_get_contents(dirname(__DIR__, 2) . '/assets/greeter.html'));
+    }
+
+    /* ---------- Outils ---------- */
+
+    /** @param array<string,mixed> $row @return array<string,mixed> */
+    private static function flex(array $row): array
+    {
+        return is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+    }
+
+    /** Personne accueillie : le passager s'il est distinct, sinon la personne qui a réservé. @param array<string,mixed> $row */
+    public static function lead(array $row): string
+    {
+        $p = self::flex($row)['passenger'] ?? null;
+        $c = is_array($row['contact'] ?? null) ? $row['contact'] : [];
+        return is_array($p) && !empty($p['name']) ? (string) $p['name'] : trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? ''));
+    }
+
+    /** @param array<string,mixed> $flex */
+    private function log(array &$flex, string $txt): void
+    {
+        $l = is_array($flex['greeter']['log'] ?? null) ? $flex['greeter']['log'] : [];
+        $l[] = ['at' => time(), 'txt' => $txt];
+        $flex['greeter']['log'] = array_slice($l, -20);
+    }
+
+    /** @param array<string,mixed> $row @param array<string,mixed> $flex */
+    private function write(array $row, array $flex): void
+    {
+        (new SupabaseClient($this->config))->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+    }
+
+    private static function eur(float $n): string
+    {
+        return number_format($n, $n == floor($n) ? 0 : 2, ',', ' ') . ' €';
+    }
+
+    private function alert(string $subject, string $text): void
+    {
+        $to = $this->config->get('FCP_MAIL_INTERNAL') !== '' ? $this->config->get('FCP_MAIL_INTERNAL') : (string) get_option('admin_email');
+        $this->mail($to, $subject, $text . "\n" . home_url('/console/'));
+    }
+
+    private function mail(string $to, string $subject, string $text): bool
+    {
+        try {
+            $brevo = new BrevoClient($this->config);
+            if (!$brevo->isConfigured() || $to === '' || $this->config->get('FCP_MAIL_FROM') === '') {
+                return false;
+            }
+            $html = '<p style="font:15px/1.6 Helvetica,Arial,sans-serif;color:#0B1F3A">' . nl2br(make_clickable(esc_html($text))) . '</p>';
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), 'French Class Prestige', $to, $subject, $html, $text);
+            return true;
+        } catch (\Throwable $e) {
+            Logger::error('E-mail Greeter non envoyé', ['error' => $e->getMessage()]);
+            return false;
+        }
+    }
+
+    private function repo(): ConsoleRepository
+    {
+        return new ConsoleRepository(new SupabaseClient($this->config));
+    }
+
+    /** @param array<string,mixed> $data */
+    private function out(array $data, int $status): WP_REST_Response
+    {
+        $r = new WP_REST_Response($data, $status);
+        $r->header('Cache-Control', 'no-store');
+        return $r;
+    }
+}

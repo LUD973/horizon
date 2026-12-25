@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.69 — 25 décembre 2026
+
+- Greeters (sociétés et indépendants) : annuaire dans Partenaires › Greeters, tarif par défaut 150 € modifiable par Greeter et par mission. Lien personnel où chacun complète ses informations et son PayPal ; toute saisie est validée par la Maison. Aucun IBAN enregistré.
+- Mission Greeter confiée depuis la fiche de la course (aller ou retour), par e-mail et WhatsApp : acceptation ou refus, nom et téléphone de l'agent présent. Nom du client visible après acceptation seulement, jamais le prix payé.
+- « Greeter à confirmer » affiché tant que personne n'a accepté ; le chauffeur voit l'agent qui lui remet le client. Inclut 0.66.68.
+
 ## 0.66.68 — 25 décembre 2026
 
 - Le chauffeur est prévenu du Service Greeter : application chauffeur (« À savoir »), proposition de course, page et message partagés sur WhatsApp, bon de mission, message « WhatsApp au chauffeur ». Jamais le prix payé par le client. Étiquette « Greeter » sur la carte de la Console.
