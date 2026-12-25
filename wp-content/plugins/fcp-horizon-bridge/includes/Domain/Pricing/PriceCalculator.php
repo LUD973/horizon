@@ -50,6 +50,8 @@ final class PriceCalculator
         'versgiv'    => ['n' => 'Versailles & Giverny', 'h' => 9, 'P' => ['c' => 1050, 'e' => 1290, 'v' => 1380, 's' => 1850]],
     ];
     public const GREETER = 250;
+    /** Supplément Greeter par voyageur au-delà du premier. */
+    public const GREETER_EXTRA = 50;
 
     /** Mise à disposition : durées des forfaits et kilomètres inclus (20 km par heure). */
     public const DISPO_HOURS = ['half' => 5, 'day' => 10];
@@ -145,6 +147,23 @@ final class PriceCalculator
         return self::grid()[$k];
     }
 
+    /** Service Greeter : forfait pour le premier voyageur, supplément pour chacun des suivants. */
+    public static function greeterFee(int $travellers): float
+    {
+        return (float) self::g('greeter') + self::GREETER_EXTRA * max(0, $travellers - 1);
+    }
+
+    /** Une réservation avec retour, envoyée par la page à jour, doit porter une date et une heure de retour postérieures à l'aller. */
+    public static function returnIsDated(array $p, string $date, string $time): bool
+    {
+        if (empty($p['ret']) || ($p['mode'] ?? '') !== 'transfer' || !array_key_exists('ret_date', $p)) {
+            return true;
+        }
+        $rd = (string) $p['ret_date'];
+        $rt = (string) ($p['ret_time'] ?? '');
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $rd) === 1 && preg_match('/^\d{2}:\d{2}/', $rt) === 1 && $rd . substr($rt, 0, 5) > $date . substr($time, 0, 5);
+    }
+
     /** @var callable|null fn(array $a, array $b): ?int  distance routière en km */
     private $router;
 
@@ -161,6 +180,11 @@ final class PriceCalculator
     {
         $mode = (string) ($p['mode'] ?? '');
         $paxBand = (string) ($p['pax'] ?? '');
+        // Nombre exact de voyageurs (0 = inconnu, ancienne page encore en cache) : il prime sur la tranche.
+        $paxN = max(0, min(200, (int) ($p['pax_n'] ?? 0)));
+        if ($paxN > 0) {
+            $paxBand = $paxN > 7 ? '8+' : ($paxN > 3 ? '4-7' : '1-3');
+        }
         if ($paxBand === '8+') {
             return null; // groupe : sur devis
         }
@@ -201,8 +225,8 @@ final class PriceCalculator
                     $lines[] = 'Aller et retour';
                 }
                 if (!empty($p['greeter']) && in_array($t[3], ['airport', 'cdgorly'], true)) {
-                    $amount += self::g('greeter');
-                    $lines[] = 'Service Greeter';
+                    $amount += self::greeterFee($paxN);
+                    $lines[] = 'Service Greeter' . ($paxN > 0 ? ' (' . $paxN . ' voyageur' . ($paxN > 1 ? 's' : '') . ($ret ? ', aller uniquement' : '') . ')' : '');
                 }
                 break;
 

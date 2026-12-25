@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.65 — 25 décembre 2026
+
+- Nombre exact de voyageurs (réservation FCP-2026-000031) : la page d'accueil (FR/EN) et Mon espace demandent 1 à 7 ou « 8 et + », plus de tranche « 1 – 3 ». Obligatoire avant paiement.
+- Service Greeter : 250 € + 50 € par voyageur supplémentaire désormais encaissés (seuls 250 € l'étaient), calcul refait côté serveur (`pax_n`). Indiqué « aller uniquement » quand un retour est réservé.
+- Retour payé d'avance : date et heure obligatoires, postérieures à l'aller, contrôlées par la page et par le serveur.
+- Compatible avec les pages encore en cache : sans `pax_n`, le calcul précédent s'applique.
+
 ## 0.66.62 — 20 décembre 2026
 
 - Balises hreflang FR ↔ EN pour la nouvelle page Mise à disposition (/chauffeur-mise-a-disposition-paris/ ↔ /en/paris-chauffeur-by-the-hour/), audit P3.

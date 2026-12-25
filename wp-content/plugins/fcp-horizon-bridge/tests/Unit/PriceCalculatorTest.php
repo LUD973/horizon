@@ -23,6 +23,28 @@ final class PriceCalculatorTest extends TestCase
         self::assertSame(520, $this->q(['mode' => 'transfer', 'tier' => 'e', 'ret' => 1, 'greeter' => 1], 'CDG', '75004 Paris')['amount']);
     }
 
+    public function testGreeterCountsEveryTraveller(): void
+    {
+        $p = ['mode' => 'transfer', 'tier' => 's', 'ret' => 1, 'greeter' => 1, 'pax' => '1-3'];
+        foreach ([0 => 690, 1 => 690, 2 => 740, 3 => 790] as $n => $total) {
+            self::assertSame($total, $this->q($p + ['pax_n' => $n], 'CDG', '75003 Paris')['amount']);
+        }
+        self::assertContains('Service Greeter (3 voyageurs, aller uniquement)', $this->q($p + ['pax_n' => 3], 'CDG', '75003 Paris')['lines']);
+        $van = $this->q(['pax_n' => 5] + $p, 'CDG', '75003 Paris');
+        self::assertSame('v', $van['tier']);
+        self::assertSame(750, $van['amount']); // 2 × 150 + 250 + 4 × 50
+        self::assertNull($this->q(['pax_n' => 9] + $p, 'CDG', '75003 Paris'));
+    }
+
+    public function testReturnMustBeDated(): void
+    {
+        $p = ['mode' => 'transfer', 'ret' => true];
+        self::assertTrue(PriceCalculator::returnIsDated($p, '2026-12-26', '17:15')); // page encore en cache
+        self::assertFalse(PriceCalculator::returnIsDated($p + ['ret_date' => '', 'ret_time' => ''], '2026-12-26', '17:15'));
+        self::assertFalse(PriceCalculator::returnIsDated($p + ['ret_date' => '2026-12-26', 'ret_time' => '10:00'], '2026-12-26', '17:15'));
+        self::assertTrue(PriceCalculator::returnIsDated($p + ['ret_date' => '2026-12-29', 'ret_time' => '10:00'], '2026-12-26', '17:15'));
+    }
+
     public function testOutsideParisPerKm(): void
     {
         self::assertSame(340, $this->q(['mode' => 'transfer', 'tier' => 's', 'origin_ll' => [48.62, 2.42]], 'Lisses', 'Aéroport CDG')['amount']);

@@ -201,6 +201,14 @@ final class RestController
             ], 422);
         }
 
+        // 5a bis. Retour payé d'avance : sa date et son heure sont indispensables.
+        if (is_array($params['pricing'] ?? null) && !PriceCalculator::returnIsDated($params['pricing'], (string) ($params['service_date'] ?? ''), (string) ($params['service_time'] ?? ''))) {
+            return new WP_REST_Response([
+                'success' => false,
+                'errors'  => ['return' => $en ? 'Enter the date and time of your return.' : 'Indiquez la date et l’heure de votre retour.'],
+            ], 422);
+        }
+
         // 5b. Idempotency-Key : si la même clé a déjà abouti, on renvoie la
         // réponse précédente sans recréer de demande (retries réseau).
         $idempotencyStore = $this->idempotencyStoreKey($request);

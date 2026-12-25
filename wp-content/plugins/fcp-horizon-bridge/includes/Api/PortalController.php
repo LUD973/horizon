@@ -1672,8 +1672,12 @@ final class PortalController
         $mode = in_array($p('mode'), ['hourly', 'tour'], true) ? $p('mode') : 'transfer';
         $hours = max(0, min(24, (int) $p('hours')));
         $pricing = $request->get_param('pricing');
+        $dated = !is_array($pricing) || PriceCalculator::returnIsDated($pricing, $p('date'), $p('time'));
         $pricing = is_array($pricing) ? self::cleanPricing($pricing) : null;
         $errors = [];
+        if (!$dated) {
+            $errors['ret'] = 'Indiquez la date et l’heure de votre retour.';
+        }
         if (!preg_match('/^\d{2}:\d{2}$/', $p('time'))) {
             $errors['time'] = 'Indiquez l’heure de prise en charge.';
         }
@@ -2012,6 +2016,7 @@ final class PortalController
             'guide'     => !empty($p['guide']),
             'tier'      => in_array($p['tier'] ?? '', ['c', 'e', 's', 'v'], true) ? (string) $p['tier'] : 'g',
             'pax'       => in_array($p['pax'] ?? '', ['1-3', '4-7', '8+'], true) ? (string) $p['pax'] : '1-3',
+            'pax_n'     => max(0, min(200, (int) ($p['pax_n'] ?? 0))),
             'bag_s'     => max(0, min(20, (int) ($p['bag_s'] ?? 0))),
             'bag_c'     => max(0, min(20, (int) ($p['bag_c'] ?? 0))),
             'ret'       => !empty($p['ret']),
