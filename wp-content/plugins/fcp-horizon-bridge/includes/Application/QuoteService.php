@@ -256,14 +256,17 @@ final class QuoteService
             'pricing'          => ['quote' => (string) $q['num'], 'version' => (int) $q['version'], 'first_name' => (string) $q['client']['first'], 'balance' => $suffix !== ''],
             'livemode'         => $stripe->isLive(),
         ]);
+        $en = ($q['client']['locale'] ?? 'fr') === 'en';
+        $n = count($q['lines']);
         $back = self::link($q);
         try {
             $session = $stripe->createCheckoutSession([
                 'reference'    => (string) $q['num'] . $suffix,
                 'email'        => $email,
                 'amount_cents' => $cents,
-                'name'         => $label,
-                'description'  => Quotes::heading($q) . ' · ' . count($q['lines']) . ' prestation' . (count($q['lines']) > 1 ? 's' : ''),
+                'locale'       => $en ? 'en' : 'fr',
+                'name'         => \FCP\Horizon\Domain\ServiceLabel::text($label, $en),
+                'description'  => \FCP\Horizon\Domain\ServiceLabel::text(Quotes::heading($q), $en && ($q['title'] ?? '') === '') . ' · ' . $n . ($en ? ' service' : ' prestation') . ($n > 1 ? 's' : ''),
                 'success_url'  => $back . ($suffix !== '' ? '&etat=solde' : '&etat=ok'),
                 'cancel_url'   => $back . '&etat=annule',
                 'ttl'          => 86000,

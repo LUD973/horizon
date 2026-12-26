@@ -423,7 +423,7 @@ final class ConsoleController
             if (!Roles::canSetStatus($to)) {
                 return $this->out(['ok' => false, 'message' => 'Ce changement est réservé au gérant.'], 403);
             }
-            if (!EnquiryStatus::canTransition((string) $row['status'], $to)) {
+            if (!EnquiryStatus::canTransition((string) $row['status'], $to, self::isPaid($row))) {
                 return $this->out(['ok' => false, 'message' => 'Changement de statut non autorisé.'], 422);
             }
             $repo->setStatus((string) $row['id'], $to);
@@ -1181,7 +1181,7 @@ final class ConsoleController
         return [
             'ref'         => $ref,
             'status'      => (string) $r['status'],
-            'next'        => EnquiryStatus::nextStatuses((string) $r['status']),
+            'next'        => EnquiryStatus::nextStatuses((string) $r['status'], self::isPaid($r)),
             'category'    => (string) ($r['category'] ?? ''),
             'sub'         => (string) ($r['subcategory'] ?? ''),
             // Projet sur mesure (conciergerie) : les envies du client, sans les préférences de bord.
@@ -1235,6 +1235,17 @@ final class ConsoleController
             'driverLink'  => DriverController::link($ref),
             'detailUrl'   => admin_url('admin.php?page=fcp-horizon-enquiry&ref=' . rawurlencode($ref)),
         ];
+    }
+
+    /** Au moins un règlement encaissé sur cette réservation (hors remboursement). @param array<string,mixed> $r */
+    private static function isPaid(array $r): bool
+    {
+        foreach ($r['payments'] ?? [] as $p) {
+            if (($p['status'] ?? '') === 'paid' && (int) ($p['amount_cents'] ?? 0) > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function actor(): string

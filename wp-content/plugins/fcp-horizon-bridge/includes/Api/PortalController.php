@@ -146,7 +146,7 @@ final class PortalController
                 return $done; // Même réponse : on ne révèle pas si un compte existe.
             }
             $this->attachReferral((string) $contact['id'], (string) $request->get_param('de'), (string) $request->get_param('locale') === 'en' ? 'en' : 'fr');
-            $this->sendCode($contact, $email);
+            $this->sendCode($contact, $email, self::loginEn($request, $contact));
         } catch (\Throwable $e) {
             Logger::error('Portal login failed', ['error' => $e->getMessage()]);
             return new WP_REST_Response(['ok' => false, 'message' => 'Le lien n’a pas pu être envoyé. Réessayez ou écrivez-nous sur WhatsApp.'], 503);
@@ -154,14 +154,25 @@ final class PortalController
         return $done;
     }
 
+    /** Langue de l'e-mail de connexion : celle de la page, à défaut celle enregistrée pour le client. @param array<string,mixed> $contact */
+    private static function loginEn(WP_REST_Request $request, array $contact): bool
+    {
+        $l = (string) $request->get_param('locale');
+        if ($l === 'en' || $l === 'fr') {
+            return $l === 'en';
+        }
+        $from = (string) wp_parse_url((string) $request->get_header('referer'), PHP_URL_PATH);
+        return str_starts_with($from, '/en/') || (string) ($contact['preferred_language'] ?? '') === 'en';
+    }
+
     /** Lien et code à 6 chiffres (le code permet de se connecter dans le navigateur où l'on a commencé, Safari compris). */
-    private function sendCode(array $contact, string $email): string
+    private function sendCode(array $contact, string $email, bool $en = false): string
     {
         $token = bin2hex(random_bytes(32));
         $this->repo()->createLoginToken((string) $contact['id'], hash('sha256', $token), self::TOKEN_TTL);
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         set_transient(self::codeKey($email), ['h' => hash('sha256', $code), 't' => $token, 'n' => 0], self::TOKEN_TTL);
-        $this->sendLoginEmail((string) $contact['email'], (string) ($contact['first_name'] ?? ''), $token, $code);
+        $this->sendLoginEmail((string) $contact['email'], (string) ($contact['first_name'] ?? ''), $token, $code, $en);
         return hash('sha256', $token);
     }
 
@@ -255,7 +266,7 @@ final class PortalController
                 $this->attachReferral((string) $contact['id'], (string) $request->get_param('de'), $locale);
                 $this->saveCiv((string) $contact['id'], (string) $request->get_param('civ'), true);
             }
-            $hash = $this->sendCode($contact, $email);
+            $hash = $this->sendCode($contact, $email, $locale === 'en');
             if ($isCompany) {
                 // Le compte entreprise n'est créé qu'une fois l'adresse prouvée (lien ou code de CET e-mail).
                 set_transient(self::companyKey($hash), ['company' => $company, 'job' => $job, 'department' => $department], self::TOKEN_TTL);
@@ -711,7 +722,7 @@ final class PortalController
             $cus = $stripe->customerFor($contactId, $email, trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? '')));
             $usage = $W::usage((string) $request->get_param('usage'));
             $base = home_url($en ? '/en/my-space/' : '/mon-espace/');
-            $sess = $cus !== null ? $stripe->setupSession($cus, $base . '#cartes?etat=ok&s={CHECKOUT_SESSION_ID}', $base . '#cartes?etat=annule', $usage) : null;
+            $sess = $cus !== null ? $stripe->setupSession($cus, $base . '#cartes?etat=ok&s={CHECKOUT_SESSION_ID}', $base . '#cartes?etat=annule', $usage, $en) : null;
             if ($sess === null) {
                 return new WP_REST_Response(['ok' => false, 'message' => 'Ajout de carte indisponible pour le moment. Réessayez dans un instant.'], 502);
             }
@@ -2388,31 +2399,19 @@ final class PortalController
 
     /* ---------- E-mail ---------- */
 
-    private function sendLoginEmail(string $to, string $firstName, string $token, string $code = ''): void
+    private function sendLoginEmail(string $to, string $firstName, string $token, string $code = '', bool $en = false): void
     {
         $brevo = new BrevoClient($this->config);
         if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
             throw new \RuntimeException('mail_not_configured');
         }
-        $url = home_url('/mon-espace/?t=' . $token);
-        $firstName = \FCP\Horizon\Support\PersonName::first($firstName);
-        $hello = $firstName !== '' ? 'Bonjour ' . esc_html($firstName) . ',' : 'Bonjour,';
-        $html = \FCP\Horizon\Support\EmailLayout::wrap(
-            '<p style="font-size:20px;margin:0 0 18px">' . $hello . '</p>'
-            . '<p style="font-size:16px;line-height:1.6;margin:0">Voici votre lien pour ouvrir votre espace. Il est valable 20 minutes et ne sert qu’une fois.</p>'
-            . ($code !== '' ? '<p style="font-size:13px;color:#7A5C2B;letter-spacing:2px;text-transform:uppercase;margin:24px 0 6px">Votre code de connexion</p><p style="font-family:Helvetica,Arial,sans-serif;font-size:34px;letter-spacing:10px;color:#0B1F3A;margin:0 0 6px"><b>' . esc_html($code) . '</b></p><p style="font-size:14px;color:#555;line-height:1.6;margin:0">Saisissez-le sur la page Mon espace, dans le navigateur où vous l’avez demandé (Safari sur iPhone, pour installer l’application). Ou utilisez simplement le bouton :</p>' : '')
-            . \FCP\Horizon\Support\EmailLayout::button($url, 'Ouvrir mon espace')
-            . '<p style="font-size:13px;color:#555;line-height:1.6;margin:0">Vous n’avez rien demandé ? Ignorez simplement ce message : personne ne peut se connecter sans ce lien.</p>',
-            'Mon espace'
-        );
-        $text = ($firstName !== '' ? 'Bonjour ' . $firstName . ",\n\n" : "Bonjour,\n\n")
-            . ($code !== '' ? 'Votre code de connexion : ' . $code . "\n(à saisir sur la page Mon espace)\n\nOu ce lien" : 'Voici votre lien') . " pour ouvrir votre espace French Class Prestige (valable 20 minutes, un seul usage) :\n" . $url
-            . "\n\nVous n'avez rien demandé ? Ignorez ce message.";
+        $url = home_url(($en ? '/en/my-space/' : '/mon-espace/') . '?t=' . $token);
+        [$subject, $html, $text] = \FCP\Horizon\Application\LoginEmail::render(\FCP\Horizon\Support\PersonName::first($firstName), $url, $code, $en);
         $brevo->sendEmail(
             $this->config->get('FCP_MAIL_FROM'),
             $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'),
             $to,
-            ($code !== '' ? 'Votre code ' . $code . ' · ' : 'Votre lien de connexion · ') . 'French Class Prestige',
+            $subject,
             $html,
             $text
         );

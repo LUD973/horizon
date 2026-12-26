@@ -270,11 +270,13 @@ final class ConciergeSourcing
             'enquiry_id' => (string) $fresh['id'], 'public_reference' => $ref, 'amount_cents' => $cents, 'currency' => 'eur', 'status' => 'pending',
             'customer_email' => $email, 'description' => mb_substr((string) $o['title'], 0, 200), 'pricing' => ['project' => $ref], 'livemode' => $stripe->isLive(),
         ]);
-        $back = home_url('/mon-espace/');
+        $en = \FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr'));
+        $back = home_url($en ? '/en/my-space/' : '/mon-espace/');
         $session = $stripe->createCheckoutSession([
+            'locale' => $en ? 'en' : 'fr',
             'reference' => $ref, 'email' => $email, 'amount_cents' => $cents,
-            'name' => self::label($row) . ' · ' . mb_substr((string) $o['title'], 0, 120),
-            'description' => mb_substr((string) $o['text'], 0, 300) . ' · Réf. ' . $ref,
+            'name' => \FCP\Horizon\Domain\ServiceLabel::text(self::label($row), $en) . ' · ' . mb_substr((string) $o['title'], 0, 120),
+            'description' => mb_substr((string) $o['text'], 0, 300) . ($en ? ' · Ref. ' : ' · Réf. ') . $ref,
             'success_url' => $back . '#paiement?ref=' . rawurlencode($ref) . '&etat=ok', 'cancel_url' => $back . '#paiement?ref=' . rawurlencode($ref) . '&etat=annule',
         ]);
         $payments->attachSession($id, $session['id'], $stripe->isLive());

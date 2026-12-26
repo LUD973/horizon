@@ -26,7 +26,7 @@ final class PortalRepository
     {
         $rows = $this->client->select('contacts', [
             'email'  => 'ilike.' . addcslashes($email, '\\%_*'),
-            'select' => 'id,first_name,last_name,email',
+            'select' => 'id,first_name,last_name,email,preferred_language',
             'limit'  => '1',
         ]);
         return $rows[0] ?? null;

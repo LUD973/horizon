@@ -89,7 +89,7 @@ final class NotificationService
      *
      * @param array<string,mixed> $payment ligne payments
      */
-    public function enqueuePaymentConfirmation(array $payment, string $firstName, string $serviceDate, string $ficheBaseUrl = ''): void
+    public function enqueuePaymentConfirmation(array $payment, string $firstName, string $serviceDate, string $ficheBaseUrl = '', string $locale = 'fr'): void
     {
         $reference = (string) ($payment['public_reference'] ?? '');
         $amount = number_format(((int) ($payment['amount_cents'] ?? 0)) / 100, 0, ',', "\u{202F}") . "\u{00A0}€";
@@ -103,7 +103,7 @@ final class NotificationService
                 'message_type' => MessageType::TRANSACTIONAL,
                 'recipient'    => $email,
                 'template_id'  => EmailTemplateRegistry::PAYMENT_CLIENT,
-                'locale'       => 'fr',
+                'locale'       => \FCP\Horizon\Domain\ServiceLabel::isEn($locale) ? 'en' : 'fr',
                 'payload'      => ['params' => [
                     'reference' => $reference, 'first_name' => $firstName, 'label' => $label,
                     'amount' => $amount, 'service_date' => $serviceDate,

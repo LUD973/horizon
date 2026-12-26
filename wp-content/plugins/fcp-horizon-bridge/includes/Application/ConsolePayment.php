@@ -73,6 +73,7 @@ final class ConsolePayment
                 'reference'    => $ref,
                 'email'        => $email,
                 'amount_cents' => $cents,
+                'locale'       => $en ? 'en' : 'fr',
                 'name'         => $label,
                 'description'  => trim(($date !== '' ? ($en ? 'On ' : 'Le ') . $date . ($time !== '' ? ($en ? ' at ' : ' à ') . $time : '') . ' · ' : '') . $origin . ($dest !== '' && $dest !== $origin ? ' → ' . $dest : '')),
                 'success_url'  => $back . '#paiement?ref=' . rawurlencode($ref) . '&etat=ok',

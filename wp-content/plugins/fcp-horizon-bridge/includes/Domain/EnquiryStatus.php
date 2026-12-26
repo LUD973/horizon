@@ -41,6 +41,10 @@ final class EnquiryStatus
         'closed'      => [],
     ];
 
+    /** Réservation déjà réglée : la phase de tarif n'a plus d'objet, on confirme d'un seul geste. */
+    private const PAID_FROM = ['new', 'qualified', 'quote_draft', 'quote_sent'];
+    private const PAID_NEXT = ['accepted', 'rejected', 'closed'];
+
     public static function isValid(string $status): bool
     {
         return isset(self::LABELS[$status]);
@@ -57,17 +61,21 @@ final class EnquiryStatus
         return self::LABELS;
     }
 
-    public static function canTransition(string $from, string $to): bool
+    public static function canTransition(string $from, string $to, bool $paid = false): bool
     {
         if (!self::isValid($from) || !self::isValid($to) || $from === $to) {
             return false;
         }
-        return in_array($to, self::TRANSITIONS[$from] ?? [], true);
+        return in_array($to, self::nextStatuses($from, $paid), true)
+            || in_array($to, self::TRANSITIONS[$from] ?? [], true);
     }
 
     /** @return string[] statuts vers lesquels on peut passer depuis $from */
-    public static function nextStatuses(string $from): array
+    public static function nextStatuses(string $from, bool $paid = false): array
     {
+        if ($paid && in_array($from, self::PAID_FROM, true)) {
+            return self::PAID_NEXT;
+        }
         return self::TRANSITIONS[$from] ?? [];
     }
 }

@@ -31,6 +31,8 @@ final class ClientJourney
         add_action('fcp_enquiry_status', function (string $ref, string $to): void {
             if ($to === 'accepted') {
                 $this->send($ref, 'confirmed');
+                // Chauffeur affecté avant la confirmation : son nom part aussitôt si la course est proche, sinon la veille à 18 h.
+                $this->send($ref, 'driver', true);
             }
         }, 10, 2);
         add_action('fcp_dispatch', function (string $ref): void {

@@ -267,7 +267,9 @@ final class AbandonedBooking
             ]);
             $session = $stripe->createCheckoutSession([
                 'reference' => $ref, 'email' => (string) $p['customer_email'], 'amount_cents' => (int) $p['amount_cents'],
-                'name' => (string) $p['description'], 'description' => trim((string) ($pricing['service_date'] ?? '') . ' · Réf. ' . $ref, ' ·'),
+                'locale' => $en ? 'en' : 'fr',
+                'name' => \FCP\Horizon\Domain\ServiceLabel::text((string) $p['description'], $en),
+                'description' => trim(($en ? \FCP\Horizon\Domain\ServiceLabel::dateEn((string) ($pricing['service_date'] ?? '')) . ' · Ref. ' : (string) ($pricing['service_date'] ?? '') . ' · Réf. ') . $ref, ' ·'),
                 'success_url' => $base . '#paiement?ref=' . rawurlencode($ref) . '&etat=ok',
                 'cancel_url' => $base . '#paiement?ref=' . rawurlencode($ref) . '&etat=annule',
                 'saved_for' => '', 'customer_name' => (string) ($pricing['first_name'] ?? ''),

@@ -34,6 +34,7 @@ final class Checkout
         $origin = sanitize_text_field((string) ($params['origin'] ?? ''));
         $dest = sanitize_text_field((string) ($params['destination'] ?? ''));
 
+        $en = \FCP\Horizon\Domain\ServiceLabel::isEn((string) ($params['locale'] ?? 'fr'));
         $payments = new PaymentRepository(new SupabaseClient($config));
         $paymentId = $payments->create([
             'enquiry_id'       => $outcome['enquiry_id'] ?? null,
@@ -58,8 +59,9 @@ final class Checkout
                 'reference'    => $reference,
                 'email'        => $email,
                 'amount_cents' => $cents,
-                'name'         => $label,
-                'description'  => trim(($date !== '' ? 'Le ' . $date . ($time !== '' ? ' à ' . $time : '') . ' · ' : '') . $origin . ($dest !== '' && $dest !== $origin ? ' → ' . $dest : '') . ' · Réf. ' . $reference),
+                'locale'       => $en ? 'en' : 'fr',
+                'name'         => \FCP\Horizon\Domain\ServiceLabel::text($label, $en),
+                'description'  => trim(($date !== '' ? ($en ? \FCP\Horizon\Domain\ServiceLabel::dateEn(trim($date . ' ' . $time)) : 'Le ' . $date . ($time !== '' ? ' à ' . $time : '')) . ' · ' : '') . $origin . ($dest !== '' && $dest !== $origin ? ' → ' . $dest : '') . ($en ? ' · Ref. ' : ' · Réf. ') . $reference),
                 'success_url'  => $base . '#paiement?ref=' . rawurlencode($reference) . '&etat=ok',
                 'cancel_url'   => $base . '#paiement?ref=' . rawurlencode($reference) . '&etat=annule',
                 // Client connecté à Mon espace : il peut garder sa carte chez Stripe pour ses prochaines réservations.

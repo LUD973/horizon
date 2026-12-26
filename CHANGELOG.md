@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.76 — 26 décembre 2026
+
+- Réservation déjà réglée : « Confirmer » en un seul clic dans la Console, sans passer par les étapes de tarif. Une demande non réglée garde le parcours habituel.
+- Chauffeur affecté avant la confirmation : son nom part au client dès la confirmation si la course est proche (jour même, ou lendemain après 18 h), sinon la veille à 18 h.
+- En anglais pour un client anglophone : e-mail « Paiement reçu », code de connexion à Mon espace, messages d'objet oublié, page de paiement Stripe (textes et libellés). La Console garde les libellés français.
+
 ## 0.66.75 — 25 décembre 2026
 
 - Première réservation payée sur le site : l'invitation à l'espace client part automatiquement, environ dix minutes après le paiement, en français ou en anglais. Une seule fois ; jamais à un client déjà invité ou déjà connecté, ni aux membres d'un compte entreprise ou partenaire.

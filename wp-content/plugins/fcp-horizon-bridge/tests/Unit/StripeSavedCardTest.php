@@ -59,5 +59,15 @@ final class StripeSavedCardTest extends TestCase
         self::client()->createCheckoutSession(self::order('33333333-aaaa-bbbb-cccc-000000000001'));
         self::assertCount(1, $GLOBALS['fcp_stripe_calls']);
     }
+
+    public function testPaymentPageLanguage(): void
+    {
+        foreach (['en' => 'en', 'fr' => 'fr', '' => 'fr'] as $given => $expected) {
+            $GLOBALS['fcp_stripe_calls'] = [];
+            self::client()->createCheckoutSession(self::order('') + ($given !== '' ? ['locale' => $given] : []));
+            parse_str($GLOBALS['fcp_stripe_calls'][0][1]['body'], $b);
+            self::assertSame($expected, $b['locale']);
+        }
+    }
 }
 }

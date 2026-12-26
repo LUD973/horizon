@@ -580,7 +580,8 @@ final class RestController
                             $row,
                             (string) ($pricing['first_name'] ?? ''),
                             (string) ($pricing['service_date'] ?? ''),
-                            admin_url('admin.php?page=fcp-horizon-enquiry&ref=')
+                            admin_url('admin.php?page=fcp-horizon-enquiry&ref='),
+                            $this->localeOf($client, (string) ($row['public_reference'] ?? ''))
                         );
                     $this->triggerOutbox();
                     if (!empty($event['livemode'])) {
@@ -603,6 +604,17 @@ final class RestController
         }
 
         return new WP_REST_Response(['received' => true], 200);
+    }
+
+    /** Langue de la réservation réglée ; en cas de doute, le français (le paiement n'est jamais bloqué). */
+    private function localeOf(SupabaseClient $client, string $ref): string
+    {
+        try {
+            $rows = $client->select('enquiries', ['public_reference' => 'eq.' . $ref, 'select' => 'locale', 'limit' => '1']);
+            return (string) ($rows[0]['locale'] ?? 'fr');
+        } catch (\Throwable $e) {
+            return 'fr';
+        }
     }
 
     /** Réveille le traitement de l'outbox sans bloquer la réponse client. */

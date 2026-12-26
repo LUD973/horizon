@@ -334,10 +334,13 @@ final class DispoExtra
             'enquiry_id' => null, 'public_reference' => $ref . self::SUFFIX, 'amount_cents' => $cents, 'currency' => 'eur', 'status' => 'pending',
             'customer_email' => $email, 'description' => 'Supplément de mise à disposition · ' . $ref, 'pricing' => ['extra' => $ref], 'livemode' => $stripe->isLive(),
         ]);
-        $back = home_url('/mon-espace/');
+        $en = \FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr'));
+        $back = home_url($en ? '/en/my-space/' : '/mon-espace/');
         $session = $stripe->createCheckoutSession([
             'reference' => $ref . self::SUFFIX, 'email' => $email, 'amount_cents' => $cents,
-            'name' => 'Supplément de mise à disposition', 'description' => mb_substr(implode(' · ', self::lines($e)), 0, 450) . ' · Course ' . $ref,
+            'locale' => $en ? 'en' : 'fr',
+            'name' => $en ? 'Chauffeur by the hour · supplement' : 'Supplément de mise à disposition',
+            'description' => mb_substr(implode(' · ', self::lines($e, $en)), 0, 450) . ($en ? ' · Journey ' : ' · Course ') . $ref,
             'success_url' => $back . '#supplement?ref=' . rawurlencode($ref) . '&etat=ok', 'cancel_url' => $back . '#supplement?ref=' . rawurlencode($ref) . '&etat=annule',
         ]);
         $payments->attachSession($id, $session['id'], $stripe->isLive());

@@ -123,10 +123,10 @@ final class LostItem
         $l = $this->current($row);
         if ($found) {
             $price = (int) ($l['price'] ?? self::settings()['price']);
-            $this->toClient($row, 'Votre objet a été retrouvé', 'Votre chauffeur a retrouvé : ' . ($l['object'] ?? 'votre objet') . '. Réglez la restitution (' . $price . ' € TTC) dans votre espace : il vous le rapporte.', true);
+            $this->toClient($row, 'found', (string) ($l['object'] ?? ''), $price);
             $this->toMaison('Objet retrouvé · ' . $ref, 'Le chauffeur a retrouvé l’objet. Le client est invité à régler la restitution (' . $price . ' €).');
         } else {
-            $this->toClient($row, 'Objet non retrouvé', 'Votre chauffeur a vérifié son véhicule : ' . ($l['object'] ?? 'l’objet') . ' n’y est pas. Rien ne vous est facturé. La Maison reste à votre écoute sur WhatsApp.', false);
+            $this->toClient($row, 'not_found', (string) ($l['object'] ?? ''));
             $this->toMaison('Objet non retrouvé · ' . $ref, 'Le chauffeur n’a pas retrouvé l’objet dans son véhicule. Le client est prévenu.');
         }
     }
@@ -149,10 +149,13 @@ final class LostItem
             'enquiry_id' => null, 'public_reference' => $ref . self::SUFFIX, 'amount_cents' => $cents, 'currency' => 'eur', 'status' => 'pending',
             'customer_email' => $email, 'description' => 'Restitution d’un objet oublié · ' . $ref, 'pricing' => ['lost' => $ref], 'livemode' => $stripe->isLive(),
         ]);
-        $back = home_url('/mon-espace/');
+        $en = \FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr'));
+        $back = home_url($en ? '/en/my-space/' : '/mon-espace/');
         $session = $stripe->createCheckoutSession([
             'reference' => $ref . self::SUFFIX, 'email' => $email, 'amount_cents' => $cents,
-            'name' => 'Restitution d’un objet oublié', 'description' => mb_substr((string) ($l['object'] ?? ''), 0, 200) . ' · Course ' . $ref,
+            'locale' => $en ? 'en' : 'fr',
+            'name' => $en ? 'Return of a lost item' : 'Restitution d’un objet oublié',
+            'description' => mb_substr((string) ($l['object'] ?? ''), 0, 200) . ($en ? ' · Journey ' : ' · Course ') . $ref,
             'success_url' => $back . '#objet?ref=' . rawurlencode($ref) . '&etat=ok', 'cancel_url' => $back . '#objet?ref=' . rawurlencode($ref) . '&etat=annule',
         ]);
         $payments->attachSession($id, $session['id'], $stripe->isLive());
@@ -170,7 +173,7 @@ final class LostItem
         $this->save($row, ['state' => 'paid', 'paid_at' => gmdate('c')]);
         $l = $this->current($row);
         $this->toDriver($row, 'Restitution réglée · ' . $ref, 'Le client a réglé : ' . number_format((float) ($l['pay'] ?? 50), 0, ',', ' ') . ' € pour vous. Adresse de restitution dans l’application.');
-        $this->toClient($row, 'Restitution confirmée', 'Merci. Votre chauffeur vous rapporte ' . ($l['object'] ?? 'votre objet') . ' à l’adresse indiquée. La Maison vous confirme le moment.', false);
+        $this->toClient($row, 'paid', (string) ($l['object'] ?? ''));
         $this->toMaison('Restitution réglée · ' . $ref, 'Le client a réglé la restitution. Le chauffeur rapporte l’objet à : ' . ($l['address'] ?? ''));
     }
 
@@ -178,7 +181,7 @@ final class LostItem
     public function returned(array $row): void
     {
         $this->save($row, ['state' => 'returned', 'returned_at' => gmdate('c')]);
-        $this->toClient($row, 'Objet rendu', 'Votre objet vous a été rendu. Merci de votre confiance.', false);
+        $this->toClient($row, 'returned');
     }
 
     /* ---------- Outils ---------- */
@@ -214,15 +217,45 @@ final class LostItem
         }
     }
 
+    /**
+     * Texte de chaque étape pour le client, dans sa langue (logique pure, testable).
+     * L'objet reste écrit avec les mots du client.
+     * @return array{0:string,1:string,2:string} [titre, message, bouton]
+     */
+    public static function clientText(string $step, bool $en, string $object = '', int $price = 0): array
+    {
+        $open = $en ? 'Open my space' : 'Ouvrir mon espace';
+        if ($step === 'found') {
+            return $en
+                ? ['Your item has been found', 'Your chauffeur has found: ' . ($object !== '' ? $object : 'your item') . '. Settle the return (€' . $price . ' incl. VAT) in your space and he will bring it back to you.', 'Pay for the return']
+                : ['Votre objet a été retrouvé', 'Votre chauffeur a retrouvé : ' . ($object !== '' ? $object : 'votre objet') . '. Réglez la restitution (' . $price . ' € TTC) dans votre espace : il vous le rapporte.', 'Régler la restitution'];
+        }
+        if ($step === 'not_found') {
+            return $en
+                ? ['Item not found', 'Your chauffeur has checked his vehicle and could not find: ' . ($object !== '' ? $object : 'your item') . '. You have not been charged. The Maison remains at your service on WhatsApp.', $open]
+                : ['Objet non retrouvé', 'Votre chauffeur a vérifié son véhicule : ' . ($object !== '' ? $object : 'l’objet') . ' n’y est pas. Rien ne vous est facturé. La Maison reste à votre écoute sur WhatsApp.', $open];
+        }
+        if ($step === 'paid') {
+            return $en
+                ? ['Return confirmed', 'Thank you. Your chauffeur will bring your item back (' . ($object !== '' ? $object : 'your item') . ') to the address you gave. The Maison will confirm the time.', $open]
+                : ['Restitution confirmée', 'Merci. Votre chauffeur vous rapporte ' . ($object !== '' ? $object : 'votre objet') . ' à l’adresse indiquée. La Maison vous confirme le moment.', $open];
+        }
+        return $en
+            ? ['Item returned', 'Your item has been returned to you. Thank you for your trust.', $open]
+            : ['Objet rendu', 'Votre objet vous a été rendu. Merci de votre confiance.', $open];
+    }
+
     /** @param array<string,mixed> $row */
-    private function toClient(array $row, string $title, string $body, bool $pay): void
+    private function toClient(array $row, string $step, string $object = '', int $price = 0): void
     {
         try {
+            $en = \FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr'));
+            [$title, $body, $cta] = self::clientText($step, $en, $object, $price);
             $push = new PushNotifier($this->config);
             foreach (array_unique(array_filter([(string) ($row['contact_id'] ?? ''), (string) ($row['booked_by_contact_id'] ?? '')])) as $k) {
-                $push->notify('c:' . $k, ['title' => $title, 'body' => $body, 'url' => home_url('/mon-espace/'), 'tag' => 'lost-' . $row['public_reference'], 'ref' => (string) $row['public_reference']], DAY_IN_SECONDS);
+                $push->notify('c:' . $k, ['title' => $title, 'body' => $body, 'url' => home_url($en ? '/en/my-space/' : '/mon-espace/'), 'tag' => 'lost-' . $row['public_reference'], 'ref' => (string) $row['public_reference']], DAY_IN_SECONDS);
             }
-            (new ClientJourney($this->config))->notice($row, $title, [$body], $pay ? 'Régler la restitution' : 'Ouvrir mon espace');
+            (new ClientJourney($this->config))->notice($row, $title, [$body], $cta);
         } catch (\Throwable $e) {
             Logger::error('Objet oublié : client non prévenu', ['error' => $e->getMessage()]);
         }

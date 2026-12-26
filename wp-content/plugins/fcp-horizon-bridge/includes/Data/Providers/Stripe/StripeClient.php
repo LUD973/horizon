@@ -38,7 +38,7 @@ final class StripeClient
     {
         $body = [
             'mode'                 => 'payment',
-            'locale'               => 'fr',
+            'locale'               => ($o['locale'] ?? 'fr') === 'en' ? 'en' : 'fr',
             'customer_email'       => (string) $o['email'],
             'client_reference_id'  => (string) $o['reference'],
             'success_url'          => (string) $o['success_url'],
@@ -183,10 +183,10 @@ final class StripeClient
     }
 
     /** Page Stripe pour ajouter une carte sans paiement (Checkout en mode « setup »). @return array{id:string,url:string}|null */
-    public function setupSession(string $customer, string $successUrl, string $cancelUrl, string $usage): ?array
+    public function setupSession(string $customer, string $successUrl, string $cancelUrl, string $usage, bool $en = false): ?array
     {
         $r = $this->call('POST', 'checkout/sessions', [
-            'mode' => 'setup', 'currency' => 'eur', 'locale' => 'fr', 'customer' => $customer, 'payment_method_types' => ['card'],
+            'mode' => 'setup', 'currency' => 'eur', 'locale' => $en ? 'en' : 'fr', 'customer' => $customer, 'payment_method_types' => ['card'],
             'success_url' => $successUrl, 'cancel_url' => $cancelUrl, 'metadata' => ['usage' => $usage, 'purpose' => 'wallet'],
         ]);
         return isset($r['id'], $r['url']) ? ['id' => (string) $r['id'], 'url' => (string) $r['url']] : null;

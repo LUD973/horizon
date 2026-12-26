@@ -33,7 +33,7 @@ final class EmailTemplateRegistry
         return match ($templateKey) {
             self::CLIENT_ACK      => str_starts_with(strtolower($locale), 'en') ? $this->clientAckEn($params) : $this->clientAck($params),
             self::INTERNAL_ALERT  => $this->internalAlert($params),
-            self::PAYMENT_CLIENT  => $this->paymentClient($params),
+            self::PAYMENT_CLIENT  => str_starts_with(strtolower($locale), 'en') ? $this->paymentClientEn($params) : $this->paymentClient($params),
             self::PAYMENT_INTERNAL => $this->paymentInternal($params),
             default               => throw new \InvalidArgumentException('Template inconnu : ' . $templateKey),
         };
@@ -185,6 +185,43 @@ final class EmailTemplateRegistry
         $lines[] = '';
         $lines[] = $this->e(\FCP\Horizon\Support\Mediation::text());
         return $this->fromLines($subject, $lines);
+    }
+
+    /** Paiement reçu, en anglais. @param array<string,scalar> $p */
+    private function paymentClientEn(array $p): RenderedEmail
+    {
+        $ref    = $this->e($p['reference'] ?? '');
+        $first  = $this->e(\FCP\Horizon\Support\PersonName::first((string) ($p['first_name'] ?? '')));
+        $label  = $this->e(\FCP\Horizon\Domain\ServiceLabel::text((string) ($p['label'] ?? ''), true));
+        // « 1 280 € » → « €1,280 »
+        $digits = (string) preg_replace('/\D/', '', (string) ($p['amount'] ?? ''));
+        $amount = $digits !== '' ? '€' . number_format((int) $digits) : '';
+        $date   = $this->e(\FCP\Horizon\Domain\ServiceLabel::dateEn((string) ($p['service_date'] ?? '')));
+
+        $lines = [
+            $first !== '' ? 'Dear ' . $first . ',' : 'Dear guest,',
+            '',
+            'We have received your payment. Thank you for your trust.',
+            '',
+            'Reference: ' . $ref,
+        ];
+        if ($label !== '') {
+            $lines[] = 'Service: ' . $label;
+        }
+        if ($date !== '') {
+            $lines[] = 'Date: ' . $date;
+        }
+        $lines[] = 'Amount paid: ' . $amount . ' incl. VAT';
+        $lines[] = '';
+        $lines[] = 'A member of the Maison will confirm the details of your pick-up within 2 hours, between 7 am and 9 pm (Paris time). Should we be unable to provide your service, you would be refunded in full.';
+        $lines[] = '';
+        $lines[] = 'Your payment receipt is sent to you separately by our secure payment provider.';
+        $lines[] = '';
+        $lines[] = 'We remain entirely at your service.';
+        $lines[] = 'French Class Prestige';
+        $lines[] = '';
+        $lines[] = $this->e(\FCP\Horizon\Support\Mediation::text('en'));
+        return $this->fromLines('Payment received · ' . $ref . ' — French Class Prestige', $lines);
     }
 
     /** @param array<string,scalar> $p */
