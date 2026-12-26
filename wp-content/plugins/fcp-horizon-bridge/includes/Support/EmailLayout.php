@@ -45,7 +45,7 @@ final class EmailLayout
             . '</td></tr>';
         $body = '<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:32px;font-family:Georgia,serif;color:' . self::NAVY . '">' . $inner . '</td></tr>';
         $foot = '<tr><td align="center" style="padding:18px 24px 0;font-family:Georgia,serif;font-style:italic;font-size:13px;color:' . self::GOLD_TEXT . '">'
-            . ($lang === 'en' ? 'The art of accompanying.' : 'L’art d’accompagner.') . '</td></tr>';
+            . esc_html(Tagline::text($lang === 'en')) . '.' . '</td></tr>';
         return self::document('<div style="background:' . self::IVORY . ';padding:32px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0 auto;border:1px solid #e5dcc8;border-collapse:collapse">'
             . $head . $body . '</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0 auto">' . $foot . '</table></div>', $lang);
     }

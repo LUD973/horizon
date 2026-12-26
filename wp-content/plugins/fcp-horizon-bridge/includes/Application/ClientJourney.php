@@ -296,7 +296,7 @@ final class ClientJourney
             . '<p style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 18px">French Class Prestige</p>'
             . '<p style="font-size:18px;color:#0B1F3A;margin:0 0 14px">' . esc_html($hello) . '</p>' . $body
             . '<p style="margin:26px 0 8px"><a href="' . esc_url($url) . '" style="display:inline-block;background:#0B1F3A;color:#F6F1E7;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px">' . esc_html($cta) . '</a></p>'
-            . '<p style="font-size:13px;color:#7A5C2B;margin:22px 0 0">' . ($en ? 'With our warmest regards,<br>The Maison French Class Prestige' : 'Avec nos sentiments dévoués,<br>La Maison French Class Prestige') . '</p>'
+            . '<p style="font-size:13px;color:#7A5C2B;margin:22px 0 0">' . ($en ? 'With our warmest regards,<br>The Maison French Class Prestige' : 'Avec nos sentiments dévoués,<br>La Maison French Class Prestige') . '<br><i>' . esc_html(\FCP\Horizon\Support\Tagline::text($en)) . '</i></p>'
             . '</div></div>';
         $brevo->sendEmail(
             $this->config->get('FCP_MAIL_FROM'),
@@ -304,7 +304,7 @@ final class ClientJourney
             $to,
             $subject . ' — French Class Prestige',
             $html,
-            $text . "\n" . $cta . ' : ' . $url
+            $text . "\n" . $cta . ' : ' . $url . "\n\nFrench Class Prestige\n" . \FCP\Horizon\Support\Tagline::text($en)
         );
     }
 

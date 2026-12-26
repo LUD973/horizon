@@ -111,8 +111,8 @@ final class ConsolePayment
         }
         $first = (string) ($c['first_name'] ?? '');
         $msg = $en
-            ? 'Hello' . ($first !== '' ? ' ' . $first : '') . ', here is the secure link to pay for your booking ' . $ref . ' (€' . $amount . ', valid 24 h): ' . $url . "\nFrench Class Prestige"
-            : 'Bonjour' . ($first !== '' ? ' ' . $first : '') . ', voici le lien sécurisé pour régler votre réservation ' . $ref . ' (' . $amount . ' €, valable 24 h) : ' . $url . "\nFrench Class Prestige";
+            ? 'Hello' . ($first !== '' ? ' ' . $first : '') . ', here is the secure link to pay for your booking ' . $ref . ' (€' . $amount . ', valid 24 h): ' . $url . "\nFrench Class Prestige\n" . \FCP\Horizon\Support\Tagline::text(true)
+            : 'Bonjour' . ($first !== '' ? ' ' . $first : '') . ', voici le lien sécurisé pour régler votre réservation ' . $ref . ' (' . $amount . ' €, valable 24 h) : ' . $url . "\nFrench Class Prestige\n" . \FCP\Horizon\Support\Tagline::text(false);
         $phone = preg_replace('/\D/', '', (string) ($c['phone'] ?? '')) ?? '';
         if (str_starts_with($phone, '0') && strlen($phone) === 10) {
             $phone = '33' . substr($phone, 1);

@@ -78,6 +78,7 @@ final class EmailTemplateRegistry
         $lines[] = 'Au plaisir de vous accompagner,';
         $lines[] = 'Ludovic';
         $lines[] = 'French Class Prestige';
+        $lines[] = \FCP\Horizon\Support\Tagline::text(false);
 
         return $this->fromLines($subject, $lines);
     }
@@ -120,6 +121,7 @@ final class EmailTemplateRegistry
         $lines[] = 'We look forward to welcoming you,';
         $lines[] = 'Ludovic';
         $lines[] = 'French Class Prestige';
+        $lines[] = \FCP\Horizon\Support\Tagline::text(true);
 
         return $this->fromLines('Your request ' . $ref . ' — French Class Prestige', $lines);
     }
@@ -182,6 +184,7 @@ final class EmailTemplateRegistry
         $lines[] = '';
         $lines[] = 'Nous restons à votre entière disposition.';
         $lines[] = 'French Class Prestige';
+        $lines[] = \FCP\Horizon\Support\Tagline::text(false);
         $lines[] = '';
         $lines[] = $this->e(\FCP\Horizon\Support\Mediation::text());
         return $this->fromLines($subject, $lines);
@@ -219,6 +222,7 @@ final class EmailTemplateRegistry
         $lines[] = '';
         $lines[] = 'We remain entirely at your service.';
         $lines[] = 'French Class Prestige';
+        $lines[] = \FCP\Horizon\Support\Tagline::text(true);
         $lines[] = '';
         $lines[] = $this->e(\FCP\Horizon\Support\Mediation::text('en'));
         return $this->fromLines('Payment received · ' . $ref . ' — French Class Prestige', $lines);

@@ -83,4 +83,13 @@ final class EnglishClientTest extends TestCase
         self::assertStringContainsString('€60', LostItem::clientText('found', true, 'umbrella', 60)[1]);
         self::assertSame('Votre chauffeur a retrouvé : parapluie. Réglez la restitution (60 € TTC) dans votre espace : il vous le rapporte.', LostItem::clientText('found', false, 'parapluie', 60)[1]);
     }
+
+    public function testSignatureCarriesTheTaglineInTheClientLanguage(): void
+    {
+        $r = new EmailTemplateRegistry();
+        foreach ([EmailTemplateRegistry::CLIENT_ACK, EmailTemplateRegistry::PAYMENT_CLIENT] as $k) {
+            self::assertStringContainsString("French Class Prestige\nThe art of looking after you", $r->render($k, 'en', ['reference' => 'FCP-2026-000900'])->text());
+            self::assertStringContainsString("French Class Prestige\nL’art d’accompagner", $r->render($k, 'fr', ['reference' => 'FCP-2026-000900'])->text());
+        }
+    }
 }

@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.77 — 26 décembre 2026
+
+- Signature des messages au client : « L’art d’accompagner » ou « The art of looking after you » sous le nom de la Maison, selon sa langue (accusé de réception, paiement reçu, étapes de la course, lien de paiement, pied des e-mails).
+- Console, « WhatsApp au client » : message en anglais pour un client anglophone.
+- Mon espace : « Écrire à la Maison » propose l’e-mail ou WhatsApp.
+
 ## 0.66.76 — 26 décembre 2026
 
 - Réservation déjà réglée : « Confirmer » en un seul clic dans la Console, sans passer par les étapes de tarif. Une demande non réglée garde le parcours habituel.

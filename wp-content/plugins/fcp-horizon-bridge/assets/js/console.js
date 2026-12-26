@@ -41,6 +41,7 @@
   }
   function addDays(iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
   function longDate(iso) { if (!iso) return '—'; var d = new Date(iso + 'T12:00:00'); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+  function longDateEn(iso) { return iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '—'; }
   var MSHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   function shortDate(iso) { if (!iso) return '—'; var d = new Date(iso + 'T12:00:00'); return d.getDate() + ' ' + MSHORT[d.getMonth()]; }
   function hm(iso) { if (!iso) return ''; var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + 'h' + ('0' + d.getMinutes()).slice(-2); }
@@ -2456,7 +2457,13 @@
   function waClient(ref) {
     var x = findItem(ref); if (!x || !x.phone) return;
     var first = (x.client || '').split(' ')[0];
-    var t = 'Bonjour ' + first + ',\n\nLa Maison confirme votre réservation ' + x.ref + ' :\n' + longDate(x.date) + ' à ' + x.time + '\n' +
+    var en = /^en/i.test(x.locale || '');
+    var t = en ? 'Hello ' + first + ',\n\nThe Maison confirms your booking ' + x.ref + ':\n' + longDateEn(x.date) + (x.time ? ' at ' + x.time : '') + '\n' +
+      'Pick-up: ' + x.origin + (x.destination ? '\nDestination: ' + x.destination : '') +
+      (x.range ? '\nVehicle: ' + String(rg(x.range)).replace('Confort', 'Comfort') : '') + (x.total ? '\nPrice: ' + x.total : '') +
+      (x.dispatch ? '\nYour chauffeur: ' + x.dispatch.name.split(' ')[0] + (x.dispatch.vehicle ? ' · ' + x.dispatch.vehicle : '') : '') +
+      '\n\nFollow your journey in My space: https://www.frenchclassprestige.com/en/my-space/\n\nFrench Class Prestige — The art of looking after you'
+      : 'Bonjour ' + first + ',\n\nLa Maison confirme votre réservation ' + x.ref + ' :\n' + longDate(x.date) + ' à ' + x.time + '\n' +
       'Prise en charge : ' + x.origin + (x.destination ? '\nDestination : ' + x.destination : '') +
       (x.range ? '\nVéhicule : ' + rg(x.range) : '') + (x.total ? '\nTarif : ' + x.total : '') +
       (x.dispatch ? '\nVotre chauffeur : ' + x.dispatch.name.split(' ')[0] + (x.dispatch.vehicle ? ' · ' + x.dispatch.vehicle : '') : '') +
