@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Application;
 
+use FCP\Horizon\Support\ClientLang as L;
 use FCP\Horizon\Api\DriverController;
 use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
@@ -314,6 +315,15 @@ final class ConciergeSourcing
         if ($clean === []) {
             throw new \InvalidArgumentException('Indiquez au moins une proposition avec son texte et votre prix client.');
         }
+        $en = \FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr'));
+        if ($en) {
+            // Le client lit sa proposition en anglais, dans l'e-mail comme dans Mon espace.
+            $tr = L::translateAll(array_merge(array_column($clean, 'title'), array_column($clean, 'text')));
+            foreach ($clean as $k => $o) {
+                $clean[$k]['title'] = $tr[trim($o['title'])] ?? preg_replace('/^Proposition (\d+)$/', 'Proposal $1', $o['title']);
+                $clean[$k]['text'] = $tr[trim($o['text'])] ?? $o['text'];
+            }
+        }
         $this->update($row, static function (array $s) use ($clean): array {
             $s['offers'] = $clean;
             unset($s['pick']);
@@ -323,15 +333,20 @@ final class ConciergeSourcing
         $client = new SupabaseClient($this->config);
         $client->update('enquiries', ['id' => 'eq.' . $row['id']], ['status' => 'quote_sent']);
         do_action('fcp_enquiry_status', (string) $row['public_reference'], 'quote_sent');
-        $eur = static fn (float $v): string => number_format($v, $v == floor($v) ? 0 : 2, ',', ' ') . ' €';
-        $lines = [(count($clean) > 1 ? 'La Maison a le plaisir de vous adresser ' . count($clean) . ' propositions pour votre projet.' : 'La Maison a le plaisir de vous adresser sa proposition pour votre projet.'), ''];
+        $eur = static fn (float $v): string => $en ? '€' . number_format($v, $v == floor($v) ? 0 : 2) : number_format($v, $v == floor($v) ? 0 : 2, ',', ' ') . ' €';
+        [$intro, $vat, $by, $end, $subject, $cta] = L::run($en, static fn (): array => [
+            count($clean) > 1 ? L::t('La Maison a le plaisir de vous adresser %s propositions pour votre projet.', count($clean)) : L::t('La Maison a le plaisir de vous adresser sa proposition pour votre projet.'),
+            L::t('TTC'), L::t('organisé par'), L::t('Choisissez celle qui vous ressemble dans votre espace : la Maison s’occupe de tout.'),
+            L::t('Vos propositions sur mesure'), L::t('Voir mes propositions'),
+        ]);
+        $lines = [$intro, ''];
         foreach ($clean as $o) {
-            $lines[] = '<b>' . esc_html($o['title']) . '</b> · ' . esc_html($eur($o['price'])) . ' TTC' . (!empty($o['agency']) ? ' · organisé par ' . esc_html($o['agency']) . ' (' . esc_html($o['atout']) . ')' : '');
+            $lines[] = '<b>' . esc_html($o['title']) . '</b> · ' . esc_html($eur($o['price'])) . ' ' . $vat . (!empty($o['agency']) ? ' · ' . $by . ' ' . esc_html($o['agency']) . ' (' . esc_html($o['atout']) . ')' : '');
             $lines[] = nl2br(esc_html(mb_substr($o['text'], 0, 600)));
             $lines[] = '';
         }
-        $lines[] = 'Choisissez celle qui vous ressemble dans votre espace : la Maison s’occupe de tout.';
-        (new ClientJourney($this->config))->notice($row, 'Vos propositions sur mesure', $lines, 'Voir mes propositions');
+        $lines[] = $end;
+        (new ClientJourney($this->config))->notice($row, $subject, $lines, $cta);
         return count($clean);
     }
 

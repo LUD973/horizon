@@ -79,7 +79,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: Contrôle des écrans (maquettes, 4 largeurs)
-        run: node tests/ui/fixtures.mjs
+        run: node tests/ui/fixtures.mjs && node tests/ui/langue.mjs
       - name: Captures des anomalies
         if: failure()
         uses: actions/upload-artifact@v4

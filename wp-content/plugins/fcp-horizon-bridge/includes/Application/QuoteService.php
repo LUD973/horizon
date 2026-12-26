@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Application;
 
+use FCP\Horizon\Support\ClientLang as L;
 use FCP\Horizon\Data\ContactRepository;
 use FCP\Horizon\Data\EnquiryRepository;
 use FCP\Horizon\Data\PaymentRepository;
@@ -129,16 +130,27 @@ final class QuoteService
         $q = Quotes::log($q, 'Envoyée au client (version ' . (int) $q['version'] . ')', $by, self::now());
         $url = self::link($q);
         $c = $q['client'];
-        $msg = (string) ($q['message'] ?? '') !== '' ? (string) $q['message'] : 'Voici la proposition que nous avons préparée pour vous. Vous pouvez la consulter, l’accepter ou nous demander un ajustement depuis ce lien.';
-        $hello = 'Bonjour ' . (Quotes::addressee($c) !== '' ? Quotes::addressee($c) : '') . ',';
-        $text = trim($hello) . "\n\n" . $msg . "\n\n" . $url . "\n\nFrench Class Prestige";
+        $en = Quotes::isEn($q);
+        if ($en) {
+            // Textes saisis par la Maison, traduits une fois pour toutes à l'envoi.
+            $own = [(string) ($q['title'] ?? ''), (string) ($q['intro'] ?? ''), (string) ($q['message'] ?? '')];
+            foreach ($q['lines'] ?? [] as $l) {
+                array_push($own, (string) ($l['title'] ?? ''), (string) ($l['detail'] ?? ''));
+            }
+            $q['tr'] = L::translateAll($own);
+        }
+        [$msg, $hello, $text] = L::run($en, static function () use ($q, $c, $url): array {
+            $msg = (string) ($q['message'] ?? '') !== '' ? L::free((string) $q['message']) : L::t('Voici la proposition que nous avons préparée pour vous. Vous pouvez la consulter, l’accepter ou nous demander un ajustement depuis ce lien.');
+            $hello = self::hello($c);
+            return [$msg, $hello, $hello . "\n\n" . $msg . "\n\n" . $url . "\n\nFrench Class Prestige\n" . L::t('L’art d’accompagner')];
+        }, $q['tr'] ?? []);
         $mailed = false;
         if ($mail && ($c['email'] ?? '') !== '') {
-            $mailed = $this->mailClient($c['email'], 'Votre proposition · ' . Quotes::heading($q), $hello, [
+            $mailed = L::run($en, fn (): bool => $this->mailClient($c['email'], L::t('Votre proposition') . ' · ' . Quotes::heading($q), $hello, [
                 $msg,
-                'Montant : ' . Quotes::eur(Quotes::totalsOf($q)['ttc']) . ' TTC · valable jusqu’au ' . Quotes::longDate($q['issued']['until']) . '.',
-                ...(($q['pay']['mode'] ?? '') === 'deposit' ? ['Acompte de ' . (int) $q['pay']['pct'] . ' % à l’acceptation (' . Quotes::eur(Quotes::dueNow($q)) . '), solde avant le ' . Quotes::longDate(Quotes::balanceDue($q)) . '.'] : []),
-            ], 'Voir ma proposition', $url);
+                L::t('Montant : %s TTC · valable jusqu’au %s.', Quotes::eur(Quotes::totalsOf($q)['ttc']), Quotes::longDate($q['issued']['until'])),
+                ...(($q['pay']['mode'] ?? '') === 'deposit' ? [L::t('Acompte de %s %% à l’acceptation (%s), solde avant le %s.', (int) $q['pay']['pct'], Quotes::eur(Quotes::dueNow($q)), Quotes::longDate(Quotes::balanceDue($q)))] : []),
+            ], L::t('Voir ma proposition'), $url), $q['tr'] ?? []);
         }
         Quotes::put($q, gmdate('Y'));
         $phone = preg_replace('/\D/', '', (string) ($c['phone'] ?? '')) ?? '';
@@ -217,13 +229,15 @@ final class QuoteService
         if ($method === 'transfer') {
             $b = self::settings();
             $this->toMaison('Proposition acceptée · virement attendu · ' . $q['num'], Quotes::addressee($q['client']) . ' a accepté la proposition ' . $q['num'] . ' et réglera ' . $total . ' par virement (référence ' . $q['num'] . ").\n\nÀ réception des fonds : Console › Devis › « Virement reçu ». Les réservations sont alors créées dans le planning.");
-            $this->mailClient($email, 'Votre proposition est acceptée', 'Bonjour ' . Quotes::addressee($q['client']) . ',', [
-                'Merci pour votre confiance. Votre proposition ' . $q['num'] . ' est acceptée.',
-                'Pour confirmer votre réservation, merci de régler ' . ($isDeposit ? 'l’acompte de ' . $total : $total) . ' par virement :',
-                'Titulaire : ' . $b['holder'] . ($b['iban'] !== '' ? ' · IBAN : ' . $b['iban'] : '') . ($b['bic'] !== '' ? ' · BIC : ' . $b['bic'] : '') . ' · Référence : ' . $q['num'],
-                'Votre réservation est confirmée dès réception des fonds ; nous vous écrivons à ce moment-là.',
-                ...($isDeposit ? ['Le solde de ' . Quotes::eur(Quotes::totalsOf($q)['ttc'] - $due) . ' sera à régler avant le ' . Quotes::longDate(Quotes::balanceDue($q)) . ' ; nous vous enverrons un rappel.'] : []),
-            ], 'Voir ma proposition', self::link($q));
+            L::run(Quotes::isEn($q), fn (): bool => $this->mailClient($email, L::t('Votre proposition est acceptée'), self::hello($q['client']), [
+                L::t('Merci pour votre confiance. Votre proposition %s est acceptée.', $q['num']),
+                $isDeposit
+                    ? L::t('Pour confirmer votre réservation, merci de régler l’acompte de %s par virement :', Quotes::eur($due))
+                    : L::t('Pour confirmer votre réservation, merci de régler %s par virement :', Quotes::eur($due)),
+                L::t('Titulaire : %s', $b['holder']) . ($b['iban'] !== '' ? ' · IBAN : ' . $b['iban'] : '') . ($b['bic'] !== '' ? ' · BIC : ' . $b['bic'] : '') . ' · ' . L::t('Référence : %s', $q['num']),
+                L::t('Votre réservation est confirmée dès réception des fonds ; nous vous écrivons à ce moment-là.'),
+                ...($isDeposit ? [L::t('Le solde de %s sera à régler avant le %s ; nous vous enverrons un rappel.', Quotes::eur(Quotes::totalsOf($q)['ttc'] - $due), Quotes::longDate(Quotes::balanceDue($q)))] : []),
+            ], L::t('Voir ma proposition'), self::link($q)), $q['tr'] ?? []);
             return ['ok' => true, 'transfer' => ['holder' => $b['holder'], 'iban' => $b['iban'], 'bic' => $b['bic'], 'bank' => $b['bank'], 'ref' => (string) $q['num']], 'amount' => $due];
         }
         try {
@@ -266,7 +280,7 @@ final class QuoteService
                 'amount_cents' => $cents,
                 'locale'       => $en ? 'en' : 'fr',
                 'name'         => \FCP\Horizon\Domain\ServiceLabel::text($label, $en),
-                'description'  => \FCP\Horizon\Domain\ServiceLabel::text(Quotes::heading($q), $en && ($q['title'] ?? '') === '') . ' · ' . $n . ($en ? ' service' : ' prestation') . ($n > 1 ? 's' : ''),
+                'description'  => L::run($en, static fn (): string => Quotes::heading($q), $q['tr'] ?? []) . ' · ' . $n . ($en ? ' service' : ' prestation') . ($n > 1 ? 's' : ''),
                 'success_url'  => $back . ($suffix !== '' ? '&etat=solde' : '&etat=ok'),
                 'cancel_url'   => $back . '&etat=annule',
                 'ttl'          => 86000,
@@ -341,11 +355,13 @@ final class QuoteService
         $c = $q['client'];
         if (($c['email'] ?? '') !== '' && $via !== 'console') {
             $bal = Quotes::balanceOpen($q);
-            $this->mailClient((string) $c['email'], 'Votre séjour est confirmé', 'Bonjour ' . Quotes::addressee($c) . ',', [
-                'Merci, votre ' . ($bal ? 'acompte' : 'règlement') . ' de ' . Quotes::eur($cents) . ' est bien reçu. Vos prestations sont confirmées.',
-                ...($bal ? ['Le solde de ' . Quotes::eur(Quotes::balanceAmount($q)) . ' est à régler avant le ' . Quotes::longDate(Quotes::balanceDue($q)) . ', par carte ou par virement, depuis votre proposition. Nous vous enverrons un rappel quelques jours avant.'] : []),
-                'La veille de chaque trajet, vous recevez le prénom et la photo de votre chauffeur ; le jour J, vous suivez son arrivée en direct dans votre espace.',
-            ], 'Ouvrir mon espace', home_url('/mon-espace/'));
+            L::run(Quotes::isEn($q), fn (): bool => $this->mailClient((string) $c['email'], L::t('Votre séjour est confirmé'), self::hello($c), [
+                $bal
+                    ? L::t('Merci, votre acompte de %s est bien reçu. Vos prestations sont confirmées.', Quotes::eur($cents))
+                    : L::t('Merci, votre règlement de %s est bien reçu. Vos prestations sont confirmées.', Quotes::eur($cents)),
+                ...($bal ? [L::t('Le solde de %s est à régler avant le %s, par carte ou par virement, depuis votre proposition. Nous vous enverrons un rappel quelques jours avant.', Quotes::eur(Quotes::balanceAmount($q)), Quotes::longDate(Quotes::balanceDue($q)))] : []),
+                L::t('La veille de chaque trajet, vous recevez le prénom et la photo de votre chauffeur ; le jour J, vous suivez son arrivée en direct dans votre espace.'),
+            ], L::t('Ouvrir mon espace'), home_url(L::en() ? '/en/my-space/' : '/mon-espace/')), $q['tr'] ?? []);
         }
         $this->toMaison(($via === 'card' ? 'Paiement reçu · ' : 'Confirmée · ') . $num, 'Proposition ' . $num . ' (' . Quotes::addressee($c) . ') : ' . Quotes::eur($cents) . ' · ' . $via . '. Réservations : ' . implode(', ', $q['refs'] ?? []) . '.');
         return $q;
@@ -427,10 +443,10 @@ final class QuoteService
         Quotes::put($q, gmdate('Y'));
         $c = $q['client'];
         if (($c['email'] ?? '') !== '') {
-            $this->mailClient((string) $c['email'], 'Votre séjour est réglé', 'Bonjour ' . Quotes::addressee($c) . ',', [
-                'Merci, le solde de ' . Quotes::eur($cents) . ' est bien reçu. Votre séjour est entièrement réglé.',
-                'La veille de chaque trajet, vous recevez le prénom de votre chauffeur ; le jour J, vous suivez son arrivée en direct dans votre espace.',
-            ], 'Ouvrir mon espace', home_url('/mon-espace/'));
+            L::run(Quotes::isEn($q), fn (): bool => $this->mailClient((string) $c['email'], L::t('Votre séjour est réglé'), self::hello($c), [
+                L::t('Merci, le solde de %s est bien reçu. Votre séjour est entièrement réglé.', Quotes::eur($cents)),
+                L::t('La veille de chaque trajet, vous recevez le prénom de votre chauffeur ; le jour J, vous suivez son arrivée en direct dans votre espace.'),
+            ], L::t('Ouvrir mon espace'), home_url(L::en() ? '/en/my-space/' : '/mon-espace/')), $q['tr'] ?? []);
         }
         $this->toMaison('Solde reçu · ' . $num, 'Proposition ' . $num . ' (' . Quotes::addressee($c) . ') : solde de ' . Quotes::eur($cents) . ' reçu (' . $via . '). Séjour entièrement réglé.');
         return $q;
@@ -440,8 +456,17 @@ final class QuoteService
     public static function balanceMessage(array $q): array
     {
         $c = $q['client'];
-        $text = trim('Bonjour ' . Quotes::addressee($c)) . ",\n\nVotre séjour approche. Le solde de " . Quotes::eur(Quotes::balanceAmount($q)) . ' est à régler avant le ' . Quotes::longDate(Quotes::balanceDue($q)) . ", par carte ou par virement, depuis votre proposition :\n\n" . self::link($q) . "\n\nAu plaisir de vous accueillir.\nFrench Class Prestige";
+        $text = L::run(Quotes::isEn($q), static fn (): string => self::hello($c) . "\n\n"
+            . L::t('Votre séjour approche. Le solde de %s est à régler avant le %s, par carte ou par virement, depuis votre proposition :', Quotes::eur(Quotes::balanceAmount($q)), Quotes::longDate(Quotes::balanceDue($q)))
+            . "\n\n" . self::link($q) . "\n\n" . L::t('Au plaisir de vous accueillir.') . "\nFrench Class Prestige\n" . L::t('L’art d’accompagner'));
         return ['text' => $text, 'wa' => 'https://wa.me/' . self::waDigits((string) ($c['phone'] ?? '')) . '?text=' . rawurlencode($text)];
+    }
+
+    /** « Bonjour Madame Delmas, » / « Dear Ms Delmas, ». @param array<string,mixed> $c */
+    private static function hello(array $c): string
+    {
+        $who = Quotes::addressee($c);
+        return L::en() ? ($who !== '' ? 'Dear ' . $who . ',' : 'Dear guest,') : ($who !== '' ? 'Bonjour ' . $who . ',' : 'Bonjour,');
     }
 
     private static function waDigits(string $phone): string
@@ -464,13 +489,17 @@ final class QuoteService
         if ($step === 'late') {
             $this->toMaison('Solde en attente · appeler ' . Quotes::addressee($c) . ' · ' . $q['num'], 'Le solde de ' . $amount . ' de la proposition ' . $q['num'] . ' était attendu le ' . $due . ".\n\nAppelez le client (" . ($c['phone'] ?? '') . ') : un oubli se règle en un message. La première prestation a lieu le ' . Quotes::longDate(Quotes::firstDate($q)) . ".\n\nSans règlement la veille, la Maison peut annuler et conserver l’acompte (conditions, article 1 bis).");
         } elseif (($c['email'] ?? '') !== '') {
-            $this->mailClient((string) $c['email'], $step === 'due' ? 'Régler le solde de votre séjour' : 'Votre séjour approche', 'Bonjour ' . Quotes::addressee($c) . ',', $step === 'due' ? [
-                'Votre séjour approche. Le solde de ' . $amount . ' est à régler aujourd’hui, ' . $due . '.',
-                'Vous pouvez le régler en quelques secondes par carte, ou par virement (référence ' . Quotes::balanceRef($q) . '), depuis votre proposition.',
-            ] : [
-                'Votre séjour approche : nous préparons votre arrivée avec soin.',
-                'Le solde de ' . $amount . ' est à régler avant le ' . $due . ', par carte ou par virement, depuis votre proposition.',
-            ], 'Régler le solde', self::link($q));
+            L::run(Quotes::isEn($q), function () use ($q, $c, $step): bool {
+                $amount = Quotes::eur(Quotes::balanceAmount($q));
+                $due = Quotes::longDate(Quotes::balanceDue($q));
+                return $this->mailClient((string) $c['email'], $step === 'due' ? L::t('Régler le solde de votre séjour') : L::t('Votre séjour approche'), self::hello($c), $step === 'due' ? [
+                    L::t('Votre séjour approche. Le solde de %s est à régler aujourd’hui, %s.', $amount, $due),
+                    L::t('Vous pouvez le régler en quelques secondes par carte, ou par virement (référence %s), depuis votre proposition.', Quotes::balanceRef($q)),
+                ] : [
+                    L::t('Votre séjour approche : nous préparons votre arrivée avec soin.'),
+                    L::t('Le solde de %s est à régler avant le %s, par carte ou par virement, depuis votre proposition.', $amount, $due),
+                ], L::t('Régler le solde'), self::link($q));
+            }, $q['tr'] ?? []);
         }
         $q['balance'] = is_array($q['balance'] ?? null) ? $q['balance'] : [];
         $q['balance']['sent'][$step] = self::now();
@@ -595,11 +624,11 @@ final class QuoteService
             }
             $html = '<div style="font-family:Georgia,serif;background:#F6F1E7;padding:32px 16px"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5dcc8;padding:34px">'
                 . '<p style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 4px">French Class Prestige</p>'
-                . '<p style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 22px">L’art d’accompagner</p>'
+                . '<p style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 22px">' . esc_html(L::t('L’art d’accompagner')) . '</p>'
                 . '<p style="font-size:18px;color:#0B1F3A;margin:0 0 14px">' . esc_html($hello) . '</p>' . $body
                 . '<p style="margin:26px 0 8px"><a href="' . esc_url($url) . '" style="display:inline-block;background:#0B1F3A;color:#F6F1E7;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px">' . esc_html($cta) . '</a></p>'
-                . '<p style="font-size:13px;color:#7A5C2B;margin:22px 0 0">Avec nos sentiments dévoués,<br>French Class Prestige</p></div></div>';
-            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $to, $subject . ' — French Class Prestige', $html, $text . "\n" . $url);
+                . '<p style="font-size:13px;color:#7A5C2B;margin:22px 0 0">' . L::t('Avec nos sentiments dévoués,') . '<br>French Class Prestige</p></div></div>';
+            $brevo->sendEmail($this->config->get('FCP_MAIL_FROM'), $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'), $to, $subject . ' — French Class Prestige', $html, $text . "\n" . $url . "\n\nFrench Class Prestige\n" . L::t('L’art d’accompagner'));
             return true;
         } catch (\Throwable $e) {
             Logger::error('Devis : e-mail client non envoyé', ['error' => $e->getMessage()]);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Application;
 
+use FCP\Horizon\Support\ClientLang as L;
 use FCP\Horizon\Api\DriverController;
 use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Console\Finance;
@@ -71,7 +72,7 @@ final class Receipt
             $pdf = $this->pdf($row);
             status_header(200);
             header('Content-Type: application/pdf');
-            header('Content-Disposition: attachment; filename="Recu-' . preg_replace('/[^A-Za-z0-9-]/', '', (string) $row['public_reference']) . '.pdf"');
+            header('Content-Disposition: attachment; filename="' . (\FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr')) ? 'Receipt-' : 'Recu-') . preg_replace('/[^A-Za-z0-9-]/', '', (string) $row['public_reference']) . '.pdf"');
             header('Content-Length: ' . strlen($pdf));
             echo $pdf;
             exit;
@@ -84,6 +85,12 @@ final class Receipt
     /** @param array<string,mixed>|null $row */
     private function page(?array $row): string
     {
+        return L::run(\FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr')), fn (): string => $this->render($row));
+    }
+
+    /** @param array<string,mixed>|null $row */
+    private function render(?array $row): string
+    {
         $css = 'body{margin:0;background:#F6F1E7;color:#0B1F3A;font:16px/1.55 Jost,system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:32px 20px 56px}'
             . '.sheet{background:#fff;border:1px solid #e5dcc8;padding:36px 32px}.k{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#7A5C2B}'
             . 'h1{font:500 36px/1.1 "Cormorant Garamond",Georgia,serif;margin:10px 0 4px}.sub{color:#5b6475;font-size:14px;margin:0 0 24px}'
@@ -92,40 +99,40 @@ final class Receipt
             . '.legal{font-size:12px;color:#5b6475;margin-top:28px;line-height:1.6}.acts{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}'
             . '.btn{display:inline-block;padding:13px 22px;background:#0B1F3A;color:#F6F1E7;text-decoration:none;border:0;font:500 12px Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}.btn.g{background:transparent;color:#0B1F3A;border:1px solid #0B1F3A}'
             . '@media print{body{background:#fff}main{padding:0}.sheet{border:0}.acts{display:none}}';
-        $head = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
-            . '<title>Reçu · French Class Prestige</title><meta name="theme-color" content="#0B1F3A">'
+        $head = '<!doctype html><html lang="' . (L::en() ? 'en' : 'fr') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
+            . '<title>' . L::t('Reçu · French Class Prestige') . '</title><meta name="theme-color" content="#0B1F3A">'
             . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap">'
             . '<style>' . $css . '</style></head><body><main><div class="sheet"><span class="k">French Class Prestige</span>';
         $foot = '</div></main></body></html>';
-        $espace = esc_url(home_url('/mon-espace/'));
+        $espace = esc_url(home_url(L::en() ? '/en/my-space/' : '/mon-espace/'));
         if ($row === null) {
-            return $head . '<h1>Reçu indisponible</h1><p class="sub">Ce lien n’est pas valide. Retrouvez vos reçus dans votre espace.</p><div class="acts"><a class="btn" href="' . $espace . '">Mon espace</a></div>' . $foot;
+            return $head . '<h1>' . L::t('Reçu indisponible') . '</h1><p class="sub">' . L::t('Ce lien n’est pas valide. Retrouvez vos reçus dans votre espace.') . '</p><div class="acts"><a class="btn" href="' . $espace . '">' . L::t('Mon espace') . '</a></div>' . $foot;
         }
         $d = $row['details'] ?? [];
         $flex = is_array($d['flexible_json'] ?? null) ? $d['flexible_json'] : [];
         $ref = (string) $row['public_reference'];
         if (!self::ready($flex)) {
-            return $head . '<h1>Reçu bientôt disponible</h1><p class="sub">Le reçu de la course ' . esc_html($ref) . ' sera prêt dès la fin du trajet.</p><div class="acts"><a class="btn" href="' . $espace . '">Mon espace</a></div>' . $foot;
+            return $head . '<h1>' . L::t('Reçu bientôt disponible') . '</h1><p class="sub">' . L::t('Le reçu de la course ') . esc_html($ref) . L::t(' sera prêt dès la fin du trajet.') . '</p><div class="acts"><a class="btn" href="' . $espace . '">' . L::t('Mon espace') . '</a></div>' . $foot;
         }
         ['fin' => $fin, 'rows' => $rows, 'paid' => $paid, 'legal' => $L, 'co2' => $co2] = $this->facts($row);
-        $eur = static fn (float $v): string => number_format($v, 2, ',', "\u{202F}") . "\u{00A0}€";
-        $h = $head . '<h1>Reçu de course</h1><p class="sub">Merci d’avoir voyagé avec la Maison.</p>';
+        $eur = static fn (float $v): string => L::en() ? '€' . number_format($v, 2) : number_format($v, 2, ',', "\u{202F}") . "\u{00A0}€";
+        $h = $head . '<h1>' . L::t('Reçu de course') . '</h1><p class="sub">' . L::t('Merci d’avoir voyagé avec la Maison.') . '</p>';
         foreach ($rows as $r) {
             $h .= '<div class="r"><span>' . esc_html($r[0]) . '</span><span>' . esc_html($r[1]) . '</span></div>';
         }
         if ($fin['price'] !== null) {
-            $h .= '<div class="r"><span>Montant hors taxes</span><span>' . $eur((float) $fin['ht']) . '</span></div>'
-                . '<div class="r"><span>TVA 10 % (transport de personnes)</span><span>' . $eur((float) $fin['vat']) . '</span></div>'
-                . '<div class="tot"><span class="k">Total TTC</span><b>' . $eur((float) $fin['price']) . '</b></div>'
+            $h .= '<div class="r"><span>' . L::t('Montant hors taxes') . '</span><span>' . $eur((float) $fin['ht']) . '</span></div>'
+                . '<div class="r"><span>' . L::t('TVA 10 % (transport de personnes)') . '</span><span>' . $eur((float) $fin['vat']) . '</span></div>'
+                . '<div class="tot"><span class="k">' . L::t('Total TTC') . '</span><b>' . $eur((float) $fin['price']) . '</b></div>'
                 . '<p class="sub" style="margin:10px 0 0">' . esc_html(self::paidText($paid)) . '</p>';
         } else {
-            $h .= '<p class="sub" style="margin-top:18px">Le montant de cette course vous est communiqué par la Maison.</p>';
+            $h .= '<p class="sub" style="margin-top:18px">' . L::t('Le montant de cette course vous est communiqué par la Maison.') . '</p>';
         }
         $pdfUrl = esc_url(add_query_arg('pdf', '1', self::link($ref)));
-        $h .= '<div class="acts"><a class="btn" href="' . $pdfUrl . '" download>Télécharger le reçu (PDF)</a><button class="btn g" onclick="try{window.print()}catch(e){}">Imprimer</button><a class="btn g" href="' . esc_url(Review::link($ref)) . '">Noter ce trajet</a></div>'
+        $h .= '<div class="acts"><a class="btn" href="' . $pdfUrl . '" download>' . L::t('Télécharger le reçu (PDF)') . '</a><button class="btn g" onclick="try{window.print()}catch(e){}">' . L::t('Imprimer') . '</button><a class="btn g" href="' . esc_url(Review::link($ref)) . '">' . L::t('Noter ce trajet') . '</a></div>'
             . '<p class="legal">' . esc_html($L['company']) . ' · ' . esc_html($L['address']) . ' · SIRET ' . esc_html($L['siret'])
-            . ($L['evtc'] !== '' ? ' · Registre VTC ' . esc_html($L['evtc']) : '') . '<br>Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : '
-            . esc_html($L['phone']) . '.<br>' . esc_html(\FCP\Horizon\Support\Mediation::short()) . '.' . ($co2 !== null ? '<br>' . esc_html(CarbonService::method()) : '') . '</p>';
+            . ($L['evtc'] !== '' ? ' · ' . L::t('Registre VTC ') . esc_html($L['evtc']) : '') . '<br>' . L::t('Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : ')
+            . esc_html($L['phone']) . '.<br>' . esc_html(\FCP\Horizon\Support\Mediation::short(L::en() ? 'en' : 'fr')) . '.' . ($co2 !== null ? '<br>' . esc_html(CarbonService::method(L::en())) : '') . '</p>';
         return $h . $foot;
     }
 
@@ -140,10 +147,10 @@ final class Receipt
         $co2 = is_array($flex['co2'] ?? null) && !empty($flex['co2']['final']) ? $flex['co2'] : (new CarbonService($this->config))->ensure($row, true);
         $L = MissionOrder::legal();
         $date = (string) ($d['service_date'] ?? '');
-        $when = $date !== '' ? wp_date('l j F Y', (int) strtotime($date . ' 12:00:00')) : '';
+        $when = $date !== '' ? L::date((int) strtotime($date . ' 12:00:00'), 'l j F Y', 'l j F Y') : '';
         $time = substr((string) ($d['service_time'] ?? ''), 0, 5);
         $done = (string) ($flex['ride']['at']['done'] ?? '');
-        $range = ['c' => 'Confort', 'e' => 'Business', 's' => 'First', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => 'Groupe'][$flex['range'] ?? ''] ?? '';
+        $range = ['c' => L::t('Confort'), 'e' => 'Business', 's' => 'First', 'v' => 'Van', 'w' => 'Van VIP', 'p' => 'Sprinter VIP', 'g' => L::t('Groupe')][$flex['range'] ?? ''] ?? '';
         $c = $row['contact'] ?? [];
         $client = trim((string) ($c['first_name'] ?? '') . ' ' . (string) ($c['last_name'] ?? ''));
         $org = trim((string) ($flex['organization'] ?? ''));
@@ -161,17 +168,17 @@ final class Receipt
             $fin['price'] = null;
         }
         $rows = array_filter([
-            ['Référence', $ref],
-            $within ? ['Règlement', 'Compris dans la réservation ' . $of] : null,
+            [L::t('Référence'), $ref],
+            $within ? [L::t('Règlement'), L::t('Compris dans la réservation ') . $of] : null,
             ['Client', $client . ($org !== '' ? ' · ' . $org : '')],
-            ['Date', trim($when . ($time !== '' ? ' à ' . str_replace(':', ' h ', $time) : ''))],
-            ['Départ', (string) ($d['origin'] ?? '')],
-            ['Arrivée', (string) ($d['destination'] ?? '')],
-            !empty($flex['hours']) ? ['Mise à disposition', rtrim(rtrim(number_format((float) $flex['hours'], 1, ',', ''), '0'), ',') . ' h'] : null,
-            ['Gamme', $range],
+            ['Date', $time !== '' && $when !== '' ? L::t('%s à %s', $when, L::en() ? $time : str_replace(':', ' h ', $time)) : $when],
+            [L::t('Départ'), (string) ($d['origin'] ?? '')],
+            [L::t('Arrivée'), (string) ($d['destination'] ?? '')],
+            !empty($flex['hours']) ? [L::t('Mise à disposition'), rtrim(rtrim(number_format((float) $flex['hours'], 1, L::en() ? '.' : ',', ''), '0'), ',.') . ' h'] : null,
+            [L::t('Gamme'), $range],
             ['Chauffeur', $driver],
-            ['Fin de course', $done !== '' ? wp_date('j F Y à H \h i', (int) strtotime($done)) : ''],
-            ['Émissions de CO₂', self::co2Text($co2)],
+            [L::t('Fin de course'), $done !== '' ? L::date((int) strtotime($done), 'j F Y à H \h i', 'j F Y \a\t H:i') : ''],
+            [L::t('Émissions de CO₂'), self::co2Text($co2)],
         ], static fn ($r) => is_array($r) && $r[1] !== '');
         return ['fin' => $fin, 'rows' => array_values($rows), 'paid' => $paid, 'legal' => $L, 'co2' => $co2];
     }
@@ -183,27 +190,33 @@ final class Receipt
             return '';
         }
         $km = (int) ($c['km'] ?? 0);
-        return \FCP\Horizon\Domain\Carbon::format((float) $c['kg']) . ($km > 0 ? ' · ' . $km . ' km parcourus' : '');
+        return \FCP\Horizon\Domain\Carbon::format((float) $c['kg'], L::en()) . ($km > 0 ? ' · ' . $km . L::t(' km parcourus') : '');
     }
 
     /** Texte du règlement. @param array<string,mixed>|null $paid */
     private static function paidText(?array $paid): string
     {
         if ($paid !== null && ($paid['status'] ?? '') === 'offered') {
-            return 'Offert par la Maison.';
+            return L::t('Offert par la Maison.');
         }
         if ($paid !== null && ($paid['status'] ?? '') !== 'paid') {
-            $part = !empty($paid['refunded_cents']) ? ' (' . number_format((int) $paid['refunded_cents'] / 100, 2, ',', ' ') . ' €)' : '';
-            return ($paid['status'] === 'refunded' ? 'Réglé par carte, puis remboursé' : 'Réglé par carte, puis remboursé en partie' . $part) . '.';
+            $part = !empty($paid['refunded_cents']) ? ' (' . (L::en() ? '€' . number_format((int) $paid['refunded_cents'] / 100, 2) : number_format((int) $paid['refunded_cents'] / 100, 2, ',', ' ') . ' €') . ')' : '';
+            return ($paid['status'] === 'refunded' ? L::t('Réglé par carte, puis remboursé') : L::t('Réglé par carte, puis remboursé en partie') . $part) . '.';
         }
-        return $paid !== null ? 'Réglé par carte' . (!empty($paid['paid_at']) ? ' le ' . wp_date('j F Y', (int) strtotime((string) $paid['paid_at'])) : '') . '.' : 'Règlement selon les conditions convenues avec la Maison.';
+        return $paid !== null ? (!empty($paid['paid_at']) ? L::t('Réglé par carte le %s.', L::date((int) strtotime((string) $paid['paid_at']), 'j F Y', 'j F Y')) : L::t('Réglé par carte.')) : L::t('Règlement selon les conditions convenues avec la Maison.');
     }
 
     /** Reçu en PDF (téléchargement direct : fonctionne dans tous les navigateurs, y compris celui de WhatsApp). @param array<string,mixed> $row */
     private function pdf(array $row): string
     {
+        return L::run(\FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr')), fn (): string => $this->renderPdf($row));
+    }
+
+    /** @param array<string,mixed> $row */
+    private function renderPdf(array $row): string
+    {
         ['fin' => $fin, 'rows' => $rows, 'paid' => $paid, 'legal' => $L, 'co2' => $co2] = $this->facts($row);
-        $eur = static fn (float $v): string => number_format($v, 2, ',', ' ') . ' €';
+        $eur = static fn (float $v): string => L::en() ? '€' . number_format($v, 2) : number_format($v, 2, ',', ' ') . ' €';
         $p = new \FCP\Horizon\Support\SimplePdf();
         $navy = [0.043, 0.122, 0.227];
         $gold = [0.478, 0.361, 0.169];
@@ -211,9 +224,9 @@ final class Receipt
         $y = 780;
         $p->text(60, $y, 'FRENCH CLASS PRESTIGE', 9, 'B', $gold, 2.2);
         $y -= 40;
-        $p->text(60, $y, 'Reçu de course', 26, 'T', $navy);
+        $p->text(60, $y, L::t('Reçu de course'), 26, 'T', $navy);
         $y -= 20;
-        $p->text(60, $y, 'Merci d’avoir voyagé avec la Maison.', 10.5, 'R', $grey);
+        $p->text(60, $y, L::t('Merci d’avoir voyagé avec la Maison.'), 10.5, 'R', $grey);
         $y -= 30;
         foreach ($rows as [$k, $v]) {
             $lines = explode("\n", wordwrap((string) $v, 58, "\n", true));
@@ -226,27 +239,27 @@ final class Receipt
             $y -= 8;
         }
         if ($fin['price'] !== null) {
-            $p->text(60, $y, 'Montant hors taxes', 10.5, 'R', $gold);
+            $p->text(60, $y, L::t('Montant hors taxes'), 10.5, 'R', $gold);
             $p->text(260, $y, $eur((float) $fin['ht']), 10.5, 'R', $navy);
             $y -= 22;
-            $p->text(60, $y, 'TVA 10 % (transport de personnes)', 10.5, 'R', $gold);
+            $p->text(60, $y, L::t('TVA 10 % (transport de personnes)'), 10.5, 'R', $gold);
             $p->text(260, $y, $eur((float) $fin['vat']), 10.5, 'R', $navy);
             $y -= 16;
             $p->line(60, $y, 535, $y, $navy, 1.6);
             $y -= 30;
-            $p->text(60, $y + 4, 'TOTAL TTC', 9, 'B', $gold, 2.2);
+            $p->text(60, $y + 4, L::t('TOTAL TTC'), 9, 'B', $gold, 2.2);
             $p->text(200, $y, $eur((float) $fin['price']), 24, 'T', $navy);
             $y -= 22;
             $p->text(60, $y, self::paidText($paid), 10.5, 'R', $grey);
         } else {
-            $p->text(60, $y, 'Le montant de cette course vous est communiqué par la Maison.', 10.5, 'R', $grey);
+            $p->text(60, $y, L::t('Le montant de cette course vous est communiqué par la Maison.'), 10.5, 'R', $grey);
         }
-        $legal = $L['company'] . ' · ' . $L['address'] . ' · SIRET ' . $L['siret'] . ($L['evtc'] !== '' ? ' · Registre VTC ' . $L['evtc'] : '');
+        $legal = $L['company'] . ' · ' . $L['address'] . ' · SIRET ' . $L['siret'] . ($L['evtc'] !== '' ? ' · ' . L::t('Registre VTC ') . $L['evtc'] : '');
         $p->text(60, 90, $legal, 8.5, 'R', $grey);
-        $p->text(60, 104, \FCP\Horizon\Support\Mediation::short() . '.', 8.5, 'R', $grey);
-        $p->text(60, 76, 'Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : ' . $L['phone'] . '.', 8.5, 'R', $grey);
+        $p->text(60, 104, \FCP\Horizon\Support\Mediation::short(L::en() ? 'en' : 'fr') . '.', 8.5, 'R', $grey);
+        $p->text(60, 76, L::t('Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande : ') . $L['phone'] . '.', 8.5, 'R', $grey);
         if ($co2 !== null) {
-            foreach (explode("\n", wordwrap(CarbonService::method(), 112, "\n", true)) as $i => $l) {
+            foreach (explode("\n", wordwrap(CarbonService::method(L::en()), 112, "\n", true)) as $i => $l) {
                 $p->text(60, 62 - $i * 12, $l, 8.5, 'R', $grey);
             }
         }

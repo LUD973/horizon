@@ -225,7 +225,7 @@ final class ClientJourney
                     [$en ? 'Thank you for travelling with the Maison. Your receipt is ready: you can view it, print it or save it as a PDF.' : 'Merci d’avoir voyagé avec la Maison. Votre reçu est prêt : vous pouvez le consulter, l’imprimer ou l’enregistrer en PDF.', ''],
                     $trip,
                     $co2Lines,
-                    ['', $en ? 'How was your journey? Tap a star:' : 'Comment s’est passé votre trajet ? Touchez une étoile :', Review::starsHtml($ref)],
+                    ['', $en ? 'How was your journey? Tap a star:' : 'Comment s’est passé votre trajet ? Touchez une étoile :', \FCP\Horizon\Support\ClientLang::run($en, static fn (): string => Review::starsHtml($ref))],
                     ['', $en ? 'It is also kept in your personal space. An invoice in your name or your company’s name is available on request.' : 'Il reste disponible dans votre espace. Une facture à votre nom ou à celui de votre société vous est adressée sur simple demande.']
                 ),
                 $en ? 'View my receipt' : 'Voir mon reçu',

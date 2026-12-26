@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Domain;
 
+use FCP\Horizon\Support\ClientLang as L;
+
 /**
  * Devis de la Maison (côté client : « Votre proposition »), établis dans la Console pour un client venu par
  * téléphone, WhatsApp, e-mail ou recommandation.
@@ -549,8 +551,8 @@ final class Quotes
         $parts = [];
         $fl = self::fleetOf($l);
         foreach ($fl as $f) {
-            $r = self::RANGES[$f['range']] ?? '';
-            $parts[] = $f['qty'] > 1 || count($fl) > 1 ? $f['qty'] . ' × ' . ($r !== '' ? $r : 'véhicule' . ($f['qty'] > 1 ? 's' : '')) : $r;
+            $r = L::t(self::RANGES[$f['range']] ?? '');
+            $parts[] = $f['qty'] > 1 || count($fl) > 1 ? $f['qty'] . ' × ' . ($r !== '' ? $r : L::t($f['qty'] > 1 ? 'véhicules' : 'véhicule')) : $r;
         }
         return implode(' + ', array_filter($parts));
     }
@@ -564,9 +566,9 @@ final class Quotes
             return '';
         }
         if (count($fl) === 1) {
-            return self::eur((int) $fl[0]['price'], false) . ' par véhicule';
+            return self::eur((int) $fl[0]['price'], false) . ' ' . L::t('par véhicule');
         }
-        return implode(' · ', array_map(static fn (array $f): string => (self::RANGES[$f['range']] ?? 'Véhicule') . ' ' . self::eur((int) $f['price'], false), $fl)) . ' par véhicule';
+        return implode(' · ', array_map(static fn (array $f): string => L::t(self::RANGES[$f['range']] ?? 'Véhicule') . ' ' . self::eur((int) $f['price'], false), $fl)) . ' ' . L::t('par véhicule');
     }
 
     /**
@@ -620,14 +622,20 @@ final class Quotes
     public static function heading(array $q): string
     {
         if (($q['title'] ?? '') !== '') {
-            return (string) $q['title'];
+            return L::free((string) $q['title']);
         }
         $dates = array_values(array_unique(array_filter(array_column($q['lines'] ?? [], 'date'))));
         sort($dates);
         if ($dates === []) {
-            return 'Votre proposition';
+            return L::t('Votre proposition');
         }
-        return count($dates) === 1 ? 'Votre prestation du ' . self::longDate($dates[0]) : 'Du ' . self::longDate($dates[0], false) . ' au ' . self::longDate(end($dates));
+        return count($dates) === 1 ? L::t('Votre prestation du %s', self::longDate($dates[0])) : L::t('Du %s au %s', self::longDate($dates[0], false), self::longDate(end($dates)));
+    }
+
+    /** Client anglophone : sa proposition, ses e-mails et sa page de paiement sont en anglais. @param array<string,mixed>|null $q */
+    public static function isEn(?array $q): bool
+    {
+        return ($q['client']['locale'] ?? '') === 'en';
     }
 
     public static function longDate(string $iso, bool $year = true): string
@@ -635,6 +643,9 @@ final class Quotes
         $ts = strtotime($iso . ' 12:00:00 UTC');
         if ($ts === false) {
             return $iso;
+        }
+        if (L::en()) {
+            return gmdate($year ? 'j F Y' : 'j F', $ts);
         }
         $m = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
         $d = (int) gmdate('j', $ts);
@@ -647,19 +658,25 @@ final class Quotes
         if ($ts === false) {
             return '';
         }
+        if (L::en()) {
+            return gmdate('l j F', $ts);
+        }
         $days = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
         return $days[(int) gmdate('w', $ts)] . ' ' . self::longDate($iso, false);
     }
 
     public static function eur(int $cents, bool $decimals = true): string
     {
+        if (L::en()) {
+            return '€' . number_format($cents / 100, $decimals || $cents % 100 ? 2 : 0);
+        }
         return number_format($cents / 100, $decimals || $cents % 100 ? 2 : 0, ',', "\u{202F}") . "\u{00A0}€";
     }
 
     /** Nom adressé au client : « Madame Delmas », sinon le prénom. @param array<string,mixed> $c */
     public static function addressee(array $c): string
     {
-        $civ = ['Mme' => 'Madame', 'M.' => 'Monsieur'][(string) ($c['civ'] ?? '')] ?? '';
+        $civ = (L::en() ? ['Mme' => 'Ms', 'M.' => 'Mr'] : ['Mme' => 'Madame', 'M.' => 'Monsieur'])[(string) ($c['civ'] ?? '')] ?? '';
         if ($civ !== '' && ($c['last'] ?? '') !== '') {
             return $civ . ' ' . $c['last'];
         }

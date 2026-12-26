@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.78 — 26 décembre 2026
+
+- Les deux langues restent synchrones : devis (page, PDF, e-mails, rappels de solde, WhatsApp), reçu (page et PDF), avis et propositions sur mesure sont en anglais pour un client anglophone. Les textes saisis par la Maison sont traduits à l'envoi quand le service de traduction du site est disponible.
+- Console › Devis : choix « Langue du client » (la langue était toujours enregistrée en français).
+- Mon espace : tous les textes et messages d'erreur ont leur version anglaise.
+- Tests : une phrase client sans version anglaise fait échouer les contrôles (ClientLangTest, tests/ui/langue.mjs).
+
 ## 0.66.77 — 26 décembre 2026
 
 - Signature des messages au client : « L’art d’accompagner » ou « The art of looking after you » sous le nom de la Maison, selon sa langue (accusé de réception, paiement reçu, étapes de la course, lien de paiement, pied des e-mails).

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace FCP\Horizon\Application;
 
+use FCP\Horizon\Support\ClientLang as L;
 use FCP\Horizon\Api\DriverController;
 use FCP\Horizon\Console\ConsoleRepository;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
@@ -48,7 +49,7 @@ final class Review
     {
         $h = '';
         for ($i = 1; $i <= 5; $i++) {
-            $h .= '<a href="' . esc_url(self::link($ref, $i)) . '" style="font-size:30px;line-height:1;color:#C6A15B;text-decoration:none;padding:0 3px" title="' . $i . ' sur 5">★</a>';
+            $h .= '<a href="' . esc_url(self::link($ref, $i)) . '" style="font-size:30px;line-height:1;color:#C6A15B;text-decoration:none;padding:0 3px" title="' . $i . L::t(' sur 5') . '">★</a>';
         }
         return '<p style="margin:6px 0 2px">' . $h . '</p>';
     }
@@ -137,8 +138,14 @@ final class Review
     /** @param array<string,mixed>|null $row */
     private function page(?array $row, string $msg): string
     {
-        $head = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
-            . '<title>Votre avis · French Class Prestige</title><meta name="theme-color" content="#0B1F3A">'
+        return L::run(\FCP\Horizon\Domain\ServiceLabel::isEn((string) ($row['locale'] ?? 'fr')), fn (): string => $this->render($row, $msg));
+    }
+
+    /** @param array<string,mixed>|null $row */
+    private function render(?array $row, string $msg): string
+    {
+        $head = '<!doctype html><html lang="' . (L::en() ? 'en' : 'fr') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
+            . '<title>' . L::t('Votre avis · French Class Prestige') . '</title><meta name="theme-color" content="#0B1F3A">'
             . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap">'
             . '<style>body{margin:0;background:#0B1F3A;color:#F6F1E7;font:16px/1.55 Jost,system-ui,sans-serif}main{max-width:520px;margin:0 auto;padding:40px 22px 56px;text-align:center}'
             . '.k{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#C6A15B}h1{font:500 34px/1.15 "Cormorant Garamond",Georgia,serif;margin:12px 0 10px}p{color:rgba(246,241,231,.85)}'
@@ -148,28 +155,28 @@ final class Review
             . '.note{font-size:13px;color:rgba(246,241,231,.65);margin-top:22px}</style></head><body><main><span class="k">French Class Prestige</span>';
         $foot = '</main></body></html>';
         if ($row === null) {
-            return $head . '<h1>Lien indisponible</h1><p>Ce lien n’est pas valide. Vous pouvez nous écrire sur WhatsApp : +33 6 56 89 86 11.</p>' . $foot;
+            return $head . '<h1>' . L::t('Lien indisponible') . '</h1><p>' . L::t('Ce lien n’est pas valide. Vous pouvez nous écrire sur WhatsApp : +33 6 56 89 86 11.') . '</p>' . $foot;
         }
         $ref = (string) $row['public_reference'];
         $rev = self::of(is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : []);
         $n = $rev['n'] ?? 0;
         $stars = '<div class="st">';
         for ($i = 1; $i <= 5; $i++) {
-            $stars .= '<a href="' . esc_url(self::link($ref, $i)) . '"' . ($i <= $n ? ' class="on"' : '') . ' aria-label="' . $i . ' sur 5">★</a>';
+            $stars .= '<a href="' . esc_url(self::link($ref, $i)) . '"' . ($i <= $n ? ' class="on"' : '') . ' aria-label="' . $i . L::t(' sur 5') . '">★</a>';
         }
         $stars .= '</div>';
         $google = MissionOrder::legal()['review'];
         $h = $head;
         if ($n === 0) {
-            return $h . '<h1>Comment s’est passé votre trajet ?</h1><p>Votre avis nous aide à rester à la hauteur de vos attentes.</p>' . $stars . $foot;
+            return $h . '<h1>' . L::t('Comment s’est passé votre trajet ?') . '</h1><p>' . L::t('Votre avis nous aide à rester à la hauteur de vos attentes.') . '</p>' . $stars . $foot;
         }
-        $h .= '<h1>' . ($n >= 4 ? 'Merci pour votre confiance.' : 'Merci de nous le dire.') . '</h1>'
-            . '<p>' . ($n >= 4 ? 'Votre note est transmise à la Maison et à votre chauffeur.' : 'Nous sommes désolés que ce trajet n’ait pas été à la hauteur. La Maison vous recontacte personnellement.') . '</p>' . $stars;
+        $h .= '<h1>' . ($n >= 4 ? L::t('Merci pour votre confiance.') : L::t('Merci de nous le dire.')) . '</h1>'
+            . '<p>' . ($n >= 4 ? L::t('Votre note est transmise à la Maison et à votre chauffeur.') : L::t('Nous sommes désolés que ce trajet n’ait pas été à la hauteur. La Maison vous recontacte personnellement.')) . '</p>' . $stars;
         $h .= $msg === 'saved'
-            ? '<p>Votre message est bien reçu. Merci.</p>'
-            : '<form method="post" action="' . esc_url(self::link($ref)) . '"><textarea name="comment" placeholder="' . ($n >= 4 ? 'Un mot sur votre chauffeur ou votre trajet (facultatif)' : 'Que s’est-il passé ? (facultatif)') . '">' . esc_textarea($rev['comment'] ?? '') . '</textarea><br><button class="btn' . ($n >= 4 ? ' g' : '') . '">Envoyer</button></form>';
+            ? '<p>' . L::t('Votre message est bien reçu. Merci.') . '</p>'
+            : '<form method="post" action="' . esc_url(self::link($ref)) . '"><textarea name="comment" placeholder="' . ($n >= 4 ? L::t('Un mot sur votre chauffeur ou votre trajet (facultatif)') : L::t('Que s’est-il passé ? (facultatif)')) . '">' . esc_textarea($rev['comment'] ?? '') . '</textarea><br><button class="btn' . ($n >= 4 ? ' g' : '') . '">' . L::t('Envoyer') . '</button></form>';
         if ($google !== '') {
-            $h .= '<p class="note">' . ($n >= 4 ? 'Vous pouvez aussi partager votre expérience publiquement :' : 'Vous pouvez aussi laisser un avis public :') . '</p><a class="btn' . ($n >= 4 ? '' : ' g') . '" href="' . esc_url($google) . '" target="_blank" rel="noopener">Laisser un avis sur Google</a>';
+            $h .= '<p class="note">' . ($n >= 4 ? L::t('Vous pouvez aussi partager votre expérience publiquement :') : L::t('Vous pouvez aussi laisser un avis public :')) . '</p><a class="btn' . ($n >= 4 ? '' : ' g') . '" href="' . esc_url($google) . '" target="_blank" rel="noopener">' . L::t('Laisser un avis sur Google') . '</a>';
         }
         return $h . $foot;
     }

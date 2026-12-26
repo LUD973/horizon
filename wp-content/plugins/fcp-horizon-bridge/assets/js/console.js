@@ -3829,7 +3829,7 @@
   function qtRead() {
     var q = QT.edit, v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     if (!q || !document.getElementById('qe-first')) return q;
-    q.client = { civ: v('qe-civ'), first: v('qe-first'), last: v('qe-last'), phone: v('qe-phone'), email: v('qe-email'), company: v('qe-company'), kind: v('qe-kind'), locale: 'fr' };
+    q.client = { civ: v('qe-civ'), first: v('qe-first'), last: v('qe-last'), phone: v('qe-phone'), email: v('qe-email'), company: v('qe-company'), kind: v('qe-kind'), locale: v('qe-locale') === 'en' ? 'en' : 'fr' };
     q.origin = v('qe-origin'); q.title = v('qe-title'); q.intro = v('qe-intro'); q.pax = +v('qe-pax') || 1; q.bags = +v('qe-bags') || 0;
     q.validity = +v('qe-validity') || 7; q.disc = qtDisc(v('qe-disc')); q.message = v('qe-message'); q.note = v('qe-note');
     q.pay = { mode: v('qe-paymode'), pct: +v('qe-paypct') || 30, methods: ['card', 'transfer'].filter(function (m) { var c = document.getElementById('qe-m-' + m); return c && c.checked; }), auto: !(q.pay && q.pay.auto === false) };
@@ -3883,7 +3883,7 @@
       h += '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin-bottom:14px"><h3 style="margin-top:0">Client</h3><div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' +
         '<label class="fcpc-f"><span>Civilité</span>' + qtSel('qe-civ', { '': '—', 'Mme': 'Madame', 'M.': 'Monsieur' }, c.civ) + '</label>' + qtIn('qe-first', 'Prénom', c.first) + qtIn('qe-last', 'Nom', c.last) +
         qtIn('qe-phone', 'Téléphone', c.phone, ' type="tel"') + qtIn('qe-email', 'E-mail', c.email, ' type="email"') + qtIn('qe-company', 'Société (facultatif)', c.company) +
-        '<label class="fcpc-f"><span>Univers</span>' + qtSel('qe-kind', { private: 'Private', corporate: 'Corporate' }, c.kind) + '</label><label class="fcpc-f"><span>Origine de la demande</span>' + qtSel('qe-origin', QT.d.origins, q.origin) + '</label></div></div>';
+        '<label class="fcpc-f"><span>Univers</span>' + qtSel('qe-kind', { private: 'Private', corporate: 'Corporate' }, c.kind) + '</label><label class="fcpc-f"><span>Langue du client</span>' + qtSel('qe-locale', { fr: 'Français', en: 'English' }, c.locale === 'en' ? 'en' : 'fr') + '</label><label class="fcpc-f"><span>Origine de la demande</span>' + qtSel('qe-origin', QT.d.origins, q.origin) + '</label></div></div>';
       h += '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin-bottom:14px"><h3 style="margin-top:0">Séjour</h3><div class="fcpc-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">' + qtIn('qe-title', 'Titre vu par le client', q.title, ' placeholder="Séjour à Paris, du 12 au 15 mars (sinon déduit des dates)"') + qtIn('qe-pax', 'Voyageurs', q.pax, ' type="number" min="1"') + qtIn('qe-bags', 'Bagages', q.bags, ' type="number" min="0"') + '</div>' +
         '<label class="fcpc-f"><span>Phrase d’accueil</span><textarea id="qe-intro" rows="2">' + esc(q.intro) + '</textarea></label></div>';
       h += '<h3>Prestations</h3>' + q.lines.map(qtLineHtml).join('') +
