@@ -3028,16 +3028,25 @@
   function liveBar() {
     var el = document.getElementById('fcpc-livebar'); if (!el) return;
     var L2 = S.live || [];
-    el.innerHTML = '<b>' + L2.length + ' chauffeur' + (L2.length > 1 ? 's' : '') + ' en service</b>' + (L2.length ? L2.map(function (d) { return '<span class="fcpc-tag ok">' + esc(d.name) + (d.vehicle ? ' · ' + esc(d.vehicle) : '') + ' · ' + (d.lat != null ? 'position ' + ago(d.pos || d.seen) : 'position inconnue') + '</span>'; }).join('') : '<span class="fcpc-note" style="margin:0">Les chauffeurs se mettent en service depuis leur application.</span>');
+    var nr = L2.filter(function (d) { return d.ride; }).length, ns = L2.length - nr;
+    el.innerHTML = '<b>' + nr + ' en course · ' + ns + ' en service</b>' + (L2.length ? L2.map(function (d) {
+      var ko = d.geo === 'denied', p = ko ? 'localisation bloquée sur son téléphone' + (d.lat != null ? ', dernière position ' + ago(d.pos || d.seen) : '') : d.lat != null ? 'position ' + ago(d.pos || d.seen) : d.geo === 'weak' ? 'signal trop faible' : 'position en attente';
+      return '<span class="fcpc-tag ' + (ko ? 'bad' : 'ok') + '">' + esc(d.name) + (d.vehicle ? ' · ' + esc(d.vehicle) : '') + (d.ride ? ' · en course' : '') + ' · ' + p + '</span>';
+    }).join('') : '<span class="fcpc-note" style="margin:0">Un chauffeur apparaît ici dès qu’il part en course ou se met en service.</span>');
   }
   function drawLive(map) {
     (S.liveLayer || []).forEach(function (m) { map.removeLayer(m); });
     S.liveLayer = [];
+    var known = S.liveSeen || {}, seen = {}, fresh = [];
     (S.live || []).filter(function (d) { return d.lat != null; }).forEach(function (d) {
       var old = Date.now() / 1000 - (d.pos || d.seen) > 600;
-      var ic = L.divIcon({ className: '', html: '<div class="fcpc-car' + (old ? ' old' : '') + '">' + esc((d.name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase()) + '</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
-      S.liveLayer.push(L.marker([d.lat, d.lng], { icon: ic, zIndexOffset: 1000 }).addTo(map).bindPopup('<b>' + esc(d.name) + '</b> · en service<br>' + esc([d.vehicle, d.plate].filter(Boolean).join(' · ')) + '<br>Position ' + ago(d.pos || d.seen)));
+      var ic = L.divIcon({ className: '', html: '<div class="fcpc-car' + (d.ride ? ' ride' : '') + (old ? ' old' : '') + '">' + esc((d.name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase()) + '</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+      S.liveLayer.push(L.marker([d.lat, d.lng], { icon: ic, zIndexOffset: 1000 }).addTo(map).bindPopup('<b>' + esc(d.name) + '</b> · ' + (d.ride ? 'en course' : 'en service') + '<br>' + esc([d.vehicle, d.plate].filter(Boolean).join(' · ')) + '<br>Position ' + ago(d.pos || d.seen) + (d.ride ? '<br><a href="#" data-open="' + esc(d.ride) + '">Ouvrir la course</a>' : '')));
+      seen[d.id] = true; if (!known[d.id]) fresh.push([d.lat, d.lng]);
     });
+    S.liveSeen = seen;
+    // Un chauffeur qui vient d'apparaître hors du cadre (aéroport, banlieue) : la carte s'élargit pour le montrer.
+    if (fresh.some(function (p) { return !map.getBounds().contains(p); })) { var bd = map.getBounds(); fresh.forEach(function (p) { bd.extend(p); }); map.fitBounds(bd); }
     liveBar();
   }
   function loadMap() {
@@ -3054,7 +3063,7 @@
       loadLeaflet(function () {
         var map = L.map('fcpc-map', { zoomSnap: 0.25 }).setView([48.8566, 2.3522], 11);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
-        S.mapObj = map; drawLive(map);
+        S.mapObj = map; S.liveLayer = []; S.liveSeen = {}; drawLive(map);
         // La carte de Paris reste toujours affichée, même un jour sans course ni chauffeur en service.
         setTimeout(function () { map.invalidateSize(); }, 200);
         if (!it.length) { var lp = lv.map(function (d) { return [d.lat, d.lng]; }); if (lp.length) map.fitBounds(lp, { padding: [60, 60], maxZoom: 13 }); document.getElementById('fcpc-maplist').textContent = 'Aucune course ce jour-là' + (lv.length ? '.' : ', et aucun chauffeur en service.'); return; }

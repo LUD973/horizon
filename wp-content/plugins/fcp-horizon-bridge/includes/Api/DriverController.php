@@ -129,25 +129,42 @@ final class DriverController
         return $this->out(['ok' => $sent > 0, 'on' => true, 'message' => $sent > 0 ? '' : 'La notification d’essai n’a pas pu partir. Réessayez.'], 200);
     }
 
-    /** En service / hors service, et position (application ouverte). */
+    /**
+     * En service / hors service, et position (application ouverte).
+     * Avec le lien d'une seule course ({ r, s }), seule la position de cette course en cours est acceptée.
+     */
     public function live(WP_REST_Request $request): WP_REST_Response
     {
-        $c = $this->driverFromRequest($request);
+        $ref = (string) $request->get_param('r');
+        $single = $ref !== '';
+        if ($single) {
+            if (!$this->authorized($ref, (string) $request->get_param('s'))) {
+                return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide.'], 403);
+            }
+            $id = AutoDispatch::driverOnRide($ref);
+            if ($id === '') {
+                return $this->out(['ok' => true, 'track' => ''], 200); // course pas commencée ou terminée : rien n'est gardé
+            }
+            $c = ['id' => $id];
+        } else {
+            $c = $this->driverFromRequest($request);
+        }
         if ($c === null) {
             return $this->out(['ok' => false, 'message' => 'Lien chauffeur invalide ou désactivé.'], 403);
         }
         if (!(new RateLimiter(30))->allow('driverlive_' . $c['id'])) {
             return $this->out(['ok' => false, 'message' => 'Trop de requêtes.'], 429);
         }
-        $on = $request->has_param('on') ? (bool) $request->get_param('on') : null;
+        $on = !$single && $request->has_param('on') ? (bool) $request->get_param('on') : null;
         $lat = is_numeric($request->get_param('lat')) ? (float) $request->get_param('lat') : null;
         $lng = is_numeric($request->get_param('lng')) ? (float) $request->get_param('lng') : null;
         $acc = is_numeric($request->get_param('acc')) ? (int) $request->get_param('acc') : null;
-        $s = AutoDispatch::setLive($c['id'], $on, $lat, $lng, $acc);
+        $geo = is_string($request->get_param('geo')) ? (string) $request->get_param('geo') : null;
+        $s = AutoDispatch::setLive($c['id'], $on, $lat, $lng, $acc, $geo);
         if ($on === true) {
             (new AutoDispatch($this->config))->tick(true);
         }
-        return $this->out(['ok' => true, 'live' => ['on' => (bool) $s['on'], 'since' => (int) $s['since']]], 200);
+        return $this->out(['ok' => true, 'live' => ['on' => (bool) $s['on'], 'since' => (int) $s['since']], 'track' => (string) ($s['ride'] ?? '')], 200);
     }
 
     /**
@@ -382,10 +399,20 @@ final class DriverController
         usort($items, static fn ($a, $b) => strcmp($a['date'] . $a['time'], $b['date'] . $b['time']));
         $ad = new AutoDispatch($this->config);
         $ad->tick(); // l'application ouverte fait avancer le dispatch automatique (au plus toutes les 25 s)
+        $track = '';
+        foreach ($rows as $r) { // course en cours : la position est suivie jusqu'à la dépose
+            $flex = is_array($r['details']['flexible_json'] ?? null) ? $r['details']['flexible_json'] : [];
+            if (($flex['dispatch']['driver_id'] ?? '') === $c['id'] && !in_array((string) $r['status'], ['rejected', 'expired'], true)
+                && RideStatus::tracks(is_array($flex['ride'] ?? null) ? $flex['ride'] : null, time())) {
+                $track = (string) $r['public_reference'];
+            }
+        }
+        AutoDispatch::setRide($c['id'], $track);
         $live = AutoDispatch::live()[$c['id']] ?? null;
         return $this->out([
             'ok'     => true,
             'live'   => ['on' => !empty($live['on']), 'since' => (int) ($live['since'] ?? 0)],
+            'track'  => $track,
             'offers' => $ad->offersFor($c['id']), // y compris hors service : le chauffeur préféré d'un client
             'driver' => self::profile($c),
             'maison' => self::MAISON_PHONE,

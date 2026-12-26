@@ -69,6 +69,22 @@ final class RideStatus
         return ['status' => $status, 'at' => $at] + (is_array($ride) ? $ride : []);
     }
 
+    /**
+     * La position du chauffeur est-elle suivie ? De « Partir » à la dépose, jamais avant ni après.
+     * Une course oubliée (aucune étape depuis 18 h) n'est plus suivie.
+     *
+     * @param array<string,mixed>|null $ride
+     */
+    public static function tracks(?array $ride, int $now): bool
+    {
+        $s = (string) ($ride['status'] ?? '');
+        if (!in_array($s, ['en_route', 'on_site', 'on_board'], true)) {
+            return false;
+        }
+        $at = strtotime((string) ($ride['at'][$s] ?? ''));
+        return $at !== false && $at > $now - 18 * 3600;
+    }
+
     /** Signature du lien chauffeur (sans stockage) : HMAC de la référence. */
     public static function sign(string $reference, string $secret): string
     {

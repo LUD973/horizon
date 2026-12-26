@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.79 — 26 décembre 2026
+
+- Position du chauffeur : relevée automatiquement dès « Partir » et arrêtée à la dépose, sans avoir à se mettre « en service ». Elle est ensuite effacée, sauf si le chauffeur est en service. Une course en cours n'ouvre pas aux nouvelles propositions.
+- Application chauffeur : alerte quand la localisation est bloquée, avec la marche à suivre selon le téléphone ; écran gardé allumé pendant la course.
+- Console › Carte : les chauffeurs en course apparaissent (en vert), avec l'heure de leur dernière position ; « localisation bloquée sur son téléphone » est signalé.
+- Aucun changement côté client.
+
 ## 0.66.78 — 26 décembre 2026
 
 - Les deux langues restent synchrones : devis (page, PDF, e-mails, rappels de solde, WhatsApp), reçu (page et PDF), avis et propositions sur mesure sont en anglais pour un client anglophone. Les textes saisis par la Maison sont traduits à l'envoi quand le service de traduction du site est disponible.

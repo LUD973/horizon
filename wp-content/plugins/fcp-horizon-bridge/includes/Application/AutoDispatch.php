@@ -9,6 +9,7 @@ use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Domain\Chauffeurs;
 use FCP\Horizon\Domain\DriverDossier;
+use FCP\Horizon\Domain\RideStatus;
 use FCP\Horizon\Domain\VehicleRange;
 use FCP\Horizon\Domain\Pricing\PriceCalculator;
 use FCP\Horizon\Domain\Pricing\PriceModifiers;
@@ -60,6 +61,23 @@ final class AutoDispatch
                 $this->tick(true);
             }
         }, 30, 2);
+        // Position de la course : suivie dès « Partir », arrêtée à la dépose (application, Console ou WordPress).
+        add_action('fcp_ride_status', function (string $ref, string $status): void {
+            if ($status === 'done') {
+                self::endRide($ref);
+                return;
+            }
+            try {
+                $row = $this->repo()->byReference($ref);
+                $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+                $driver = (string) ($flex['dispatch']['driver_id'] ?? '');
+                if ($driver !== '' && RideStatus::tracks(is_array($flex['ride'] ?? null) ? $flex['ride'] : null, time())) {
+                    self::setRide($driver, $ref);
+                }
+            } catch (\Throwable $e) {
+                Logger::error('Suivi de position non démarré', ['ref' => $ref, 'error' => $e->getMessage()]);
+            }
+        }, 10, 2);
     }
 
     /* ---------- Chauffeurs en service ---------- */
@@ -70,15 +88,76 @@ final class AutoDispatch
         $v = get_option(self::LIVE, []);
         $v = is_array($v) ? $v : [];
         foreach ($v as $id => $s) { // hors service automatique après 12 h sans signe de vie
-            if (!empty($s['on']) && (int) ($s['at'] ?? 0) < time() - 12 * HOUR_IN_SECONDS) {
+            if ((!empty($s['on']) || !empty($s['ride'])) && (int) ($s['at'] ?? 0) < time() - 12 * 3600) {
                 $v[$id]['on'] = false;
+                $v[$id]['ride'] = '';
+                $v[$id]['lat'] = $v[$id]['lng'] = null;
             }
         }
         return $v;
     }
 
-    /** @return array{on:bool,lat:?float,lng:?float,acc:?int,at:int,since:int} */
-    public static function setLive(string $driverId, ?bool $on, ?float $lat, ?float $lng, ?int $acc): array
+    /** Course suivie en ce moment pour ce chauffeur ('' = aucune). Distinct de « en service » : n'ouvre pas aux nouvelles courses. */
+    public static function setRide(string $driverId, string $ref): void
+    {
+        $all = self::live();
+        if ((string) ($all[$driverId]['ride'] ?? '') === $ref) {
+            return;
+        }
+        if ($ref !== '') { // course réattribuée : l'ancien chauffeur n'est plus suivi
+            foreach ($all as $id => $s) {
+                if (($s['ride'] ?? '') === $ref) {
+                    $all[$id] = self::stopped($s);
+                }
+            }
+        }
+        $cur = $all[$driverId] ?? ['on' => false, 'lat' => null, 'lng' => null, 'acc' => null, 'at' => 0, 'since' => 0];
+        if ($ref === '') {
+            $cur = self::stopped($cur);
+        } else {
+            $cur['ride'] = $ref;
+            $cur['at'] = time();
+        }
+        $all[$driverId] = $cur;
+        update_option(self::LIVE, $all, false);
+        \FCP\Horizon\Support\Live::console();
+    }
+
+    /** Fin de course : le suivi s'arrête et la position est effacée (sauf chauffeur en service). */
+    public static function endRide(string $ref): void
+    {
+        $driver = self::driverOnRide($ref);
+        if ($driver !== '') {
+            self::setRide($driver, '');
+        }
+    }
+
+    public static function driverOnRide(string $ref): string
+    {
+        foreach (self::live() as $id => $s) {
+            if ($ref !== '' && ($s['ride'] ?? '') === $ref) {
+                return (string) $id;
+            }
+        }
+        return '';
+    }
+
+    /** @param array<string,mixed> $s @return array<string,mixed> */
+    private static function stopped(array $s): array
+    {
+        $s['ride'] = '';
+        if (empty($s['on'])) {
+            $s['lat'] = $s['lng'] = null;
+            $s['geo'] = '';
+        }
+        return $s;
+    }
+
+    /**
+     * @param string|null $geo état de la localisation du téléphone : '' (reçue), 'denied' (bloquée), 'weak' (signal absent)
+     * @return array{on:bool,lat:?float,lng:?float,acc:?int,at:int,since:int}
+     */
+    public static function setLive(string $driverId, ?bool $on, ?float $lat, ?float $lng, ?int $acc, ?string $geo = null): array
     {
         $all = self::live();
         $cur = $all[$driverId] ?? ['on' => false, 'lat' => null, 'lng' => null, 'acc' => null, 'at' => 0, 'since' => 0];
@@ -92,27 +171,35 @@ final class AutoDispatch
             $cur['lng'] = round($lng, 5);
             $cur['acc'] = $acc;
             $cur['pos_at'] = time();
+            $cur['geo'] = '';
+        } elseif ($geo !== null && in_array($geo, ['denied', 'weak'], true)) {
+            if ($geo !== ($cur['geo'] ?? '')) {
+                \FCP\Horizon\Support\Live::console();
+            }
+            $cur['geo'] = $geo;
         }
         $cur['at'] = time();
-        if (!$cur['on']) {
-            $cur['lat'] = $cur['lng'] = null; // hors service : la position n'est plus gardée
+        if (!$cur['on'] && empty($cur['ride'])) {
+            $cur['lat'] = $cur['lng'] = null; // ni en service ni en course : la position n'est pas gardée
+            $cur['geo'] = '';
         }
         $all[$driverId] = $cur;
         update_option(self::LIVE, $all, false);
         return $cur;
     }
 
-    /** Pour la Console : chauffeurs en service avec leur position. @return array<int,array<string,mixed>> */
+    /** Pour la Console : chauffeurs en service ou en course, avec leur position. @return array<int,array<string,mixed>> */
     public static function liveForConsole(): array
     {
         $out = [];
         $live = self::live();
         foreach (Chauffeurs::all() as $c) {
             $s = $live[$c['id']] ?? null;
-            if ($s === null || empty($s['on'])) {
+            if ($s === null || (empty($s['on']) && empty($s['ride']))) {
                 continue;
             }
             $out[] = [
+                'on' => !empty($s['on']), 'ride' => (string) ($s['ride'] ?? ''), 'geo' => (string) ($s['geo'] ?? ''),
                 'id' => $c['id'], 'name' => $c['name'], 'vehicle' => $c['vehicle'], 'plate' => $c['plate'],
                 'lat' => $s['lat'], 'lng' => $s['lng'], 'since' => (int) $s['since'], 'seen' => (int) $s['at'], 'pos' => (int) ($s['pos_at'] ?? 0),
             ];

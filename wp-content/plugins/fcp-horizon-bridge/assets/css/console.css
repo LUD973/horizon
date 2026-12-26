@@ -246,6 +246,7 @@ body.fcpc-full .fcpc-top{top:0}
 .fcpc-livebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .fcpc-livebar b{font-weight:500;color:var(--navy);margin-right:6px}
 .fcpc-car{width:34px;height:34px;border-radius:17px;background:var(--navy);color:var(--gold);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font:600 12px Jost;box-shadow:0 2px 8px rgba(11,31,58,.35)}
+.fcpc-car.ride{background:var(--ok);color:#fff;border-color:#fff}
 .fcpc-car.old{opacity:.5}
 .fcpc-find{background:#fdfbf7;border:1px solid var(--line);padding:12px 14px}
 .fcpc-claim{background:#fff8e8;border-left:3px solid var(--warn);padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}

@@ -101,6 +101,16 @@
     "Seules les courses et les paiements déjà effectués restent dans la comptabilité de la Maison, comme la loi l’impose. Si des missions vous sont encore confiées, demandez d’abord au dispatch de les réattribuer.": "Only completed trips and payments remain in the Maison’s accounts, as required by law. If missions are still assigned to you, first ask dispatch to reassign them.",
     "Votre compte a été supprimé.": "Your account has been deleted.",
     "Vos données ont été effacées. Merci pour le chemin parcouru avec la Maison.": "Your data has been erased. Thank you for the journey with the Maison.",
+    "Votre localisation est bloquée": "Your location is blocked",
+    "La Maison ne vous voit pas sur la carte.": "The Maison cannot see you on the map.",
+    "Position introuvable": "Position not found",
+    "Le signal est trop faible pour le moment. La Maison vous verra de nouveau dès qu’il revient.": "The signal is too weak for now. The Maison will see you again as soon as it returns.",
+    "iPhone : Réglages › Confidentialité et sécurité › Service de localisation › Safari (ou votre navigateur) › « Lorsque l’app est active ». Revenez ensuite ici.": "iPhone: Settings › Privacy & Security › Location Services › Safari (or your browser) › “While Using the App”. Then come back here.",
+    "Android : Paramètres › Applications › Chrome (ou votre navigateur) › Autorisations › Position › Autoriser. Vérifiez aussi que la position du téléphone est activée. Revenez ensuite ici.": "Android: Settings › Apps › Chrome (or your browser) › Permissions › Location › Allow. Also check that the phone’s location is turned on. Then come back here.",
+    "Autorisez la position pour ce site dans les réglages de votre navigateur, puis revenez ici.": "Allow location for this site in your browser settings, then come back here.",
+    "Ce navigateur ne permet pas la localisation. Ouvrez l’application dans Safari ou Chrome.": "This browser does not support location. Open the app in Safari or Chrome.",
+    "J’ai autorisé, réessayer": "I have allowed it, try again",
+    "Position partagée avec la Maison jusqu’à la fin de la course. Gardez cette page ouverte : l’envoi s’interrompt si vous passez sur une autre application.": "Your position is shared with the Maison until the end of the job. Keep this page open: sharing pauses if you switch to another app.",
     "Bienvenue dans la Maison": "Welcome to the Maison",
     "Votre candidature": "Your application",
     "Déposer mes documents": "Upload my documents",
@@ -247,6 +257,12 @@
       '#fcpd .card .m em{font-style:normal;font-size:12px;font-weight:300;color:rgba(246,241,231,.78)}',
       '#fcpd .card .st{font-size:10px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;color:#C9A867}',
       '#fcpd .card .st{display:flex;flex-direction:column;align-items:flex-end;gap:4px}',
+      '#fcpd .geo{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:10px;border:1px solid #C9A867;background:#FBF3E2;color:#0B1F3A;font-size:13px;line-height:1.45}',
+      '#fcpd .geo b{font-weight:500;font-size:16px}',
+      '#fcpd .geo.bad{background:#FBECE9;border-color:#9A3A2C}',
+      '#fcpd .geo.bad b{color:#9A3A2C}',
+      '#fcpd .geo button{min-height:44px;margin-top:4px;border-radius:8px;border:0;background:#9A3A2C;color:#fff;font:500 14px Jost,sans-serif}',
+      '#fcpd .geook{font-size:12px;line-height:1.45;color:#2f6b4f}',
       '#fcpd .duty{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:10px;border:1px solid rgba(201,168,103,.45);background:rgba(255,255,255,.04)}',
       '#fcpd .duty.on{background:rgba(47,107,79,.25);border-color:#4f9b77}',
       '#fcpd .duty .dl{flex:1;display:flex;flex-direction:column;gap:3px}',
@@ -389,7 +405,7 @@
     var nextIdx = -1;
     list.forEach(function (m, i) { if (nextIdx < 0 && step(m) < 4 && !m.cancelled) nextIdx = i; });
     var h = '<div class="pg"><div style="display:flex;flex-direction:column;gap:2px"><span class="k">French Class Prestige · Chauffeur</span><h1>Bonjour, ' + esc(first(D.name)) + '.</h1></div>';
-    h += liveCard();
+    h += geoAlert() + liveCard();
     h += pushCard();
     h += installCard();
     if (D.dossier === 'blocked') h += '<div class="inst"><b>Dossier à mettre à jour</b><br>Une pièce a expiré : la Maison ne peut plus vous affecter de courses. Voir l’onglet Documents.</div>';
@@ -766,7 +782,7 @@
   }
 
   // ---------- En service : position et courses proposées ----------
-  var LIVE = { watch: null, pos: null, sent: 0, busy: false, timer: null, ring: 0 };
+  var LIVE = { watch: null, pos: null, sent: 0, busy: false, timer: null, ring: 0, geo: '', told: '', got: 0, from: 0, wide: null, lock: null, off: '' };
   function liveOn() { return !!(S.app && S.app.live && S.app.live.on); }
   function liveCard() {
     if (!APP || !S.app) return '';
@@ -775,26 +791,95 @@
       (on ? 'La Maison vous voit sur la carte et peut vous proposer des courses. Gardez l’application ouverte.' : 'Passez en service pour recevoir les courses proposées par la Maison.') + '</small></span>' +
       '<button type="button" class="sw" role="switch" aria-checked="' + on + '" data-duty="' + (on ? 'off' : 'on') + '"' + (LIVE.busy ? ' disabled' : '') + ' aria-label="En service"><i></i></button></div>';
   }
+  /* Course suivie : de « Partir » à la dépose, puis plus rien. */
+  function trackRef() {
+    var l = APP ? items() : (S.single ? [S.single] : []);
+    var m = l.filter(function (x) { var i = step(x); return i > 0 && i < 4 && !x.cancelled && x.reference !== LIVE.off; })[0];
+    return m ? m.reference : '';
+  }
   function liveSend(extra) {
-    var b = extra || {};
+    var b = extra || {}, was = LIVE.geo;
     if (LIVE.pos) { b.lat = LIVE.pos.latitude; b.lng = LIVE.pos.longitude; b.acc = Math.round(LIVE.pos.accuracy || 0); }
-    LIVE.sent = Date.now();
-    return fetch(API + 'driver/live?' + pcreds(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); });
+    else if (LIVE.geo) b.geo = LIVE.geo === 'none' ? 'denied' : LIVE.geo;
+    if (!APP) { b.r = R; b.s = SIG; }
+    LIVE.sent = Date.now(); LIVE.told = was;
+    return fetch(API + 'driver/live' + (APP ? '?' + pcreds() : ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); });
   }
-  function liveStart() {
-    if (LIVE.watch === null && navigator.geolocation) {
-      LIVE.watch = navigator.geolocation.watchPosition(function (p) { LIVE.pos = p.coords; if (Date.now() - LIVE.sent > 60000) liveSend(); }, function () {}, { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 });
+  function livePing() {
+    var ref = trackRef();
+    liveSend().then(function (j) {
+      // La Maison ne suit plus cette course (terminée, réattribuée, oubliée) : le téléphone s'arrête aussi.
+      if (j && j.ok && j.track === '' && ref && ref === trackRef() && !S.busy) { LIVE.off = ref; liveSync(); render(); }
+    }).catch(function () {});
+  }
+  function geoState(g) {
+    if (LIVE.geo === g) return;
+    LIVE.geo = g;
+    if (g === 'denied' || g === 'none') LIVE.pos = null;
+    if (!S.chatOpen && !S.photo && !S.busy) render();
+  }
+  function watchStart() {
+    var ride = !!trackRef();
+    if (LIVE.watch !== null) navigator.geolocation.clearWatch(LIVE.watch);
+    LIVE.pos = null; LIVE.wide = ride; LIVE.from = Date.now();
+    LIVE.watch = navigator.geolocation.watchPosition(function (p) {
+      LIVE.pos = p.coords; LIVE.got = Date.now(); geoState('');
+      if (Date.now() - LIVE.sent > (trackRef() ? 15000 : 60000)) livePing();
+    }, function (e) {
+      if (e && e.code === 1) { geoState('denied'); if (LIVE.told !== 'denied') livePing(); }
+    }, { enableHighAccuracy: ride, maximumAge: ride ? 5000 : 60000, timeout: 20000 });
+  }
+  function geoLost() { LIVE.pos = null; geoState('weak'); if (LIVE.told !== 'weak') livePing(); }
+  function liveTick() {
+    if (document.hidden) return;
+    if (LIVE.watch !== null && LIVE.geo !== 'denied' && LIVE.geo !== 'none') {
+      if (Date.now() - Math.max(LIVE.got, LIVE.from) > 90000 && (trackRef() || !LIVE.pos)) geoLost();
+      // Véhicule à l'arrêt : le téléphone ne renvoie rien de lui-même, on redemande une vraie position (jamais l'ancienne).
+      else if (trackRef() && Date.now() - Math.max(LIVE.got, LIVE.from) > 50000) navigator.geolocation.getCurrentPosition(function (p) { LIVE.pos = p.coords; LIVE.got = Date.now(); geoState(''); livePing(); }, function () {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
     }
-    clearInterval(LIVE.timer);
-    LIVE.timer = setInterval(function () { if (!document.hidden && !S.busy && !S.photo && !S.up) loadApp(true); }, 20000);
+    if (APP && !S.busy && !S.photo && !S.up) loadApp(true);
   }
-  function liveStop() { if (LIVE.watch !== null && navigator.geolocation) navigator.geolocation.clearWatch(LIVE.watch); LIVE.watch = null; LIVE.pos = null; clearInterval(LIVE.timer); }
+  function screenOn() { // écran allumé pendant la course : verrouillé, le téléphone n'envoie plus sa position
+    try {
+      if (trackRef() && !document.hidden && navigator.wakeLock && !LIVE.lock) navigator.wakeLock.request('screen').then(function (l) { if (!trackRef()) { l.release(); return; } LIVE.lock = l; l.addEventListener('release', function () { LIVE.lock = null; }); }).catch(function () {});
+      else if (!trackRef() && LIVE.lock) { LIVE.lock.release(); LIVE.lock = null; }
+    } catch (x) {}
+  }
+  /* Une seule règle : la position est relevée si le chauffeur est en service ou en course, sinon jamais. */
+  function liveSync(again) {
+    var ride = !!trackRef(), want = ride || liveOn();
+    if (!want) { if (LIVE.watch !== null || LIVE.timer) liveStop(); screenOn(); return; }
+    if (!navigator.geolocation) { geoState('none'); if (LIVE.told !== 'none') livePing(); }
+    else if (LIVE.watch === null || LIVE.wide !== ride || again) watchStart();
+    if (!LIVE.timer) LIVE.timer = setInterval(liveTick, 20000);
+    screenOn();
+  }
+  function liveStop() { if (LIVE.watch !== null && navigator.geolocation) navigator.geolocation.clearWatch(LIVE.watch); LIVE.watch = null; LIVE.pos = null; LIVE.geo = ''; LIVE.told = ''; clearInterval(LIVE.timer); LIVE.timer = null; }
+  function geoHelp() {
+    if (LIVE.geo === 'none') return 'Ce navigateur ne permet pas la localisation. Ouvrez l’application dans Safari ou Chrome.';
+    var u = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'iPhone : Réglages › Confidentialité et sécurité › Service de localisation › Safari (ou votre navigateur) › « Lorsque l’app est active ». Revenez ensuite ici.';
+    if (/Android/.test(u)) return 'Android : Paramètres › Applications › Chrome (ou votre navigateur) › Autorisations › Position › Autoriser. Vérifiez aussi que la position du téléphone est activée. Revenez ensuite ici.';
+    return 'Autorisez la position pour ce site dans les réglages de votre navigateur, puis revenez ici.';
+  }
+  function geoAlert() {
+    if (LIVE.geo === 'denied' || LIVE.geo === 'none') return '<div class="geo bad" role="alert"><b>Votre localisation est bloquée</b><span>La Maison ne vous voit pas sur la carte.</span><span>' + esc(geoHelp()) + '</span>' + (LIVE.geo === 'denied' ? '<button type="button" data-geo="1">J’ai autorisé, réessayer</button>' : '') + '</div>';
+    if (LIVE.geo === 'weak') return '<div class="geo" role="status"><b>Position introuvable</b><span>Le signal est trop faible pour le moment. La Maison vous verra de nouveau dès qu’il revient.</span></div>';
+    return '';
+  }
+  // Localisation déjà refusée : le chauffeur est averti avant même de partir.
+  try {
+    navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
+      var f = function () { if (p.state === 'denied') geoState('denied'); else if (LIVE.geo === 'denied') { geoState(''); liveSync(true); } };
+      f(); p.onchange = f;
+    }).catch(function () {});
+  } catch (x) {}
   function setDuty(on) {
     LIVE.busy = true; render();
     var go = function () {
       liveSend({ on: on }).then(function (j) {
         LIVE.busy = false;
-        if (j && j.ok) { S.app.live = j.live; if (on) liveStart(); else liveStop(); S.msg = on ? 'Vous êtes en service.' : 'Vous êtes hors service.'; setTimeout(function () { S.msg = ''; render(); }, 2500); if (on) loadApp(true); }
+        if (j && j.ok) { S.app.live = j.live; liveSync(); S.msg = on ? 'Vous êtes en service.' : 'Vous êtes hors service.'; setTimeout(function () { S.msg = ''; render(); }, 2500); if (on) loadApp(true); }
         else S.msg = (j && j.message) || 'Changement impossible.';
         render();
       }).catch(function () { LIVE.busy = false; S.msg = 'Pas de connexion.'; render(); });
@@ -847,6 +932,7 @@
       (m.pay != null && !m.cancelled ? '<span style="font-size:14px;color:#F6F1E7">Pour vous : <b style="color:#C9A867;font-weight:500">' + esc(eur(m.pay)) + '</b>' + (m.bonus > 0 ? ' · dont prime ' + esc(eur(m.bonus)) : '') + '</span>' : '') +
       '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
       '<div class="sb">';
+    if (s < 4 && !m.cancelled) h += geoAlert() || (m.reference === trackRef() ? '<span class="geook">Position partagée avec la Maison jusqu’à la fin de la course. Gardez cette page ouverte : l’envoi s’interrompt si vous passez sur une autre application.</span>' : '');
     h += confirmBlock(m) + lostBlock(m) + signBtn(m);
     if (m.tierHint) h += '<div class="white" style="border-left:3px solid #C9A867"><span class="kd">Attention</span><span>' + esc(m.tierHint) + '</span></div>';
     h += '<div class="white"><span class="kd">Préférences du passager</span>' + (m.prefs && m.prefs.length ? m.prefs.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<span>Aucune préférence enregistrée.</span>') + '</div>';
@@ -967,7 +1053,7 @@
     S.busy = true; P.err = ''; render();
     fetch(API + 'driver/arrival', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: c.r, s: c.s, photo: P.data, lat: P.pos ? P.pos.lat : null, lng: P.pos ? P.pos.lng : null, acc: P.pos ? P.pos.acc : null, taken_at: P.at.toISOString() }) })
       .then(function (r) { return r.json(); })
-      .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = j.ride; m.arrival = j.arrival; S.photo = null; toast('Arrivée enregistrée · la Maison et le passager sont informés.'); } else { P.err = (j && j.message) || 'Échec de l’envoi.'; render(); } })
+      .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = j.ride; m.arrival = j.arrival; S.photo = null; liveSync(); toast('Arrivée enregistrée · la Maison et le passager sont informés.'); } else { P.err = (j && j.message) || 'Échec de l’envoi.'; render(); } })
       .catch(function () { S.busy = false; P.err = 'Pas de connexion. Réessayez : la photo est conservée.'; render(); });
   }
   function kv(k, v) { return '<div class="kv"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; }
@@ -1399,23 +1485,26 @@
   function loadApp(silent) {
     fetch(API + 'driver/app?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.ok && !CL.set && j.driver && j.driver.lang) { var dl = j.driver.lang === 'fr' ? 'fr' : 'en'; if (dl !== CL.lang) { try { localStorage.setItem('fcpd_lang', dl); } catch (x) {} location.reload(); return; } } if (j && j.ok) { S.app = j; S.err = ''; if (!ENG.loading) { ENG.loading = 1; engLoad(); } rtConnect(j.rt, function () { if (!S.busy && !S.photo && !S.up) loadApp(true); if (S.chatOpen) loadChat(); }); if (j.maison) MAISON = j.maison; if (S.goto && find(S.goto)) { S.open = S.goto; S.goto = ''; } if (liveOn() && LIVE.watch === null) liveStart(); if (!liveOn() && LIVE.watch !== null) liveStop(); var prevO = (S._of || ''), nowO = (j.offers || []).map(function (o) { return o.reference; }).join(','); if (nowO && nowO !== prevO) { LIVE.ring = 0; } S._of = nowO; checkNew(); } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
+      .then(function (j) { if (j && j.ok && !CL.set && j.driver && j.driver.lang) { var dl = j.driver.lang === 'fr' ? 'fr' : 'en'; if (dl !== CL.lang) { try { localStorage.setItem('fcpd_lang', dl); } catch (x) {} location.reload(); return; } } if (j && j.ok) { S.app = j; S.err = ''; if (!ENG.loading) { ENG.loading = 1; engLoad(); } rtConnect(j.rt, function () { if (!S.busy && !S.photo && !S.up) loadApp(true); if (S.chatOpen) loadChat(); }); if (j.maison) MAISON = j.maison; if (S.goto && find(S.goto)) { S.open = S.goto; S.goto = ''; } liveSync(); var prevO = (S._of || ''), nowO = (j.offers || []).map(function (o) { return o.reference; }).join(','); if (nowO && nowO !== prevO) { LIVE.ring = 0; } S._of = nowO; checkNew(); } else if (!silent) S.err = (j && j.message) || 'Lien invalide.'; if (!S.busy && !S.chatOpen && !S.photo) render(); })
       .catch(function () { if (!silent) { S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); } });
   }
   function loadSingle() {
     fetch(API + 'driver?r=' + encodeURIComponent(R) + '&s=' + encodeURIComponent(SIG), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.ok) { S.single = j; S.err = ''; if (j.maison) MAISON = j.maison; } else S.err = (j && j.message) || 'Lien invalide.'; render(); })
+      .then(function (j) { if (j && j.ok) { S.single = j; S.err = ''; if (j.maison) MAISON = j.maison; liveSync(); } else S.err = (j && j.message) || 'Lien invalide.'; render(); })
       .catch(function () { S.err = 'Pas de connexion. Réessayez dans un instant.'; render(); });
   }
   function current() { return APP ? find(S.open) : S.single; }
   function creds(m) { return APP ? { r: m.reference, s: m.sig } : { r: R, s: SIG }; }
   function setStatus(m, status) {
-    var c = creds(m); S.busy = true; S.err = ''; render();
+    var c = creds(m), old = m.ride; S.busy = true; S.err = ''; LIVE.off = '';
+    // « Partir » : la position démarre dans le geste du chauffeur, pour que le téléphone demande l'autorisation tout de suite.
+    if (status === 'en_route') { m.ride = { status: 'en_route', at: {} }; liveSync(); m.ride = old; }
+    render();
     fetch(API + 'driver/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: c.r, s: c.s, status: status }) })
       .then(function (r) { return r.json(); })
-      .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = j.ride; toast('Étape enregistrée · la Maison et le passager sont informés.'); } else { S.err = (j && j.message) || 'Échec de l’envoi.'; render(); } })
-      .catch(function () { S.busy = false; S.err = 'Pas de connexion. Réessayez.'; render(); });
+      .then(function (j) { S.busy = false; if (j && j.ok) { m.ride = j.ride; liveSync(); if (trackRef() && (LIVE.pos || LIVE.geo)) livePing(); toast('Étape enregistrée · la Maison et le passager sont informés.'); } else { S.err = (j && j.message) || 'Échec de l’envoi.'; liveSync(); render(); } })
+      .catch(function () { S.busy = false; S.err = 'Pas de connexion. Réessayez.'; liveSync(); render(); });
   }
   /* Photo du compteur (mise à disposition) : réduite en JPEG avant l'envoi. */
   function onOdo(file) {
@@ -1489,6 +1578,7 @@
     if ((a = t.getAttribute('data-sign'))) { signOpen(a); return; }
     if ((a = t.getAttribute('data-lost'))) { lostStep(t.getAttribute('data-ref'), t.getAttribute('data-sig'), a); return; }
     if ((a = t.getAttribute('data-confirm'))) { confirmMission(t.getAttribute('data-ref'), a === '1'); return; }
+    if (t.hasAttribute('data-geo')) { LIVE.geo = ''; LIVE.told = ''; if (trackRef() || liveOn()) liveSync(true); else if (navigator.geolocation) navigator.geolocation.getCurrentPosition(function () { geoState(''); }, function (e) { if (e && e.code === 1) geoState('denied'); }, { timeout: 8000 }); render(); return; }
     if ((a = t.getAttribute('data-duty'))) { setDuty(a === 'on'); return; }
     if ((a = t.getAttribute('data-offer'))) { answerOffer(t.getAttribute('data-ref'), a === '1'); return; }
     if ((a = t.getAttribute('data-push'))) { if (a === 'off') pushOff(); else pushOn(); return; }
@@ -1522,6 +1612,8 @@
   app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'fcpd-msg') { e.preventDefault(); sendChat(); } });
 
   setInterval(function () { if (!document.hidden && S.chatOpen) loadChat(); }, 20000);
+  // Retour sur l'application (après Waze, écran verrouillé) : le relevé repart aussitôt avec une position fraîche.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (trackRef() || liveOn())) liveSync(true); });
   if (APP) {
     var man = document.createElement('link'); man.rel = 'manifest'; man.href = API + 'driver/manifest?d=' + encodeURIComponent(DRV) + '&k=' + encodeURIComponent(KEY); document.head.appendChild(man);
     var ai = document.createElement('link'); ai.rel = 'apple-touch-icon'; ai.href = '/wp-content/plugins/fcp-horizon-bridge/assets/img/icon-180.png'; document.head.appendChild(ai);
