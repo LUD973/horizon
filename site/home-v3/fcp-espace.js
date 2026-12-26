@@ -5,7 +5,13 @@
   var CREST = 'https://www.frenchclassprestige.com/wp-content/plugins/fcp-horizon-bridge/assets/img/crest.jpg';
   var LOGO = 'https://www.frenchclassprestige.com/wp-content/uploads/2026/11/fcp-logo-header.png';
   var WA_NUM = '33656898611';
-  function wa(t) { return 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent(t || 'Bonjour French Class Prestige, je vous écris depuis mon espace.'); }
+  function wa(t) { return 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent(t || (CL.en ? 'Hello French Class Prestige, I am writing to you from my space.' : 'Bonjour French Class Prestige, je vous écris depuis mon espace.')); }
+  /* Sans WhatsApp : la même demande par e-mail, avec la référence du trajet quand on la connaît. */
+  var MAIL = 'contact@frenchclassprestige.com';
+  function ml(ref) {
+    var sub = (CL.en ? 'My space' : 'Mon espace') + (ref ? ' · ' + ref : ''), body = CL.en ? 'Hello,\n\n' : 'Bonjour,\n\n';
+    return 'mailto:' + MAIL + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(body);
+  }
   var FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap';
 
   var CSS = [
@@ -151,6 +157,8 @@
     '#fcp-espace .es-vc .alt button{height:38px;padding:0 14px;border-radius:19px;border:1px solid rgba(246,241,231,.35);background:transparent;color:#F6F1E7;font:inherit;font-size:12px;cursor:pointer}',
     '#fcp-espace .es-vc .err{font-size:13px;color:#F2C9A0}',
     '#fcp-espace .es-vcn{border:1px solid #C6A15B;border-radius:10px;background:#FBF8F1;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.5;color:var(--navy,#0B1F3A)}',
+    '#fcp-espace .es-asks{display:flex;flex-direction:column;gap:10px}',
+    '#fcp-espace button.es-ask{width:100%;cursor:pointer}',
     '#fcp-espace .es-ask{min-height:56px;padding:0 8px 0 18px;border:1px solid #B08D4F;border-radius:28px;background:#fff;color:var(--navy);font-family:inherit;text-align:left;display:flex;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(5,14,31,.08);text-decoration:none}',
     '#fcp-espace .es-ask b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:20px;color:#B08D4F}',
     '#fcp-espace .es-ask span{flex:1;font-size:14px;color:rgba(11,31,58,.7)}',
@@ -797,7 +805,7 @@
         '<button type="submit" class="es-btn"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Vérification…' : 'Me connecter') + '</button>' +
         '<p class="es-note">Vous pouvez aussi toucher le bouton de l’e-mail. Sur iPhone, pour installer l’application, préférez le code : il vous garde dans Safari.</p>' +
         '<p class="es-note">Rien reçu ? Regardez dans les indésirables, ou écrivez-nous sur WhatsApp.</p>' +
-        '<div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn ghost" data-act="again">Utiliser une autre adresse</button><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">WhatsApp</a></div></form>';
+        '<div class="es-row" style="justify-content:flex-start"><button type="button" class="es-btn ghost" data-act="again">Utiliser une autre adresse</button><a class="es-btn ghost" href="' + wa() + '" target="_blank" rel="noopener">WhatsApp</a><a class="es-btn ghost" href="' + esc(ml('')) + '">E-mail</a></div></form>';
     }
     if (S.view === 'signup') {
       var SU = S.su || {}, fe = S.suErr || {};
@@ -850,7 +858,7 @@
       '<span class="es-pill' + (isDone(t.status) ? ' done' : '') + '">' + esc(t.statusLabel) + '</span>' +
       (t.chauffeur && t.upcoming ? '<span class="es-meta">' + (/^en/i.test(document.documentElement.lang || '') ? 'Your chauffeur: ' : 'Votre chauffeur : ') + esc([t.chauffeur.name, t.chauffeur.vehicle, t.chauffeur.plate].filter(Boolean).join(' · ')) + '</span>' : '') + rideHtml(t.ride) +
       (t.chauffeur && t.upcoming ? '<div class="es-row" style="justify-content:flex-start;margin-top:8px"><button type="button" class="es-btn ghost es-chatbtn" data-act="chat" data-ref="' + esc(t.reference) + '">' + (CL.en ? 'Message my chauffeur' : 'Écrire à mon chauffeur') + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button></div>' : '') +
-      (dark ? '<div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + t.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a></div>' : '') +
+      (dark ? '<div class="es-row" style="justify-content:flex-start;margin-top:6px"><a class="es-btn ghost" href="' + wa('Bonjour French Class Prestige, au sujet de ma demande ' + t.reference + '.') + '" target="_blank" rel="noopener">Modifier ou poser une question</a><a class="es-btn ghost" href="' + esc(ml(t.reference)) + '">' + (CL.en ? 'By e-mail' : 'Par e-mail') + '</a></div>' : '') +
       receiptBtn(t, 'es-btn ghost') +
       '</article>';
   }
@@ -1413,7 +1421,7 @@
     if (adrOn()) h += adressesBlock();
     // Ordinateur : colonne principale (trajet, demande, réservation) et colonne latérale (compte, à suivre, la Maison).
     // Sur téléphone, les deux enveloppes s'effacent (display:contents) et l'ordre reste celui d'avant.
-    var side = perksCard() + coCard() + offersCard() + selCard() + todo() + (adrOn() || acc().kind === 'partner' ? '' : '<button type="button" class="es-link" data-sec="pdemo" style="align-self:flex-start;font-size:13px;color:var(--gold-t);margin:0 8px">' + (CL.en ? 'Own an establishment? Discover the Maison’s partner space ›' : 'Vous êtes un établissement ? Découvrez l’espace partenaire de la Maison ›') + '</button>') + '<a class="es-ask" href="' + wa() + '" target="_blank" rel="noopener"><b>✦</b><span>Écrire à la Maison…</span><i>›</i></a>';
+    var side = perksCard() + coCard() + offersCard() + selCard() + todo() + (adrOn() || acc().kind === 'partner' ? '' : '<button type="button" class="es-link" data-sec="pdemo" style="align-self:flex-start;font-size:13px;color:var(--gold-t);margin:0 8px">' + (CL.en ? 'Own an establishment? Discover the Maison’s partner space ›' : 'Vous êtes un établissement ? Découvrez l’espace partenaire de la Maison ›') + '</button>') + '<div class="es-asks"><button type="button" class="es-ask" data-act="ask" aria-expanded="' + (S.askOpen ? 'true' : 'false') + '"><b>✦</b><span>Écrire à la Maison…</span><i style="' + (S.askOpen ? 'transform:rotate(90deg)' : '') + '">›</i></button>' + (S.askOpen ? maisonRows() : '') + '</div>';
     return '<div class="es-main">' + h + '</div><div class="es-side">' + side + '</div>';
   }
 
@@ -1900,14 +1908,23 @@
     return h + bookBtn('es-main-btn', bookLabel) + '</div>';
   }
 
+  /* Écrire à la Maison : par e-mail ou par WhatsApp, au choix du client. */
+  function maisonRows() {
+    var u = upcoming()[0], ref = (u && u.reference) || '', en = CL.en;
+    var row = function (href, blank, t, sub) { return '<a class="es-th" href="' + esc(href) + '"' + (blank ? ' target="_blank" rel="noopener"' : '') + '><span class="es-av" style="font-size:15px">FCP</span><span class="l"><b>' + t + '</b><small style="overflow-wrap:anywhere">' + sub + '</small></span></a>'; };
+    return row(ml(ref), false, en ? 'Write by e-mail' : 'Écrire par e-mail', MAIL) +
+      row(wa(), true, en ? 'Write on WhatsApp' : 'Écrire sur WhatsApp', '+33 6 56 89 86 11') +
+      '<p class="es-note" style="margin:0 8px">' + (en ? 'A question, a change? Reply within 2 hours, 7 am to 9 pm.' : 'Une question, un changement ? Réponse sous 2 heures, de 7 h à 21 h.') + '</p>';
+  }
+
   function secMsg() {
     var th = upcoming().filter(chatOk);
     var h = '<div class="es-pg"><h1>Messages</h1>';
     th.forEach(function (t) {
       h += '<button type="button" class="es-th" data-act="chat" data-ref="' + esc(t.reference) + '"><span class="es-av">' + drvAv(t) + '</span><span class="l"><b>' + esc(firstName(t.chauffeur.name)) + '</b><small>Votre chauffeur · ' + esc(fmtDate(t.date, t.time)) + '</small><small>' + esc(shortRoute(t)) + '</small></span>' + (t.chatUnread ? '<span class="es-cdot"></span>' : '') + '</button>';
     });
-    h += '<a class="es-th" href="' + wa() + '" target="_blank" rel="noopener"><span class="es-av" style="font-size:15px">FCP</span><span class="l"><b>La Maison</b><small>Conciergerie French Class Prestige · WhatsApp</small><small>Une question, un changement ? Réponse sous 2 heures, de 7 h à 21 h.</small></span></a>';
-    h += '<p class="es-note" style="margin:0 8px">' + (th.length ? 'Écrivez à votre chauffeur dans votre langue : il lit votre message traduit, et ses réponses vous arrivent traduites. Aucun numéro n’est échangé.' : 'La conversation avec votre chauffeur s’ouvre ici dès qu’il est attribué à votre trajet.') + '</p>';
+    h += maisonRows();
+    h += '<p class="es-note" style="margin:0 8px">' + (th.length ? (CL.en ? 'Write to your chauffeur in your own language: he reads your message translated, and his replies reach you translated. No phone number is shared.' : 'Écrivez à votre chauffeur dans votre langue : il lit votre message traduit, et ses réponses vous arrivent traduites. Aucun numéro n’est échangé.') : (CL.en ? 'Your conversation with your chauffeur opens here as soon as he is assigned to your journey.' : 'La conversation avec votre chauffeur s’ouvre ici dès qu’il est attribué à votre trajet.')) + '</p>';
     return h + '</div>';
   }
 
@@ -3355,6 +3372,7 @@
       api('offer', { method: 'POST', body: { ref: t.dataset.ref, account: S.account, action: 'pay' } }).then(function (j) { if (j && j.checkout_url) { location.href = j.checkout_url; return; } t.disabled = false; t.textContent = (j && j.message) || 'Paiement indisponible : écrivez à la Maison'; }).catch(function () { t.disabled = false; t.textContent = 'Paiement indisponible'; });
       return;
     }
+    if (act === 'ask') { set({ askOpen: !S.askOpen }); return; }
     if (act === 'lostopen') { set({ lostOpen: t.dataset.ref, lostF: {}, lostMsg: '' }); return; }
     if (act === 'lostclose') { set({ lostOpen: '', lostMsg: '' }); return; }
     if (act === 'lostsend') {
