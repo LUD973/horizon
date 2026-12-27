@@ -57,6 +57,16 @@ final class MissionOrder
         ];
     }
 
+    /**
+     * En-tête légal. Les arrêtés du 14 février 1986 (art. 5, billet collectif) et du 6 janvier 1993 (art. 3, ordre de mission)
+     * ont été abrogés par l'arrêté du 28 décembre 2011 (art. 4) et visaient le transport collectif : ne pas les citer ici.
+     */
+    public const HEADER = [
+        'Service de voiture de transport avec chauffeur (VTC)',
+        'Justificatif de réservation préalable et ordre de mission',
+        'Article R. 3120-2 du Code des transports · arrêté du 6 août 2025',
+    ];
+
     /** Tenue et présentation, rappelées sur chaque bon. */
     public const ADVICE = [
         'Tenue : costume, cravate et chaussures de ville.',
@@ -273,6 +283,7 @@ final class MissionOrder
         };
         $subject = 'Bon de mission ' . $ref . ' · ' . ($when !== '' ? $when : '') . ($time !== '' ? ' ' . $time : '');
         $html = '<div style="font-family:Georgia,serif;background:#F6F1E7;padding:28px 14px"><div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e5dcc8;padding:30px">'
+            . '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#0B1F3A;text-align:center;border-bottom:1px solid #B08D4F;margin:0 0 20px;padding:0 0 14px"><strong>' . esc_html(self::HEADER[0]) . '</strong><br>' . esc_html(self::HEADER[1]) . '<br><span style="font-size:12px;color:#7A5C2B">' . esc_html(self::HEADER[2]) . '</span></p>'
             . '<p style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 6px">French Class Prestige · Bon de mission</p>'
             . '<p style="font-size:24px;color:#0B1F3A;margin:0 0 4px">' . esc_html($ref) . '</p>'
             . '<p style="font-size:15px;color:#0B1F3A;margin:0 0 20px">Bonjour ' . esc_html((string) strtok($c['name'], ' ')) . ', voici votre mission. Ce bon vaut justificatif de réservation préalable : gardez-le sur votre téléphone pendant la course.</p>'
@@ -285,7 +296,7 @@ final class MissionOrder
             . '<p style="margin:22px 0 6px"><a href="' . esc_url($app) . '" style="display:inline-block;background:#0B1F3A;color:#F6F1E7;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:13px 24px">Ouvrir la mission</a></p>'
             . '<p style="font-size:12px;color:#777;line-height:1.5;margin:18px 0 0">Données du client confidentielles : à utiliser uniquement pour cette course. Un empêchement ? Prévenez immédiatement la Maison au ' . esc_html($L['phone']) . '.</p>'
             . '</div></div>';
-        $text = "Bon de mission $ref\n\n";
+        $text = implode("\n", self::HEADER) . "\n\nBon de mission $ref\n\n";
         foreach (array_merge($legal, $mission) as [$k, $v]) {
             $text .= $k . ' : ' . $v . "\n";
         }

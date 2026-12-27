@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.84 — 27 décembre 2026
+
+- Bon de mission : en-tête légal « Service de voiture de transport avec chauffeur », avec le texte en vigueur (art. R. 3120-2 du Code des transports, arrêté du 6 août 2025).
+
 ## 0.66.83 — 27 décembre 2026
 
 - Bon de mission : bouteilles d'eau à bouchon classique, pas de format « tétine ».
