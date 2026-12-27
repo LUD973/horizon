@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.82 — 27 décembre 2026
+
+- Bon de mission, arrivée avec Greeter : « Soyez sur place dès l'atterrissage et convenez du point de rencontre avec le Greeter » remplace les délais après l'atterrissage.
+
 ## 0.66.81 — 27 décembre 2026
 
 - Bon de mission : aide aux bagages (aéroport, gare, jusqu'à la conciergerie de l'hôtel) ; un client qui demande un retour est orienté vers le concierge de l'hôtel partenaire qui a réservé, sinon vers la Maison ; client avec très peu de bagages : chauffeur sur place dès l'atterrissage.

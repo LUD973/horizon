@@ -40,6 +40,7 @@ final class MissionRegisterTest extends TestCase
         self::assertStringContainsString('30 minutes après', MissionOrder::arriveAt('Aéroport Paris-Charles de Gaulle (CDG)')[0]);
         self::assertStringContainsString('15 minutes après', MissionOrder::arriveAt('Aéroport Paris-Orly')[1]);
         self::assertSame(['Présentez-vous 10 minutes en avance.'], MissionOrder::arriveAt('Aéroport Paris-Le Bourget'));
+        self::assertSame(['Soyez sur place dès l’atterrissage et convenez du point de rencontre avec le Greeter.'], MissionOrder::arriveAt('Aéroport Paris-Orly', true));
         self::assertSame(['Présentez-vous 10 minutes en avance.'], MissionOrder::arriveAt('26 Rue de Picardie, 75003 Paris'));
     }
 

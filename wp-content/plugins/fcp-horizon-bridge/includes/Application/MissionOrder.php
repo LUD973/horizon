@@ -94,10 +94,13 @@ final class MissionOrder
      * Le Bourget (aviation privée, sortie immédiate) et toute autre adresse : 10 minutes en avance.
      * @return array<int,string>
      */
-    public static function arriveAt(string $origin): array
+    public static function arriveAt(string $origin, bool $greeter = false): array
     {
         if (preg_match('/a[ée]roport|airport|\bcdg\b|\borly\b|roissy|beauvais/iu', $origin) !== 1 || preg_match('/bourget/iu', $origin) === 1) {
             return ['Présentez-vous 10 minutes en avance.'];
+        }
+        if ($greeter) { // le client sort plus vite : le délai après l'atterrissage ne s'applique pas
+            return ['Soyez sur place dès l’atterrissage et convenez du point de rencontre avec le Greeter.'];
         }
         return [
             'Vol international : présentez-vous 30 minutes après l’atterrissage.',
@@ -231,7 +234,7 @@ final class MissionOrder
         $greeter = trim($greeter . ' ' . \FCP\Horizon\Domain\Greeters::contactForDriver($flex));
         $notes = \FCP\Horizon\Domain\GreeterInfo::strip($notes);
         $app = DriverController::appLink($c);
-        $arrive = self::arriveAt((string) ($d['origin'] ?? ''));
+        $arrive = self::arriveAt((string) ($d['origin'] ?? ''), in_array(\FCP\Horizon\Domain\GreeterInfo::way((string) ($d['notes'] ?? '')), ['go', 'both'], true) || \FCP\Horizon\Domain\Greeters::meets($flex) !== null);
         $advice = [...self::ADVICE, self::returnAdvice((string) ($row['partner_hotel'] ?? ''), $L['phone'])];
 
         $legal = [
