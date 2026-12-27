@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.85 — 27 décembre 2026
+
+- Console › Devis : « Importer un devis préparé » ouvre un fichier .json comme brouillon à relire. Rien n'est enregistré ni envoyé sans action du gérant.
+
 ## 0.66.84 — 27 décembre 2026
 
 - Bon de mission : en-tête légal « Service de voiture de transport avec chauffeur », avec le texte en vigueur (art. R. 3120-2 du Code des transports, arrêté du 6 août 2025).

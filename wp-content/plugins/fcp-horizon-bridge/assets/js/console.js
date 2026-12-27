@@ -3781,7 +3781,7 @@
     var R = QT.d, f = QTF.filter(function (x) { return x[0] === QT.f; })[0] || QTF[0];
     var items = R.items.filter(function (x) { return !f[2] || f[2].indexOf(x.status) >= 0; });
     var h = '<div class="fcpc-head"><div><h2>Devis</h2><div class="fcpc-sub">Pour les clients venus par téléphone, WhatsApp, e-mail ou recommandation. Le client reçoit « Votre proposition » : il la consulte sans compte, l’accepte et règle par carte ou virement ; ses réservations sont alors créées dans le planning.</div></div>' +
-      '<div class="fcpc-nav">' + (R.canManage ? '<button class="fcpc-btn sm" data-qtset>Réglages et coordonnées bancaires</button>' : '') + '<button class="fcpc-btn gold" data-qtnew>+ Nouveau devis</button></div></div>';
+      '<div class="fcpc-nav">' + (R.canManage ? '<button class="fcpc-btn sm" data-qtset>Réglages et coordonnées bancaires</button>' : '') + '<label class="fcpc-btn sm" style="cursor:pointer">Importer un devis préparé<input type="file" data-qtimport accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="fcpc-btn gold" data-qtnew>+ Nouveau devis</button></div></div>';
     if (QT.set) h += qtSettings();
     h += '<div class="fcpc-chips">' + QTF.map(function (x) { var n = R.items.filter(function (i) { return !x[2] || x[2].indexOf(i.status) >= 0; }).length; return '<button data-qtf="' + x[0] + '"' + (QT.f === x[0] ? ' class="on"' : '') + '>' + x[1] + ' · ' + n + '</button>'; }).join('') + '</div>';
     if (!items.length) { main().innerHTML = h + '<div class="fcpc-empty">' + (R.items.length ? 'Aucun devis dans cette catégorie.' : 'Aucun devis pour le moment. Créez le premier avec « + Nouveau devis ».') + '</div>'; return; }
@@ -3794,6 +3794,20 @@
       }).join('') + '</tbody></table></div>';
     main().innerHTML = h;
   }
+  // Devis préparé hors de la Console (fichier .json) : ouvert comme brouillon, rien n'est enregistré ni envoyé avant relecture.
+  function qtImport(txt) {
+    var d; try { d = JSON.parse(txt); } catch (e) { d = null; }
+    if (!d || d.type !== 'fcp-devis' || !d.quote || !Array.isArray(d.quote.lines)) { toast('Ce fichier n’est pas un devis préparé.'); return false; }
+    var b = qtBlank(), q = d.quote, k; for (k in b) if (k !== 'client' && k !== 'pay' && q[k] != null) b[k] = q[k];
+    Object.keys(b.client).forEach(function (x) { if (q.client && q.client[x] != null) b.client[x] = String(q.client[x]); });
+    Object.keys(b.pay).forEach(function (x) { if (q.pay && q.pay[x] != null) b.pay[x] = q.pay[x]; });
+    b.id = ''; b.lines = q.lines.map(function (l) { var o = {}; Object.keys(l).forEach(function (x) { if (x !== 'id') o[x] = l[x]; }); return o; });
+    QT.cur = null; QT.sent = null; QT.edit = b; renderQuote(); toast('Devis importé : relisez-le, complétez le client, puis enregistrez.'); return true;
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.hasAttribute || !t.hasAttribute('data-qtimport') || !t.files || !t.files[0]) return;
+    var r = new FileReader(); r.onload = function () { qtImport(String(r.result)); }; r.readAsText(t.files[0]); t.value = '';
+  });
   function qtSettings() {
     var s = QT.d.settings, f = function (k, l, ph) { return '<label class="fcpc-f"><span>' + l + '</span><input id="qs-' + k + '" value="' + esc(s[k] || '') + '" placeholder="' + esc(ph || '') + '"></label>'; };
     return '<div style="background:#fff;border:1px solid #E7E1D4;padding:18px;margin-bottom:16px"><h3 style="margin-top:0">Réglages des devis</h3><p class="fcpc-note">Coordonnées imprimées sur chaque proposition (PDF et page client) pour le règlement par virement. Elles ne sont visibles que du client qui reçoit sa proposition.</p>' +
