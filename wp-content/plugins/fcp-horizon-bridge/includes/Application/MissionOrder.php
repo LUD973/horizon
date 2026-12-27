@@ -24,6 +24,8 @@ use FCP\Horizon\Support\Logger;
 final class MissionOrder
 {
     private const LEGAL = 'fcp_legal';
+    /** Inscription de French Class Prestige au registre des VTC (mentions légales du site). */
+    public const EVTC = 'EVTC075250071';
 
     public function __construct(private Config $config)
     {
@@ -46,13 +48,54 @@ final class MissionOrder
         $l = get_option(self::LEGAL);
         $l = is_array($l) ? $l : [];
         return [
-            'evtc'    => (string) ($l['evtc'] ?? ''),
+            'evtc'    => trim((string) ($l['evtc'] ?? '')) !== '' ? (string) $l['evtc'] : self::EVTC,
             'company' => (string) ($l['company'] ?? 'French Class Prestige (EURL)'),
             'address' => (string) ($l['address'] ?? '60 rue François 1er, 75008 Paris'),
             'siret'   => (string) ($l['siret'] ?? '930 486 451 00014'),
             'phone'   => (string) ($l['phone'] ?? '+33 6 56 89 86 11'),
             'review'  => (string) ($l['review'] ?? ''), // lien « laisser un avis Google » de la Maison
         ];
+    }
+
+    /** Tenue et présentation, rappelées sur chaque bon. */
+    public const ADVICE = [
+        'Tenue : costume, cravate et chaussures de ville.',
+        'Véhicule propre, intérieur et extérieur.',
+        'Bouteilles d’eau à disposition du client.',
+        'Pas de carte de visite : ne remettez jamais la vôtre au client.',
+    ];
+
+    /**
+     * Quand se présenter. Arrivée d'un vol commercial : compté depuis l'atterrissage réel.
+     * Le Bourget (aviation privée, sortie immédiate) et toute autre adresse : 10 minutes en avance.
+     * @return array<int,string>
+     */
+    public static function arriveAt(string $origin): array
+    {
+        if (preg_match('/a[ée]roport|airport|\bcdg\b|\borly\b|roissy|beauvais/iu', $origin) !== 1 || preg_match('/bourget/iu', $origin) === 1) {
+            return ['Présentez-vous 10 minutes en avance.'];
+        }
+        return [
+            'Vol international : présentez-vous 30 minutes après l’atterrissage.',
+            'Vol européen ou intérieur : présentez-vous 15 minutes après l’atterrissage.',
+        ];
+    }
+
+    /**
+     * Inscription au registre VTC sous laquelle roule le chauffeur : la sienne, celle de sa flotte, ou celle de la Maison s'il est salarié.
+     * @param array<string,mixed> $c @return array{0:string,1:string}
+     */
+    public static function driverRegister(array $c): array
+    {
+        $label = 'Registre VTC du chauffeur';
+        $dz = is_array($c['dossier'] ?? null) ? $c['dossier'] : [];
+        if (($dz['status'] ?? '') === 'salarie') {
+            return [$label, self::legal()['evtc'] . ' (salarié de la Maison)'];
+        }
+        $fleet = \FCP\Horizon\Domain\Fleets::find((string) ($c['fleet'] ?? ''));
+        $company = $fleet !== null ? (string) $fleet['name'] : (string) ($dz['company'] ?? '');
+        $no = $fleet !== null && $fleet['evtc'] !== '' ? (string) $fleet['evtc'] : (string) ($dz['evtc'] ?? '');
+        return [$label, ($company !== '' ? $company . ' · ' : '') . ($no !== '' ? $no : 'à compléter : transmettez votre numéro à la Maison')];
     }
 
     /** @param array<string,mixed> $in */
@@ -162,10 +205,11 @@ final class MissionOrder
         $greeter = trim($greeter . ' ' . \FCP\Horizon\Domain\Greeters::contactForDriver($flex));
         $notes = \FCP\Horizon\Domain\GreeterInfo::strip($notes);
         $app = DriverController::appLink($c);
+        $arrive = self::arriveAt((string) ($d['origin'] ?? ''));
 
         $legal = [
             ['Exploitant', $L['company'] . ' · ' . $L['address'] . ' · SIRET ' . $L['siret']],
-            ['Inscription au registre VTC', $L['evtc'] !== '' ? $L['evtc'] : 'à compléter par la Maison'],
+            ['Registre VTC de la Maison', $L['evtc']],
             ['Téléphone de la Maison', $L['phone']],
             ['Client', ($client !== '' ? $client : '—') . ' · ' . \FCP\Horizon\Domain\ClientTier::label($ct['type'] ?? null, $ct['client_tier'] ?? null)],
             ['Téléphone du client', $phone !== '' ? $phone : '—'],
@@ -185,6 +229,7 @@ final class MissionOrder
             \FCP\Horizon\Domain\ClientTier::hint($ct['client_tier'] ?? null) !== '' ? ['Attention', \FCP\Horizon\Domain\ClientTier::hint($ct['client_tier'] ?? null)] : null,
             $notes !== '' ? ['Consignes', $notes] : null,
             ['Chauffeur', $c['name'] . ($c['phone'] ? ' · ' . $c['phone'] : '')],
+            self::driverRegister($c),
             ['Véhicule', trim($c['vehicle'] . ($c['plate'] ? ' · ' . $c['plate'] : ''))],
             $fin['cost'] !== null ? ['Votre rémunération', number_format((float) $fin['cost'], 2, ',', ' ') . ' €'] : null,
         ], static fn ($x) => $x !== null && $x[1] !== ''));
@@ -203,7 +248,10 @@ final class MissionOrder
             . '<p style="font-size:15px;color:#0B1F3A;margin:0 0 20px">Bonjour ' . esc_html((string) strtok($c['name'], ' ')) . ', voici votre mission. Ce bon vaut justificatif de réservation préalable : gardez-le sur votre téléphone pendant la course.</p>'
             . '<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B;margin:0 0 6px">Réservation préalable</p>' . $tbl($legal)
             . '<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B;margin:22px 0 6px">Mission</p>' . $tbl($mission)
-            . '<p style="font-size:14px;color:#0B1F3A;line-height:1.6;margin:20px 0 0">Présentez-vous 10 minutes en avance, en tenue, avec le panneau au nom du client si prévu. Le jour J, indiquez chaque étape dans l’application (en route, sur place avec photo, à bord, terminée) : le client est prévenu automatiquement.</p>'
+            . '<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B;margin:22px 0 6px">Préconisations de la Maison</p>'
+            . '<ul style="font-size:14px;color:#0B1F3A;line-height:1.7;margin:0;padding:0 0 0 18px">' . implode('', array_map(static fn (string $x): string => '<li>' . esc_html($x) . '</li>', self::ADVICE)) . '</ul>'
+            . '<p style="font-size:15px;color:#0B1F3A;line-height:1.6;margin:16px 0 0;padding:12px 14px;background:#F6F1E7;border-left:3px solid #B08D4F"><strong>' . implode('<br>', array_map('esc_html', $arrive)) . '</strong></p>'
+            . '<p style="font-size:14px;color:#0B1F3A;line-height:1.6;margin:16px 0 0">Prévoyez le panneau au nom du client si demandé. Le jour J, indiquez chaque étape dans l’application (en route, sur place avec photo, à bord, terminée) : le client est prévenu automatiquement.</p>'
             . '<p style="margin:22px 0 6px"><a href="' . esc_url($app) . '" style="display:inline-block;background:#0B1F3A;color:#F6F1E7;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:13px 24px">Ouvrir la mission</a></p>'
             . '<p style="font-size:12px;color:#777;line-height:1.5;margin:18px 0 0">Données du client confidentielles : à utiliser uniquement pour cette course. Un empêchement ? Prévenez immédiatement la Maison au ' . esc_html($L['phone']) . '.</p>'
             . '</div></div>';
@@ -211,6 +259,7 @@ final class MissionOrder
         foreach (array_merge($legal, $mission) as [$k, $v]) {
             $text .= $k . ' : ' . $v . "\n";
         }
+        $text .= "\nPréconisations de la Maison\n- " . implode("\n- ", self::ADVICE) . "\n\n" . implode("\n", $arrive) . "\n";
         $text .= "\nOuvrir la mission : " . $app;
         return [$subject, $html, $text];
     }

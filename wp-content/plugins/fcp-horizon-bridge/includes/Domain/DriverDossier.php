@@ -47,6 +47,13 @@ final class DriverDossier
     /** Rappels avant échéance (jours) ; 0 = le jour où la pièce expire. */
     public const ALERT_DAYS = [30, 7, 0];
 
+    /** Numéro d'inscription au registre VTC : « evtc 075 250 071 » → « EVTC075250071 » ; vide s'il n'est pas plausible. @param mixed $v */
+    public static function evtc($v): string
+    {
+        $s = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', is_scalar($v) ? (string) $v : ''));
+        return preg_match('/^(?:EVTC)?(\d{6,12})$/', $s, $m) === 1 ? 'EVTC' . $m[1] : '';
+    }
+
     /** @param mixed $raw @return array<string,mixed> */
     public static function clean($raw): array
     {
@@ -80,6 +87,7 @@ final class DriverDossier
             'company' => $t($r['company'] ?? '', 120),
             'siret'   => strlen($siret) === 14 ? $siret : '',
             'address' => $t($r['address'] ?? '', 200),
+            'evtc'    => self::evtc($r['evtc'] ?? ''),
             'vat'     => ($r['vat'] ?? '') === 'assujetti' ? 'assujetti' : 'franchise',
             'vat_no'  => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($r['vat_no'] ?? '')) ?? ''),
             'mandate' => $date($r['mandate'] ?? ''),

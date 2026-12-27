@@ -1871,7 +1871,7 @@
       '<div class="fcpc-steps">' + RIDE.map(function (s) { return '<button data-ride="' + esc(x.ref) + '" data-s="' + s[0] + '"' + (at[s[0]] ? ' class="on"' : '') + (CAN.dispatch ? '' : ' disabled') + '>' + s[1] + (at[s[0]] ? '<small>' + hm(at[s[0]]) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="fcpc-acts">' + (x.dispatch && x.dispatch.phone ? '<button class="fcpc-btn sm gold" data-wa-driver="' + esc(x.ref) + '">WhatsApp au chauffeur</button>' : '') +
       (x.dispatch ? '<span class="fcpc-note" style="margin:0 8px 0 0">' + (x.dispatch.accepted_at ? '✓ Acceptée par ' + esc(x.dispatch.name.split(' ')[0]) : 'En attente de l’acceptation de ' + esc(x.dispatch.name.split(' ')[0])) + '</span>' : '') +
-      '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>' + (x.dispatch && CAN.dispatch ? '<button class="fcpc-btn sm" data-bon="' + esc(x.ref) + '">Renvoyer le bon de mission</button>' : '') + '</div></div>' +
+      '<button class="fcpc-btn sm" data-copy="' + esc(x.driverLink) + '">Copier le lien chauffeur</button>' + (x.dispatch && CAN.dispatch ? '<button class="fcpc-btn sm" data-bon="' + esc(x.ref) + '">Renvoyer le bon de mission</button>' : '') + '</div>' + registerHint(x) + '</div>' +
       (x.category === 'private' ? '' : findBlock(x) + greeterBlock(x)) + rebookBlock(x) + (x.category === 'private' ? '</div>' : '') + lostBlock(x) + extraBlock(x) +
       (x.review ? '<h3>Avis du client</h3><dl class="fcpc-kv">' + kv('Note', '★★★★★'.slice(0, x.review.n) + '☆☆☆☆☆'.slice(0, 5 - x.review.n) + ' · ' + x.review.n + '/5') + (x.review.comment ? kv('Commentaire', x.review.comment) : '') + '</dl>' : '') +
       (next ? '<h3>Étape suivante</h3><div class="fcpc-acts">' + next + '</div>' : '') +
@@ -1933,7 +1933,7 @@
     var v = function (k) { return esc(f[k] || ''); };
     return '<tr data-id="' + v('id') + '"><td><input type="text" data-f="name" value="' + v('name') + '" placeholder="Raison sociale"></td>' +
       '<td><input type="text" data-f="contact" value="' + v('contact') + '" placeholder="Nom du gestionnaire"><input data-f="phone" type="tel" value="' + v('phone') + '" placeholder="Téléphone" style="margin-top:4px"><input data-f="email" type="email" value="' + v('email') + '" placeholder="E-mail" style="margin-top:4px"></td>' +
-      '<td><input type="text" data-f="siret" value="' + v('siret') + '" placeholder="SIRET"><input type="text" data-f="address" value="' + v('address') + '" placeholder="Adresse du siège" style="margin-top:4px"></td>' +
+      '<td><input type="text" data-f="siret" value="' + v('siret') + '" placeholder="SIRET"><input type="text" data-f="evtc" value="' + v('evtc') + '" placeholder="N° registre VTC (EVTC…)" style="margin-top:4px"><input type="text" data-f="address" value="' + v('address') + '" placeholder="Adresse du siège" style="margin-top:4px"></td>' +
       '<td><select data-f="vat"><option value="">—</option><option value="assujetti"' + (f.vat === 'assujetti' ? ' selected' : '') + '>Assujettie</option><option value="franchise"' + (f.vat === 'franchise' ? ' selected' : '') + '>Franchise</option></select><input type="text" data-f="vat_no" value="' + v('vat_no') + '" placeholder="N° TVA" style="margin-top:4px"></td>' +
       '<td>' + (f.id ? (f.drivers || 0) : '—') + '</td><td><input type="checkbox" data-f="active"' + (f.active !== false ? ' checked' : '') + '></td>' +
       '<td style="white-space:nowrap">' + (f.link ? '<button class="fcpc-btn sm gold" data-fleet-wa="' + v('id') + '">Envoyer son espace</button> <button class="fcpc-btn sm" data-copy="' + esc(f.link) + '">Copier le lien</button> <a class="fcpc-btn sm" href="' + esc(f.link) + '" target="_blank" rel="noopener">Ouvrir</a> <button class="fcpc-btn sm" data-act="fleet-newlink" title="L’ancien lien cessera de fonctionner">Nouveau lien</button> ' : '<small>Lien après enregistrement</small> ') +
@@ -2815,6 +2815,7 @@
       '<label class="fcpc-f"><span>Statut</span>' + sel('dz-status', [['micro', 'Auto-entrepreneur (micro-entreprise)'], ['independant', 'Indépendant (entreprise individuelle)'], ['societe', 'Société (SASU, EURL, SARL…)'], ['salarie', 'Salarié'], ['flotte', 'Via un gestionnaire de flotte']], D.status || 'independant') + '</label>' +
       '<label class="fcpc-f"><span>Raison sociale (société ou flotte)</span><input id="dz-company" value="' + esc(D.company || '') + '" placeholder="Ex. KB Prestige SASU"></label>' +
       '<label class="fcpc-f"><span>SIRET (14 chiffres)</span><input id="dz-siret" inputmode="numeric" value="' + esc(D.siret || '') + '"></label>' +
+      '<label class="fcpc-f"><span>N° au registre VTC (bon de mission)</span><input id="dz-evtc" autocapitalize="characters" value="' + esc(D.evtc || '') + '" placeholder="EVTC…"></label>' +
       '<label class="fcpc-f"><span>TVA</span>' + sel('dz-vat', [['franchise', 'Franchise en base (art. 293 B)'], ['assujetti', 'Assujetti à la TVA']], D.vat || 'franchise') + '</label>' +
       '<label class="fcpc-f"><span>N° de TVA (si assujetti)</span><input id="dz-vatno" value="' + esc(D.vat_no || '') + '"></label>' +
       '<label class="fcpc-f"><span>Mandat d’autofacturation signé le</span><input type="date" id="dz-mandate" value="' + esc(D.mandate || '') + '"></label></div>' +
@@ -2857,12 +2858,22 @@
     };
     im.src = url;
   }
+  // Numéro au registre VTC du chauffeur absent : il manquerait sur son bon de mission.
+  function registerHint(x) {
+    if (!x.dispatch || !(CAN.manage || CAN.drivers)) return '';
+    var d = S.drivers.filter(function (y) { return y.id === x.dispatch.driver_id; })[0]; if (!d || !d.dossier) return '';
+    var f = d.fleet && (S.fleets || []).filter(function (y) { return y.id === d.fleet; })[0];
+    if (d.dossier.status === 'salarie' || d.dossier.evtc || (d.fleet && (!f || f.evtc))) return '';
+    return '<p class="fcpc-note"><span class="fcpc-tag warn">N° au registre VTC du chauffeur manquant</span> Il figure sur le bon de mission. <a href="#" data-dossier="' + esc(d.id) + '">Compléter son dossier</a></p>';
+  }
   function saveDossier(btn) {
     var id = btn.getAttribute('data-id'), docs = {};
     DOCS.forEach(function (k) { var c = document.querySelector('[data-doc="' + k[0] + '"]'), e = document.querySelector('[data-docexp="' + k[0] + '"]'); docs[k[0]] = { ok: !!(c && c.checked), expires: e ? e.value : '' }; });
     var v = function (i) { var e = document.getElementById(i); return e ? e.value : ''; };
+    var ev = v('dz-evtc').replace(/[^a-z0-9]/gi, '');
+    if (ev && !/^(evtc)?\d{6,12}$/i.test(ev)) { toast('Vérifiez le n° au registre VTC : EVTC suivi de chiffres.'); return; }
     btn.disabled = true;
-    api('dossier', { id: id, dossier: { status: v('dz-status'), company: v('dz-company'), siret: v('dz-siret'), vat: v('dz-vat'), vat_no: v('dz-vatno'), mandate: v('dz-mandate'), address: v('dz-address'), notes: v('dz-notes'), docs: docs } }).then(function (r) {
+    api('dossier', { id: id, dossier: { status: v('dz-status'), company: v('dz-company'), siret: v('dz-siret'), evtc: v('dz-evtc'), vat: v('dz-vat'), vat_no: v('dz-vatno'), mandate: v('dz-mandate'), address: v('dz-address'), notes: v('dz-notes'), docs: docs } }).then(function (r) {
       btn.disabled = false;
       if (!r.ok) { toast(r.message || 'Enregistrement impossible.'); return; }
       for (var i = 0; i < S.drivers.length; i++) if (S.drivers[i].id === id) S.drivers[i] = r.driver;

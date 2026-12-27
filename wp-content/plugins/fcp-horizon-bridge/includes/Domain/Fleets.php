@@ -86,6 +86,7 @@ final class Fleets
             'id'      => substr($id, 0, 16),
             'name'    => $name,
             'siret'   => substr(preg_replace('/\D/', '', (string) ($f['siret'] ?? '')) ?? '', 0, 14),
+            'evtc'    => DriverDossier::evtc($f['evtc'] ?? ''),
             'address' => $t('address', 200),
             'vat'     => isset(self::VAT[(string) ($f['vat'] ?? '')]) ? (string) $f['vat'] : '',
             'vat_no'  => strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', (string) ($f['vat_no'] ?? '')) ?? '', 0, 16)),

@@ -2,6 +2,13 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.80 — 27 décembre 2026
+
+- Bon de mission : « Registre VTC de la Maison » toujours rempli (EVTC075250071 par défaut) et nouvelle ligne « Registre VTC du chauffeur » (société et numéro ; celui de la flotte pour un chauffeur rattaché, celui de la Maison pour un salarié).
+- Numéro à saisir dans le dossier du chauffeur ou la fiche de la flotte ; demandé aussi au partenaire qui prend une course par le lien WhatsApp. La fiche de la course signale un numéro manquant.
+- Préconisations sur chaque bon : costume, cravate, chaussures de ville ; véhicule propre ; bouteilles d'eau ; pas de carte de visite.
+- À l'arrivée d'un vol, en gras : se présenter 30 minutes après l'atterrissage (international), 15 minutes (européen ou intérieur). Ailleurs, et au Bourget : 10 minutes en avance.
+
 ## 0.66.79 — 26 décembre 2026
 
 - Position du chauffeur : relevée automatiquement dès « Partir » et arrêtée à la dépose, sans avoir à se mettre « en service ». Elle est ensuite effacée, sauf si le chauffeur est en service. Une course en cours n'ouvre pas aux nouvelles propositions.

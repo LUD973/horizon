@@ -163,6 +163,7 @@ final class Chauffeurs
                     $in[$k] = $n;
                 }
                 $dossier['docs'] = $in;
+                $dossier += ['evtc' => $c['dossier']['evtc'] ?? '']; // page de Console plus ancienne : numéro conservé
                 $c['dossier'] = DriverDossier::clean($dossier);
                 $found = $c;
             }

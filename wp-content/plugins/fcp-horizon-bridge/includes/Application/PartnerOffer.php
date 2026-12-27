@@ -10,6 +10,7 @@ use FCP\Horizon\Console\Roles;
 use FCP\Horizon\Data\Providers\Brevo\BrevoClient;
 use FCP\Horizon\Data\SupabaseClient;
 use FCP\Horizon\Domain\Chauffeurs;
+use FCP\Horizon\Domain\DriverDossier;
 use FCP\Horizon\Domain\PublicReference;
 use FCP\Horizon\Support\Config;
 use FCP\Horizon\Support\Logger;
@@ -102,10 +103,14 @@ final class PartnerOffer
             'vehicle' => $t('vehicle', 60),
             'plate'   => strtoupper(preg_replace('/[^A-Za-z0-9\- ]/', '', $t('plate', 16)) ?? ''),
             'company' => $t('company', 120),
+            'evtc'    => DriverDossier::evtc($t('evtc', 40)),
             'at'      => gmdate('Y-m-d\TH:i:s\Z') . '-' . bin2hex(random_bytes(4)), // unique : départage deux demandes à la même seconde
         ];
         if (mb_strlen($claim['name']) < 3 || strlen(preg_replace('/\D/', '', $claim['phone']) ?? '') < 9 || !is_email($claim['email']) || mb_strlen($claim['vehicle']) < 3 || strlen($claim['plate']) < 5) {
             return $this->out(['ok' => false, 'message' => 'Indiquez votre nom, votre téléphone, votre e-mail, votre véhicule et son immatriculation.'], 422);
+        }
+        if ($t('evtc', 40) !== '' && $claim['evtc'] === '') {
+            return $this->out(['ok' => false, 'message' => 'Vérifiez votre numéro au registre VTC (EVTC suivi de chiffres).'], 422);
         }
         if (!$req->get_param('ok_rules')) {
             return $this->out(['ok' => false, 'message' => 'Confirmez que vous êtes chauffeur VTC en règle (carte, assurance, véhicule).'], 422);
@@ -211,8 +216,15 @@ final class PartnerOffer
             $c = Chauffeurs::add([
                 'name' => $claim['name'], 'phone' => $claim['phone'], 'email' => $claim['email'], 'vehicle' => $claim['vehicle'],
                 'plate' => $claim['plate'], 'active' => true, 'source' => 'partner',
-                'dossier' => ['company' => $claim['company'] ?? '', 'notes' => 'Partenaire venu d’un groupe WhatsApp le ' . wp_date('j/m/Y') . '. Documents et RIB à recevoir.'],
+                'dossier' => ['company' => $claim['company'] ?? '', 'evtc' => $claim['evtc'] ?? '', 'notes' => 'Partenaire venu d’un groupe WhatsApp le ' . wp_date('j/m/Y') . '. Documents et RIB à recevoir.'],
             ]);
+        }
+        // Chauffeur déjà connu, numéro au registre encore absent : complété avec celui qu'il vient de donner.
+        if ($c !== null && ($claim['evtc'] ?? '') !== '' && ($c['dossier']['evtc'] ?? '') === '') {
+            $c = Chauffeurs::patch($c['id'], static function (array $x) use ($claim): array {
+                $x['dossier']['evtc'] = $claim['evtc'];
+                return $x;
+            }) ?? $c;
         }
         if ($c === null) {
             return $this->out(['ok' => false, 'message' => 'Le chauffeur n’a pas pu être enregistré.'], 500);
@@ -273,7 +285,7 @@ final class PartnerOffer
             . 'var h="<span class=k>French Class Prestige · Course à pourvoir</span><h1>"+e(c.when)+"</h1><div class=c>"+[["Départ",c.origin],["Arrivée",c.destination],["Gamme",c.range],["Passagers",c.passengers],["Bagages",c.luggage],["Consigne de la Maison",c.note]].filter(function(x){return x[1];}).map(function(x){return"<div class=r><span>"+x[0]+"</span><span>"+e(x[1])+"</span></div>";}).join("")+"</div>";'
             . 'h+="<div class=pay>"+(c.pay!=null?"Rémunération : "+e(c.payTxt):"Rémunération à convenir avec la Maison")+"</div><p>' . esc_html(\FCP\Horizon\Domain\RideStatus::ON_ACCOUNT) . '</p>";'
             . 'if(t){h+="<div class=msg>Cette course a déjà été prise. Merci, et à très vite pour la prochaine.</div>";m.innerHTML=h;return;}'
-            . 'h+="<form id=f><label>Nom et prénom<input name=name required autocomplete=name></label><label>Téléphone (WhatsApp)<input name=phone type=tel required autocomplete=tel></label><label>E-mail (bon de mission)<input name=email type=email required autocomplete=email></label><label>Société (facultatif)<input name=company></label><label>Véhicule<input name=vehicle required placeholder=\"Mercedes Classe E\"></label><label>Immatriculation<input name=plate required placeholder=\"AB-123-CD\"></label>";'
+            . 'h+="<form id=f><label>Nom et prénom<input name=name required autocomplete=name></label><label>Téléphone (WhatsApp)<input name=phone type=tel required autocomplete=tel></label><label>E-mail (bon de mission)<input name=email type=email required autocomplete=email></label><label>Société (facultatif)<input name=company></label><label>N° au registre VTC (sur le bon de mission)<input name=evtc autocapitalize=characters placeholder=\"EVTC…\"></label><label>Véhicule<input name=vehicle required placeholder=\"Mercedes Classe E\"></label><label>Immatriculation<input name=plate required placeholder=\"AB-123-CD\"></label>";'
             . 'h+="<label class=ck><input type=checkbox name=ok_rules required> Je suis chauffeur VTC en règle : carte professionnelle, assurance et véhicule à jour.</label><button>Je prends la course</button><div id=o></div></form><p class=note>Dès votre envoi, la course vous est réservée et la Maison vous confirme par WhatsApp. Après la course, vous déposerez vos documents et votre RIB dans votre application.</p>";m.innerHTML=h;'
             . 'document.getElementById("f").addEventListener("submit",function(ev){ev.preventDefault();var f=ev.target,b=f.querySelector("button"),o=document.getElementById("o"),d={r:r,s:s};[].forEach.call(f.elements,function(i){if(i.name)d[i.name]=i.type==="checkbox"?i.checked:i.value;});b.disabled=true;b.textContent="Envoi…";'
             . 'fetch(A+"offer/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(function(x){return x.json();}).then(function(j){if(j.ok){m.innerHTML="<span class=k>French Class Prestige</span><h1>C’est noté</h1><div class=msg>"+e(j.message)+"</div>";}else{b.disabled=false;b.textContent="Je prends la course";o.innerHTML="<div class=\'msg err\'>"+e(j.message||"Envoi impossible.")+"</div>";if(j.taken)setTimeout(load,1500);}}).catch(function(){b.disabled=false;b.textContent="Je prends la course";o.innerHTML="<div class=\'msg err\'>Pas de connexion. Réessayez.</div>";});});}'
