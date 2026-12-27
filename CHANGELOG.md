@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.83 — 27 décembre 2026
+
+- Bon de mission : bouteilles d'eau à bouchon classique, pas de format « tétine ».
+
 ## 0.66.82 — 27 décembre 2026
 
 - Bon de mission, arrivée avec Greeter : « Soyez sur place dès l'atterrissage et convenez du point de rencontre avec le Greeter » remplace les délais après l'atterrissage.

@@ -61,7 +61,7 @@ final class MissionOrder
     public const ADVICE = [
         'Tenue : costume, cravate et chaussures de ville.',
         'Véhicule propre, intérieur et extérieur.',
-        'Bouteilles d’eau à disposition du client.',
+        'Bouteilles d’eau à disposition du client, à bouchon classique : pas de format « tétine » (bouchon sport, comme certaines Evian).',
         'Aidez toujours le client avec ses bagages : à l’aéroport, à la gare et jusqu’à la conciergerie de l’hôtel.',
         'Pas de carte de visite : ne remettez jamais la vôtre au client.',
     ];
