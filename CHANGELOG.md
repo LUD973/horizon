@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.81 — 27 décembre 2026
+
+- Bon de mission : aide aux bagages (aéroport, gare, jusqu'à la conciergerie de l'hôtel) ; un client qui demande un retour est orienté vers le concierge de l'hôtel partenaire qui a réservé, sinon vers la Maison ; client avec très peu de bagages : chauffeur sur place dès l'atterrissage.
+
 ## 0.66.80 — 27 décembre 2026
 
 - Bon de mission : « Registre VTC de la Maison » toujours rempli (EVTC075250071 par défaut) et nouvelle ligne « Registre VTC du chauffeur » (société et numéro ; celui de la flotte pour un chauffeur rattaché, celui de la Maison pour un salarié).

@@ -42,4 +42,10 @@ final class MissionRegisterTest extends TestCase
         self::assertSame(['Présentez-vous 10 minutes en avance.'], MissionOrder::arriveAt('Aéroport Paris-Le Bourget'));
         self::assertSame(['Présentez-vous 10 minutes en avance.'], MissionOrder::arriveAt('26 Rue de Picardie, 75003 Paris'));
     }
+
+    public function testReturnGoesToTheHotelOrTheMaison(): void
+    {
+        self::assertStringContainsString('concierge de l’hôtel (Hôtel Test)', MissionOrder::returnAdvice('Hôtel Test', '+33 6'));
+        self::assertStringContainsString('French Class Prestige, au +33 6', MissionOrder::returnAdvice('', '+33 6'));
+    }
 }

@@ -62,8 +62,32 @@ final class MissionOrder
         'Tenue : costume, cravate et chaussures de ville.',
         'Véhicule propre, intérieur et extérieur.',
         'Bouteilles d’eau à disposition du client.',
+        'Aidez toujours le client avec ses bagages : à l’aéroport, à la gare et jusqu’à la conciergerie de l’hôtel.',
         'Pas de carte de visite : ne remettez jamais la vôtre au client.',
     ];
+
+    /** À qui adresser un client qui demande un retour ou un autre trajet : l'hôtel partenaire qui a réservé, sinon la Maison. */
+    public static function returnAdvice(string $hotel, string $phone): string
+    {
+        return 'Le client demande un retour ou un autre trajet ? ' . ($hotel !== ''
+            ? 'Orientez-le vers le concierge de l’hôtel (' . $hotel . ').'
+            : 'Orientez-le vers French Class Prestige, au ' . $phone . '.');
+    }
+
+    /** Nom de l'hôtel partenaire qui a réservé la course, '' sinon. @param array<string,mixed> $row */
+    private function partnerHotel(array $row): string
+    {
+        $id = (string) ($row['organization_id'] ?? '');
+        if ($id === '') {
+            return '';
+        }
+        try {
+            $o = (new SupabaseClient($this->config))->select('organizations', ['id' => 'eq.' . $id, 'select' => 'name,kind,partner_trade', 'limit' => '1'])[0] ?? [];
+            return ($o['kind'] ?? '') === 'partner' && ($o['partner_trade'] ?? '') === 'hotel' ? (string) ($o['name'] ?? '') : '';
+        } catch (\Throwable $e) {
+            return ''; // le bon part quand même, avec le numéro de la Maison
+        }
+    }
 
     /**
      * Quand se présenter. Arrivée d'un vol commercial : compté depuis l'atterrissage réel.
@@ -78,6 +102,7 @@ final class MissionOrder
         return [
             'Vol international : présentez-vous 30 minutes après l’atterrissage.',
             'Vol européen ou intérieur : présentez-vous 15 minutes après l’atterrissage.',
+            'Client avec très peu de bagages : soyez sur place dès l’atterrissage.',
         ];
     }
 
@@ -135,6 +160,7 @@ final class MissionOrder
             if (!$force && get_transient('fcp_bon_' . $sig)) {
                 return false;
             }
+            $row['partner_hotel'] = $this->partnerHotel($row);
             [$subject, $html, $text] = $this->render($row, $flex, $c);
             $brevo = new BrevoClient($this->config);
             if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
@@ -206,6 +232,7 @@ final class MissionOrder
         $notes = \FCP\Horizon\Domain\GreeterInfo::strip($notes);
         $app = DriverController::appLink($c);
         $arrive = self::arriveAt((string) ($d['origin'] ?? ''));
+        $advice = [...self::ADVICE, self::returnAdvice((string) ($row['partner_hotel'] ?? ''), $L['phone'])];
 
         $legal = [
             ['Exploitant', $L['company'] . ' · ' . $L['address'] . ' · SIRET ' . $L['siret']],
@@ -249,7 +276,7 @@ final class MissionOrder
             . '<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B;margin:0 0 6px">Réservation préalable</p>' . $tbl($legal)
             . '<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B;margin:22px 0 6px">Mission</p>' . $tbl($mission)
             . '<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7A5C2B;margin:22px 0 6px">Préconisations de la Maison</p>'
-            . '<ul style="font-size:14px;color:#0B1F3A;line-height:1.7;margin:0;padding:0 0 0 18px">' . implode('', array_map(static fn (string $x): string => '<li>' . esc_html($x) . '</li>', self::ADVICE)) . '</ul>'
+            . '<ul style="font-size:14px;color:#0B1F3A;line-height:1.7;margin:0;padding:0 0 0 18px">' . implode('', array_map(static fn (string $x): string => '<li>' . esc_html($x) . '</li>', $advice)) . '</ul>'
             . '<p style="font-size:15px;color:#0B1F3A;line-height:1.6;margin:16px 0 0;padding:12px 14px;background:#F6F1E7;border-left:3px solid #B08D4F"><strong>' . implode('<br>', array_map('esc_html', $arrive)) . '</strong></p>'
             . '<p style="font-size:14px;color:#0B1F3A;line-height:1.6;margin:16px 0 0">Prévoyez le panneau au nom du client si demandé. Le jour J, indiquez chaque étape dans l’application (en route, sur place avec photo, à bord, terminée) : le client est prévenu automatiquement.</p>'
             . '<p style="margin:22px 0 6px"><a href="' . esc_url($app) . '" style="display:inline-block;background:#0B1F3A;color:#F6F1E7;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:13px 24px">Ouvrir la mission</a></p>'
@@ -259,7 +286,7 @@ final class MissionOrder
         foreach (array_merge($legal, $mission) as [$k, $v]) {
             $text .= $k . ' : ' . $v . "\n";
         }
-        $text .= "\nPréconisations de la Maison\n- " . implode("\n- ", self::ADVICE) . "\n\n" . implode("\n", $arrive) . "\n";
+        $text .= "\nPréconisations de la Maison\n- " . implode("\n- ", $advice) . "\n\n" . implode("\n", $arrive) . "\n";
         $text .= "\nOuvrir la mission : " . $app;
         return [$subject, $html, $text];
     }
