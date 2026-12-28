@@ -1,12 +1,806 @@
 {
-  "at": "2026-12-27T23:58:49.342Z",
-  "ok": true,
+  "at": "2026-12-28T00:38:11.044Z",
+  "ok": false,
   "versions": {
     "fr": "60ab18e8bce2127615ebd5cb5391907f03405810",
     "en": "60ab18e8bce2127615ebd5cb5391907f03405810"
   },
-  "anomalies": [],
+  "anomalies": [
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "Application chauffeur · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Application chauffeur · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/application-chauffeur-ordinateur.png"
+    },
+    {
+      "key": "Application chauffeur · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Application chauffeur · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/application-chauffeur-ordinateur.png"
+    },
+    {
+      "key": "Application chauffeur · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Application chauffeur · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/application-chauffeur-ordinateur.png"
+    },
+    {
+      "key": "Application chauffeur · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Application chauffeur · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/application-chauffeur-t-l-phone.png"
+    },
+    {
+      "key": "Application chauffeur · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Application chauffeur · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/application-chauffeur-t-l-phone.png"
+    },
+    {
+      "key": "Application chauffeur · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Application chauffeur · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/application-chauffeur-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-600-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-600-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-600-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-600-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    }
+  ],
   "alerte": [],
-  "nouvelles": [],
+  "nouvelles": [
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Accueil (EN) · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Accueil (EN) · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/accueil-en-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-ordinateur.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "Mon espace · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Mon espace · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/mon-espace-t-l-phone.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-ordinateur.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "My space · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "My space · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/my-space-t-l-phone.png"
+    },
+    {
+      "key": "Application chauffeur · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Application chauffeur · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/application-chauffeur-ordinateur.png"
+    },
+    {
+      "key": "Application chauffeur · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Application chauffeur · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/application-chauffeur-ordinateur.png"
+    },
+    {
+      "key": "Application chauffeur · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Application chauffeur · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/application-chauffeur-ordinateur.png"
+    },
+    {
+      "key": "Application chauffeur · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Application chauffeur · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/application-chauffeur-t-l-phone.png"
+    },
+    {
+      "key": "Application chauffeur · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Application chauffeur · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/application-chauffeur-t-l-phone.png"
+    },
+    {
+      "key": "Application chauffeur · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Application chauffeur · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/application-chauffeur-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-600-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-600-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-ordinateur.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-600-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-600-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Corporate · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Corporate · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/corporate-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · ordinateur | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · ordinateur",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-ordinateur.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.1/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-400-italic.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-500-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    },
+    {
+      "key": "Chauffeur CDG · téléphone | Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "where": "Chauffeur CDG · téléphone",
+      "what": "Console : Access to font at 'https://cdn.jsdelivr.net/npm/@fontsource/jost@5.3.0/files/jost-latin-300-normal.woff2' from origin 'https://www.frenchclassprestige.com' has been blocked by CORS policy: No 'Access-",
+      "shot": "captures/chauffeur-cdg-t-l-phone.png"
+    }
+  ],
   "resolues": []
 }
