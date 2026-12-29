@@ -2,6 +2,11 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.88 — version d'essai, non installée
+
+- Console › Visibilité (gérant) : relevés Google (pays, recherches suivies, évolution), demandes reçues par le site sur 30 jours, propositions à valider ou refuser. La décision est enregistrée ; l'écran ne modifie jamais le site.
+- Migration 013 (tables seo_snapshots et seo_proposals). Sans elle, l'onglet indique qu'il n'est pas encore en service et le reste ne change pas.
+
 ## 0.66.87 — 29 décembre 2026
 
 - Référencement : un seul titre principal (H1) par page. Le titre masqué ajouté par Divi est retiré quand la page a déjà le sien ; rien ne change à l'écran.

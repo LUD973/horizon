@@ -193,6 +193,7 @@ final class Plugin
         (new \FCP\Horizon\Console\PartnerHub($this->config))->register();
         (new \FCP\Horizon\Console\InvitationDesk($this->config))->register();
         (new \FCP\Horizon\Console\DestinationDesk())->register();
+        (new \FCP\Horizon\Console\VisibilityDesk($this->config))->register();
         // Offres des agences partenaires : saisie par l'agence, relecture et interrupteurs du gérant, lecture publique.
         (new \FCP\Horizon\Console\AgencyOfferDesk($this->config))->register();
         (new \FCP\Horizon\Console\TravelBookDesk($this->config))->register();

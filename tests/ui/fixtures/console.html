@@ -43,6 +43,12 @@ R['classeur/owner']={ok:true,kind:'driver',id:'karim1',ended:'',docs:[
  events:[{at:'2026-12-09T10:00:00Z',action:'deposit',actor:'Karim Benali'},{at:'2026-11-21T10:00:00Z',action:'refuse',actor:'Ludovic'}]};
 R['classeur/destroy']={ok:true,items:[{id:'x1',owner_kind:'company',owner_name:'Maison Lumière SAS',category:'contract',label:'Contrat cadre / conditions négociées',title:'Contrat cadre 2018',keep_until:'2025-06-30'}]};
 R.search={ok:true,groups:{clients:[{id:'c1',label:'Sophie Laurent',sub:'Client privé · sophie@x.fr'}],orgs:[{id:'o1',label:'Maison Lumière SAS',sub:'Société',kind:'company'}]}};
+R.visibilite={ok:true,ready:true,enquiries:{recent:12,before:7},done:[{id:'11111111-aaaa-bbbb-cccc-000000000009',title:'Changement déjà appliqué',status:'done'}],proposals:[
+ {id:'11111111-aaaa-bbbb-cccc-000000000001',title:'Préciser le titre d’une page',why:'Il est coupé dans Google avant le nom de la Maison.',before:'Un titre d’exemple beaucoup trop long pour être affiché en entier dans les résultats',after:'Un titre d’exemple | French Class Prestige',url:'https://exemple.fr/',status:'pending'},
+ {id:'11111111-aaaa-bbbb-cccc-000000000002',title:'Ajouter une réponse à la page Conciergerie',why:'Une question fréquente reste sans réponse.',before:'',after:'',url:'',status:'pending'}],
+ snapshot:{takenOn:'2026-12-10',previousOn:'2026-12-03',from:'2026-11-10',to:'2026-12-07',clicks:10,impressions:1000,countries:[{name:'France',impressions:1200},{name:'États-Unis',impressions:300},{name:'Royaume-Uni',impressions:80}],
+ queries:[{q:'recherche d’exemple',page:'Événements',position:12,gain:4},{q:'autre recherche, plus longue que la précédente',page:'Corporate, en anglais',position:31,gain:-2},{q:'recherche stable',page:'Conciergerie',position:1,gain:0},{q:'recherche nouvelle',page:'Le Bourget',position:null,gain:null}]}};
+R['visibilite/decision']={ok:true,proposal:Object.assign({},R.visibilite.proposals[0],{status:'approved'})};
 window.fetch=function(u,o){var p=u.replace('mock/','').split('?')[0];var body=R[p]||{ok:true,items:[]};return Promise.resolve({json:function(){return Promise.resolve(JSON.parse(JSON.stringify(body)));}});};
 window.FCP_CONSOLE={api:'mock/',nonce:'x',today:T,user:'Ludovic Simonnet',role:'Gérant',can:{manage:true,dispatch:true,create:true,finance:true,drivers:true},front:true};
 </script>

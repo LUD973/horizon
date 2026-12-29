@@ -298,7 +298,7 @@
   function shell() {
     var tabs = [['today', 'Aujourd’hui'], ['week', 'Planning'], ['map', 'Carte'], ['list', 'Réservations'], ['devis', 'Devis'], ['concierge', 'Conciergerie'], ['drivers', 'Chauffeurs'], ['clients', 'Clients'], ['partners', 'Partenaires'], ['classeur', 'Classeur'], ['finance', 'Finances'], ['selfbill', 'Récapitulatifs'], ['pay', 'Paiements'], ['releves', 'Relevés']];
     tabs = tabs.filter(function (t) { return allowed(t[0]); });
-    if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['dest', 'Destinations']); tabs.push(['atelier', 'Atelier']); }
+    if (CAN.manage) { tabs.push(['team', 'Équipe']); tabs.push(['dest', 'Destinations']); tabs.push(['visi', 'Visibilité']); tabs.push(['atelier', 'Atelier']); }
     root.innerHTML = '<div class="fcpc-top"><div class="fcpc-brand">French Class Prestige<small>Console de la Maison</small></div>' +
       '<nav class="fcpc-tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + (t[0] === 'today' ? '<span class="n" id="fcpc-todo" hidden></span>' : '') + '</button>'; }).join('') + '</nav>' +
       (CAN.create ? '<button class="fcpc-btn gold" data-act="new">+ Nouvelle course</button>' : '') +
@@ -337,7 +337,7 @@
   function liveRefresh() { if (document.hidden) return; if (S.tab === 'today' || S.tab === 'week') loadBoard(true); else if (S.tab === 'map') { S.mapSilent = true; loadMap(); } else if (S.tab === 'concierge') loadConcierge(true); }
   document.addEventListener('visibilitychange', liveRefresh);
   rtConnect(C.live, liveRefresh);
-  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier' || tab === 'dest') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay', 'releves', 'devis'].indexOf(tab) < 0; }
+  function allowed(tab) { if (CAN.manage) return true; if (tab === 'team' || tab === 'atelier' || tab === 'dest' || tab === 'visi') return false; return CAN.tabs ? CAN.tabs.indexOf(tab) >= 0 : ['finance', 'selfbill', 'pay', 'releves', 'devis'].indexOf(tab) < 0; }
   function go(tab) {
     if (!allowed(tab)) { main().innerHTML = '<div class="fcpc-empty">Cet onglet ne vous est pas ouvert. Demandez au gérant s’il vous est utile.</div>'; return; }
     S.tab = tab;
@@ -360,6 +360,7 @@
     else if (tab === 'team') loadTeam();
     else if (tab === 'atelier') loadAtelier();
     else if (tab === 'dest') loadDest();
+    else if (tab === 'visi') loadVisibility();
     else if (tab === 'clients') loadClients();
     else if (tab === 'partners') loadPartners();
     else if (tab === 'classeur') loadClasseur();
@@ -1041,6 +1042,63 @@
   var ST_CLASS = { new: '', progress: 'g', review: 'warn', done: 'ok', dropped: '' };
   function loadAtelier() {
     api('atelier').then(function (r) { if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">Atelier indisponible.</div>'; return; } S.at = r; renderAtelier(); });
+  }
+  /* ---------- Visibilité (gérant) : relevés Google et propositions à valider ; aucun changement du site n'est fait d'ici ---------- */
+  var VI_N = ['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'];
+  function loadVisibility() {
+    api('visibilite').then(function (r) {
+      if (S.tab !== 'visi') return;
+      if (!r.ok) { main().innerHTML = '<div class="fcpc-loading">' + esc(r.message || 'Visibilité indisponible.') + '<br><br><button class="fcpc-btn" data-tab-go="visi">Réessayer</button></div>'; return; }
+      S.vi = r; renderVisibility();
+    });
+  }
+  function viGain(g, compared) {
+    if (g === null || g === undefined) return compared ? 'Première mesure' : '';
+    if (!g) return 'Stable';
+    return (g > 0 ? 'Gagne ' : 'Perd ') + Math.abs(g) + ' place' + (Math.abs(g) > 1 ? 's' : '');
+  }
+  function viItem(p) {
+    var diff = p.before || p.after ? '<details><summary>Voir le changement</summary><dl>' + (p.before ? '<dt>Aujourd’hui</dt><dd>' + esc(p.before) + '</dd>' : '') + (p.after ? '<dt>Proposé</dt><dd>' + esc(p.after) + '</dd>' : '') + '</dl></details>' : '';
+    var act = p.status === 'pending'
+      ? '<button class="fcpc-btn" data-vi="refused" data-id="' + esc(p.id) + '" aria-label="Refuser : ' + esc(p.title) + '">Refuser</button><button class="fcpc-btn pri" data-vi="approved" data-id="' + esc(p.id) + '" aria-label="Valider : ' + esc(p.title) + '">Valider</button>'
+      : '<b>' + (p.status === 'approved' ? 'Validé, à appliquer' : 'Refusé') + '</b><button class="lnk" data-vi="pending" data-id="' + esc(p.id) + '" aria-label="Annuler ma décision : ' + esc(p.title) + '">Annuler</button>';
+    return '<div class="it"><div class="tx"><h3>' + esc(p.title) + '</h3>' + (p.why ? '<p>' + esc(p.why) + '</p>' : '') + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">Ouvrir la page</a>' : '') + diff + '</div><div class="ac">' + act + '</div></div>';
+  }
+  function renderVisibility() {
+    var r = S.vi, h = '<div class="fcpc-vis">';
+    if (!r.ready) { main().innerHTML = h + '<h2>Visibilité<br><em>bientôt en service.</em></h2><p class="lead">Les relevés Google et les propositions s’afficheront ici dès que leur espace de stockage sera ouvert.</p></div>'; return; }
+    var P = r.proposals || [], n = P.filter(function (p) { return p.status === 'pending'; }).length, s = r.snapshot, e = r.enquiries || { recent: 0, before: 0 };
+    h += '<header><div><h2>' + (n ? (VI_N[n] || n) + ' proposition' + (n > 1 ? 's' : '') + '<br><em>' + (n > 1 ? 'attendent' : 'attend') + ' votre accord.</em>' : 'Rien n’attend<br><em>votre accord.</em>') + '</h2>' +
+      '<p class="lead">Rien n’est publié sans vous. Une décision s’annule tant que le changement n’est pas appliqué.</p></div>' + (s ? '<span class="soft">Relevé du ' + shortDate(s.takenOn) + ' ' + esc(s.takenOn.slice(0, 4)) + '</span>' : '') + '</header>';
+    if (P.length) h += '<section class="paper" aria-label="Propositions">' + P.map(viItem).join('') + '</section>';
+    h += '<div class="cols"><section><h3>Demandes reçues par le site</h3><div class="big"><strong>' + e.recent + '</strong><span class="soft">dossier' + (e.recent > 1 ? 's' : '') + ' en 30 jours, essais compris<br>' + e.before + ' sur les 30 jours précédents</span></div>' +
+      '<p class="soft">Les clics vers WhatsApp et le téléphone ne sont pas encore comptés.</p>';
+    if (s && s.countries.length) {
+      var max = s.countries[0].impressions || 1;
+      h += '<h3 class="gap">D’où l’on vous cherche</h3>' + s.countries.map(function (c) { return '<div class="bar"><span>' + esc(c.name) + '</span><i><u style="width:' + Math.max(1, Math.round(c.impressions / max * 100)) + '%"></u></i><span>' + c.impressions.toLocaleString('fr-FR') + '</span></div>'; }).join('') +
+        '<p class="soft sm">Apparitions dans Google, du ' + shortDate(s.from) + ' au ' + shortDate(s.to) + '</p>';
+    }
+    h += '</section><section><h3>Les recherches qui comptent</h3>';
+    if (s && s.queries.length) {
+      h += s.queries.map(function (q) { var g = q.position === null ? 'Pas encore visible' : viGain(q.gain, s.previousOn); return '<div class="row"><div>' + esc(q.q) + '<small>' + esc([q.page, g].filter(Boolean).join(' · ')) + '</small></div><strong>' + (q.position === null ? '—' : q.position + '<sup>' + (q.position === 1 ? 'er' : 'e') + '</sup>') + '</strong></div>'; }).join('') +
+        '<p class="soft sm">Position moyenne dans Google. ' + (s.previousOn ? 'Évolution depuis le relevé du ' + shortDate(s.previousOn).replace(/\.$/, '') + '.' : 'L’évolution apparaîtra au prochain relevé.') + '</p>';
+    } else h += '<p class="soft">Aucun relevé pour l’instant.</p>';
+    h += '</section></div>';
+    if ((r.done || []).length) h += '<section class="last"><h3>Derniers changements appliqués</h3>' + r.done.map(function (p) { return '<div class="row"><div>' + esc(p.title) + '</div></div>'; }).join('') + '</section>';
+    main().innerHTML = h + '</div>';
+  }
+  function visiClick(t) {
+    var to = t.getAttribute('data-vi'), id = t.getAttribute('data-id'); if (!to) return false;
+    t.closest('.ac').querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+    api('visibilite/decision', { id: id, decision: to }).then(function (r) {
+      if (!r.ok) { toast(r.message || 'Votre décision n’a pas été enregistrée.'); if (S.tab === 'visi') loadVisibility(); return; }
+      S.vi.proposals = S.vi.proposals.map(function (p) { return p.id === id ? r.proposal : p; });
+      toast(to === 'approved' ? 'Validé.' : to === 'refused' ? 'Refusé.' : 'Décision annulée.');
+      if (S.tab !== 'visi') return;
+      renderVisibility();
+      var f = main().querySelector('[data-id="' + id + '"]'); if (f) f.focus();
+    });
+    return true;
   }
   /* ---------- Destinations de Mon espace : À voir, À vivre, Agenda, tenus par la Maison ---------- */
   function loadDest() {
@@ -3627,6 +3685,7 @@
     if (S.tab === 'team' && teamClick(t)) return;
     if (S.tab === 'atelier' && atelierClick(t)) return;
     if (S.tab === 'dest' && destClick(t)) return;
+    if (S.tab === 'visi' && visiClick(t)) return;
     if ((a = t.getAttribute('data-team-link'))) { t.disabled = true; return api('team/link', { id: +a }).then(function (r) { t.disabled = false; toast(r.ok ? 'Nouveau lien d’accès envoyé.' : (r.message || 'Envoi impossible.')); }); }
     if ((a = t.getAttribute('data-team-del'))) { if (!confirm('Retirer ' + t.getAttribute('data-name') + ' de l’équipe ? Son accès à la Console est coupé immédiatement.')) return; return api('team/remove', { id: +a }).then(function (r) { if (r.ok) { S.team = r; renderTeam(); toast('Accès retiré.'); } else toast(r.message || 'Impossible.'); }); }
     if ((a = t.getAttribute('data-wa-client'))) return waClient(a);
