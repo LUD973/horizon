@@ -24,6 +24,8 @@ use FCP\Horizon\Support\Logger;
 final class Review
 {
     private const PATH = '/avis';
+    /** Lien d'avis de la fiche Google de la Maison, si aucun n'est saisi dans Console › Finances › Bon de mission. */
+    private const GOOGLE = 'https://g.page/r/CQvbEMQbWvdyEAE/review';
 
     public function __construct(private Config $config)
     {
@@ -42,6 +44,12 @@ final class Review
     public static function link(string $ref, int $note = 0): string
     {
         return home_url(self::PATH . '/?r=' . rawurlencode($ref) . '&s=' . self::sign($ref) . ($note > 0 ? '&n=' . $note : ''));
+    }
+
+    public static function google(): string
+    {
+        $u = MissionOrder::legal()['review'];
+        return $u !== '' ? $u : self::GOOGLE;
     }
 
     /** Étoiles cliquables pour un e-mail (chaque étoile enregistre la note). */
@@ -78,6 +86,12 @@ final class Review
         $ok = $ref !== '' && hash_equals(self::sign($ref), sanitize_text_field(wp_unslash((string) ($_REQUEST['s'] ?? ''))));
         $row = null;
         $msg = '';
+        if ($ok && !empty($_GET['g'])) {
+            $this->toGoogle($ref);
+        }
+        if ($ok && !empty($_GET['stop'])) {
+            $this->stop($ref);
+        }
         if ($ok) {
             try {
                 $repo = new ConsoleRepository(new SupabaseClient($this->config));
@@ -94,6 +108,55 @@ final class Review
         }
         status_header(200);
         echo $this->page($row, $msg);
+        exit;
+    }
+
+    /** Bouton « Laisser un avis sur Google » de l'e-mail : on note le passage (pas de relance), puis on ouvre la fiche. */
+    private function toGoogle(string $ref): void
+    {
+        try {
+            $db = new SupabaseClient($this->config);
+            $row = (new ConsoleRepository($db))->byReference($ref);
+            $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
+            if (!empty($row['details']['id']) && empty($flex['review']['google'])) {
+                $flex['review'] = is_array($flex['review'] ?? null) ? $flex['review'] : [];
+                $flex['review']['google'] = gmdate('c');
+                $db->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Passage vers Google non noté', ['ref' => $ref, 'error' => $e->getMessage()]);
+        }
+        wp_redirect(self::google(), 302, 'French Class Prestige');
+        exit;
+    }
+
+    /** « Ne plus recevoir de rappel » : confirmé d'un geste (les messageries ouvrent parfois les liens toutes seules). */
+    private function stop(string $ref): void
+    {
+        $row = null;
+        $done = false;
+        try {
+            $row = (new ConsoleRepository(new SupabaseClient($this->config)))->byReference($ref);
+            if ($row !== null && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+                foreach ([$row['contact']['email'] ?? '', $row['contact'] === [] || empty($row['contact']['email']) ? ($row['booker']['email'] ?? '') : ''] as $m) {
+                    if (is_email((string) $m)) {
+                        AbandonedBooking::optOut((string) $m);
+                        $done = true;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            Logger::error('Refus des rappels non enregistré', ['ref' => $ref, 'error' => $e->getMessage()]);
+        }
+        $en = str_starts_with(strtolower((string) ($row['locale'] ?? 'fr')), 'en');
+        status_header(200);
+        echo '<!doctype html><html lang="' . ($en ? 'en' : 'fr') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>French Class Prestige</title></head>'
+            . '<body style="margin:0;background:#0B1F3A;color:#F6F1E7;font:16px/1.6 Helvetica,Arial,sans-serif;text-align:center"><main style="max-width:480px;margin:0 auto;padding:80px 24px">'
+            . '<h1 style="font:400 32px Georgia,serif">' . ($done ? ($en ? 'It is noted.' : 'C’est noté.') : ($en ? 'No more reminders?' : 'Ne plus recevoir de rappel ?')) . '</h1>'
+            . ($done
+                ? '<p>' . ($en ? 'The Maison will not send you any more reminders.' : 'La Maison ne vous enverra plus de rappel.') . '</p>'
+                : '<form method="post" action="' . esc_url(self::link($ref) . '&stop=1') . '"><button style="padding:14px 24px;background:#C6A15B;color:#0B1F3A;border:0;font-size:15px;cursor:pointer">' . ($en ? 'Confirm' : 'Confirmer') . '</button></form>')
+            . '</main></body></html>';
         exit;
     }
 
@@ -165,7 +228,7 @@ final class Review
             $stars .= '<a href="' . esc_url(self::link($ref, $i)) . '"' . ($i <= $n ? ' class="on"' : '') . ' aria-label="' . $i . L::t(' sur 5') . '">★</a>';
         }
         $stars .= '</div>';
-        $google = MissionOrder::legal()['review'];
+        $google = self::google();
         $h = $head;
         if ($n === 0) {
             return $h . '<h1>' . L::t('Comment s’est passé votre trajet ?') . '</h1><p>' . L::t('Votre avis nous aide à rester à la hauteur de vos attentes.') . '</p>' . $stars . $foot;

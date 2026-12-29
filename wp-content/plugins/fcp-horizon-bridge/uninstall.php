@@ -23,7 +23,7 @@ delete_option('fcp_agency_offer_requests');
 delete_option('fcp_travel_books');
 
 // Retire les tâches planifiées.
-foreach (['fcp_horizon_purge_ips', 'fcp_horizon_process_outbox'] as $fcp_hook) {
+foreach (['fcp_horizon_purge_ips', 'fcp_horizon_process_outbox', 'fcp_horizon_review_requests'] as $fcp_hook) {
     $timestamp = wp_next_scheduled($fcp_hook);
     if ($timestamp) {
         wp_unschedule_event($timestamp, $fcp_hook);

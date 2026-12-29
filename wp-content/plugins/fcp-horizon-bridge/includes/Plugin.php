@@ -163,6 +163,8 @@ final class Plugin
         add_action('init', [\FCP\Horizon\Api\DriverController::class, 'servePancarte'], 1);
         // Avis du client après la course (note, commentaire, avis Google).
         (new \FCP\Horizon\Application\Review($this->config))->register();
+        // Demande d'avis 30 min après la dépose (bouton Google direct), une seule relance deux jours plus tard.
+        (new \FCP\Horizon\Application\ReviewRequest($this->config))->register();
         (new \FCP\Horizon\Application\Programs($this->config))->register();
         // Conciergerie : demandes sur mesure confiées aux partenaires, sans l'identité du client.
         (new \FCP\Horizon\Application\ConciergeSourcing($this->config))->register();

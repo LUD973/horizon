@@ -1188,6 +1188,7 @@ final class ConsoleController
             'wishes'      => (string) ($r['category'] ?? '') === 'private' ? trim(preg_replace('/^\[[^\]]*\]\s*/u', '', $notes) ?? '') : '',
             'lost'        => \FCP\Horizon\Application\LostItem::view($flex, 'console'),
             'review'      => \FCP\Horizon\Application\Review::of($flex),
+            'reviewAsk'   => \FCP\Horizon\Application\ReviewRequest::view($flex),
             'sourcing'    => \FCP\Horizon\Application\ConciergeSourcing::eligible($r) ? \FCP\Horizon\Application\ConciergeSourcing::view($flex) + ['how' => \FCP\Horizon\Application\ConciergeSourcing::mode($r), 'label' => \FCP\Horizon\Application\ConciergeSourcing::label($r), 'vehicle' => \FCP\Horizon\Application\ConciergeSourcing::vehicle($r), 'draft' => \FCP\Horizon\Application\ConciergeSourcing::defaultBrief($r), 'suggest' => \FCP\Horizon\Application\ConciergeSourcing::suggestedKinds((string) ($r['subcategory'] ?? ''), \FCP\Horizon\Application\ConciergeSourcing::vehicle($r))] : null,
             'created'     => (string) ($r['created_at'] ?? ''),
             'locale'      => (string) ($r['locale'] ?? 'fr'),

@@ -2,6 +2,12 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.86 — 29 décembre 2026
+
+- Demande d'avis : e-mail à part, 30 minutes après la dépose, avec un bouton direct vers l'avis Google (et les étoiles pour un avis privé). Une seule relance deux jours plus tard, sans réponse du client. Même message pour tous les clients.
+- Une seule demande par client sur 30 jours, après son dernier trajet ; envois entre 8 h et 21 h ; rien pour les programmes en marque blanche ni pour les courses déjà terminées à l'installation.
+- L'e-mail du reçu ne contient plus les étoiles. Fiche de la course : date de la demande, de la relance et ouverture de la page Google.
+
 ## 0.66.85 — 27 décembre 2026
 
 - Console › Devis : « Importer un devis préparé » ouvre un fichier .json comme brouillon à relire. Rien n'est enregistré ni envoyé sans action du gérant.

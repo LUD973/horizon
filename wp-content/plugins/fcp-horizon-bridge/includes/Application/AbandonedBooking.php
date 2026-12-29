@@ -156,7 +156,7 @@ final class AbandonedBooking
                     'cents' => (int) ($p['amount_cents'] ?? 0), 'label' => (string) ($p['description'] ?? ''), 'service' => $svc, 'lang' => $lang,
                     'at' => $now, 'reminded' => 0, 'paid' => 0,
                 ];
-                if (is_email($entry['email']) && self::canRemind($svc, $now) && !$this->optedOut($entry['email']) && $this->send($entry)) {
+                if (is_email($entry['email']) && self::canRemind($svc, $now) && !self::optedOut($entry['email']) && $this->send($entry)) {
                     $entry['reminded'] = $now;
                     $out['reminded']++;
                 }
@@ -181,7 +181,19 @@ final class AbandonedBooking
         return $db->select('payments', ['public_reference' => 'eq.' . $ref, 'status' => 'in.(paid,partially_refunded,refunded)', 'select' => 'id', 'limit' => '1']) !== [];
     }
 
-    private function optedOut(string $email): bool
+    /** L'adresse ne reçoit plus aucun rappel automatique (réservation non réglée, demande d'avis). */
+    public static function optOut(string $email): void
+    {
+        $o = get_option(self::OPTOUT, []);
+        $o = is_array($o) ? $o : [];
+        $h = self::emailHash($email);
+        if (!in_array($h, $o, true)) {
+            $o[] = $h;
+            update_option(self::OPTOUT, array_slice($o, -5000), false);
+        }
+    }
+
+    public static function optedOut(string $email): bool
     {
         $o = get_option(self::OPTOUT, []);
         return is_array($o) && in_array(self::emailHash($email), $o, true);
@@ -302,13 +314,7 @@ final class AbandonedBooking
                 Logger::error('Refus des rappels : lecture impossible', ['error' => $e->getMessage()]);
             }
             if ($email !== '') {
-                $o = get_option(self::OPTOUT, []);
-                $o = is_array($o) ? $o : [];
-                $h = self::emailHash($email);
-                if (!in_array($h, $o, true)) {
-                    $o[] = $h;
-                    update_option(self::OPTOUT, array_slice($o, -5000), false);
-                }
+                self::optOut($email);
             }
         }
         $title = $ok ? ($en ? 'It is noted.' : 'C’est noté.') : ($en ? 'Link not valid.' : 'Lien non valide.');
