@@ -1061,35 +1061,35 @@
     var diff = p.before || p.after ? '<details><summary>Voir le changement</summary><dl>' + (p.before ? '<dt>Aujourd’hui</dt><dd>' + esc(p.before) + '</dd>' : '') + (p.after ? '<dt>Proposé</dt><dd>' + esc(p.after) + '</dd>' : '') + '</dl></details>' : '';
     var act = p.status === 'pending'
       ? '<button class="fcpc-btn" data-vi="refused" data-id="' + esc(p.id) + '" aria-label="Refuser : ' + esc(p.title) + '">Refuser</button><button class="fcpc-btn pri" data-vi="approved" data-id="' + esc(p.id) + '" aria-label="Valider : ' + esc(p.title) + '">Valider</button>'
-      : '<b>' + (p.status === 'approved' ? 'Validé, à appliquer' : 'Refusé') + '</b><button class="lnk" data-vi="pending" data-id="' + esc(p.id) + '" aria-label="Annuler ma décision : ' + esc(p.title) + '">Annuler</button>';
-    return '<div class="it"><div class="tx"><h3>' + esc(p.title) + '</h3>' + (p.why ? '<p>' + esc(p.why) + '</p>' : '') + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">Ouvrir la page</a>' : '') + diff + '</div><div class="ac">' + act + '</div></div>';
+      : '<b>' + (p.status === 'approved' ? 'Validé, à appliquer' : 'Refusé') + '</b><button class="vi-lnk" data-vi="pending" data-id="' + esc(p.id) + '" aria-label="Annuler ma décision : ' + esc(p.title) + '">Annuler</button>';
+    return '<div class="vi-it"><div class="vi-tx"><h3>' + esc(p.title) + '</h3>' + (p.why ? '<p>' + esc(p.why) + '</p>' : '') + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">Ouvrir la page</a>' : '') + diff + '</div><div class="vi-ac">' + act + '</div></div>';
   }
   function renderVisibility() {
     var r = S.vi, h = '<div class="fcpc-vis">';
-    if (!r.ready) { main().innerHTML = h + '<h2>Visibilité<br><em>bientôt en service.</em></h2><p class="lead">Les relevés Google et les propositions s’afficheront ici dès que leur espace de stockage sera ouvert.</p></div>'; return; }
+    if (!r.ready) { main().innerHTML = h + '<h2>Visibilité<br><em>bientôt en service.</em></h2><p class="vi-lead">Les relevés Google et les propositions s’afficheront ici dès que leur espace de stockage sera ouvert.</p></div>'; return; }
     var P = r.proposals || [], n = P.filter(function (p) { return p.status === 'pending'; }).length, s = r.snapshot, e = r.enquiries || { recent: 0, before: 0 };
     h += '<header><div><h2>' + (n ? (VI_N[n] || n) + ' proposition' + (n > 1 ? 's' : '') + '<br><em>' + (n > 1 ? 'attendent' : 'attend') + ' votre accord.</em>' : 'Rien n’attend<br><em>votre accord.</em>') + '</h2>' +
-      '<p class="lead">Rien n’est publié sans vous. Une décision s’annule tant que le changement n’est pas appliqué.</p></div>' + (s ? '<span class="soft">Relevé du ' + shortDate(s.takenOn) + ' ' + esc(s.takenOn.slice(0, 4)) + '</span>' : '') + '</header>';
-    if (P.length) h += '<section class="paper" aria-label="Propositions">' + P.map(viItem).join('') + '</section>';
-    h += '<div class="cols"><section><h3>Demandes reçues par le site</h3><div class="big"><strong>' + e.recent + '</strong><span class="soft">dossier' + (e.recent > 1 ? 's' : '') + ' en 30 jours, essais compris<br>' + e.before + ' sur les 30 jours précédents</span></div>' +
-      '<p class="soft">Les clics vers WhatsApp et le téléphone ne sont pas encore comptés.</p>';
+      '<p class="vi-lead">Rien n’est publié sans vous. Une décision s’annule tant que le changement n’est pas appliqué.</p></div>' + (s ? '<span class="vi-soft">Relevé du ' + shortDate(s.takenOn) + ' ' + esc(s.takenOn.slice(0, 4)) + '</span>' : '') + '</header>';
+    if (P.length) h += '<section class="vi-paper" aria-label="Propositions">' + P.map(viItem).join('') + '</section>';
+    h += '<div class="vi-cols"><section><h3>Demandes reçues par le site</h3><div class="vi-big"><strong>' + e.recent + '</strong><span class="vi-soft">dossier' + (e.recent > 1 ? 's' : '') + ' en 30 jours, essais compris<br>' + e.before + ' sur les 30 jours précédents</span></div>' +
+      '<p class="vi-soft">Les clics vers WhatsApp et le téléphone ne sont pas encore comptés.</p>';
     if (s && s.countries.length) {
       var max = s.countries[0].impressions || 1;
-      h += '<h3 class="gap">D’où l’on vous cherche</h3>' + s.countries.map(function (c) { return '<div class="bar"><span>' + esc(c.name) + '</span><i><u style="width:' + Math.max(1, Math.round(c.impressions / max * 100)) + '%"></u></i><span>' + c.impressions.toLocaleString('fr-FR') + '</span></div>'; }).join('') +
-        '<p class="soft sm">Apparitions dans Google, du ' + shortDate(s.from) + ' au ' + shortDate(s.to) + '</p>';
+      h += '<h3 class="vi-gap">D’où l’on vous cherche</h3>' + s.countries.map(function (c) { return '<div class="vi-bar"><span>' + esc(c.name) + '</span><i><u style="width:' + Math.max(1, Math.round(c.impressions / max * 100)) + '%"></u></i><span>' + c.impressions.toLocaleString('fr-FR') + '</span></div>'; }).join('') +
+        '<p class="vi-soft vi-sm">Apparitions dans Google, du ' + shortDate(s.from) + ' au ' + shortDate(s.to) + '</p>';
     }
     h += '</section><section><h3>Les recherches qui comptent</h3>';
     if (s && s.queries.length) {
-      h += s.queries.map(function (q) { var g = q.position === null ? 'Pas encore visible' : viGain(q.gain, s.previousOn); return '<div class="row"><div>' + esc(q.q) + '<small>' + esc([q.page, g].filter(Boolean).join(' · ')) + '</small></div><strong>' + (q.position === null ? '—' : q.position + '<sup>' + (q.position === 1 ? 'er' : 'e') + '</sup>') + '</strong></div>'; }).join('') +
-        '<p class="soft sm">Position moyenne dans Google. ' + (s.previousOn ? 'Évolution depuis le relevé du ' + shortDate(s.previousOn).replace(/\.$/, '') + '.' : 'L’évolution apparaîtra au prochain relevé.') + '</p>';
-    } else h += '<p class="soft">Aucun relevé pour l’instant.</p>';
+      h += s.queries.map(function (q) { var g = q.position === null ? 'Pas encore visible' : viGain(q.gain, s.previousOn); return '<div class="vi-row"><div>' + esc(q.q) + '<small>' + esc([q.page, g].filter(Boolean).join(' · ')) + '</small></div><strong>' + (q.position === null ? '—' : q.position + '<sup>' + (q.position === 1 ? 'er' : 'e') + '</sup>') + '</strong></div>'; }).join('') +
+        '<p class="vi-soft vi-sm">Position moyenne dans Google. ' + (s.previousOn ? 'Évolution depuis le relevé du ' + shortDate(s.previousOn).replace(/\.$/, '') + '.' : 'L’évolution apparaîtra au prochain relevé.') + '</p>';
+    } else h += '<p class="vi-soft">Aucun relevé pour l’instant.</p>';
     h += '</section></div>';
-    if ((r.done || []).length) h += '<section class="last"><h3>Derniers changements appliqués</h3>' + r.done.map(function (p) { return '<div class="row"><div>' + esc(p.title) + '</div></div>'; }).join('') + '</section>';
+    if ((r.done || []).length) h += '<section class="vi-last"><h3>Derniers changements appliqués</h3>' + r.done.map(function (p) { return '<div class="vi-row"><div>' + esc(p.title) + '</div></div>'; }).join('') + '</section>';
     main().innerHTML = h + '</div>';
   }
   function visiClick(t) {
     var to = t.getAttribute('data-vi'), id = t.getAttribute('data-id'); if (!to) return false;
-    t.closest('.ac').querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+    t.closest('.vi-ac').querySelectorAll('button').forEach(function (b) { b.disabled = true; });
     api('visibilite/decision', { id: id, decision: to }).then(function (r) {
       if (!r.ok) { toast(r.message || 'Votre décision n’a pas été enregistrée.'); if (S.tab === 'visi') loadVisibility(); return; }
       S.vi.proposals = S.vi.proposals.map(function (p) { return p.id === id ? r.proposal : p; });

@@ -29,7 +29,7 @@ const SCENARIOS = [
     steps: ['.fcpc-tabs button[data-tab="releves"]', '[data-stopen]'] },
   { name: 'Console · Destinations', file: 'console.html', widths: [WIDTHS.portable, WIDTHS.large], root: '#fcp-console',
     steps: ['.fcpc-tabs button[data-tab="dest"]', '[data-ds="rio"]'] },
-  { name: 'Console · Visibilité', file: 'console.html', widths: ALL, root: '#fcp-console', containers: ['.fcpc-vis .it', '.fcpc-vis .cols'],
+  { name: 'Console · Visibilité', file: 'console.html', widths: ALL, root: '#fcp-console', containers: ['.vi-it', '.vi-cols'], ownClasses: '.fcpc-vis',
     steps: ['.fcpc-tabs button[data-tab="visi"]', '.fcpc-vis summary', '[data-vi="approved"]', '[data-vi="pending"]'] },
   { name: 'Mon espace · mes cartes', file: 'espace-cartes.html', widths: ALL, ...ESPACE, steps: ['[data-sec="profile"]', '[data-sec="cards"]'] },
   { name: 'Mon espace · destinations', file: 'espace-destinations.html', widths: ALL, ...ESPACE },

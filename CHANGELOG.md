@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.89 — 29 décembre 2026
+
+- Console › Visibilité : les lignes « D'où l'on vous cherche » étaient illisibles (fond gris de l'administration WordPress). Noms de classe propres à la page, contrôle automatique ajouté, italique d'origine de la police.
+
 ## 0.66.88 — 29 décembre 2026
 
 - Console › Visibilité (gérant) : relevés Google (pays, recherches suivies, évolution), demandes reçues par le site sur 30 jours, propositions à valider ou refuser. La décision est enregistrée ; l'écran ne modifie jamais le site.

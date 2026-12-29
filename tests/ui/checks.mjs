@@ -58,6 +58,12 @@ export async function layout(page, opts = {}) {
         if (A.width > 2 && B.width > 2 && A.left >= B.left - 2) out.push('Colonnes inversées ou décalées : ' + o.leftOf[0] + ' devrait être à gauche de ' + o.leftOf[1]);
       }
     }
+    // Classes propres à la Console : un nom courant (« bar », « card »…) hériterait des règles de l'administration WordPress.
+    if (o.ownClasses) {
+      const alien = new Set();
+      document.querySelectorAll(o.ownClasses + ' [class]').forEach((e) => e.classList.forEach((c) => { if (!/^(fcpc-|vi-)/.test(c) && !['pri', 'sm', 'gold', 'on'].includes(c)) alien.add(c); }));
+      if (alien.size) out.push('Noms de classe trop courants dans ' + o.ownClasses + ' : ' + [...alien].join(', '));
+    }
     if (o.root) {
       const r = document.querySelector(o.root);
       if (!r) out.push('Bloc principal introuvable (' + o.root + ')');
