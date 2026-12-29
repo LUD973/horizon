@@ -183,6 +183,7 @@ final class Plugin
         (new \FCP\Horizon\Api\FleetController($this->config))->register();
         (new \FCP\Horizon\Api\DemoPages())->register();
         (new \FCP\Horizon\PublicSite\NotFoundPage())->register();
+        (new \FCP\Horizon\PublicSite\SingleHeading())->register();
         (new \FCP\Horizon\Api\CompanyAccount($this->config))->register();
         (new \FCP\Horizon\Application\DataRetention($this->config))->register();
         // Réservations commencées, non réglées : un seul rappel au client, alerte dans la Console (audit P2).

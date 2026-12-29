@@ -2,6 +2,10 @@
 
 Toutes les évolutions notables du plugin et du socle Horizon.
 
+## 0.66.87 — 29 décembre 2026
+
+- Référencement : un seul titre principal (H1) par page. Le titre masqué ajouté par Divi est retiré quand la page a déjà le sien ; rien ne change à l'écran.
+
 ## 0.66.86 — 29 décembre 2026
 
 - Demande d'avis : e-mail à part, 30 minutes après la dépose, avec un bouton direct vers l'avis Google (et les étoiles pour un avis privé). Une seule relance deux jours plus tard, sans réponse du client. Même message pour tous les clients.
