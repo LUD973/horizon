@@ -35,6 +35,8 @@ for (const p of PAGES) {
   for (const [label, w] of [['ordinateur', WIDTHS.portable], ['téléphone', WIDTHS.mobile]]) {
     const where = p.name + ' · ' + label;
     const page = await browser.newPage({ viewport: { width: w, height: 900 }, userAgent: 'FCP-Veilleur/1.0 (+surveillance du site French Class Prestige)' });
+    // Les passages du veilleur ne doivent pas compter comme des visites (Jetpack, Google).
+    await page.route(/\/\/(stats|pixel)\.wp\.com\/|\/\/([a-z0-9-]+\.)*(google-analytics|googletagmanager)\.com\//, (r) => r.abort());
     const errs = watchErrors(page, IGNORE);
     let res = null;
     try {
