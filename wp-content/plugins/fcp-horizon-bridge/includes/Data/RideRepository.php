@@ -42,7 +42,8 @@ final class RideRepository
             throw new \RuntimeException('ride_not_found');
         }
         $flex = is_array($row['details']['flexible_json'] ?? null) ? $row['details']['flexible_json'] : [];
-        $ride = RideStatus::apply(is_array($flex['ride'] ?? null) ? $flex['ride'] : null, $status, gmdate('c'));
+        $old = is_array($flex['ride'] ?? null) ? $flex['ride'] : null;
+        $ride = $status === 'standby' ? RideStatus::standby($old ?? [], gmdate('c')) : RideStatus::apply($old, $status, gmdate('c'));
         $flex['ride'] = $ride;
         $this->client->update('enquiry_details', ['id' => 'eq.' . $row['details']['id']], ['flexible_json' => $flex]);
         return $ride;

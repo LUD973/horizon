@@ -191,11 +191,94 @@ final class PushNotifier
         }
     }
 
+    /** Un invité écrit à son chauffeur : le téléphone le signale, sans afficher le texte sur l'écran verrouillé. @param array<string,mixed> $course */
+    public function guestMessage(array $course, string $first): void
+    {
+        $ref = (string) ($course['public_reference'] ?? '');
+        try {
+            $id = (string) (($course['details']['flexible_json'] ?? [])['dispatch']['driver_id'] ?? '');
+            $c = $id !== '' ? Chauffeurs::find($id) : null;
+            if ($c === null) {
+                return;
+            }
+            $en = ($c['lang'] ?? 'fr') !== 'fr';
+            $this->notify('d:' . $id, [
+                'title' => ($en ? 'Message from ' : 'Message de ') . ($first !== '' ? $first : ($en ? 'your passenger' : 'votre passager')),
+                'body'  => $en ? 'Tap to read and reply. Never while driving.' : 'Touchez pour lire et répondre. Jamais en conduisant.',
+                'url'   => DriverController::appLink($c) . '&m=' . rawurlencode($ref),
+                'tag'   => 'chat-' . $ref,
+                'ref'   => $ref,
+            ], 1800);
+        } catch (\Throwable $e) {
+            Logger::error('Notification chauffeur non envoyée', ['ref' => $ref, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /* ---------- Invité d'un événement ---------- */
+
+    /**
+     * Ce que l'invité reçoit à chaque étape. null : rien à dire (confirmation interne, montée à bord).
+     * @param array<string,mixed> $row @param array<string,mixed>|null $disp @return array{0:string,1:string}|null
+     */
+    public static function guestText(array $row, string $step, ?array $disp, bool $en): ?array
+    {
+        $d = $row['details'] ?? [];
+        $who = (string) strtok((string) ($disp['name'] ?? ''), ' ');
+        $who = $who !== '' ? $who : ($en ? 'Your chauffeur' : 'Votre chauffeur');
+        $car = implode(' · ', array_filter([trim((string) ($disp['vehicle'] ?? '')), trim((string) ($disp['plate'] ?? ''))]));
+        $time = substr((string) ($d['service_time'] ?? ''), 0, 5);
+        $at = implode(' · ', array_filter([$time, (string) ($d['origin'] ?? '')]));
+        return match ($step) {
+            'driver'   => [$en ? 'Your chauffeur: ' . $who : 'Votre chauffeur : ' . $who, implode(' · ', array_filter([$car, $at]))],
+            'en_route' => [$who . ($en ? ' is on the way' : ' est en route'), ($en ? 'Pick-up: ' : 'Prise en charge : ') . $at],
+            'on_site'  => [$who . ($en ? ' has arrived' : ' est sur place'), $car !== '' ? $car : $at],
+            'standby'  => [$who . ($en ? ' is at your disposal' : ' est à votre disposition'), $en ? 'Message your chauffeur when you wish to leave.' : 'Écrivez-lui quand vous souhaitez repartir.'],
+            'done'     => [$en ? 'Journey completed' : 'Trajet terminé', $en ? 'Thank you, and see you soon.' : 'Merci, et à bientôt.'],
+            default    => null,
+        };
+    }
+
+    /** @param array<string,mixed> $row @param array<string,mixed>|null $disp */
+    private function guestStep(array $row, string $step, ?array $disp): void
+    {
+        $pg = Programs::guestOfRow($row);
+        if ($pg === null) {
+            return;
+        }
+        [$p, $g] = $pg;
+        $m = self::guestText($row, $step, $disp, $g['lang'] !== 'fr');
+        $ride = $row['details']['flexible_json']['ride'] ?? [];
+        $mark = $step === 'driver' ? (string) ($disp['driver_id'] ?? '') : (string) ($step === 'standby' ? ($ride['standby'] ?? '') : ($ride['at'][$step] ?? ''));
+        $once = 'fcp_pgst_' . md5($row['public_reference'] . '|' . $step . '|' . $mark);
+        if ($m === null || get_transient($once)) {
+            return;
+        }
+        set_transient($once, 1, 7 * DAY_IN_SECONDS);
+        $this->notify('g:' . $g['token'], ['title' => $m[0], 'body' => $m[1], 'url' => Programs::guestLink($p, $g), 'icon' => Programs::iconOf($p), 'tag' => 'trip-' . $row['public_reference']], $step === 'driver' ? DAY_IN_SECONDS : 1800);
+    }
+
+    /** Le chauffeur ou la Maison a répondu : l'invité d'un événement est prévenu. @param array<string,mixed> $course */
+    public function guestReply(array $course): void
+    {
+        try {
+            $pg = Programs::guestOfRow($course);
+            if ($pg === null) {
+                return;
+            }
+            [$p, $g] = $pg;
+            $en = $g['lang'] !== 'fr';
+            $this->notify('g:' . $g['token'], ['title' => $en ? 'New message' : 'Nouveau message', 'body' => $en ? 'Tap to read and reply.' : 'Touchez pour lire et répondre.',
+                'url' => Programs::guestLink($p, $g), 'icon' => Programs::iconOf($p), 'tag' => 'chat-' . $course['public_reference']], 1800);
+        } catch (\Throwable $e) {
+            Logger::error('Notification invité non envoyée', ['error' => $e->getMessage()]);
+        }
+    }
+
     /* ---------- Client ---------- */
 
     public function rideStep(string $ref, string $status): void
     {
-        if (!in_array($status, ['en_route', 'on_site', 'on_board', 'done'], true)) {
+        if (!in_array($status, ['en_route', 'on_site', 'on_board', 'standby', 'done'], true)) {
             return;
         }
         try {
@@ -215,6 +298,10 @@ final class PushNotifier
     public function client(array $row, string $step, ?array $disp): void
     {
         $ref = (string) $row['public_reference'];
+        if (!empty($row['details']['flexible_json']['program'])) {
+            $this->guestStep($row, $step, $disp); // invité d'un événement : sur son lien, au nom de l'agence
+            return;
+        }
         $once = 'fcp_pcli_' . md5($ref . '|' . $step . '|' . ($step === 'driver' ? ($disp['driver_id'] ?? '') : ''));
         if (get_transient($once)) {
             return;
@@ -301,7 +388,7 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   var opt = {
-    body: d.body || '', icon: ICON, badge: ICON, tag: d.tag || undefined, renotify: !!d.tag,
+    body: d.body || '', icon: d.icon || ICON, badge: d.icon || ICON, tag: d.tag || undefined, renotify: !!d.tag,
     requireInteraction: !!d.ring, silent: false, timestamp: Date.now(),
     vibrate: d.ring ? [350, 200, 350, 200, 350] : [160],
     data: { url: d.url || '/', ref: d.ref || '', ring: !!d.ring }

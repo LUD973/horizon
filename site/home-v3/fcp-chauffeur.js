@@ -124,6 +124,7 @@
     'Pour vous :': 'For you:', 'Nouvelle course': 'New job', 'Voir la course': 'View the job', 'Plus tard': 'Later',
     'La mission': 'The job', 'Prestation': 'Service', 'Passagers · bagages': 'Passengers · luggage', 'Préférences du passager': 'Passenger preferences', 'Aucune préférence enregistrée.': 'No preference recorded.', 'Accueil nominatif': 'Name-board welcome', 'Passager': 'Passenger',
     'Numéro du passager masqué : écrivez-lui par la messagerie traduite, ou passez par la Maison.': 'Passenger’s number hidden: message them through the translated chat, or go through the Maison.', 'Écrire au passager': 'Message the passenger', 'Écrire au dispatch': 'Message dispatch', 'Appeler la Maison': 'Call the Maison', 'Google Maps': 'Google Maps', 'Waze': 'Waze', 'Retour': 'Back', 'Fermer': 'Close',
+    'Fin de la mise à disposition': 'End of the booking', 'Passager déposé · à sa disposition': 'Passenger dropped off · at their disposal', 'Passager déposé · je reste à disposition': 'Passenger dropped off · I remain available', 'Passager de nouveau à bord': 'Passenger back on board',
     'Partir vers la prise en charge': 'Head to the pick-up', 'En route vers la prise en charge': 'On the way to the pick-up', 'Je suis sur place · photo': 'I’m on site · photo', 'Envoyer · Je suis sur place': 'Send · I’m on site', 'Sur place · en attente du passager': 'On site · waiting for the passenger', 'Passager à bord': 'Passenger on board', 'Passager déposé': 'Passenger dropped off',
     'En route': 'On the way', 'Sur place': 'On site', 'À bord': 'On board', 'Prendre la photo': 'Take the photo', 'Reprendre la photo': 'Retake the photo', 'Relevé de votre position…': 'Getting your position…', 'Position enregistrée': 'Position saved', 'Position non disponible': 'Position unavailable',
     'Arrivée enregistrée · la Maison et le passager sont informés.': 'Arrival saved · the Maison and the passenger are informed.',
@@ -363,6 +364,8 @@
   function dayName(s) { var d = new Date(s + 'T12:00:00'); var t = today(); if (s === t) return 'Aujourd’hui'; if (s === addDays(t, 1)) return 'Demain'; var n = DAYS[d.getDay()]; return n.charAt(0).toUpperCase() + n.slice(1) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
   function shortDate(s) { if (!s) return ''; var d = new Date(s + 'T12:00:00'); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
   function hm(isoStr) { if (!isoStr) return ''; var d = new Date(isoStr); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  /* Événement en mise à disposition : l'invité est déposé, le chauffeur reste disponible, puis le reprend. */
+  function dispo(m) { return !!(m.event && m.hours); }
   function step(m) { var st = m && m.ride ? m.ride.status : ''; var i = ORDER.indexOf(st || ''); return i < 0 ? 0 : i; }
   function closed(m) { return !!(m && m.ride && m.ride.close); }
   function eur(v) { return Number(v || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }); }
@@ -930,9 +933,10 @@
       '<span style="font-size:13px;font-weight:300;color:rgba(246,241,231,.85)">' + esc(m.origin) + (m.destination ? ' → ' + esc(m.destination) : '') + (m.flight ? ' · Vol ' + esc(m.flight) : '') + (m.train ? ' · Train ' + esc(m.train) : '') + '</span>' +
       '<div class="bars">' + [0, 1, 2, 3, 4].map(function (i) { return '<i' + (i <= s ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
       (m.pay != null && !m.cancelled ? '<span style="font-size:14px;color:#F6F1E7">Pour vous : <b style="color:#C9A867;font-weight:500">' + esc(eur(m.pay)) + '</b>' + (m.bonus > 0 ? ' · dont prime ' + esc(eur(m.bonus)) : '') + '</span>' : '') +
-      '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
+      '<span style="font-size:12px;color:#C9A867">' + esc(m.cancelled ? 'Mission annulée' : m.ride && m.ride.standby ? 'Passager déposé · à sa disposition' : STEPS[s]) + (m.ride && m.ride.at && m.ride.at[ORDER[s]] ? ' · ' + hm(m.ride.at[ORDER[s]]) : '') + '</span></div>' +
       '<div class="sb">';
     if (s < 4 && !m.cancelled) h += geoAlert() || (m.reference === trackRef() ? '<span class="geook">Position partagée avec la Maison jusqu’à la fin de la course. Gardez cette page ouverte : l’envoi s’interrompt si vous passez sur une autre application.</span>' : '');
+    if (s === 3 && dispo(m) && !m.cancelled) h += '<button type="button" class="wide" data-standby="' + (m.ride.standby ? 'on_board' : 'standby') + '" style="background:#0B1F3A;color:#F6F1E7;border-color:#0B1F3A;min-height:52px"' + (S.busy ? ' disabled' : '') + '>' + (m.ride.standby ? 'Passager de nouveau à bord' : 'Passager déposé · je reste à disposition') + '</button>';
     h += confirmBlock(m) + lostBlock(m) + signBtn(m);
     if (m.tierHint) h += '<div class="white" style="border-left:3px solid #C9A867"><span class="kd">Attention</span><span>' + esc(m.tierHint) + '</span></div>';
     h += '<div class="white"><span class="kd">Préférences du passager</span>' + (m.prefs && m.prefs.length ? m.prefs.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') : '<span>Aucune préférence enregistrée.</span>') + '</div>';
@@ -975,6 +979,7 @@
     var label, dis = false;
     if (m.cancelled) { label = 'Mission annulée'; dis = true; }
     else if (s === 0 && !all) { label = 'Check-list à compléter'; dis = true; }
+    else if (s === 3 && dispo(m)) label = 'Fin de la mise à disposition';
     else if (s < 4) label = NEXT[s];
     else if (!closed(m)) label = 'Clôturer la mission';
     else { label = 'Mission clôturée'; dis = true; }
@@ -1593,6 +1598,7 @@
     var m = current();
     if ((a = t.getAttribute('data-chk')) !== null && m) { var ck = checksOf(m.reference); ck[a] = !ck[a]; saveChecks(m.reference, ck); render(); return; }
     if (t.hasAttribute('data-lost')) { readClose(); S.close.lost = !S.close.lost; render(); return; }
+    if ((a = t.getAttribute('data-standby')) && m) { setStatus(m, a); return; }
     if (t.hasAttribute('data-next') && m) {
       var s = step(m);
       if (s === 1) { S.photo = { ref: m.reference, pos: null, geoErr: '', data: '', err: '' }; render(); startGeo(); }

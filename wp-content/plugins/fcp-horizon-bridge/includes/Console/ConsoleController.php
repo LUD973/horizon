@@ -1142,6 +1142,7 @@ final class ConsoleController
         $ref = (string) $req->get_param('ref');
         try {
             $course = (new RideChat(new SupabaseClient($this->config)))->post($ref, 'maison', (string) $req->get_param('text'), 'fr');
+            (new \FCP\Horizon\Application\PushNotifier($this->config))->guestReply($course);
             $this->audit('chat.maison', (string) ($course['id'] ?? ''), ['ref' => $ref]);
         } catch (\InvalidArgumentException $e) {
             return $this->out(['ok' => false, 'message' => 'Message vide.'], 422);

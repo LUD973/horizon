@@ -65,6 +65,9 @@ final class RideStatus
             }
         }
         $at[$status] = $isoNow;
+        if (is_array($ride)) {
+            unset($ride['standby']); // toute étape met fin à l'attente « à disposition »
+        }
         // Les autres informations de la course (clôture, etc.) sont conservées.
         return ['status' => $status, 'at' => $at] + (is_array($ride) ? $ride : []);
     }
@@ -83,6 +86,19 @@ final class RideStatus
         }
         $at = strtotime((string) ($ride['at'][$s] ?? ''));
         return $at !== false && $at > $now - 18 * 3600;
+    }
+
+    /**
+     * Mise à disposition : le passager est déposé, le chauffeur reste à sa disposition.
+     * La course n'est pas terminée : le statut reste « à bord » et le chauffeur peut reprendre le passager.
+     * @param array<string,mixed> $ride @return array<string,mixed>
+     */
+    public static function standby(array $ride, string $isoNow): array
+    {
+        if (($ride['status'] ?? '') !== 'on_board') {
+            throw new \InvalidArgumentException('standby');
+        }
+        return ['standby' => $isoNow] + $ride;
     }
 
     /** Signature du lien chauffeur (sans stockage) : HMAC de la référence. */

@@ -310,6 +310,7 @@ final class DriverController
             'sub'         => (string) ($r['subcategory'] ?? ''),
             'range'       => is_string($flex['range'] ?? null) ? $flex['range'] : '',
             'hours'       => (float) ($flex['hours'] ?? 0),
+            'event'       => !empty($flex['program']),
             'note'        => trim(\FCP\Horizon\Domain\RideStatus::ON_ACCOUNT . ' ' . \FCP\Horizon\Domain\GreeterInfo::forDriver($notes, (string) ($d['origin'] ?? ''), (string) ($d['destination'] ?? '')) . ' ' . (!empty($flex['dispatch']['accepted_at']) ? \FCP\Horizon\Domain\Greeters::contactForDriver($flex) : '') . ' ' . (str_starts_with($notes, '[Console') ? trim(preg_replace(['/^\[[^\]]*\]\s*/u', '/\s*•\s*Total indicatif.*$/u'], '', $notes) ?? '') : '')),
             'name'        => $pax !== null ? (string) $pax['name'] : trim((string) ($ct['first_name'] ?? '') . ' ' . (string) ($ct['last_name'] ?? '')),
             'prefs'       => $prefs,
@@ -712,6 +713,7 @@ final class DriverController
             }
             $lang = RideChat::driverLang($course);
             $course = $chat->post($ref, 'driver', (string) $request->get_param('text'), $lang);
+            (new \FCP\Horizon\Application\PushNotifier($this->config))->guestReply($course);
         } catch (\InvalidArgumentException $e) {
             return $this->out(['ok' => false, 'message' => 'Message vide.'], 422);
         } catch (\Throwable $e) {
@@ -725,7 +727,7 @@ final class DriverController
     {
         $ref = (string) $request->get_param('r');
         $status = (string) $request->get_param('status');
-        if (!$this->authorized($ref, (string) $request->get_param('s')) || !RideStatus::isValid($status)) {
+        if (!$this->authorized($ref, (string) $request->get_param('s')) || !(RideStatus::isValid($status) || $status === 'standby')) {
             return $this->out(['ok' => false, 'message' => 'Action refusée.'], 403);
         }
         if (!(new RateLimiter(30))->allow('driver_' . $ref)) {
@@ -733,6 +735,12 @@ final class DriverController
         }
         try {
             $client = new SupabaseClient($this->config);
+            if ($status === 'standby') {
+                $now = (new RideRepository($client))->findByReference($ref);
+                if (empty($now['details']['flexible_json']['program']) || empty($now['details']['flexible_json']['hours']) || ($now['details']['flexible_json']['ride']['status'] ?? '') !== 'on_board') {
+                    return $this->out(['ok' => false, 'message' => 'Cette étape n’existe que pendant une mise à disposition.'], 409);
+                }
+            }
             $ride = (new RideRepository($client))->setStatus($ref, $status);
             try {
                 $row = (new RideRepository($client))->findByReference($ref);

@@ -423,14 +423,20 @@ final class AutoDispatch
         return $y > 0 && $y < $min ? '' : $fit;
     }
 
-    /** @return array<int,string> chauffeurs déjà pris dans les 90 minutes autour de cette course */
+    /** Une course à $start occupe-t-elle encore (ou déjà) le chauffeur à $t ? 90 min de marge, et toute la durée d'une mise à disposition. */
+    public static function overlaps(int $t, int $start, float $hours): bool
+    {
+        return $t > $start - 90 && $t < $start + 90 + (int) round($hours * 60);
+    }
+
+    /** @return array<int,string> chauffeurs déjà pris autour de cette course, ou gardés en réserve sur un événement ce jour-là */
     private function busyDrivers(string $date, string $time, string $ref): array
     {
         $t = PriceModifiers::minutesUntil($date, $time);
         if ($t === null) {
             return [];
         }
-        $out = [];
+        $out = Programs::reservedOn($date);
         foreach ($this->repo()->between(wp_date('Y-m-d', time() - DAY_IN_SECONDS), wp_date('Y-m-d', time() + 2 * DAY_IN_SECONDS)) as $r) {
             $f = $r['details']['flexible_json'] ?? [];
             $id = (string) ($f['dispatch']['driver_id'] ?? '');
@@ -438,7 +444,7 @@ final class AutoDispatch
                 continue;
             }
             $o = PriceModifiers::minutesUntil((string) ($r['details']['service_date'] ?? ''), (string) ($r['details']['service_time'] ?? ''));
-            if ($o !== null && abs($o - $t) < 90) {
+            if ($o !== null && self::overlaps((int) $t, (int) $o, (float) ($f['hours'] ?? 0))) {
                 $out[] = $id;
             }
         }

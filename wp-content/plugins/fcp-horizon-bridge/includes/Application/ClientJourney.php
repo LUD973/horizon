@@ -116,14 +116,25 @@ final class ClientJourney
             if ($step !== 'on_site' && $step !== 'done') { // « sur place » : envoyé par PushNotifier avec les autres étapes du trajet
                 (new PushNotifier($this->config))->client($row, $step, $disp);
             }
-            $to = $this->recipients($row);
-            if ($to === []) {
-                return;
-            }
-            $en = str_starts_with(strtolower((string) ($row['locale'] ?? 'fr')), 'en');
-            [$subject, $lines, $cta] = $this->content($step, $row, $disp, $en);
-            foreach ($to as $email => $first) {
-                $this->mail($email, $subject, $this->greet($first, $en), $lines, $cta, $en, $step === 'done' ? Receipt::link($ref) : '');
+            if (!empty($flex['program'])) {
+                // Invité d'un événement : au nom de l'agence, vers son lien personnel. Jamais de confirmation ni de reçu (le tarif ne le regarde pas).
+                $pg = Programs::guestOfRow($row);
+                $m = $pg !== null && in_array($step, ['driver', 'on_site'], true) ? PushNotifier::guestText($row, $step, $disp, $pg[1]['lang'] !== 'fr') : null;
+                if ($m === null || !is_email((string) $pg[1]['email'])) {
+                    return;
+                }
+                $en = $pg[1]['lang'] !== 'fr';
+                $this->mail((string) $pg[1]['email'], $m[0], $this->greet((string) $pg[1]['first'], $en), [$m[0] . '.', $m[1]], $en ? 'Open my programme' : 'Ouvrir mon programme', $en, Programs::guestLink($pg[0], $pg[1]), Programs::brandOf($pg[0])['name']);
+            } else {
+                $to = $this->recipients($row);
+                if ($to === []) {
+                    return;
+                }
+                $en = str_starts_with(strtolower((string) ($row['locale'] ?? 'fr')), 'en');
+                [$subject, $lines, $cta] = $this->content($step, $row, $disp, $en);
+                foreach ($to as $email => $first) {
+                    $this->mail($email, $subject, $this->greet($first, $en), $lines, $cta, $en, $step === 'done' ? Receipt::link($ref) : '');
+                }
             }
 
             // Mémoriser l'envoi (relecture pour ne rien écraser).
@@ -277,8 +288,9 @@ final class ClientJourney
     }
 
     /** @param array<int,string> $lines HTML déjà sûr (textes de la Maison, données échappées) */
-    private function mail(string $to, string $subject, string $hello, array $lines, string $cta, bool $en, string $link = ''): void
+    private function mail(string $to, string $subject, string $hello, array $lines, string $cta, bool $en, string $link = '', string $brand = ''): void
     {
+        $white = $brand !== '' && $brand !== 'French Class Prestige';
         $brevo = new BrevoClient($this->config);
         if (!$brevo->isConfigured() || $this->config->get('FCP_MAIL_FROM') === '') {
             throw new \RuntimeException('mail_not_configured');
@@ -292,16 +304,16 @@ final class ClientJourney
             $text .= wp_strip_all_tags($l) . "\n";
         }
         $html = '<div style="font-family:Georgia,serif;background:#F6F1E7;padding:32px 16px"><div style="max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #e5dcc8;padding:32px">'
-            . '<p style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 18px">French Class Prestige</p>'
+            . '<p style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#7A5C2B;margin:0 0 18px">' . esc_html($white ? $brand : 'French Class Prestige') . '</p>'
             . '<p style="font-size:18px;color:#0B1F3A;margin:0 0 14px">' . esc_html($hello) . '</p>' . $body
             . '<p style="margin:26px 0 8px"><a href="' . esc_url($url) . '" style="display:inline-block;background:#0B1F3A;color:#F6F1E7;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px">' . esc_html($cta) . '</a></p>'
-            . '<p style="font-size:13px;color:#7A5C2B;margin:22px 0 0">' . ($en ? 'With our warmest regards,<br>The Maison French Class Prestige' : 'Avec nos sentiments dévoués,<br>La Maison French Class Prestige') . '<br><i>' . esc_html(\FCP\Horizon\Support\Tagline::text($en)) . '</i></p>'
+            . ($white ? '<p style="font-size:13px;color:#7A5C2B;margin:22px 0 0">' . ($en ? 'Service operated by French Class Prestige' : 'Service opéré par French Class Prestige') . '</p>' : '<p style="font-size:13px;color:#7A5C2B;margin:22px 0 0">' . ($en ? 'With our warmest regards,<br>The Maison French Class Prestige' : 'Avec nos sentiments dévoués,<br>La Maison French Class Prestige') . '<br><i>' . esc_html(\FCP\Horizon\Support\Tagline::text($en)) . '</i></p>')
             . '</div></div>';
         $brevo->sendEmail(
             $this->config->get('FCP_MAIL_FROM'),
-            $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'),
+            $white ? $brand : $this->config->get('FCP_MAIL_FROM_NAME', 'French Class Prestige'),
             $to,
-            $subject . ' — French Class Prestige',
+            $subject . ' — ' . ($white ? $brand : 'French Class Prestige'),
             $html,
             $text . "\n" . $cta . ' : ' . $url . "\n\nFrench Class Prestige\n" . \FCP\Horizon\Support\Tagline::text($en)
         );
